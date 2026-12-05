@@ -25,6 +25,7 @@
     "larakit.js",
     "create.js",
     "install.js",
+    "setup.js",
     "make.js",
     "lang.js",
     "locales",

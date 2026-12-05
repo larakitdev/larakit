@@ -5,8 +5,8 @@ description: Add a Larakit panel to a Laravel Go or Laravel Rust project, with t
 
 # Installation
 
-At the end of this page your application has an empty panel at `/admin`. People who are logged in can open it, see
-who they are in the user menu and log out.
+Install a panel at `/admin` with a starter dashboard. Signed-in users with access can open the panel,
+see who they are in the user menu and log out.
 
 ## With the command
 
@@ -18,67 +18,55 @@ In the directory of a Laravel Rust project, run:
 <!-- /rust -->
 
 ```bash
-npx larakit install
+bunx larakit install
 ```
 
-`pnpm dlx larakit install` and `bunx larakit install` work too. The command needs Node.js 20.11 or later on your
-machine; the project itself never needs Node.
+The installer supports Laravel Go and Laravel Rust **0.2.x**. Use Go 1.27.3 or newer (1.27.4 or newer is recommended)
+or Rust 1.99 or newer, subject to your project's toolchain requirements. For older Laravel applications, follow the
+[Go upgrade notes](https://github.com/laravel/go/releases/tag/v0.2.0) or the
+[Rust upgrade notes](https://github.com/laravel/rust-framework/releases/tag/v0.2.0) first.
 
-The command:
+The command detects your framework, asks for the panel address and optional database-backed roles, and shows the
+project changes for approval. It registers the panel, adds the matching Larakit dependency if needed, and compiles
+the application using the normal Go or Cargo caches. For a fresh starter with an empty key in `.env.example`,
+it creates `.env` and supplies an application key if one is absent from the process environment. It keeps existing
+environment files and dependency requirements. A recognized 0.3.0 Rust installer entry is offered a repair because
+that version is missing from the registry.
 
 <!-- go -->
-1. Finds out the project's language: Go when `go.mod` requires `go.laravel.com`. If the project is also a Rust
-   project, pass `--lang go`.
+Go projects get `admin/admin.go`, a registration in `bootstrap/app.go`, and dependency resolution through
+`go.mod` and `go.sum`.
 <!-- /go -->
 <!-- rust -->
-1. Finds out the project's language: Rust when `Cargo.toml` has `laravel-rust`. If the project is also a Go
-   project, pass `--lang rust`.
-<!-- /rust -->
-2. Asks for the panel's address. The default is `/admin`.
-3. Asks whether to keep roles and permissions in the database. See [Roles](#roles) below.
-4. Lists every file it will create or change, and asks before it changes anything.
-
-These are the files it touches:
-
-<!-- go -->
-| | |
-|---|---|
-| The panel | creates `admin/admin.go` |
-| Registering it | adds `admin.Panel()` to `Packages` in `bootstrap/app.go`, and imports your `admin` package |
-| The dependency | none: `go mod tidy` fetches the module |
-
-It runs `gofmt` on the files it wrote. When it is done it prints what to run next:
-
-```bash
-go mod tidy
-go run . migrate
-```
-<!-- /go -->
-<!-- rust -->
-| | |
-|---|---|
-| The panel | creates `src/admin.rs` |
-| Registering it | adds `providers.add(crate::admin::panel());` to `with_providers` in `src/app.rs` |
-| The module | adds `pub mod admin;` to `src/lib.rs` |
-| The dependency | adds `larakit = "0.4.0"` to `[dependencies]` in `Cargo.toml` |
-
-When it is done it prints what to run next:
-
-```bash
-cargo run -- migrate
-```
+Rust projects get `src/admin.rs`, registration in `src/app.rs` and `src/lib.rs`, and dependency resolution through
+`Cargo.toml` and `Cargo.lock`.
 <!-- /rust -->
 
-The changes show in git, so you can look at them and undo them there.
+After a successful build, the installer offers to run all pending Laravel migrations against the application's
+configured database. The default is to skip. Configure the database and its driver in your application before
+approving migrations. The installer delegates to Laravel's normal `migrate` command and preserves the framework's
+production confirmation. It applies neither a reset nor seeders.
 
-If the command can't tell where to register the panel, it writes the rest and tells you the one line to add
-yourself. It never overwrites a panel file it did not make: if <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust -->
-exists already and is not its own, it stops and asks you to move the file away first. Running it again on a project that already has
-the panel changes nothing.
+For CI or a non-interactive shell:
 
-Without a terminal to answer in, such as in a script, add `--yes`. [The command line](../cli.md) lists every option.
+```bash
+bunx larakit install --yes
+bunx larakit install --yes --migrate
+```
+
+Use the second command only when the job is authorized to migrate the configured database. `--no-migrate` skips
+the interactive migration prompt. If migration fails, the compiled configuration remains so you can fix the database
+and retry. Build failures restore installer-written application files and the tracked dependency manifests and sums.
+Run the same command after fixing the error. The CLI reuses existing Larakit panel files on subsequent runs.
+
+See [CLI options](../cli.md#install) for `--local`, `--scaffold-only`, and a custom panel address. For manual
+installation and nonstandard bootstraps, use the package instructions below. See [compatibility and recovery](installer-compatibility.md)
+for tested versions and the dependency-resolution details.
 
 ### The panel it writes
+
+New panels open on a dashboard with **Welcome to Larakit** and **Documentation** widgets.
+Edit the starter widgets in `Panel.Dashboard` (Go) or `.dashboard(...)` (Rust) as your panel grows.
 
 When the project has the `User` model of a new application, with a name and an email, the panel gets a user menu
 with "Log out" too. It looks like this:
@@ -88,6 +76,8 @@ with "Log out" too. It looks like this:
 package admin
 
 import (
+	"context"
+
 	larakit "github.com/larakitdev/larakit-go"
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
@@ -101,8 +91,15 @@ func Panel() *larakit.Panel {
 		Name: "Admin",
 		Path: "/admin",
 		// Only people who are logged in may enter.
-		Access:  func(r *web.Request) bool { return auth.Check(r) },
-		Screens: []larakit.Screen{},
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Dashboard: []*larakit.Widget{
+			larakit.Stats("welcome", "Welcome to Larakit", func(_ context.Context) ([]larakit.Stat, error) {
+				return []larakit.Stat{{Label: "Panel status", Value: "Ready to build", Icon: "check", Note: "Add your first resource to start managing records."}}, nil
+			}),
+			larakit.Stats("documentation", "Documentation", func(_ context.Context) ([]larakit.Stat, error) {
+				return []larakit.Stat{{Label: "Getting started", Value: "Build your first screen", Icon: "book", Note: "Follow the guide to scaffold and register a resource."}}, nil
+			}).Link("Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"),
+		},
 		// The user menu shows who is logged in, and lets them log out.
 		User: func(r *web.Request) *larakit.Visitor {
 			user := auth.User[models.User](r)
@@ -120,7 +117,7 @@ func Panel() *larakit.Panel {
 
 ```rust
 //! The admin panel. Created by larakit install.
-use larakit::{Panel, Visitor};
+use larakit::{Panel, Stat, Visitor, stats};
 
 use crate::models::User;
 
@@ -128,6 +125,19 @@ use crate::models::User;
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+        .dashboard([
+            stats("welcome", "Welcome to Larakit", || async {
+                Ok(vec![Stat::new("Panel status", "Ready to build")
+                    .icon("check")
+                    .note("Add your first resource to start managing records.")])
+            }),
+            stats("documentation", "Documentation", || async {
+                Ok(vec![Stat::new("Getting started", "Build your first screen")
+                    .icon("book")
+                    .note("Follow the guide to scaffold and register a resource.")])
+            })
+            .link("Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"),
+        ])
         // The user menu shows who is logged in, and lets them log out.
         .user(|request| async move {
             let user: Option<User> = request.user().await?;
@@ -160,7 +170,7 @@ panel is never open by accident.
 <!-- /go -->
 <!-- rust -->
 ```bash
-cargo add larakit@0.4.0
+cargo add larakit@=0.4.0
 ```
 
 Then write a panel. The access check decides who may enter. It is required: `Panel::new` takes it as its third

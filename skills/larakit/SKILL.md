@@ -28,20 +28,16 @@ Larakit builds server-driven admin panels for **Laravel Go** (`go.laravel.com` +
 ### 1. Install into an existing Laravel Go or Rust project
 
 ```bash
-npx larakit install
+bunx larakit install
 # Non-interactive with DB-backed roles and super admin user ID 1:
-npx larakit install --path /admin --roles --super 1 --yes
+bunx larakit install --path /admin --roles --super 1 --yes --migrate
 ```
 
-Then run migrations:
+New installs scaffold two starter widgets in Go `Panel.Dashboard` or Rust `.dashboard(...)`: a welcome card and a documentation card. Edit them in the generated panel file.
 
-```bash
-# Go
-go mod tidy && go run . migrate
-
-# Rust
-cargo run -- migrate
-```
+The installer supports Laravel Go and Laravel Rust 0.2.x. It resolves dependencies and builds with the app's native
+toolchain. `--yes` approves local files and compilation. `--migrate` separately approves the application's pending
+database migrations, including its role tables when enabled.
 
 ### 2. Scaffold screens, pages, or widgets
 

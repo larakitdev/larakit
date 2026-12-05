@@ -26,7 +26,7 @@ export function create(id, { lang = 'go,rust', module, local }) {
   const pack = 'lk' + id.replaceAll('-', ''), crate = 'larakit_' + id.replaceAll('-', '_');
   const install = { go: '```go\nPlugins: []*larakit.Plugin{' + pack + '.Plugin()},\n```', rust: '```rust\npanel.plugin(' + crate + '::plugin())\n```' };
   const words = { ID: id, NAME: id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '), PACKAGE: pack,
-    MODULE: module, LANGUAGES: langs.map((l) => JSON.stringify(l)).join(', '),
+    MODULE: module, VERSION, LANGUAGES: langs.map((l) => JSON.stringify(l)).join(', '),
     GO_LOCAL: local ? `\nreplace github.com/larakitdev/larakit-go => ${JSON.stringify(join(local, 'go'))}\n` : '',
     RUST_LARAKIT: local ? `{ path = ${JSON.stringify(join(local, 'rust'))} }` : JSON.stringify(VERSION),
     INSTALL: langs.map((l) => install[l]).join('\n\n') };

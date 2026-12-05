@@ -138,7 +138,7 @@ ${registrations}
   if (langs.includes('go')) {
     writeFileSync(
       join(outDir, 'go.mod'),
-      `module example.com/${id}\n\ngo 1.24\n\nrequire github.com/larakitdev/larakit-go v${VERSION}\n`,
+      `module example.com/${id}\n\ngo 1.27.3\n\nrequire github.com/larakitdev/larakit-go v${VERSION}\n`,
     );
     writeFileSync(
       join(outDir, 'hooks.go'),
