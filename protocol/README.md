@@ -693,6 +693,13 @@ A case may `save` a value from its answer under a name. Paths and headers may th
 and a body or expected value that is exactly `"$name"` becomes the saved value, keeping its type.
 No saved name may start with another one.
 
+`conformance/pages.json` holds whole Inertia pages of the same data, which Go and Rust must send alike: the list on
+a first visit, the edit modal of a browser that already holds the panel and the screen, and a reload of the table.
+Times, a record's `version`, an asset's `?id=` and the fingerprint in a once prop's key are masked as `*` first.
+`go test -run TestPagesConformance` with `LARAKIT_WRITE_PAGES=1` writes it again.
+`larakit` and `screen` are once props keyed `larakit:<fingerprint>` and `screen:<fingerprint>`: a browser that sends
+the key in `X-Inertia-Except-Once-Props` keeps its own copy, and any change to what they say makes a new key.
+
 Both test suites use SQLite in memory unless `LARAKIT_TEST_DATABASE_URL` is set, such as
 `postgres://user@127.0.0.1/larakit_test` or `mysql://user@127.0.0.1/larakit_test`.
 Give it an empty database used for nothing else: tests delete what is in it.
