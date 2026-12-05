@@ -10,10 +10,10 @@ built in.
 In a Laravel Go or Laravel Rust project:
 
 ```bash
-npx larakit install
+bunx larakit install
 ```
 
-`pnpm dlx larakit install` and `bunx larakit install` work too. You only need Node.js 20.11 or later on your own
+`npx larakit install` and `pnpm dlx larakit install` work too. You only need Node.js 20.11 or later on your own
 machine; the project itself never needs Node.
 
 ## Commands
@@ -33,8 +33,9 @@ Every command shows the files it will change and asks before changing them. `lar
 - Finds out whether the project is Go or Rust.
 - Asks for the panel's address, `/admin` by default, and whether to keep roles in the database.
 - Writes the panel to `admin/admin.go` or `src/admin.rs`, and registers it with one line.
-- Adds the crate to `Cargo.toml` in Rust. In Go, `go mod tidy` fetches the module.
-- Tells you what to run next, such as the migrations.
+- Resolves the Larakit dependency and compiles the project with Go or Cargo.
+- Offers to run Laravel's pending migrations after the build. Use `--yes` for unattended installation and add
+  `--migrate` only when the job should change the configured database.
 
 The new panel lets in people who are logged in. Its user menu shows who they are and has "Log out".
 The [Larakit repository](https://github.com/larakitdev/larakit) shows how to add screens and widgets.

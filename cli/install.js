@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline/promises';
 // The panel file is ours as long as it has this line. Roles live between the two markers.
 const MADE = 'Created by larakit install.';
 const START = '// larakit:roles', END = '// larakit:roles end';
-// The Rust crate's version that a new panel asks for. Go takes the newest with go mod tidy.
+// Last coordinated release available from both package registries.
 export const VERSION = '0.4.0';
 
 const files = {
@@ -46,7 +46,7 @@ function hasUser(dir, lang) {
   return /pub struct User \{[^}]*\bpub name: String[^}]*\bpub email: String/.test(read('src/models/user.rs')) && /\bUser\b/.test(read('src/models/mod.rs'));
 }
 
-function panelCode(lang, path, roles, module) {
+function panelCode(lang, path, roles, module, rustDependency) {
   if (lang === 'go') {
     const user = module === undefined ? '' : `\t\t// Guests sign in at ${path}/login. The user menu has "Profile" and "Log out".
 \t\tAuth: larakit.Auth[models.User](),
@@ -55,6 +55,8 @@ function panelCode(lang, path, roles, module) {
 package admin
 
 import (
+\t"context"
+
 \tlarakit "github.com/larakitdev/larakit-go"
 \t"go.laravel.com/auth"
 \t"go.laravel.com/web"${module === undefined ? '' : `\n\n\t"${module}/models"`}
@@ -67,7 +69,14 @@ func Panel() *larakit.Panel {
 \t\tPath: ${JSON.stringify(path)},
 \t\t// Only people who are logged in may enter.
 \t\tAccess:  func(r *web.Request) bool { return auth.Check(r) },
-\t\tScreens: []larakit.Screen{},
+\t\tDashboard: []*larakit.Widget{
+\t\t\tlarakit.Stats("welcome", "Welcome to Larakit", func(_ context.Context) ([]larakit.Stat, error) {
+\t\t\t\treturn []larakit.Stat{{Label: "Panel status", Value: "Ready to build", Icon: "check", Note: "Add your first resource to start managing records."}}, nil
+\t\t\t}),
+\t\t\tlarakit.Stats("documentation", "Documentation", func(_ context.Context) ([]larakit.Stat, error) {
+\t\t\t\treturn []larakit.Stat{{Label: "Getting started", Value: "Build your first screen", Icon: "book", Note: "Follow the guide to scaffold and register a resource."}}, nil
+\t\t\t}).Link("Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"),
+\t\t},
 ${user}\t\t${START}
 ${roles ?? ''}\t\t${END}
 \t}
@@ -78,12 +87,25 @@ ${roles ?? ''}\t\t${END}
         .auth(larakit::auth::<User>())
 `;
   return `//! The admin panel. ${MADE}
-use larakit::Panel;
+${rustDependency ? `use ${rustDependency.replaceAll('-', '_')} as larakit;\n` : ''}use larakit::{Panel, Stat, stats};
 ${module === undefined ? '' : '\nuse crate::models::User;\n'}
 /// The admin panel at ${path}. Add your screens with \`.screen(...)\`.
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", ${JSON.stringify(path)}, |request| larakit::user_id(request).is_some())
+        .dashboard([
+            stats("welcome", "Welcome to Larakit", || async {
+                Ok(vec![Stat::new("Panel status", "Ready to build")
+                    .icon("check")
+                    .note("Add your first resource to start managing records.")])
+            }),
+            stats("documentation", "Documentation", || async {
+                Ok(vec![Stat::new("Getting started", "Build your first screen")
+                    .icon("book")
+                    .note("Follow the guide to scaffold and register a resource.")])
+            })
+            .link("Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"),
+        ])
 ${user}        ${START}
 ${roles ?? ''}        ${END}
 }
@@ -121,6 +143,7 @@ function register(lang, text, module) {
     const at = providers.index + providers[0].length;
     return text.slice(0, at) + `\n${indentAt(text, providers.index)}    ${providers[1]}.add(crate::admin::panel());` + text.slice(at);
   }
+  if (/\.with_providers\(/.test(text)) return undefined;
   const configure = text.match(/Application::configure\(\)/);
   if (!configure) return undefined;
   const at = configure.index + configure[0].length, pad = indentAt(text, configure.index);
@@ -132,16 +155,19 @@ function register(lang, text, module) {
 const indentAt = (text, index) => text.slice(text.lastIndexOf('\n', index) + 1).match(/^[ \t]*/)[0];
 
 /** The changes `larakit install` makes, without making them. */
-export function planInstall(dir, { lang, path = '/admin', roles = false, superAdmins = [], local }) {
+export function planInstall(dir, { lang, path = '/admin', roles = false, superAdmins = [], rustDependency }) {
   lang = detect(dir, lang);
   if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(path)) throw new Error(`"${path}" can't be the panel's address. Use something like /admin.`);
   checkIds(superAdmins);
   const f = files[lang], changes = [], manual = [];
   const panelPath = join(dir, f.panel);
+  let configuredPath = path;
   if (existsSync(panelPath)) {
-    if (!readFileSync(panelPath, 'utf8').includes(MADE)) throw new Error(`${f.panel} exists already and larakit install did not make it. Move it away first.`);
+    const installed = readFileSync(panelPath, 'utf8');
+    if (!installed.includes(MADE)) throw new Error(`${f.panel} exists already and larakit install did not make it. Move it away first.`);
+    configuredPath = installed.match(lang === 'go' ? /^\s*Path:\s*"([^"]+)"/m : /Panel::new\("Admin",\s*"([^"]+)"/)?.[1];
   } else {
-    changes.push({ file: f.panel, why: 'the panel', text: panelCode(lang, path, roles ? rolesCode(lang, superAdmins) : undefined, !hasUser(dir, lang) ? undefined : lang === 'go' ? goModule(dir) : 'crate') });
+    changes.push({ file: f.panel, why: 'the panel', text: panelCode(lang, path, roles ? rolesCode(lang, superAdmins) : undefined, !hasUser(dir, lang) ? undefined : lang === 'go' ? goModule(dir) : 'crate', rustDependency) });
   }
   const appPath = join(dir, f.app);
   const app = existsSync(appPath) ? readFileSync(appPath, 'utf8') : undefined;
@@ -157,29 +183,7 @@ export function planInstall(dir, { lang, path = '/admin', roles = false, superAd
     const lib = readFileSync(join(dir, 'src/lib.rs'), 'utf8');
     if (!/^\s*(pub\s+)?mod\s+admin\s*;/m.test(lib)) changes.push({ file: 'src/lib.rs', why: 'the admin module', text: lib.replace(/\n*$/, '\n') + 'pub mod admin;\n' });
   }
-  changes.push(...dependency(dir, lang, local));
-  let next = lang === 'go' ? 'Next: run go mod tidy, then go run . migrate.' : 'Next: run cargo run -- migrate.';
-  if (hasUser(dir, lang)) next += ' Then add who signs in with npx larakit make user.';
-  return { lang, changes, manual, next };
-}
-
-/** Adds Larakit to go.mod or Cargo.toml when it is missing. */
-function dependency(dir, lang, local) {
-  if (local !== undefined) {
-    if (!existsSync(join(local, lang))) throw new Error(`${local} is not a Larakit checkout: it has no ${lang} directory.`);
-    local = realpathSync(join(local, lang));
-  }
-  if (lang === 'go') {
-    const mod = readFileSync(join(dir, 'go.mod'), 'utf8');
-    if (local === undefined || mod.includes('github.com/larakitdev/larakit-go')) return [];
-    return [{ file: 'go.mod', why: 'use Larakit from ' + local, text: mod.replace(/\n*$/, '\n') + `\nrequire github.com/larakitdev/larakit-go v0.0.0\n\nreplace github.com/larakitdev/larakit-go => ${JSON.stringify(local)}\n` }];
-  }
-  const cargo = readFileSync(join(dir, 'Cargo.toml'), 'utf8');
-  if (/^larakit\s*=/m.test(cargo)) return [];
-  const line = `larakit = ${local === undefined ? `"${VERSION}"` : `{ path = ${JSON.stringify(local)} }`}`;
-  const deps = cargo.match(/^\[dependencies\]\n/m);
-  const text = deps ? cargo.slice(0, deps.index + deps[0].length) + line + '\n' + cargo.slice(deps.index + deps[0].length) : cargo.replace(/\n*$/, '\n') + `\n[dependencies]\n${line}\n`;
-  return [{ file: 'Cargo.toml', why: 'add Larakit', text }];
+  return { lang, changes, manual, path: configuredPath, signIn: hasUser(dir, lang) };
 }
 
 function checkIds(ids) {
@@ -245,7 +249,6 @@ export async function apply(dir, plan, { yes, out = console.log }) {
       if (go.length) spawnSync('gofmt', ['-w', ...go]);
     }
     out('Done. The changes show in git, so you can undo them there.');
-    if (plan.next) out(plan.next);
   }
   for (const m of plan.manual) out('You do this yourself: ' + m);
   if (plan.after) out(plan.after);
@@ -262,19 +265,21 @@ async function ask(question, fallback) {
   }
 }
 
-async function confirm(question, yes) {
+export async function confirm(question, yes) {
   const answer = (await ask(question + (yes ? ' (Y/n)' : ' (y/N)'), '')).toLowerCase();
-  return answer === '' ? yes : answer.startsWith('y') || answer.startsWith('e');
+  return answer === '' ? yes : answer === 'y' || answer === 'yes';
 }
 
 /** Fills in what the flags left out, by asking when someone is there to answer. */
-export async function questions(values, { install }) {
-  const tty = process.stdin.isTTY && !values.yes;
+export async function questions(values, { install, dir }) {
+  const tty = process.stdin.isTTY && process.stdout.isTTY && !values.yes;
   const ids = values.super?.split(',').map((s) => s.trim()).filter(Boolean);
   const options = { lang: values.lang, path: values.path, local: values.local, superAdmins: ids };
   if (install) {
+    const lang = detect(dir, values.lang);
+    if (existsSync(join(dir, files[lang].panel))) return options;
     if (values.path === undefined && tty) options.path = await ask('Panel address:', '/admin');
-    options.roles = values.roles ? true : values['no-roles'] ? false : tty ? await confirm('Keep roles and permissions in the database?', true) : false;
+    options.roles = values.roles ? true : values['no-roles'] ? false : tty ? await confirm('Enable database-backed roles and permissions?', false) : false;
     if (!options.roles) return options;
   }
   if (ids === undefined && tty) {

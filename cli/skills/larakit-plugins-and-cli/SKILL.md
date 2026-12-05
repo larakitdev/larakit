@@ -11,7 +11,7 @@ Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work ide
 
 | Command | Purpose |
 |---|---|
-| `npx larakit install [--path /admin] [--roles \| --no-roles] [--super id,id] [--lang go\|rust] [--local path] [--yes]` | Adds a Larakit panel to a Laravel Go or Rust project (`admin/admin.go` or `src/admin.rs`) |
+| `npx larakit install [--path /admin] [--roles \| --no-roles] [--super id,id] [--lang go\|rust] [--local path] [--yes] [--migrate \| --no-migrate] [--scaffold-only]` | Installs, registers and builds a Larakit panel for Laravel Go/Rust 0.2.x (`admin/admin.go` or `src/admin.rs`) |
 | `npx larakit roles install [--super id,id] [--lang go\|rust] [--yes]` | Enables DB-backed roles in a generated panel file |
 | `npx larakit roles remove [--lang go\|rust] [--yes]` | Disables DB-backed roles (keeps DB tables/rows) |
 | `npx larakit make resource <Name>` | Scaffolds a Larakit `Resource` screen in Go or Rust |

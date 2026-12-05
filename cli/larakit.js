@@ -2,6 +2,7 @@
 import { parseArgs } from 'node:util';
 import { create } from './create.js';
 import { test } from './check.js';
+import { installProject } from './setup.js';
 import { apply, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
 import { listLocales, publishLocales } from './lang.js';
 import { make } from './make.js';
@@ -11,9 +12,12 @@ import { installSkills, listSkills } from './skills.js';
 import { listThemes, publishTheme } from './theme.js';
 import { listParts, publishParts } from './ui.js';
 
-const help = `larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes]
+const help = `larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes] [--migrate | --no-migrate] [--scaffold-only]
     Adds an admin panel to the Laravel Go or Rust project in this directory. It asks what it needs,
     shows the files it will change and asks before changing them. --yes changes them without asking.
+    Builds the project and offers to run its pending database migrations.
+    --yes approves source changes. Pass --migrate separately to approve database changes.
+    --scaffold-only writes the panel and registration for manual setup.
     --roles keeps roles and permissions in the database. --super names the users who may do everything.
 
 larakit roles install [--super id,id] [--yes]
@@ -67,9 +71,10 @@ try {
     path: { type: 'string' }, roles: { type: 'boolean' }, 'no-roles': { type: 'boolean' }, super: { type: 'string' },
     name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' },
     dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' },
+    migrate: { type: 'boolean' }, 'no-migrate': { type: 'boolean' }, 'scaffold-only': { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' } } });
   const [group, command, target, ...rest] = positionals;
-  const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'super', 'local', 'yes']
+  const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'super', 'local', 'yes', 'migrate', 'no-migrate', 'scaffold-only']
     : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes'] : ['lang', 'yes'])
     : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force'])
     : group === 'doctor' ? ['lang']
@@ -82,10 +87,18 @@ try {
   const foreign = Object.keys(values).find((v) => v !== 'help' && !allowed.includes(v));
   const dir = process.cwd();
   if (values.help || !group) console.log(help);
-  else if (foreign || values.roles && values['no-roles']) throw new Error('Unknown command or option.\n\n' + help);
+  else if (foreign || values.roles && values['no-roles'] || values.migrate && (values['no-migrate'] || values['scaffold-only']) || values.local && values['scaffold-only']) throw new Error('Unknown command or option.\n\n' + help);
   else if (group === 'install' && !command) {
-    const options = await questions(values, { install: true });
-    process.exitCode = await apply(dir, withWarning(planInstall(dir, options), options), values);
+    const options = await questions(values, { install: true, dir });
+    if (values['scaffold-only']) {
+      const plan = withWarning(planInstall(dir, options), options);
+      process.exitCode = await apply(dir, plan, values);
+      if (!process.exitCode && plan.changes.length) {
+        console.log('Run larakit install again to resolve dependencies, compile, and configure migrations.');
+      }
+    } else {
+      process.exitCode = await installProject(dir, options, values, withWarning);
+    }
   } else if (group === 'roles' && command === 'install' && !target) {
     const options = await questions(values, { install: false });
     process.exitCode = await apply(dir, withWarning(planRolesInstall(dir, options), { ...options, roles: true }), values);

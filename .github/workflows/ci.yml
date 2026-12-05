@@ -48,6 +48,42 @@ jobs:
       - name: The docs mark what is only for Go or only for Rust
         run: node docs/languages.mjs check
 
+  installer:
+    name: Installer on Laravel ${{ matrix.lang }} (${{ matrix.toolchain }})
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[ci]')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lang: go, toolchain: '1.27.3', local: '0' }
+          - { lang: go, toolchain: '1.27.x', local: '1' }
+          - { lang: rust, toolchain: '1.99.0', local: '0' }
+          - { lang: rust, toolchain: stable, local: '1' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-go@v6
+        if: matrix.lang == 'go'
+        with:
+          go-version: ${{ matrix.toolchain }}
+          check-latest: true
+          cache-dependency-path: go/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.lang == 'rust'
+        with:
+          toolchain: ${{ matrix.toolchain }}
+      - uses: Swatinem/rust-cache@v2
+        if: matrix.lang == 'rust'
+      - run: bun run test install-lifecycle.test.js
+        working-directory: cli
+        env:
+          LARAKIT_INSTALL_MATRIX: ${{ matrix.lang }}
+          LARAKIT_INSTALL_LOCAL: ${{ matrix.local }}
+
   go:
     name: Go on ${{ matrix.db }}
     if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[ci]')

@@ -38,57 +38,33 @@ them there. An unknown command or option prints the help and exits with code 2.
 ## install
 
 ```bash
-npx larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes]
+bunx larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes] [--migrate | --no-migrate] [--scaffold-only]
 ```
 
 Adds an admin panel to the <!-- go -->Laravel Go<!-- /go --><!-- rust -->Laravel Rust<!-- /rust --> project in the current directory. It asks for what the options leave
 out. [Installation](getting-started/installation.md) shows what it writes.
 
-<!-- go -->
 | Option | What it does |
 |---|---|
 | `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin`. Without it, the command asks, with `/admin` as the default |
 | `--roles` | Keeps roles and permissions in the database |
-| `--no-roles` | Doesn't. Without either, the command asks; the answer defaults to yes. With `--yes` or without a terminal, roles stay off |
+| `--no-roles` | Keeps roles off. With neither flag, the installer defaults to roles off and offers them interactively |
 | `--super id,id` | The user ids of the super admins, who may do everything. Only with roles. Without it, the command asks |
-| `--lang go` | The project's language. Only needed when the project is also a Rust project |
-| `--local path` | Uses a Larakit checkout on this computer in place of the published package. It adds a `require` and a `replace` to `go.mod` |
-| `--yes`, `-y` | Changes the files without asking |
-<!-- /go -->
-<!-- rust -->
-| Option | What it does |
-|---|---|
-| `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin`. Without it, the command asks, with `/admin` as the default |
-| `--roles` | Keeps roles and permissions in the database |
-| `--no-roles` | Doesn't. Without either, the command asks; the answer defaults to yes. With `--yes` or without a terminal, roles stay off |
-| `--super id,id` | The user ids of the super admins, who may do everything. Only with roles. Without it, the command asks |
-| `--lang rust` | The project's language. Only needed when the project is also a Go project |
-| `--local path` | Uses a Larakit checkout on this computer in place of the published package. It adds a `path` dependency to `Cargo.toml` |
-| `--yes`, `-y` | Changes the files without asking |
-<!-- /rust -->
+| `--lang go`, `--lang rust` | The project's language. Only needed when a project is both |
+| `--local path` | Uses a Larakit checkout on this computer in place of the published package. In Go it adds a `require` and a `replace` to `go.mod`; in Rust a `path` dependency |
+| `--yes`, `-y` | Approves source changes and the build, and skips interactive prompts |
+| `--migrate` | Approves running all pending Laravel migrations after a successful build |
+| `--no-migrate` | Skips the migration prompt and step |
+| `--scaffold-only` | Writes the panel and application registration for manual setup. Run install again to resolve dependencies and compile |
 
-What it does:
-
-<!-- go -->
-- Writes the panel to `admin/admin.go`. If that file exists and the command did not make it, it stops.
-- Registers the panel: `admin.Panel()` in `Packages` in `bootstrap/app.go`. When it can't tell where the line goes,
-  it tells you to add it yourself and exits with code 1.
-- Adds nothing to `go.mod`: `go mod tidy` fetches the module afterwards.
-- Runs `gofmt` on the files it wrote.
-- Prints what to run next: `go mod tidy`, then `go run . migrate`.
-<!-- /go -->
-<!-- rust -->
-- Writes the panel to `src/admin.rs`. If that file exists and the command did not make it, it stops.
-- Registers the panel: `providers.add(crate::admin::panel())` in `with_providers` in `src/app.rs`. It also adds
-  `pub mod admin;` to `src/lib.rs`. When it can't tell where the line goes, it tells you to add it yourself and exits
-  with code 1.
-- Adds `larakit` to `[dependencies]` in `Cargo.toml`.
-- Prints what to run next: `cargo run -- migrate`.
-<!-- /rust -->
+The installer resolves dependencies and compiles using the project's Go or Cargo toolchain. It formats generated Go
+files and creates a local `.env` from an eligible starter template when one is missing. Custom bootstraps that cannot
+be registered safely receive manual registration instructions before any changes are applied.
 
 The new panel lets in people who are logged in. When the project has a `User` model with a name and an email, the
 panel also gets its own sign-in page at `{path}/login`, password reset, and a user menu with "Profile" and "Log out".
-See [Signing in](panel/configuration.md#signing-in). Running the command again when the panel is there changes nothing.
+See [Signing in](panel/configuration.md#signing-in). Running the command again keeps the existing panel and verifies
+the build. Pass `--migrate` to resume database setup.
 
 With roles on and no super admin, the panel is empty for everyone, and the command says so.
 
