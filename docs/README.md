@@ -6,7 +6,8 @@ description: Admin panels for Laravel, described in your project's language.
 # Larakit documentation
 
 Larakit gives a Laravel app an admin panel. You describe tables, forms, actions and dashboards in code, and Larakit
-serves them with a polished React UI that is built into the package. Every example shows Go first and Rust second.
+serves them with a polished React UI that is built into the package. Here every example shows Go first and Rust second;
+[larakit.com/docs](https://larakit.com/docs) shows each language on its own.
 
 Try the [live demo](https://demo.larakit.com) to see what you are building.
 
@@ -39,7 +40,7 @@ Try the [live demo](https://demo.larakit.com) to see what you are building.
 - [Actions](resources/actions.md): buttons for one record, for many, or above the table, with modals and slide-overs.
 - [Infolists](resources/infolists.md): dedicated read-only record views with formatted entries and layouts.
 - [Relation managers](resources/relation-managers.md): nested child resource tables on a parent record.
-- [Data screens](resources/data-screens.md): custom non-model tables backed by Go slices or Rust structs.
+- [Data screens](resources/data-screens.md): custom non-model tables backed by data of your own.
 
 ## More
 

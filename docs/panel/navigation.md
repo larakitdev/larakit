@@ -29,16 +29,17 @@ The menu follows this order:
 
 1. "Dashboard", with the `home` icon, when the panel has [widgets](../dashboards.md). Without widgets there is no
    dashboard, and the panel opens on the first screen.
-2. The screens, in the order of `Screens` in Go, or of the `.screen(...)` calls in Rust.
+2. The screens, in the order of <!-- go -->`Screens`<!-- /go --><!-- rust -->the `.screen(...)` calls<!-- /rust -->.
 3. The screens of [plugins](../plugins.md), in the order of the plugins.
-4. The pages of the panel, in the order of `Pages` in Go, or of the `.page(...)` calls in Rust.
+4. The pages of the panel, in the order of <!-- go -->`Pages`<!-- /go --><!-- rust -->the `.page(...)` calls<!-- /rust -->.
 5. The pages of plugins. See [Custom pages](pages.md).
 
 To change the order, change the order of the screens and pages. There is no separate number for it.
 
 ## Groups
 
-`Group` puts a screen below a heading in the menu. Screens with the same heading are shown together.
+A screen's <!-- go -->`Group`<!-- /go --><!-- rust -->`.group(...)`<!-- /rust --> puts it below a heading in the menu. Screens with the
+same heading are shown together.
 
 ```go
 Screens: []larakit.Screen{
@@ -56,7 +57,7 @@ Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
 ```
 
 Entries without a group come first, with the dashboard. Then come the groups, in the order in which their first entry
-appears. A [custom page](pages.md) takes a group the same way, with `Group` in Go and `.group(...)` in Rust, so it can
+appears. A [custom page](pages.md) takes a group the same way, with <!-- go -->`Group`<!-- /go --><!-- rust -->`.group(...)`<!-- /rust -->, so it can
 sit under the same heading as your screens.
 
 ### Groups that fold away
@@ -79,9 +80,9 @@ The default is `fixed`: every group stays open. The narrow menu and the menu on 
 
 ## Icons
 
-`Icon` gives a screen its picture in the menu. Icons are also used by [actions](../resources/actions.md),
-[links](configuration.md#links), notifications, dashboard stats and custom pages. An icon name that is neither
-built in nor added by you stops the application, so a typo can't reach the browser.
+A screen's <!-- go -->`Icon`<!-- /go --><!-- rust -->`.icon(...)`<!-- /rust --> gives it its picture in the menu. Icons are also used by
+[actions](../resources/actions.md), [links](configuration.md#links), notifications, dashboard stats and custom pages. An
+icon name that is neither built in nor added by you stops the application, so a typo can't reach the browser.
 
 ### Built-in icons
 
@@ -99,8 +100,7 @@ built in nor added by you stops the application, so a typo can't reach the brows
 | `star` | `sun` | `tag` | `trash` | `truck` |
 | `upload` | `user` | `users` | `warning` | `x` |
 
-The list is part of the protocol, so it is the same in both languages: `larakit.Icons` in Go and `larakit::ICONS` in
-Rust.
+The list is part of the protocol: <!-- go -->`larakit.Icons`<!-- /go --><!-- rust -->`larakit::ICONS`<!-- /rust -->.
 
 ### Icons of your own
 
@@ -118,7 +118,7 @@ Icons: map[string]string{
 ```
 
 The name is lowercase letters, digits and dashes. The path may hold only letters, digits, spaces, commas, dots and
-dashes, so it can't carry anything but a drawing. Use the new name anywhere an icon goes: `Icon("pen")`.
+dashes, so it can't carry anything but a drawing. Use the new name anywhere an icon goes: <!-- go -->`Icon("pen")`<!-- /go --><!-- rust -->`.icon("pen")`<!-- /rust -->.
 
 ## Badges
 
@@ -140,7 +140,10 @@ Resource::new("orders", "Orders", Order::query).navigation_badge(|| async {
 })
 ```
 
-In Rust, use `.navigation_badge_with_request(|request| async move { ... })` when the badge count depends on the signed-in user or active tenant.
+<!-- rust -->
+Use `.navigation_badge_with_request(|request| async move { ... })` when the badge count depends on the signed-in user
+or active tenant.
+<!-- /rust -->
 
 The menu reads the numbers when the panel opens, on every new page, and after every change made in the panel. A 0 shows
 nothing, and a visitor who may not see the screen gets no number. The function runs for every screen with a badge each
@@ -150,7 +153,7 @@ A [badge column](../resources/columns.md) is a different thing: it shows a value
 
 ## Side or top
 
-The menu is at the side by default. With `Nav: "top"` it is a row at the top of the page. The top menu shows the
+The menu is at the side by default. With <!-- go -->`Nav: "top"`<!-- /go --><!-- rust -->`nav: "top"`<!-- /rust --> it is a row at the top of the page. The top menu shows the
 entries without group headings.
 
 ```go
@@ -169,6 +172,6 @@ first letter there, so give every screen an icon if people use the narrow menu. 
 button, and opens over the page.
 
 [Themes and layout](themes-and-layout.md#layout) has the other layout settings, such as turning the topbar off.
-See [Topbar & Render Hooks](hooks.md) for styled topbar `Links`, server-backed `TopbarActions`, and the 22 render
+See [Topbar & Render Hooks](hooks.md) for styled topbar links, server-backed topbar actions, and the 22 render
 hook slots (including `sidebar.header`, `sidebar.nav.start`, `sidebar.nav.end`, and `sidebar.footer`), or a
 [plugin](../plugins.md) to replace the whole menu with one of its own.

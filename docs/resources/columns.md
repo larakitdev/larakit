@@ -40,13 +40,16 @@ Sorting and searching are covered in [Tables](tables.md#sorting).
 
 Each column has a key and a label. The label is the column's heading.
 
-In Go, the key is a column of the model, in snake case: `published_at` is the field `PublishedAt`, or the field
-whose `db` tag says so. A dot follows a relationship, so `user.name` is the `Name` of the post's `User`. Larakit
-checks every key when the panel starts and loads the relationships that the columns name.
-
-In Rust, the key is a name of your choice, and the function after the label reads the value. It may return anything
-that turns into JSON: text, a number, a `bool` or an `Option`, where `None` is no value. The resource's query loads
-the relationships, with `.with(Post::user)`.
+<!-- go -->
+The key is a column of the model, in snake case: `published_at` is the field `PublishedAt`, or the field whose `db`
+tag says so. A dot follows a relationship, so `user.name` is the `Name` of the post's `User`. Larakit checks every key
+when the panel starts and loads the relationships that the columns name.
+<!-- /go -->
+<!-- rust -->
+The key is a name of your choice, and the function after the label reads the value. It may return anything that turns
+into JSON: text, a number, a `bool` or an `Option`, where `None` is no value. The resource's query loads the
+relationships, with `.with(Post::user)`.
+<!-- /rust -->
 
 ```rust
 Resource::new("posts", "Posts", || Post::query().with(Post::user).with(Post::topic))
@@ -60,14 +63,26 @@ The key also names the column in the table's [address](tables.md#addresses), suc
 
 ## Kinds of columns
 
-| Go | Rust | Shows |
-|---|---|---|
-| `Text(key, label)` | `text(key, label, read)` | The value as text. The formats below turn it into money, numbers or dates. |
-| `Badge(key, label)` | `badge(key, label, read)` | The value as a badge, with a color for each value. |
-| `Bool(key, label)` | `boolean(key, label, read)` | A check for true, a cross for false. |
-| `Image(key, label)` | `image(key, label, read)` | A picture. The value is its address. |
-| `Color(key, label)` | `color(key, label, read)` | A small swatch and the value, a CSS color such as `#bef264`. |
-| `Custom(kind, key, label)` | `custom(kind, key, label, read)` | The value with a plugin's component. See [below](#columns-from-plugins). |
+<!-- go -->
+| Column | Shows |
+| --- | --- |
+| `Text(key, label)` | The value as text. The formats below turn it into money, numbers or dates. |
+| `Badge(key, label)` | The value as a badge, with a color for each value. |
+| `Bool(key, label)` | A check for true, a cross for false. |
+| `Image(key, label)` | A picture. The value is its address. |
+| `Color(key, label)` | A small swatch and the value, a CSS color such as `#bef264`. |
+| `Custom(kind, key, label)` | The value with a plugin's component. See [below](#columns-from-plugins). |
+<!-- /go -->
+<!-- rust -->
+| Column | Shows |
+| --- | --- |
+| `text(key, label, read)` | The value as text. The formats below turn it into money, numbers or dates. |
+| `badge(key, label, read)` | The value as a badge, with a color for each value. |
+| `boolean(key, label, read)` | A check for true, a cross for false. |
+| `image(key, label, read)` | A picture. The value is its address. |
+| `color(key, label, read)` | A small swatch and the value, a CSS color such as `#bef264`. |
+| `custom(kind, key, label, read)` | The value with a plugin's component. See [below](#columns-from-plugins). |
+<!-- /rust -->
 
 ```go
 larakit.Text("title", "Title")
@@ -85,22 +100,35 @@ image("cover", "Cover", |p: &Post| p.cover.clone())
 color("topic.color", "Topic color", |p: &Post| p.topic.color.clone())
 ```
 
-A `Bool` column also counts `1`, `"1"` and `"true"` as true.
+A <!-- go -->`Bool`<!-- /go --><!-- rust -->`boolean`<!-- /rust --> column also counts `1`, `"1"` and `"true"` as true.
 
 ## Formats
 
 A format turns a text or badge column's value into something easier to read, in the visitor's language. Other kinds
 of columns have no format.
 
-| Go | Rust | Shows |
-|---|---|---|
-| `Money("EUR")` | `money("EUR")` | An amount in a currency, such as €19.99. The currency is three capital letters. |
-| `Money("EUR").Cents()` | `money("EUR").cents()` | The same, for an amount kept in cents: `1999` is €19.99. |
-| `Number(2)` | `number(2)` | A number with this many decimals, from 0 to 20, such as 1,234.50. |
-| `Date()` | `date()` | The date, such as Mar 4. A date of another year shows the year. |
-| `DateTime()` | `date_time()` | The date and the time of day. |
-| `Time()` | `time()` | The time of day. |
-| `Since()` | `since()` | How long ago, such as "3 hours ago". |
+<!-- go -->
+| Column | Shows |
+| --- | --- |
+| `Money("EUR")` | An amount in a currency, such as €19.99. The currency is three capital letters. |
+| `Money("EUR").Cents()` | The same, for an amount kept in cents: `1999` is €19.99. |
+| `Number(2)` | A number with this many decimals, from 0 to 20, such as 1,234.50. |
+| `Date()` | The date, such as Mar 4. A date of another year shows the year. |
+| `DateTime()` | The date and the time of day. |
+| `Time()` | The time of day. |
+| `Since()` | How long ago, such as "3 hours ago". |
+<!-- /go -->
+<!-- rust -->
+| Column | Shows |
+| --- | --- |
+| `money("EUR")` | An amount in a currency, such as €19.99. The currency is three capital letters. |
+| `money("EUR").cents()` | The same, for an amount kept in cents: `1999` is €19.99. |
+| `number(2)` | A number with this many decimals, from 0 to 20, such as 1,234.50. |
+| `date()` | The date, such as Mar 4. A date of another year shows the year. |
+| `date_time()` | The date and the time of day. |
+| `time()` | The time of day. |
+| `since()` | How long ago, such as "3 hours ago". |
+<!-- /rust -->
 
 ```go
 larakit.Text("price", "Price").Money("EUR")
@@ -119,20 +147,32 @@ text("updated_at", "Updated", |p: &Post| p.updated_at.to_string()).since()
 ```
 
 `Money` shows the value as it is, in whole units such as `19.99`. Many apps keep money in cents, as a whole number,
-so that sums are exact. Add `Cents()` (Rust: `.cents()`) and the browser divides the value by the currency's smallest
+so that sums are exact. Add <!-- go -->`Cents()`<!-- /go --><!-- rust -->`.cents()`<!-- /rust --> and the browser divides the value by the currency's smallest
 unit: by 100 for EUR, by 1 for JPY, by 1000 for KWD.
 Times are shown in the visitor's time zone. A date without a time, such as `2026-03-04`, is the same day everywhere.
 
 ## Text around the value
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Prefix(text)` | `prefix(text)` | Text before the value, such as `#`. |
-| `Suffix(text)` | `suffix(text)` | Text after the value, such as ` views`. |
-| `Description(key)` | `description(read)` | Another value in small text below this one. |
-| `Placeholder(text)` | `placeholder(text)` | Text shown when there is no value. |
-| `Tooltip(text)` | `tooltip(text)` | Text shown when the mouse is on the value. |
-| `Limit(n)` | `limit(n)` | Cuts the text after `n` letters. The whole text is in its tooltip. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `Prefix(text)` | Text before the value, such as `#`. |
+| `Suffix(text)` | Text after the value, such as ` views`. |
+| `Description(key)` | Another value in small text below this one. |
+| `Placeholder(text)` | Text shown when there is no value. |
+| `Tooltip(text)` | Text shown when the mouse is on the value. |
+| `Limit(n)` | Cuts the text after `n` letters. The whole text is in its tooltip. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `prefix(text)` | Text before the value, such as `#`. |
+| `suffix(text)` | Text after the value, such as ` views`. |
+| `description(read)` | Another value in small text below this one. |
+| `placeholder(text)` | Text shown when there is no value. |
+| `tooltip(text)` | Text shown when the mouse is on the value. |
+| `limit(n)` | Cuts the text after `n` letters. The whole text is in its tooltip. |
+<!-- /rust -->
 
 ```go
 larakit.Text("id", "ID").Prefix("#")
@@ -154,22 +194,41 @@ text("published_at", "Published", |p: &Post| p.published_at.map(|t| t.to_string(
 text("status", "Status", |p: &Post| p.status.clone()).tooltip("Drafts are only seen in the panel")
 ```
 
-In Go, `Description` takes the key of another column of the model, which may be related, such as `user.email`. In
-Rust it takes a function that reads the value.
+<!-- go -->
+`Description` takes the key of another column of the model, which may be related, such as `user.email`.
+<!-- /go -->
+<!-- rust -->
+`description` takes a function that reads the value.
+<!-- /rust -->
 
 ## Layout and behavior
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Icon(name)` | `icon(name)` | Shows an icon alongside the column value. |
-| `IconAfter()` | `icon_after()` | Places the column icon after the value instead of before it. |
-| `IconColors(map)` | `icon_colors([(val, tone)])` | Sets the icon's color tone per cell value. |
-| `Center()` | `center()` | Puts the value in the middle of the column. |
-| `End()` | `end()` | Puts the value at the end of the column, which suits numbers. |
-| `NoWrap()` | `no_wrap()` | Keeps the value on one line. |
-| `Copyable()` | `copyable()` | Copies the value when someone clicks it. |
-| `Toggleable()` | `toggleable()` | Lets people hide the column. |
-| `Hidden()` | `hidden()` | Hides the column until someone shows it. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `Icon(name)` | Shows an icon alongside the column value. |
+| `IconAfter()` | Places the column icon after the value instead of before it. |
+| `IconColors(map)` | Sets the icon's color tone per cell value. |
+| `Center()` | Puts the value in the middle of the column. |
+| `End()` | Puts the value at the end of the column, which suits numbers. |
+| `NoWrap()` | Keeps the value on one line. |
+| `Copyable()` | Copies the value when someone clicks it. |
+| `Toggleable()` | Lets people hide the column. |
+| `Hidden()` | Hides the column until someone shows it. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `icon(name)` | Shows an icon alongside the column value. |
+| `icon_after()` | Places the column icon after the value instead of before it. |
+| `icon_colors([(val, tone)])` | Sets the icon's color tone per cell value. |
+| `center()` | Puts the value in the middle of the column. |
+| `end()` | Puts the value at the end of the column, which suits numbers. |
+| `no_wrap()` | Keeps the value on one line. |
+| `copyable()` | Copies the value when someone clicks it. |
+| `toggleable()` | Lets people hide the column. |
+| `hidden()` | Hides the column until someone shows it. |
+<!-- /rust -->
 
 ```go
 larakit.Text("price", "Price").Money("EUR").End()
@@ -232,16 +291,32 @@ The value is the picture's address. For files uploaded with a form, see [File up
 
 Columns can be edited directly inside the table without opening a modal or edit page.
 
-| Go | Rust | What it edits |
-|---|---|---|
-| `EditableToggle()` | `editable_toggle(save)` | A boolean switch inline in the cell. |
-| `EditableSelect(choices...)` | `editable_select(choices, save)` | Picks one of `choices` inline. |
-| `EditableText()` | `editable_text(save)` | Edits text inline. |
-| `EditableNumber()` | `editable_number(save)` | Edits a number inline. |
-| `Resource.UpdateCell(col, fn)` | (handled in `save` closure) | Custom saver for a column (Go). |
-| `Resource.AllowEditCell(col, fn)` | `Column::allow_edit(check)` | Per-row permission check for editing that cell. |
+<!-- go -->
+| Field | What it edits |
+| --- | --- |
+| `EditableToggle()` | A boolean switch inline in the cell. |
+| `EditableSelect(choices...)` | Picks one of `choices` inline. |
+| `EditableText()` | Edits text inline. |
+| `EditableNumber()` | Edits a number inline. |
+| `Resource.UpdateCell(col, fn)` | Custom saver for a column. |
+| `Resource.AllowEditCell(col, fn)` | Per-row permission check for editing that cell. |
+<!-- /go -->
+<!-- rust -->
+| Field | What it edits |
+| --- | --- |
+| `editable_toggle(save)` | A boolean switch inline in the cell. |
+| `editable_select(choices, save)` | Picks one of `choices` inline. |
+| `editable_text(save)` | Edits text inline. |
+| `editable_number(save)` | Edits a number inline. |
+| `Column::allow_edit(check)` | Per-row permission check for editing that cell. |
+<!-- /rust -->
 
-In Go, `larakit.ToggleColumn`, `larakit.SelectColumn` and `larakit.TextInputColumn` are shorthand constructors, and Larakit automatically writes scalar fields on the model in a locked transaction (or calls `UpdateCell` for custom/related logic). In Rust, pass the async saver closure directly to `editable_*`:
+<!-- go -->
+`larakit.ToggleColumn`, `larakit.SelectColumn` and `larakit.TextInputColumn` are shorthand constructors, and Larakit automatically writes scalar fields on the model in a locked transaction (or calls `UpdateCell` for custom/related logic):
+<!-- /go -->
+<!-- rust -->
+Pass the async saver closure directly to `editable_*`:
+<!-- /rust -->
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -284,17 +359,33 @@ Inline editing requires the `{screen}.update` permission and passes the resource
 
 ## Column summaries
 
-`Summarize` (`summarize` in Rust) shows aggregate calculations in the table footer across all matching records.
+The method <!-- go -->`Summarize`<!-- /go --><!-- rust -->`summarize`<!-- /rust --> shows aggregate calculations in the table footer across all matching records.
 
-| Go | Rust | Calculation |
-|---|---|---|
-| `Sum()` | `Summary::sum()` | Sum of numeric values |
-| `Avg()` | `Summary::avg()` | Average of numeric values |
-| `Min()` | `Summary::min()` | Minimum value |
-| `Max()` | `Summary::max()` | Maximum value |
-| `Count()` | `Summary::count()` | Count of non-empty values |
+<!-- go -->
+| Summary | Calculation |
+| --- | --- |
+| `Sum()` | Sum of numeric values |
+| `Avg()` | Average of numeric values |
+| `Min()` | Minimum value |
+| `Max()` | Maximum value |
+| `Count()` | Count of non-empty values |
+<!-- /go -->
+<!-- rust -->
+| Summary | Calculation |
+| --- | --- |
+| `Summary::sum()` | Sum of numeric values |
+| `Summary::avg()` | Average of numeric values |
+| `Summary::min()` | Minimum value |
+| `Summary::max()` | Maximum value |
+| `Summary::count()` | Count of non-empty values |
+<!-- /rust -->
 
-Summaries support `.Label(s)` / `.label(s)`, `.HiddenLabel()` / `.hidden_label()`, `.Money(curr)` / `.money(curr)`, `.Cents()` / `.cents()`, `.Number(decimals)` / `.number(decimals)`, `.Prefix(s)` / `.prefix(s)`, and `.Suffix(s)` / `.suffix(s)`:
+<!-- go -->
+Summaries support `.Label(s)`, `.HiddenLabel()`, `.Money(curr)`, `.Cents()`, `.Number(decimals)`, `.Prefix(s)`, and `.Suffix(s)`:
+<!-- /go -->
+<!-- rust -->
+Summaries support `.label(s)`, `.hidden_label()`, `.money(curr)`, `.cents()`, `.number(decimals)`, `.prefix(s)`, and `.suffix(s)`:
+<!-- /rust -->
 
 ```go
 larakit.Text("amount", "Amount").Money("USD").Cents().
@@ -334,7 +425,9 @@ The panel refuses to start when no installed plugin has that column. [Plugins](.
 
 The panel checks the columns once, when it starts, and stops with a message if one is wrong:
 
-- a key that the model doesn't have (Go only, since Rust reads values with functions),
+<!-- go -->
+- a key that the model doesn't have,
+<!-- /go -->
 - a currency that isn't three capital letters, or more than 20 decimals,
 - a size over 1000 pixels,
 - a format on a column that isn't text or a badge,

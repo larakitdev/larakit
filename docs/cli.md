@@ -17,16 +17,16 @@ prints every command and option.
 
 | Command | What it does |
 |---|---|
-| [`larakit install`](#install) | Adds a panel to the Laravel Go or Rust project in this directory |
+| [`larakit install`](#install) | Adds a panel to the <!-- go -->Laravel Go<!-- /go --><!-- rust -->Laravel Rust<!-- /rust --> project in this directory |
 | [`larakit roles install`](#roles-install) | Keeps roles and permissions in the database |
 | [`larakit roles remove`](#roles-remove) | Goes back to permissions in code |
-| [`larakit make`](#make) | Scaffolds a starter Go or Rust resource, page, or widget |
+| [`larakit make`](#make) | Scaffolds a starter resource, page, or widget |
 | [`larakit lang list`, `lang publish`](#lang) | Lists the 64 built-in languages or publishes editable `<locale>.json` files |
 | [`larakit theme list`, `theme publish`](#theme) | Lists presets/CSS tokens or generates an editable stylesheet |
 | [`larakit ui list`, `ui publish`](#ui) | Lists the 22 overridable UI components or scaffolds a local override plugin |
 | [`larakit hooks list`, `hooks publish`](#hooks) | Lists the 22 UI render hooks or scaffolds a local `api.hook` plugin without component overrides |
 | [`larakit skills list`, `skills install`](#skills) | Lists the 10 bundled AI agent skills or installs them for Codex/Antigravity, Claude Code, or Cursor |
-| [`larakit plugin new <id>`](#plugin-new) | Starts a plugin for Go and Rust |
+| [`larakit plugin new <id>`](#plugin-new) | Starts a plugin |
 | [`larakit plugin test [directory]`](#plugin-test) | Checks a plugin, also in a real browser |
 
 Commands that change files list each file first, as `create` or `change`, and ask before they write. Without a
@@ -39,29 +39,50 @@ them there. An unknown command or option prints the help and exits with code 2.
 npx larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes]
 ```
 
-Adds an admin panel to the Laravel Go or Rust project in the current directory. It asks for what the options leave
+Adds an admin panel to the <!-- go -->Laravel Go<!-- /go --><!-- rust -->Laravel Rust<!-- /rust --> project in the current directory. It asks for what the options leave
 out. [Installation](getting-started/installation.md) shows what it writes.
 
+<!-- go -->
 | Option | What it does |
 |---|---|
 | `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin`. Without it, the command asks, with `/admin` as the default |
 | `--roles` | Keeps roles and permissions in the database |
 | `--no-roles` | Doesn't. Without either, the command asks; the answer defaults to yes. With `--yes` or without a terminal, roles stay off |
 | `--super id,id` | The user ids of the super admins, who may do everything. Only with roles. Without it, the command asks |
-| `--lang go`, `--lang rust` | The project's language. Only needed when a project is both |
-| `--local path` | Uses a Larakit checkout on this computer in place of the published package. In Go it adds a `require` and a `replace` to `go.mod`; in Rust a `path` dependency |
+| `--lang go` | The project's language. Only needed when the project is also a Rust project |
+| `--local path` | Uses a Larakit checkout on this computer in place of the published package. It adds a `require` and a `replace` to `go.mod` |
 | `--yes`, `-y` | Changes the files without asking |
+<!-- /go -->
+<!-- rust -->
+| Option | What it does |
+|---|---|
+| `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin`. Without it, the command asks, with `/admin` as the default |
+| `--roles` | Keeps roles and permissions in the database |
+| `--no-roles` | Doesn't. Without either, the command asks; the answer defaults to yes. With `--yes` or without a terminal, roles stay off |
+| `--super id,id` | The user ids of the super admins, who may do everything. Only with roles. Without it, the command asks |
+| `--lang rust` | The project's language. Only needed when the project is also a Go project |
+| `--local path` | Uses a Larakit checkout on this computer in place of the published package. It adds a `path` dependency to `Cargo.toml` |
+| `--yes`, `-y` | Changes the files without asking |
+<!-- /rust -->
 
 What it does:
 
-- Writes the panel to `admin/admin.go` (Go) or `src/admin.rs` (Rust). If that file exists and the command did not
-  make it, it stops.
-- Registers the panel: `admin.Panel()` in `Packages` in `bootstrap/app.go`, or
-  `providers.add(crate::admin::panel())` in `with_providers` in `src/app.rs`. In Rust it also adds `pub mod admin;` to
-  `src/lib.rs`. When it can't tell where the line goes, it tells you to add it yourself and exits with code 1.
-- In Rust, adds `larakit` to `[dependencies]` in `Cargo.toml`. In Go, `go mod tidy` fetches the module afterwards.
-- Runs `gofmt` on the Go files it wrote.
-- Prints what to run next: `go mod tidy`, then `go run . migrate` in Go; `cargo run -- migrate` in Rust.
+<!-- go -->
+- Writes the panel to `admin/admin.go`. If that file exists and the command did not make it, it stops.
+- Registers the panel: `admin.Panel()` in `Packages` in `bootstrap/app.go`. When it can't tell where the line goes,
+  it tells you to add it yourself and exits with code 1.
+- Adds nothing to `go.mod`: `go mod tidy` fetches the module afterwards.
+- Runs `gofmt` on the files it wrote.
+- Prints what to run next: `go mod tidy`, then `go run . migrate`.
+<!-- /go -->
+<!-- rust -->
+- Writes the panel to `src/admin.rs`. If that file exists and the command did not make it, it stops.
+- Registers the panel: `providers.add(crate::admin::panel())` in `with_providers` in `src/app.rs`. It also adds
+  `pub mod admin;` to `src/lib.rs`. When it can't tell where the line goes, it tells you to add it yourself and exits
+  with code 1.
+- Adds `larakit` to `[dependencies]` in `Cargo.toml`.
+- Prints what to run next: `cargo run -- migrate`.
+<!-- /rust -->
 
 The new panel lets in people who are logged in. When the project has a `User` model with a name and an email, the
 panel also gets a user menu with "Log out". Running the command again when the panel is there changes nothing.
@@ -117,7 +138,12 @@ npx larakit make page <Name> [--lang go|rust] [--force]
 npx larakit make widget <Name> [--lang go|rust] [--force]
 ```
 
-Scaffolds a starter resource, custom page, or dashboard stats widget in `admin/<snake>.go` (Go) or `src/admin/<snake>.rs` (Rust), and prints the exact line to register it in `admin/admin.go` or `src/admin.rs`. Pass `--force` to overwrite an existing file, or `--lang` when a project contains both `go.mod` and `Cargo.toml`.
+<!-- go -->
+Scaffolds a starter resource, custom page, or dashboard stats widget in `admin/<snake>.go`, and prints the exact line to register it in `admin/admin.go`. Pass `--force` to overwrite an existing file, or `--lang go` when the project also has a `Cargo.toml`.
+<!-- /go -->
+<!-- rust -->
+Scaffolds a starter resource, custom page, or dashboard stats widget in `src/admin/<snake>.rs`, and prints the exact line to register it in `src/admin.rs`. Pass `--force` to overwrite an existing file, or `--lang rust` when the project also has a `go.mod`.
+<!-- /rust -->
 
 ## lang
 
@@ -173,13 +199,21 @@ npx larakit plugin new <id> [--lang go,rust] [--module github.com/you/larakit-id
 Creates a plugin in a new directory, `larakit-<id>`, with an example of a column, a field, a widget, a page and a
 route. The id is lowercase letters, digits and single dashes, and starts with a letter.
 
+<!-- go -->
 | Option | What it does |
 |---|---|
 | `--lang go,rust` | The languages of the plugin: `go`, `rust` or `go,rust`. The default is both |
-| `--module path` | The Go module path. The default is `example.com/larakit-<id>` |
+| `--module path` | The module path. The default is `example.com/larakit-<id>` |
 | `--local path` | Uses a Larakit checkout on this computer in place of the published packages |
+<!-- /go -->
+<!-- rust -->
+| Option | What it does |
+|---|---|
+| `--lang go,rust` | The languages of the plugin: `go`, `rust` or `go,rust`. The default is both |
+| `--local path` | Uses a Larakit checkout on this computer in place of the published packages |
+<!-- /rust -->
 
-It prints what to run next: `cd larakit-<id>`, `go mod tidy` for Go, then `npx larakit plugin test`.
+It prints what to run next: `cd larakit-<id>`, <!-- go -->`go mod tidy`, <!-- /go --><!-- rust --><!-- /rust -->then `npx larakit plugin test`.
 [Plugins](plugins.md) explains every part, and [Custom pages](panel/pages.md) the page.
 
 ## plugin test
@@ -199,10 +233,16 @@ and exits with code 1 when a step failed.
    light on a computer and dark on a phone. Errors, fields the keyboard can't reach and requests without the CSRF
    token fail; hard-to-read text and controls without a name are named. Your own browser tests go in
    `larakit.browser.mjs`.
-5. Runs `go vet ./...` and `go test ./...` for Go, and `cargo test` for Rust. It warns when no test calls the plugin's
-   `Check()` or `check()`. A plugin inside your application has no `go.mod` or `Cargo.toml` of its own: then the
-   command finds the application's, in a folder above, and runs `go vet` and `go test` on the plugin's folder, or
-   `cargo test` on the whole application.
+<!-- go -->
+5. Runs `go vet ./...` and `go test ./...`. It warns when no test calls the plugin's `Check()`. A plugin inside your
+   application has no `go.mod` of its own: then the command finds the application's, in a folder above, and runs
+   `go vet` and `go test` on the plugin's folder.
+<!-- /go -->
+<!-- rust -->
+5. Runs `cargo test`. It warns when no test calls the plugin's `check()`. A plugin inside your application has no
+   `Cargo.toml` of its own: then the command finds the application's, in a folder above, and runs `cargo test` on the
+   whole application.
+<!-- /rust -->
 
 | Option | What it does |
 |---|---|

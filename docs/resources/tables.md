@@ -51,22 +51,28 @@ Resource::new("posts", "Posts", || Post::query().with(Post::user))
     .empty("No posts yet", "Write the first one with New.")
 ```
 
-The Rust example needs `use laravel::db;`, `use laravel::model::Relation;` and `larakit::contains`.
+<!-- rust -->
+The example needs `use laravel::db;`, `use laravel::model::Relation;` and `larakit::contains`.
+<!-- /rust -->
 
 ## Sorting
 
 A sortable column has a button in its heading. A click sorts by it, a second click turns the order around.
 
-In Go, `Sortable` sorts by the column's key. A key such as `user.name` sorts by the related value, as long as each
-step is a `belongs_to` relationship.
+<!-- go -->
+`Sortable` sorts by the column's key. A key such as `user.name` sorts by the related value, as long as each step
+is a `belongs_to` relationship.
+<!-- /go -->
 
 ```go
 larakit.Text("title", "Title").Sortable()
 larakit.Text("user.name", "Author").Sortable()
 ```
 
-In Rust, `sortable` takes the model's column, so the compiler checks that it exists. For a related value,
-`sortable_by` takes a query that selects that one value for the current row.
+<!-- rust -->
+`sortable` takes the model's column, so the compiler checks that it exists. For a related value, `sortable_by`
+takes a query that selects that one value for the current row.
+<!-- /rust -->
 
 ```rust
 text("title", "Title", |p: &Post| p.title.clone()).sortable(Post::title)
@@ -77,8 +83,8 @@ text("user.name", "Author", |p: &Post| p.user.name.clone()).sortable_by(|| {
 })
 ```
 
-`DefaultSort` is the order the table opens with: the key of a sortable column, with `-` in front for descending.
-Without it, the records come in the order of their key.
+The table opens in the order of <!-- go -->`DefaultSort`<!-- /go --><!-- rust -->`default_sort`<!-- /rust -->: the key of a sortable column, with `-` in front
+for descending. Without it, the records come in the order of their key.
 
 ```go
 DefaultSort("-published_at")
@@ -95,16 +101,20 @@ Records with the same value keep a stable order, so no record shows up on two pa
 A search box appears above the table as soon as one column is searchable. It finds the records in which any
 searchable column contains what was typed, ignoring case.
 
-In Go, `Searchable` searches the column's key, which must hold text. Related values such as `user.name` work through
+<!-- go -->
+`Searchable` searches the column's key, which must hold text. Related values such as `user.name` work through
 `belongs_to` relationships.
+<!-- /go -->
 
 ```go
 larakit.Text("title", "Title").Searchable()
 larakit.Text("user.name", "Author").Searchable()
 ```
 
-In Rust, `searchable` takes a text column of the model. `searchable_by` takes a condition of your own, such as one on
-a related row. `larakit::contains` is the condition that a text column contains the text, ignoring case.
+<!-- rust -->
+`searchable` takes a text column of the model. `searchable_by` takes a condition of your own, such as one on a
+related row. `larakit::contains` is the condition that a text column contains the text, ignoring case.
+<!-- /rust -->
 
 ```rust
 text("title", "Title", |p: &Post| p.title.clone()).searchable(Post::title)
@@ -117,8 +127,8 @@ To search the records of every screen at once, see [global search](overview.md#g
 
 ## Pages
 
-A page has 25 records unless you say otherwise. `PerPage` lets people choose the size from a list, and the table
-starts with the first one. `DefaultPerPage` starts with another one from the list.
+A page has 25 records unless you say otherwise. <!-- go -->`PerPage`<!-- /go --><!-- rust -->`per_page`<!-- /rust --> lets people choose the size from a list, and the table
+starts with the first one. <!-- go -->`DefaultPerPage`<!-- /go --><!-- rust -->`default_per_page`<!-- /rust --> starts with another one from the list.
 
 ```go
 PerPage(10, 25, 50).DefaultPerPage(25)
@@ -128,17 +138,28 @@ PerPage(10, 25, 50).DefaultPerPage(25)
 .per_page([10, 25, 50]).default_per_page(25)
 ```
 
-A page has from 1 to 500 records. `DefaultPerPage` alone, without `PerPage`, sets the size without a choice.
+A page has from 1 to 500 records. <!-- go -->`DefaultPerPage`<!-- /go --><!-- rust -->`default_per_page`<!-- /rust --> alone, without <!-- go -->`PerPage`<!-- /go --><!-- rust -->`per_page`<!-- /rust -->, sets the size without a choice.
 
 ## Looks
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Striped()` | `striped()` | Gives every second row a background. |
-| `Poll(30 * time.Second)` | `poll(Duration::from_secs(30))` | Loads the table again every so often, while the browser tab is shown. The smallest interval is one second. |
-| `Empty(heading, description)` | `empty(heading, description)` | What an empty table says. The default is "Nothing found." |
-| `TextButtons()` | `text_buttons()` | Writes out the Filters and Columns buttons, which are icons otherwise. |
-| `IconActions()` | `icon_actions()` | Shows the buttons of a row as icons only. A button without an icon keeps its text. |
+<!-- go -->
+| Method | What it does |
+|---|---|
+| `Striped()` | Gives every second row a background. |
+| `Poll(30 * time.Second)` | Loads the table again every so often, while the browser tab is shown. The smallest interval is one second. |
+| `Empty(heading, description)` | What an empty table says. The default is "Nothing found." |
+| `TextButtons()` | Writes out the Filters and Columns buttons, which are icons otherwise. |
+| `IconActions()` | Shows the buttons of a row as icons only. A button without an icon keeps its text. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `striped()` | Gives every second row a background. |
+| `poll(Duration::from_secs(30))` | Loads the table again every so often, while the browser tab is shown. The smallest interval is one second. |
+| `empty(heading, description)` | What an empty table says. The default is "Nothing found." |
+| `text_buttons()` | Writes out the Filters and Columns buttons, which are icons otherwise. |
+| `icon_actions()` | Shows the buttons of a row as icons only. A button without an icon keeps its text. |
+<!-- /rust -->
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -158,7 +179,7 @@ Resource::new("posts", "Posts", Post::query)
 
 ## Columns people can hide
 
-A column marked `Toggleable` can be hidden by each person, with the Columns button above the table. `Hidden` does
+A column marked <!-- go -->`Toggleable`<!-- /go --><!-- rust -->`toggleable`<!-- /rust --> can be hidden by each person, with the Columns button above the table. <!-- go -->`Hidden`<!-- /go --><!-- rust -->`hidden`<!-- /rust --> does
 the same, and starts with the column hidden. The browser remembers each person's choice.
 
 ```go
@@ -175,7 +196,7 @@ The Columns button only appears when the table has such a column.
 
 ## Table tabs
 
-Quick-filter tabs sit above the table and show per-tab counts. In Go, `NewTab[T](name, label)` creates a tab; in Rust, `Tab::new(name, label)`.
+Quick-filter tabs sit above the table and show per-tab counts. <!-- go -->`NewTab[T](name, label)`<!-- /go --><!-- rust -->`Tab::new(name, label)`<!-- /rust --> creates a tab.
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -210,7 +231,7 @@ Resource::new("posts", "Posts", Post::query).tabs([
 
 ## Row grouping and reordering
 
-`Groups` lets users group rows by a column, with an optional `DefaultGroup` (`"asc"` or `"desc"`). `Reorderable` enables drag-and-drop row reordering backed by an integer sort column in a transaction.
+With <!-- go -->`Groups`<!-- /go --><!-- rust -->`groups`<!-- /rust -->, users can group rows by a column, with an optional <!-- go -->`DefaultGroup`<!-- /go --><!-- rust -->`default_group`<!-- /rust --> (`"asc"` or `"desc"`). <!-- go -->`Reorderable`<!-- /go --><!-- rust -->`reorderable`<!-- /rust --> enables drag-and-drop row reordering backed by an integer sort column in a transaction.
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -232,11 +253,11 @@ Resource::new("posts", "Posts", Post::query)
     .reorderable(Post::sort_order)
 ```
 
-`Reorderable` requires `{screen}.update` and runs `AllowUpdate` on each reordered row.
+Reordering with <!-- go -->`Reorderable`<!-- /go --><!-- rust -->`reorderable`<!-- /rust --> requires `{screen}.update` and runs <!-- go -->`AllowUpdate`<!-- /go --><!-- rust -->`allow_update`<!-- /rust --> on each reordered row.
 
 ## CSV export and import
 
-`Exportable` adds CSV streaming export (`GET {path}/api/{resource}/export`) with UTF-8 BOM, RFC-4180 quoting, formula-injection escaping, and support for active filters, search, tabs, and selected IDs. `Importable` adds CSV import (`POST {path}/api/{resource}/import`) up to 5,000 rows and 10 MB.
+The table gets CSV streaming export from <!-- go -->`Exportable`<!-- /go --><!-- rust -->`exportable`<!-- /rust --> (`GET {path}/api/{resource}/export`) with UTF-8 BOM, RFC-4180 quoting, formula-injection escaping, and support for active filters, search, tabs, and selected IDs. <!-- go -->`Importable`<!-- /go --><!-- rust -->`importable`<!-- /rust --> adds CSV import (`POST {path}/api/{resource}/import`) up to 5,000 rows and 10 MB.
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -268,11 +289,11 @@ Resource::new("posts", "Posts", Post::query)
     )
 ```
 
-`Importable` checks `{screen}.create` and `AllowCreate`.
+Import with <!-- go -->`Importable`<!-- /go --><!-- rust -->`importable`<!-- /rust --> checks `{screen}.create` and <!-- go -->`AllowCreate`<!-- /go --><!-- rust -->`allow_create`<!-- /rust -->.
 
 ## Opening a record
 
-A click on a row opens the record: the [view page](overview.md#the-view-page) if the resource is `Viewable`,
+A click on a row opens the record: the [view page](overview.md#the-view-page) if the resource is <!-- go -->`Viewable`<!-- /go --><!-- rust -->`viewable`<!-- /rust -->,
 otherwise the edit form if the person may change it. A click on a button, a link or a copyable value does its own
 thing instead, and so does selecting text.
 
@@ -281,8 +302,8 @@ Where the record opens, in a dialog, a drawer or on a page of its own, is a sett
 
 ## The View and Edit buttons
 
-Each row has an Edit button when the person may change the record, and a View button when the resource is
-`Viewable`. `ViewButton` and `EditButton` change how they look. Fields you leave empty keep what the button has.
+Each row has an Edit button when the person may change the record, and a View button when the resource
+is <!-- go -->`Viewable`<!-- /go --><!-- rust -->`viewable`<!-- /rust -->. <!-- go -->`ViewButton`<!-- /go --><!-- rust -->`view_button`<!-- /rust --> and <!-- go -->`EditButton`<!-- /go --><!-- rust -->`edit_button`<!-- /rust --> change how they look. Fields you leave empty keep what the button has.
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -304,22 +325,34 @@ Resource::new("posts", "Posts", Post::query)
     })
 ```
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Label` | `label` | The text. |
-| `Icon` | `icon` | The icon, such as `eye` or `edit`. |
-| `Color` | `color` | The color of the icon and text: `gray`, `primary`, `info`, `success`, `warning` or `danger`. |
-| `IconOnly` | `icon_only` | Shows only the icon, with the label as its tooltip. |
-| `NoIcon` | `no_icon` | Shows only the label. |
-| `InMenu` | `in_menu` | Puts the button in the row's ⋮ menu. |
+<!-- go -->
+| Method | What it does |
+|---|---|
+| `Label` | The text. |
+| `Icon` | The icon, such as `eye` or `edit`. |
+| `Color` | The color of the icon and text: `gray`, `primary`, `info`, `success`, `warning` or `danger`. |
+| `IconOnly` | Shows only the icon, with the label as its tooltip. |
+| `NoIcon` | Shows only the label. |
+| `InMenu` | Puts the button in the row's ⋮ menu. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `label` | The text. |
+| `icon` | The icon, such as `eye` or `edit`. |
+| `color` | The color of the icon and text: `gray`, `primary`, `info`, `success`, `warning` or `danger`. |
+| `icon_only` | Shows only the icon, with the label as its tooltip. |
+| `no_icon` | Shows only the label. |
+| `in_menu` | Puts the button in the row's ⋮ menu. |
+<!-- /rust -->
 
-A button can't be both `IconOnly` and `NoIcon`. Your own buttons for a record are [actions](actions.md), which can
+A button can't be both <!-- go -->`IconOnly`<!-- /go --><!-- rust -->`icon_only`<!-- /rust --> and <!-- go -->`NoIcon`<!-- /go --><!-- rust -->`no_icon`<!-- /rust -->. Your own buttons for a record are [actions](actions.md), which can
 be placed and colored the same way.
 
 ## Bulk actions
 
 Each row has a checkbox. Once some are chosen, a bar shows the bulk actions. When a whole page is chosen, a link
-chooses every record that the search and filters find, on every page. `Deletable` adds a bulk Delete. [Actions](actions.md) shows how to add
+chooses every record that the search and filters find, on every page. <!-- go -->`Deletable`<!-- /go --><!-- rust -->`deletable`<!-- /rust --> adds a bulk Delete. [Actions](actions.md) shows how to add
 your own.
 
 ## Phones
