@@ -10,7 +10,12 @@ who they are in the user menu and log out.
 
 ## With the command
 
-In the directory of a Laravel Go or Laravel Rust project, run:
+<!-- go -->
+In the directory of a Laravel Go project, run:
+<!-- /go -->
+<!-- rust -->
+In the directory of a Laravel Rust project, run:
+<!-- /rust -->
 
 ```bash
 npx larakit install
@@ -21,37 +26,54 @@ machine; the project itself never needs Node.
 
 The command:
 
-1. Finds out the project's language: Go when `go.mod` requires `go.laravel.com`, Rust when `Cargo.toml` has
-   `laravel-rust`. If a project has both, pass `--lang go` or `--lang rust`.
+<!-- go -->
+1. Finds out the project's language: Go when `go.mod` requires `go.laravel.com`. If the project is also a Rust
+   project, pass `--lang go`.
+<!-- /go -->
+<!-- rust -->
+1. Finds out the project's language: Rust when `Cargo.toml` has `laravel-rust`. If the project is also a Go
+   project, pass `--lang rust`.
+<!-- /rust -->
 2. Asks for the panel's address. The default is `/admin`.
 3. Asks whether to keep roles and permissions in the database. See [Roles](#roles) below.
 4. Lists every file it will create or change, and asks before it changes anything.
 
 These are the files it touches:
 
-| | Go | Rust |
-|---|---|---|
-| The panel | creates `admin/admin.go` | creates `src/admin.rs` |
-| Registering it | adds `admin.Panel()` to `Packages` in `bootstrap/app.go`, and imports your `admin` package | adds `providers.add(crate::admin::panel());` to `with_providers` in `src/app.rs` |
-| The module | | adds `pub mod admin;` to `src/lib.rs` |
-| The dependency | none: `go mod tidy` fetches the module | adds `larakit = "0.4.0"` to `[dependencies]` in `Cargo.toml` |
+<!-- go -->
+| | |
+|---|---|
+| The panel | creates `admin/admin.go` |
+| Registering it | adds `admin.Panel()` to `Packages` in `bootstrap/app.go`, and imports your `admin` package |
+| The dependency | none: `go mod tidy` fetches the module |
 
-In Go it runs `gofmt` on the files it wrote. When it is done it prints what to run next:
+It runs `gofmt` on the files it wrote. When it is done it prints what to run next:
 
 ```bash
-# Go
 go mod tidy
 go run . migrate
+```
+<!-- /go -->
+<!-- rust -->
+| | |
+|---|---|
+| The panel | creates `src/admin.rs` |
+| Registering it | adds `providers.add(crate::admin::panel());` to `with_providers` in `src/app.rs` |
+| The module | adds `pub mod admin;` to `src/lib.rs` |
+| The dependency | adds `larakit = "0.4.0"` to `[dependencies]` in `Cargo.toml` |
 
-# Rust
+When it is done it prints what to run next:
+
+```bash
 cargo run -- migrate
 ```
+<!-- /rust -->
 
 The changes show in git, so you can look at them and undo them there.
 
 If the command can't tell where to register the panel, it writes the rest and tells you the one line to add
-yourself. It never overwrites a panel file it did not make: if `admin/admin.go` or `src/admin.rs` exists already
-and is not its own, it stops and asks you to move the file away first. Running it again on a project that already has
+yourself. It never overwrites a panel file it did not make: if <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust -->
+exists already and is not its own, it stops and asks you to move the file away first. Running it again on a project that already has
 the panel changes nothing.
 
 Without a terminal to answer in, such as in a script, add `--yes`. [The command line](../cli.md) lists every option.
@@ -59,7 +81,7 @@ Without a terminal to answer in, such as in a script, add `--yes`. [The command 
 ### The panel it writes
 
 When the project has the `User` model of a new application, with a name and an email, the panel gets a user menu
-with "Log out" too. In Go it looks like this:
+with "Log out" too. It looks like this:
 
 ```go
 // Package admin is the admin panel. Created by larakit install.
@@ -128,16 +150,22 @@ The two `larakit:roles` lines mark where roles go. Leave them in place if you wa
 
 You can also add Larakit yourself. First add the package:
 
+<!-- go -->
 ```bash
-# Go
 go get github.com/larakitdev/larakit-go@v0.4.0
+```
 
-# Rust
+Then write a panel. `Access` decides who may enter. It is required: a panel without `Access` refuses to start, so a
+panel is never open by accident.
+<!-- /go -->
+<!-- rust -->
+```bash
 cargo add larakit@0.4.0
 ```
 
-Then write a panel. `Access` decides who may enter. It is required: in Go a panel without `Access` refuses to
-start, and in Rust `Panel::new` takes it as its third argument. So a panel is never open by accident.
+Then write a panel. The access check decides who may enter. It is required: `Panel::new` takes it as its third
+argument, so a panel is never open by accident.
+<!-- /rust -->
 
 ```go
 package admin
@@ -170,9 +198,14 @@ pub fn panel() -> Panel {
 
 ### Registering the panel
 
-In Go, a `*larakit.Panel` is a Laravel package: add it to `Packages` in the `laravel.Options` of `bootstrap/app.go`,
-and import your `admin` package. In Rust, a `Panel` is a service provider: add it in `with_providers` in
-`src/app.rs`, and declare the module with `pub mod admin;` in `src/lib.rs`.
+<!-- go -->
+A `*larakit.Panel` is a Laravel package: add it to `Packages` in the `laravel.Options` of `bootstrap/app.go`, and
+import your `admin` package.
+<!-- /go -->
+<!-- rust -->
+A `Panel` is a service provider: add it in `with_providers` in `src/app.rs`, and declare the module with
+`pub mod admin;` in `src/lib.rs`.
+<!-- /rust -->
 
 ```go
 Packages: []laravel.Package{admin.Panel()},
@@ -186,7 +219,7 @@ Packages: []laravel.Package{admin.Panel()},
 
 When the application starts, it checks the panel: its path, its theme and layout, every screen, icon and widget.
 A panel that fails the check stops the application with a message that names the problem. You can run the same
-check in a test with `Panel().Check()` in Go or `panel().check()` in Rust.
+check in a test with <!-- go -->`Panel().Check()`<!-- /go --><!-- rust -->`panel().check()`<!-- /rust -->.
 
 ## Signing in
 
@@ -194,8 +227,8 @@ Larakit has no sign-in page of its own. It uses your application's: whoever your
 person in the panel, and `Access` decides whether they may enter.
 
 To try the panel, create a user the way your application does, such as on its sign-up page or in a seeder, and log
-in. Then open `/admin`. See the authentication guide of [Laravel Go](https://laravel.com/go) or
-[Laravel Rust](https://laravel.com/rust) for how logging in works.
+in. Then open `/admin`. See the authentication guide of <!-- go -->[Laravel Go](https://laravel.com/go)<!-- /go --><!-- rust -->[Laravel Rust](https://laravel.com/rust)<!-- /rust -->
+for how logging in works.
 
 By default a visitor that `Access` refuses gets a 403 page. To send them to your sign-in page instead, give the
 panel its address:
@@ -247,21 +280,28 @@ keeps the tables and their rows. [Permissions](../permissions.md) explains roles
 
 Read the [changelog](../../CHANGELOG.md) first: until 1.0 a minor version may change the API. Then:
 
+<!-- go -->
 ```bash
-# Go
 go get github.com/larakitdev/larakit-go@latest
 go mod tidy
+```
+<!-- /go -->
+<!-- rust -->
+Change the version of `larakit` in `Cargo.toml`, then:
 
-# Rust: change the version of larakit in Cargo.toml, then
+```bash
 cargo update -p larakit
 ```
+<!-- /rust -->
 
 The UI comes inside the package, so there is nothing else to build or copy. If the changelog mentions a new
 migration, run your migrations again. Start the application once: the panel's check at start names anything that no
 longer fits.
 
+<!-- go -->
 The Go module moved to `github.com/larakitdev/larakit-go` in 0.1.0-beta.2. If your imports use the old path, change
 them and run `go mod tidy`.
+<!-- /go -->
 
 ## Next
 

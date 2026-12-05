@@ -20,8 +20,10 @@ own](selects-and-relations.md), and so do [file uploads](uploads.md).
 A form has two parts: the fields that people see, and an input type with your validation rules. Larakit validates the
 input on the server before anything is saved.
 
-In Go, `Form` takes a `fill` function and the fields. `In` is your input struct with a `Rules()` method, as anywhere in
+<!-- go -->
+`Form` takes a `fill` function and the fields. `In` is your input struct with a `Rules()` method, as anywhere in
 [Laravel Go](https://laravel.com/go). After validation, `fill` copies the input to the model, and Larakit saves it.
+<!-- /go -->
 
 ```go
 type PostInput struct {
@@ -56,9 +58,11 @@ func Posts() *larakit.Resource[models.Post] {
 }
 ```
 
-In Rust, `.form` takes the fields, a `create` function and an `update` function (use `.form_with_request` when `create` or `update` also needs `&Request`, such as to inspect the signed-in user or active tenant). The input is a `#[laravel::input]`
+<!-- rust -->
+`.form` takes the fields, a `create` function and an `update` function (use `.form_with_request` when `create` or `update` also needs `&Request`, such as to inspect the signed-in user or active tenant). The input is a `#[laravel::input]`
 struct with `#[validate]` rules. `create` makes the record from the input, `update` gets the record and the input. Each
 field reads its value from the model with a closure.
+<!-- /rust -->
 
 ```rust
 #[laravel::input]
@@ -112,14 +116,18 @@ pub fn posts() -> Resource<Post> {
 }
 ```
 
-A field's key is the name of the value in the JSON the form sends, so it matches a field of your input. In Go it must
-also be a column of the model, because Larakit reads the field's value from it: `"user_id"` reads `UserID`. The one
-exception is a [password](fields.md#passwords), which is never read. In Rust, the closure reads the value, so a key
-doesn't have to be a column.
+A field's key is the name of the value in the JSON the form sends, so it matches a field of your input.
+<!-- go -->
+It must also be a column of the model, because Larakit reads the field's value from it: `"user_id"` reads `UserID`.
+The one exception is a [password](fields.md#passwords), which is never read.
+<!-- /go -->
+<!-- rust -->
+The closure reads the value, so a key doesn't have to be a column.
+<!-- /rust -->
 
-`Required`, `MaxLength`, `Min` and the other options of a field help in the browser only. They mark the field and stop
-obvious mistakes before the form is sent, but anyone can send a request without the browser. Your rules decide what
-is valid.
+The options of a field such as <!-- go -->`Required`, `MaxLength` and `Min`<!-- /go --><!-- rust -->`required`, `max_length` and `min`<!-- /rust --> help in the browser only.
+They mark the field and stop obvious mistakes before the form is sent, but anyone can send a request without the
+browser. Your rules decide what is valid.
 
 A resource without a form is read-only: it has no New and no Edit buttons.
 
@@ -128,41 +136,70 @@ A resource without a form is read-only: it has no New and no Edit buttons.
 The same fields make both forms. The form for a new record starts with each field's default, and the form for a
 record that is already there starts with the record's values.
 
-In Go, `fill` runs for both. When creating, `m` is a new, empty model, and Larakit saves it with `model.Create`. When
+<!-- go -->
+`fill` runs for both. When creating, `m` is a new, empty model, and Larakit saves it with `model.Create`. When
 editing, `m` is the record from the database, and Larakit saves it with `model.Save`. To do something only for a new
 record, check whether the model's key is still zero. Both run in a database transaction, together with the links of
 [many-to-many fields](selects-and-relations.md#many-to-many).
+<!-- /go -->
+<!-- rust -->
+`create` and `update` are two functions, so each does what its form needs. Both run in a database transaction, so
+if one of them fails, nothing is saved.
+<!-- /rust -->
 
-In Rust, `create` and `update` are two functions, so each does what its form needs. Both run in a database
-transaction, so if one of them fails, nothing is saved.
-
+<!-- go -->
 A field that the visitor may not change in this form, because of `Disabled`, `DisabledOn`, `Hidden` or `HiddenOn`, or
 because an `AllowSee` or `AllowChange` rule refuses it, is not taken from the request (see [fields for one form
-only](#fields-for-one-form-only)). Conditions such as `DisabledWhen` run in the browser and don't count here. Larakit puts the server's value in its place: the
-record's value when editing, and the field's default when creating. So your input and `fill` can copy every field, and
-nobody can change a disabled field by sending a request of their own.
+only](#fields-for-one-form-only)). Conditions such as `DisabledWhen` run in the browser and don't count here. Larakit
+puts the server's value in its place: the record's value when editing, and the field's default when creating. So your
+input and `fill` can copy every field, and nobody can change a disabled field by sending a request of their own.
+<!-- /go -->
+<!-- rust -->
+A field that the visitor may not change in this form, because of `disabled`, `disabled_on`, `hidden` or `hidden_on`,
+or because an `allow_see` or `allow_change` rule refuses it, is not taken from the request (see [fields for one form
+only](#fields-for-one-form-only)). Conditions such as `disabled_when` run in the browser and don't count here. Larakit
+puts the server's value in its place: the record's value when editing, and the field's default when creating. So your
+input, `create` and `update` can copy every field, and nobody can change a disabled field by sending a request of
+their own.
+<!-- /rust -->
 
-Who may create and who may update a record is up to `AllowCreate` and `AllowUpdate` (`allow_create` and
-`allow_update` in Rust), and to the panel's permissions. See [permissions](../permissions.md).
+Who may create and who may update a record is up to <!-- go -->`AllowCreate` and `AllowUpdate`<!-- /go --><!-- rust -->`allow_create` and `allow_update`<!-- /rust -->, and to
+the panel's permissions. See [permissions](../permissions.md).
 
 ## Layout
 
 Without groups, the fields are below each other on one card. Groups arrange them. They nest, so a tab can hold
 sections and a section can hold a grid.
 
-| Go | Rust | What it is |
-| --- | --- | --- |
-| `Section(heading, items...)` | `section(heading, items)` | A card with a heading. |
-| `Fieldset(label, items...)` | `fieldset(label, items)` | A border with a label. |
-| `Tabs(tabs...)` | `tabs(tabs)` | Shows one tab at a time. It holds only tabs. |
-| `Tab(label, items...)` | `tab(label, items)` | One tab of `Tabs`. A tab with an error opens by itself. |
-| `Grid(columns, items...)` | `grid(columns, items)` | Puts fields next to each other. |
-| `Callout(heading)` | `callout(heading)` | A notice banner with an icon, description and color tone. |
-| `Wizard(steps...)` | `wizard(steps)` | Guides users through one `Step` at a time. |
-| `Step(heading, items...)` | `step(heading, items)` | One step of a `Wizard`. |
+<!-- go -->
+| Method | What it is |
+| --- | --- |
+| `Section(heading, items...)` | A card with a heading. |
+| `Fieldset(label, items...)` | A border with a label. |
+| `Tabs(tabs...)` | Shows one tab at a time. It holds only tabs. |
+| `Tab(label, items...)` | One tab of `Tabs`. A tab with an error opens by itself. |
+| `Grid(columns, items...)` | Puts fields next to each other. |
+| `Callout(heading)` | A notice banner with an icon, description and color tone. |
+| `Wizard(steps...)` | Guides users through one `Step` at a time. |
+| `Step(heading, items...)` | One step of a `Wizard`. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it is |
+| --- | --- |
+| `section(heading, items)` | A card with a heading. |
+| `fieldset(label, items)` | A border with a label. |
+| `tabs(tabs)` | Shows one tab at a time. It holds only tabs. |
+| `tab(label, items)` | One tab of `Tabs`. A tab with an error opens by itself. |
+| `grid(columns, items)` | Puts fields next to each other. |
+| `callout(heading)` | A notice banner with an icon, description and color tone. |
+| `wizard(steps)` | Guides users through one `Step` at a time. |
+| `step(heading, items)` | One step of a `Wizard`. |
+<!-- /rust -->
 
-In Rust, the items of a group are a list, which `items![...]` makes from fields and groups of different kinds. A
-list of fields only, such as `[text_input(...), textarea(...)]`, works too.
+<!-- rust -->
+The items of a group are a list, which `items![...]` makes from fields and groups of different kinds. A list of
+fields only, such as `[text_input(...), textarea(...)]`, works too.
+<!-- /rust -->
 
 ```go
 Form(fill,
@@ -239,7 +276,7 @@ Form(fill,
 )
 ```
 
-Multi-step forms use `Wizard` and `Step`:
+Multi-step forms use <!-- go -->`Wizard` and `Step`<!-- /go --><!-- rust -->`wizard` and `step`<!-- /rust -->:
 
 ```go
 Form(fill,
@@ -264,37 +301,66 @@ Form(fill,
 
 These options change a group:
 
-| Go | Rust | What it does |
-| --- | --- | --- |
-| `Columns(n)` | `columns(n)` | How many fields are next to each other, from 1 to 12. |
-| `Span(n)` | `span(n)` | How many columns of the form around it the group takes. |
-| `SpanFull()` | `span_full()` | Makes the group as wide as the form around it. |
-| `Description(text)` | `description(text)` | Small text below the heading. Sections, callouts and steps only. |
-| `Icon(name)` | `icon(name)` | Icon shown in the header of a section, tab, callout or step. |
-| `Color(tone)` | `color(tone)` | Tone color of a `Callout` (any of the 12 tones). |
-| `Badge(text)` | `badge(text)` | Short badge text shown on a tab or step. |
-| `BadgeColor(tone)` | `badge_color(tone)` | Tone color of the badge. |
-| `Skippable()` | `skippable()` | Lets users jump to any step of a `Wizard`. |
-| `Collapsible()` | `collapsible()` | Lets users close the section. Sections only. |
-| `Collapsed()` | `collapsed()` | Closes the section at first. Users can open it. Sections only. |
-| `Aside()` | `aside()` | Puts the heading of the section next to its fields instead of above them. Sections only. |
-| `Compact()` | `compact()` | Makes the section smaller. Sections only. |
-| `VisibleWhen(field, values...)` | `visible_when(field, values)` | Shows the group only while a field has one of the values. See [conditional fields](#conditional-fields). |
-| `HiddenWhen(field, values...)` | `hidden_when(field, values)` | Hides the group while a field has one of the values. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `Columns(n)` | How many fields are next to each other, from 1 to 12. |
+| `Span(n)` | How many columns of the form around it the group takes. |
+| `SpanFull()` | Makes the group as wide as the form around it. |
+| `Description(text)` | Small text below the heading. Sections, callouts and steps only. |
+| `Icon(name)` | Icon shown in the header of a section, tab, callout or step. |
+| `Color(tone)` | Tone color of a `Callout` (any of the 12 tones). |
+| `Badge(text)` | Short badge text shown on a tab or step. |
+| `BadgeColor(tone)` | Tone color of the badge. |
+| `Skippable()` | Lets users jump to any step of a `Wizard`. |
+| `Collapsible()` | Lets users close the section. Sections only. |
+| `Collapsed()` | Closes the section at first. Users can open it. Sections only. |
+| `Aside()` | Puts the heading of the section next to its fields instead of above them. Sections only. |
+| `Compact()` | Makes the section smaller. Sections only. |
+| `VisibleWhen(field, values...)` | Shows the group only while a field has one of the values. See [conditional fields](#conditional-fields). |
+| `HiddenWhen(field, values...)` | Hides the group while a field has one of the values. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `columns(n)` | How many fields are next to each other, from 1 to 12. |
+| `span(n)` | How many columns of the form around it the group takes. |
+| `span_full()` | Makes the group as wide as the form around it. |
+| `description(text)` | Small text below the heading. Sections, callouts and steps only. |
+| `icon(name)` | Icon shown in the header of a section, tab, callout or step. |
+| `color(tone)` | Tone color of a `Callout` (any of the 12 tones). |
+| `badge(text)` | Short badge text shown on a tab or step. |
+| `badge_color(tone)` | Tone color of the badge. |
+| `skippable()` | Lets users jump to any step of a `Wizard`. |
+| `collapsible()` | Lets users close the section. Sections only. |
+| `collapsed()` | Closes the section at first. Users can open it. Sections only. |
+| `aside()` | Puts the heading of the section next to its fields instead of above them. Sections only. |
+| `compact()` | Makes the section smaller. Sections only. |
+| `visible_when(field, values)` | Shows the group only while a field has one of the values. See [conditional fields](#conditional-fields). |
+| `hidden_when(field, values)` | Hides the group while a field has one of the values. |
+<!-- /rust -->
 
-A field takes columns too: `Span(n)` and `SpanFull()` on a field (`span(n)` and `span_full()` in Rust) work as they do
+A field takes columns too: <!-- go -->`Span(n)` and `SpanFull()`<!-- /go --><!-- rust -->`span(n)` and `span_full()`<!-- /rust --> on a field work as they do
 on a group.
 
 Two options of the resource change the whole form:
 
-| Go | Rust | What it does |
-| --- | --- | --- |
-| `FormColumns(n)` | `form_columns(n)` | How many fields or groups are next to each other at the top level, from 1 to 12. |
-| `FormWidth(width)` | `form_width(width)` | How wide the form is: `sm`, `md`, `lg`, `xl` or `full`. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `FormColumns(n)` | How many fields or groups are next to each other at the top level, from 1 to 12. |
+| `FormWidth(width)` | How wide the form is: `sm`, `md`, `lg`, `xl` or `full`. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `form_columns(n)` | How many fields or groups are next to each other at the top level, from 1 to 12. |
+| `form_width(width)` | How wide the form is: `sm`, `md`, `lg`, `xl` or `full`. |
+<!-- /rust -->
 
-Without `FormWidth`, a form is `md`, or `lg` when it has more than one column or an aside section. On a phone every form has one column.
+Without <!-- go -->`FormWidth`<!-- /go --><!-- rust -->`form_width`<!-- /rust -->, a form is `md`, or `lg` when it has more than one column or an aside section. On a phone every form has one column.
 
-Larakit checks the layout when the panel starts. A tab outside `Tabs`, a description on a fieldset, or 13 columns
+Larakit checks the layout when the panel starts. A tab outside <!-- go -->`Tabs`<!-- /go --><!-- rust -->`tabs`<!-- /rust -->, a description on a fieldset, or 13 columns
 stop the application with a message that names the problem.
 
 ## Where forms open
@@ -329,18 +395,34 @@ date_time_picker("published_at", "Published at", |p: &Post| {
 textarea("body", "Body", |p: &Post| p.body.clone()).disabled_when("status", "published"),
 ```
 
-| Go | Rust | What it does |
-| --- | --- | --- |
-| `VisibleWhen(field, values...)` | `visible_when(field, values)` | Shows the field only while the other field has one of the values. |
-| `HiddenWhen(field, values...)` | `hidden_when(field, values)` | Hides the field while the other field has one of the values. |
-| `RequiredWhen(field, values...)` | `required_when(field, values)` | Marks the field as required while the other field has one of the values. |
-| `DisabledWhen(field, values...)` | `disabled_when(field, values)` | Stops users from changing the field while the other field has one of the values. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `VisibleWhen(field, values...)` | Shows the field only while the other field has one of the values. |
+| `HiddenWhen(field, values...)` | Hides the field while the other field has one of the values. |
+| `RequiredWhen(field, values...)` | Marks the field as required while the other field has one of the values. |
+| `DisabledWhen(field, values...)` | Stops users from changing the field while the other field has one of the values. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `visible_when(field, values)` | Shows the field only while the other field has one of the values. |
+| `hidden_when(field, values)` | Hides the field while the other field has one of the values. |
+| `required_when(field, values)` | Marks the field as required while the other field has one of the values. |
+| `disabled_when(field, values)` | Stops users from changing the field while the other field has one of the values. |
+<!-- /rust -->
 
-The values are text, as the form holds them: a toggle or checkbox is `"true"` or `"false"`. Give several values to
-match any of them: `VisibleWhen("status", "draft", "review")` in Go, `visible_when("status", ["draft", "review"])` in
-Rust. Without values, the condition asks whether the other field has any value: `VisibleWhen("title")` in Go,
-`visible_when("title", FILLED)` in Rust. A field with several conditions needs all of them to be true. The other
-field must be a field of the same form, or the panel refuses to start.
+The values are text, as the form holds them: a toggle or checkbox is `"true"` or `"false"`.
+<!-- go -->
+Give several values to match any of them: `VisibleWhen("status", "draft", "review")`. Without values, the condition
+asks whether the other field has any value: `VisibleWhen("title")`.
+<!-- /go -->
+<!-- rust -->
+Give several values to match any of them: `visible_when("status", ["draft", "review"])`. Without values, the
+condition asks whether the other field has any value: `visible_when("title", FILLED)`.
+<!-- /rust -->
+A field with several conditions needs all of them to be true. The other field must be a field of the same form, or the
+panel refuses to start.
 
 These conditions help the person who fills in the form. They are not rules and not permissions: a field that is
 hidden still sends its value, and a request from outside the browser ignores them. Check the same thing in your
@@ -360,13 +442,24 @@ pub published_at: Option<Timestamp>,
 These options depend on the form, not on another field. The server enforces them: a hidden or disabled field keeps
 its value, whatever the request sends.
 
-| Go | Rust | What it does |
-| --- | --- | --- |
-| `HiddenOn(forms...)` | `hidden_on(forms)` | Leaves the field out of the form for `Create`, `Edit` or both (`CREATE`, `EDIT` in Rust). |
-| `VisibleOn(forms...)` | `visible_on(forms)` | Leaves the field out of every other form. |
-| `Hidden()` | `hidden()` | Leaves the field out of both forms. |
-| `DisabledOn(forms...)` | `disabled_on(forms)` | Shows the field in these forms, but nobody can change it. |
-| `Disabled()` | `disabled()` | Shows the field in both forms, but nobody can change it. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `HiddenOn(forms...)` | Leaves the field out of the form for `Create`, `Edit` or both. |
+| `VisibleOn(forms...)` | Leaves the field out of every other form. |
+| `Hidden()` | Leaves the field out of both forms. |
+| `DisabledOn(forms...)` | Shows the field in these forms, but nobody can change it. |
+| `Disabled()` | Shows the field in both forms, but nobody can change it. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `hidden_on(forms)` | Leaves the field out of the form for `CREATE`, `EDIT` or both. |
+| `visible_on(forms)` | Leaves the field out of every other form. |
+| `hidden()` | Leaves the field out of both forms. |
+| `disabled_on(forms)` | Shows the field in these forms, but nobody can change it. |
+| `disabled()` | Shows the field in both forms, but nobody can change it. |
+<!-- /rust -->
 
 An author that is chosen once, when the post is created, and never changed:
 
@@ -380,9 +473,16 @@ select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id).
 
 ### Fields for some people
 
-`AllowSee` and `AllowChange` (`allow_see` and `allow_change` in Rust) decide for each request. A visitor that
-`AllowSee` refuses doesn't get the field and can't read or change its value. A visitor that `AllowChange` refuses sees
-the field disabled, and the server keeps its value.
+<!-- go -->
+`AllowSee` and `AllowChange` decide for each request. A visitor that `AllowSee` refuses doesn't get the field and
+can't read or change its value. A visitor that `AllowChange` refuses sees the field disabled, and the server keeps its
+value.
+<!-- /go -->
+<!-- rust -->
+`allow_see` and `allow_change` decide for each request. A visitor that `allow_see` refuses doesn't get the field
+and can't read or change its value. A visitor that `allow_change` refuses sees the field disabled, and the server keeps
+its value.
+<!-- /rust -->
 
 ```go
 larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).AllowChange(isEditor),
@@ -393,7 +493,7 @@ select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
     .allow_change(is_editor),
 ```
 
-Here `isEditor` is a function of yours: `func(ctx context.Context) bool` in Go, `fn(&Request) -> bool` in Rust.
+Here <!-- go -->`isEditor` is a function of yours: `func(ctx context.Context) bool`<!-- /go --><!-- rust -->`is_editor` is a function of yours: `fn(&Request) -> bool`<!-- /rust -->.
 
 ## Create and create another
 
@@ -435,9 +535,13 @@ each error under its field. If the field is in a tab that is not open, the tab o
 that has no field in the form, such as a key your rules check on their own, is shown above the fields, so it is never
 lost.
 
-In Go, `fill` can't fail, so every check belongs in `Rules`. In Rust, `create` and `update` may also refuse the input
-with an error of their own, such as one made with `laravel::validation::InvalidInput`, and the form shows it under
-the field:
+<!-- go -->
+`fill` can't fail, so every check belongs in `Rules`.
+<!-- /go -->
+<!-- rust -->
+`create` and `update` may also refuse the input with an error of their own, such as one made with
+`laravel::validation::InvalidInput`, and the form shows it under the field:
+<!-- /rust -->
 
 ```rust
 |input: PostInput| async move {

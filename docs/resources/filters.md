@@ -44,20 +44,37 @@ address. Filters work together: a record must pass all of them, and each one sta
 
 ## Kinds of filters
 
-| Go | Rust | Keeps the records |
-|---|---|---|
-| `SelectFilter` | `select_filter` | whose column has the chosen value. |
-| `SelectFilterFrom` | `select_filter_from` | that belong to a chosen record of another model, such as an author. |
-| `DateFilter` | `date_filter` | whose column is between two days. |
-| `YesNoFilter` | `yes_no_filter` | for which a yes or no holds. |
-| `EmptyFilter` | (use `yes_no_filter`) | whose column has a value, or the ones without. |
-| `ToggleFilter` | `toggle_filter` | that a query of yours chooses, while it is on. |
-| `SelectFilter(...).Query(...)` | `custom_filter` | that a query of yours chooses for the chosen values. |
+<!-- go -->
+| Filter | Keeps the records |
+| --- | --- |
+| `SelectFilter` | whose column has the chosen value. |
+| `SelectFilterFrom` | that belong to a chosen record of another model, such as an author. |
+| `DateFilter` | whose column is between two days. |
+| `YesNoFilter` | for which a yes or no holds. |
+| `EmptyFilter` | whose column has a value, or the ones without. |
+| `ToggleFilter` | that a query of yours chooses, while it is on. |
+| `SelectFilter(...).Query(...)` | that a query of yours chooses for the chosen values. |
+<!-- /go -->
+<!-- rust -->
+| Filter | Keeps the records |
+| --- | --- |
+| `select_filter` | whose column has the chosen value. |
+| `select_filter_from` | that belong to a chosen record of another model, such as an author. |
+| `date_filter` | whose column is between two days. |
+| `yes_no_filter` | for which a yes or no holds. |
+| `toggle_filter` | that a query of yours chooses, while it is on. |
+| `custom_filter` | that a query of yours chooses for the chosen values. |
+<!-- /rust -->
 
 ### Select
 
-`SelectFilter` keeps the records whose column has the chosen value. In Go, the filter's name is the column, which must
-hold text or a whole number. In Rust, you pass the column after the label.
+<!-- go -->
+`SelectFilter` keeps the records whose column has the chosen value. The filter's name is the column, which must hold
+text or a whole number.
+<!-- /go -->
+<!-- rust -->
+`select_filter` keeps the records whose column has the chosen value. You pass the column after the label.
+<!-- /rust -->
 
 ```go
 larakit.SelectFilter[models.Post]("status", "Status",
@@ -78,14 +95,22 @@ select_filter(
 )
 ```
 
-A choice can also have a group heading, a description and be disabled. In Go these are the `Group`, `Description`
-and `Disabled` fields of `Choice`, in Rust the `group`, `description` and `disabled` methods. [Selects and
-relations](selects-and-relations.md) covers choices in more depth. A value that isn't one of the choices is refused.
+<!-- go -->
+A choice can also have a group heading, a description and be disabled. These are the `Group`, `Description` and
+`Disabled` fields of `Choice`.
+<!-- /go -->
+<!-- rust -->
+A choice can also have a group heading, a description and be disabled. These are the `group`, `description` and
+`disabled` methods of `Choice`.
+<!-- /rust -->
+[Selects and relations](selects-and-relations.md) covers choices in more depth. A value that isn't one of the choices
+is refused.
 
 ### A record of another model
 
-`SelectFilterFrom` keeps the records that belong to a chosen record of another model, such as the posts of one
-author. Its choices come from the server, which searches them as people type, so it suits long lists.
+The filter <!-- go -->`SelectFilterFrom`<!-- /go --><!-- rust -->`select_filter_from`<!-- /rust --> keeps the records that belong to a chosen
+record of another model, such as the posts of one author. Its choices come from the server, which searches them as
+people type, so it suits long lists.
 
 ```go
 // The name is the column that holds the user's key. "name" is the column of User that people see.
@@ -96,8 +121,13 @@ larakit.SelectFilterFrom[models.Post, models.User]("user_id", "Author", "name", 
 select_filter_from("user_id", "Author", Post::user_id, User::query, User::name)
 ```
 
-The last argument in Go, and `User::query` in Rust, decide which records people can choose from. In Go, `nil` is all
-of them. To offer only some, narrow the query:
+<!-- go -->
+The last argument decides which records people can choose from. `nil` is all of them. To offer only some, narrow the
+query:
+<!-- /go -->
+<!-- rust -->
+`User::query` decides which records people can choose from. To offer only some, narrow the query:
+<!-- /rust -->
 
 ```go
 larakit.SelectFilterFrom[models.Post, models.User]("user_id", "Author", "name",
@@ -114,8 +144,8 @@ select_filter_from("user_id", "Author", Post::user_id, || {
 
 ### Dates
 
-`DateFilter` keeps the records whose column is between two days, both included. Either day may be left out. Days start
-at midnight UTC. In Go the column holds a `time.Time`, in Rust a `Timestamp`, and it may be empty in both.
+The filter <!-- go -->`DateFilter`<!-- /go --><!-- rust -->`date_filter`<!-- /rust --> keeps the records whose column is between two days, both
+included. Either day may be left out. Days start at midnight UTC. The column holds a <!-- go -->`time.Time`<!-- /go --><!-- rust -->`Timestamp`<!-- /rust -->, and it may be empty.
 
 ```go
 larakit.DateFilter[models.Post]("published_at", "Published")
@@ -127,15 +157,19 @@ date_filter("published_at", "Published", Post::published_at)
 
 ### Yes or no
 
-In Go, `YesNoFilter` reads a column that is true or false. `EmptyFilter` asks whether a column has a value: "Yes"
+<!-- go -->
+`YesNoFilter` reads a column that is true or false. `EmptyFilter` asks whether a column has a value: "Yes"
 keeps the records where it isn't null, "No" the ones where it is.
 
 ```go
 larakit.YesNoFilter[models.Post]("featured", "Featured")
 larakit.EmptyFilter[models.Post]("topic_id", "Has a topic").Labels("With a topic", "Without")
 ```
-
-In Rust, `yes_no_filter` takes a condition for "yes" and one for "no", so it covers both.
+<!-- /go -->
+<!-- rust -->
+`yes_no_filter` takes a condition for "yes" and one for "no", so it can read a column that is true or false, or ask
+whether a column has a value.
+<!-- /rust -->
 
 ```rust
 yes_no_filter(
@@ -157,8 +191,10 @@ yes_no_filter(
 
 ### Toggle
 
-`ToggleFilter` is a checkbox. While it is on, it keeps the records that your query chooses. In Go, the query gets the
+<!-- go -->
+`ToggleFilter` is a checkbox. While it is on, it keeps the records that your query chooses. The query gets the
 request's context, so it can depend on who is signed in:
+<!-- /go -->
 
 ```go
 larakit.ToggleFilter[models.Post]("mine", "Only mine", func(ctx context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
@@ -166,7 +202,10 @@ larakit.ToggleFilter[models.Post]("mine", "Only mine", func(ctx context.Context,
 })
 ```
 
-In Rust, `toggle_filter` takes a condition. It gets no request, so it is the same for everyone:
+<!-- rust -->
+`toggle_filter` is a checkbox. While it is on, it keeps the records that your condition chooses. It gets no request,
+so it is the same for everyone:
+<!-- /rust -->
 
 ```rust
 toggle_filter("popular", "Popular", || Post::views.ge(1000))
@@ -174,8 +213,10 @@ toggle_filter("popular", "Popular", || Post::views.ge(1000))
 
 ### Filters of your own
 
-To decide yourself which records the chosen values keep, give a select filter a `Query` in Go. Its name is then free,
-it doesn't need to be a column.
+<!-- go -->
+To decide yourself which records the chosen values keep, give a select filter a `Query`. Its name is then free, it
+doesn't need to be a column.
+<!-- /go -->
 
 ```go
 larakit.SelectFilter[models.Post]("age", "Age",
@@ -190,7 +231,10 @@ larakit.SelectFilter[models.Post]("age", "Age",
 })
 ```
 
-In Rust, `custom_filter` takes the choices and a function that turns the chosen values into a condition.
+<!-- rust -->
+To decide yourself which records the chosen values keep, use `custom_filter`. It takes the choices and a function
+that turns the chosen values into a condition.
+<!-- /rust -->
 
 ```rust
 custom_filter(
@@ -212,25 +256,46 @@ that each one is one of the choices.
 
 ## Options
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Multiple()` | `multiple()` | Lets people choose several values. A record needs one of them. |
-| `Searchable()` | `searchable()` | Puts a search box in the select. |
-| `Native()` | `native()` | Uses the browser's own select. |
-| `Placeholder(text)` | `placeholder(text)` | Text shown while nothing is chosen. |
-| `Labels(yes, no)` | `labels(yes, no)` | Renames the two options of a yes or no filter. |
-| `Default(value)` | `default_value(value)` | Chosen when the table opens. |
-| `Column(column)` | — | The column to compare, when it isn't the filter's name, for every kind of filter but a toggle. Go only: in Rust every filter takes its column. |
-| `Query(query)` | `custom_filter` | Your own query for the chosen values. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `Multiple()` | Lets people choose several values. A record needs one of them. |
+| `Searchable()` | Puts a search box in the select. |
+| `Native()` | Uses the browser's own select. |
+| `Placeholder(text)` | Text shown while nothing is chosen. |
+| `Labels(yes, no)` | Renames the two options of a yes or no filter. |
+| `Default(value)` | Chosen when the table opens. |
+| `Column(column)` | The column to compare, when it isn't the filter's name, for every kind of filter but a toggle. |
+| `Query(query)` | Your own query for the chosen values. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `multiple()` | Lets people choose several values. A record needs one of them. |
+| `searchable()` | Puts a search box in the select. |
+| `native()` | Uses the browser's own select. |
+| `placeholder(text)` | Text shown while nothing is chosen. |
+| `labels(yes, no)` | Renames the two options of a yes or no filter. |
+| `default_value(value)` | Chosen when the table opens. |
+| `custom_filter` | Your own query for the chosen values. |
+<!-- /rust -->
 
 ## Layout and deferred filters
 
 Two resource methods control how the filter bar behaves:
 
-| Go | Rust | What it does |
-|---|---|---|
-| `FiltersLayout(layout)` | `filters_layout(layout)` | Where filters render: `"popover"` (default), `"above"` (inline bar), or `"modal"`. |
-| `DeferFilters()` | `defer_filters()` | Waits to re-query the table until the visitor clicks Apply. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `FiltersLayout(layout)` | Where filters render: `"popover"` (default), `"above"` (inline bar), or `"modal"`. |
+| `DeferFilters()` | Waits to re-query the table until the visitor clicks Apply. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `filters_layout(layout)` | Where filters render: `"popover"` (default), `"above"` (inline bar), or `"modal"`. |
+| `defer_filters()` | Waits to re-query the table until the visitor clicks Apply. |
+<!-- /rust -->
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -246,8 +311,14 @@ Resource::new("posts", "Posts", Post::query)
     .defer_filters()
 ```
 
+<!-- go -->
 `Multiple`, `Searchable`, `Native` and `Placeholder` only work on filters that are a select. The panel refuses to start
-when a date or toggle filter is `Multiple`, and in Go also when it has one of the other three.
+when a date or toggle filter has one of them.
+<!-- /go -->
+<!-- rust -->
+`multiple`, `searchable`, `native` and `placeholder` only work on filters that are a select. The panel refuses to
+start when a date or toggle filter is `multiple`.
+<!-- /rust -->
 
 ```go
 larakit.SelectFilter[models.Post]("status", "Status",
@@ -286,14 +357,18 @@ toggle_filter("popular", "Popular", || Post::views.ge(1000)).default_value("on")
 
 ### A name that isn't the column
 
-In Go, the filter's name is also the column it compares. `Column` names another column, so the address can stay
-short. It works for `SelectFilter` and `SelectFilterFrom`, the filters that compare a column with the chosen value.
+<!-- go -->
+The filter's name is also the column it compares. `Column` names another column, so the address can stay short. It
+works for `SelectFilter` and `SelectFilterFrom`, the filters that compare a column with the chosen value.
+<!-- /go -->
 
 ```go
 larakit.SelectFilterFrom[models.Post, models.Topic]("topic", "Topic", "name", nil).Column("topic_id")
 ```
 
-In Rust, you always pass the column, so the name is free:
+<!-- rust -->
+You always pass the column, so the name is free:
+<!-- /rust -->
 
 ```rust
 select_filter_from("topic", "Topic", Post::topic_id, Topic::query, Topic::name)

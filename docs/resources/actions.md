@@ -9,17 +9,32 @@ An action is a button that runs your code on the server, such as "Publish" or "S
 of the table, on the records people choose with the checkboxes, or above the table. It can ask a question first, or
 show a small form, and it tells people what it did.
 
-| Where | Go | Rust |
-| --- | --- | --- |
-| On each row, for one record | `action.New`, `larakit.Ask`, in `Actions` | `Action::new`, `Action::ask`, in `actions` |
-| On the chosen records | `action.NewBulk`, in `BulkActions` | `Bulk::new`, in `bulk_actions` |
-| Above the table, for no record | `larakit.HeaderAction`, `larakit.HeaderAsk`, in `HeaderActions` | `Action::new`, `Action::ask` on `()`, in `header_actions` |
-| In the topbar or a render hook | `Panel.TopbarAction`, `larakit.HookAction` | `Panel::topbar_action`, `HookItem::action` |
+<!-- go -->
+| Where | Use |
+| --- | --- |
+| On each row, for one record | `action.New`, `larakit.Ask`, in `Actions` |
+| On the chosen records | `action.NewBulk`, in `BulkActions` |
+| Above the table, for no record | `larakit.HeaderAction`, `larakit.HeaderAsk`, in `HeaderActions` |
+| In the topbar or a render hook | `Panel.TopbarAction`, `larakit.HookAction` |
+<!-- /go -->
+<!-- rust -->
+| Where | Use |
+| --- | --- |
+| On each row, for one record | `Action::new`, `Action::ask`, in `actions` |
+| On the chosen records | `Bulk::new`, in `bulk_actions` |
+| Above the table, for no record | `Action::new`, `Action::ask` on `()`, in `header_actions` |
+| In the topbar or a render hook | `Panel::topbar_action`, `HookItem::action` |
+<!-- /rust -->
 
 See [Topbar & Render Hooks](../panel/hooks.md) for topbar actions (`topbar.action.{name}`) and hook actions (`hook.action.{name}`).
 
-In Go, actions are in the package `github.com/larakitdev/larakit-go/action`. In Rust, they are in `larakit::action`.
-The package knows nothing about panels, so other code can use it too.
+<!-- go -->
+Actions are in the package `github.com/larakitdev/larakit-go/action`. The package knows nothing about panels, so other
+code can use it too.
+<!-- /go -->
+<!-- rust -->
+Actions are in the module `larakit::action`. The module knows nothing about panels, so other code can use it too.
+<!-- /rust -->
 
 ## An action for one record
 
@@ -54,9 +69,14 @@ spaces. Each action of a screen has a name of its own.
 
 ### Who may run it
 
-`Authorize` (`authorize` in Rust) decides for each record whether the action may run on it. A row whose record it
-refuses has no button for the action, and the server refuses a request for it too. Without `Authorize`, the action may
-run on every record.
+<!-- go -->
+`Authorize` decides for each record whether the action may run on it. A row whose record it refuses has no button for
+the action, and the server refuses a request for it too. Without `Authorize`, the action may run on every record.
+<!-- /go -->
+<!-- rust -->
+`authorize` decides for each record whether the action may run on it. A row whose record it refuses has no button for
+the action, and the server refuses a request for it too. Without `authorize`, the action may run on every record.
+<!-- /rust -->
 
 On top of that, each action has a permission, `{screen}.action.{name}`, which a role must have. See
 [permissions](../permissions.md).
@@ -84,30 +104,57 @@ Any other error stops the action, and the user sees that it failed.
 
 ## How it looks
 
-| Go | Rust | What it does |
-| --- | --- | --- |
-| `Confirm(question)` | `confirm(question)` | Asks a question before the action runs. People can still say no. |
-| `Danger()` | `danger()` | Marks an action that destroys something. Its button and its question are in the danger color, red by default. |
-| `Icon(name)` | `icon(name)` | The picture on the button. Without one, the button shows its label only. |
-| `Color(color)` | `color(color)` | One of 12 colors: `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal` or `cyan`. |
-| `Variant(v)` / `Solid()`, `Soft()`, `Outline()`, `Ghost()`, `Link()` | `variant(v)` / `solid()`, `soft()`, `outline()`, `ghost()`, `link()` | Button visual style variant. |
-| `Size(size)` | `size(size)` | Button size: `xs`, `sm`, `md` or `lg`. |
-| `IconOnly()` | `icon_only()` | Shows only the icon, with the label as its tooltip. Needs an icon. |
-| `InMenu()` | `in_menu()` | Puts the action of a row in the row's ⋮ menu. Row actions only. |
-| `Outside()` | `outside()` | Keeps the action of a row out of the ⋮ menu, as a button of its own. Row actions only. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `Confirm(question)` | Asks a question before the action runs. People can still say no. |
+| `Danger()` | Marks an action that destroys something. Its button and its question are in the danger color, red by default. |
+| `Icon(name)` | The picture on the button. Without one, the button shows its label only. |
+| `Color(color)` | One of 12 colors: `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal` or `cyan`. |
+| `Variant(v)` / `Solid()`, `Soft()`, `Outline()`, `Ghost()`, `Link()` | Button visual style variant. |
+| `Size(size)` | Button size: `xs`, `sm`, `md` or `lg`. |
+| `IconOnly()` | Shows only the icon, with the label as its tooltip. Needs an icon. |
+| `InMenu()` | Puts the action of a row in the row's ⋮ menu. Row actions only. |
+| `Outside()` | Keeps the action of a row out of the ⋮ menu, as a button of its own. Row actions only. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `confirm(question)` | Asks a question before the action runs. People can still say no. |
+| `danger()` | Marks an action that destroys something. Its button and its question are in the danger color, red by default. |
+| `icon(name)` | The picture on the button. Without one, the button shows its label only. |
+| `color(color)` | One of 12 colors: `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal` or `cyan`. |
+| `variant(v)` / `solid()`, `soft()`, `outline()`, `ghost()`, `link()` | Button visual style variant. |
+| `size(size)` | Button size: `xs`, `sm`, `md` or `lg`. |
+| `icon_only()` | Shows only the icon, with the label as its tooltip. Needs an icon. |
+| `in_menu()` | Puts the action of a row in the row's ⋮ menu. Row actions only. |
+| `outside()` | Keeps the action of a row out of the ⋮ menu, as a button of its own. Row actions only. |
+<!-- /rust -->
 
 ## Modals and slide-overs
 
-Confirmation dialogs and `Ask` / `Action::ask` action forms (on both single and bulk actions) can be customized or opened as slide-over drawers:
+Confirmation dialogs and <!-- go -->`Ask`<!-- /go --><!-- rust -->`Action::ask`<!-- /rust --> action forms (on both single and bulk actions) can be customized or opened as slide-over drawers:
 
-| Go | Rust | What it does |
-| --- | --- | --- |
-| `SlideOver()` | `slide_over()` | Opens the action modal as a slide-over drawer. |
-| `ModalEyebrow(text)` | `modal_eyebrow(text)` | Small text shown above the modal heading. |
-| `ModalDescription(text)` | `modal_description(text)` | Explanatory text shown below the modal heading. |
-| `ModalWidth(width)` | `modal_width(width)` | Sets modal width: `sm`, `md`, `lg`, `xl`, `2xl` or `full`. |
-| `ModalSubmitLabel(text)` | `modal_submit_label(text)` | Overrides the submit / confirm button label. |
-| `ModalCancelLabel(text)` | `modal_cancel_label(text)` | Overrides the cancel button label. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `SlideOver()` | Opens the action modal as a slide-over drawer. |
+| `ModalEyebrow(text)` | Small text shown above the modal heading. |
+| `ModalDescription(text)` | Explanatory text shown below the modal heading. |
+| `ModalWidth(width)` | Sets modal width: `sm`, `md`, `lg`, `xl`, `2xl` or `full`. |
+| `ModalSubmitLabel(text)` | Overrides the submit / confirm button label. |
+| `ModalCancelLabel(text)` | Overrides the cancel button label. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `slide_over()` | Opens the action modal as a slide-over drawer. |
+| `modal_eyebrow(text)` | Small text shown above the modal heading. |
+| `modal_description(text)` | Explanatory text shown below the modal heading. |
+| `modal_width(width)` | Sets modal width: `sm`, `md`, `lg`, `xl`, `2xl` or `full`. |
+| `modal_submit_label(text)` | Overrides the submit / confirm button label. |
+| `modal_cancel_label(text)` | Overrides the cancel button label. |
+<!-- /rust -->
 
 ```go
 larakit.Ask("reject", "Reject", rejectHandler, larakit.Textarea("text", "Reason").Required()).
@@ -129,13 +176,15 @@ Action::ask("reject", "Reject", [textarea("text", "Reason", nothing).required()]
     .modal_cancel_label("Keep draft")
 ```
 
-In Rust, `Action::new_with_request`, `Action::ask_with_request`, and `Bulk::new_with_request` pass `&Request` as the first argument to your handler when you need the current user or tenant.
+<!-- rust -->
+`Action::new_with_request`, `Action::ask_with_request`, and `Bulk::new_with_request` pass `&Request` as the first argument to your handler when you need the current user or tenant.
+<!-- /rust -->
 
 Without `InMenu` or `Outside`, the table decides: a row with more than one action puts them in its ⋮ menu. How the
 View and Edit buttons of a row look, and whether all row buttons are icons, is on the [tables](tables.md) page.
 
 The icon names are those of the panel's icon set, such as `send`, `check`, `archive`, `trash`, `mail` or `download`.
-The whole list is `larakit.Icons` in Go and `larakit::ICONS` in Rust, and you can add icons of your own to the panel.
+The whole list is <!-- go -->`larakit.Icons`<!-- /go --><!-- rust -->`larakit::ICONS`<!-- /rust -->, and you can add icons of your own to the panel.
 Larakit refuses an icon it doesn't know when the panel starts.
 
 ```go
@@ -157,8 +206,13 @@ Action::new("archive", "Archive", archive)
 An action can ask for a few values first, such as the reason to reject a post. The fields are the same as in a
 [form](fields.md), and their input is validated by its own rules. Errors show under the fields, as in a form.
 
-In Go, `larakit.Ask` makes the action. Its function gets the record and the validated input. In Rust,
-`Action::ask` takes the fields before the function, and the fields read `nothing`, because they start empty.
+<!-- go -->
+`larakit.Ask` makes the action. Its function gets the record and the validated input.
+<!-- /go -->
+<!-- rust -->
+`Action::ask` makes the action. It takes the fields before the function, and the fields read `nothing`, because they
+start empty. The function gets the record and the validated input.
+<!-- /rust -->
 
 ```go
 type Reason struct {
@@ -202,8 +256,10 @@ Action::ask(
 
 An action with a form is an action like any other, so `Authorize`, `Icon`, `Danger` and the rest work on it.
 
-An action's form can't have hidden fields or file uploads. In Go, it also can't have a select that asks the server,
-such as `SelectFrom`, or one that adds options.
+An action's form can't have hidden fields or file uploads.
+<!-- go -->
+It also can't have a select that asks the server, such as `SelectFrom`, or one that adds options.
+<!-- /go -->
 
 ## Bulk actions
 
@@ -258,8 +314,12 @@ The permission of a bulk action is `{screen}.bulk.{name}`. If the screen has a r
 
 An action above the table, next to the New button, is about no record, such as an import or a report.
 
-In Go, `HeaderAction` makes one, and `HeaderAsk` makes one with a form. In Rust, they are `Action::new` and
-`Action::ask` on `()`, the model of no record.
+<!-- go -->
+`HeaderAction` makes one, and `HeaderAsk` makes one with a form.
+<!-- /go -->
+<!-- rust -->
+`Action::new` makes one, and `Action::ask` makes one with a form, both on `()`, the model of no record.
+<!-- /rust -->
 
 ```go
 HeaderActions(
@@ -296,13 +356,16 @@ the actions of a row, so their names must differ from those.
 Deleting is a built-in action. It gives every row a Delete button and the table a bulk Delete. Both ask first, with
 "This can't be undone.", and are marked as danger, with the `trash` icon. Their permission is `{screen}.action.delete`.
 
-In Go, `Deletable` turns it on. It deletes the record with `model.Delete`, and removes the record's links of every
+<!-- go -->
+`Deletable` turns it on. It deletes the record with `model.Delete`, and removes the record's links of every
 [many-to-many field](selects-and-relations.md#many-to-many) in the same transaction.
+<!-- /go -->
+<!-- rust -->
+`deletable` turns it on. It takes the function that deletes one record, such as `Post::delete`, or a function of your
+own that also removes its links.
+<!-- /rust -->
 
-In Rust, `deletable` takes the function that deletes one record, such as `Post::delete`, or a function of your own
-that also removes its links.
-
-`AllowDelete` (`allow_delete` in Rust) decides which records may go. The others have no Delete button, and a bulk
+The method <!-- go -->`AllowDelete`<!-- /go --><!-- rust -->`allow_delete`<!-- /rust --> decides which records may go. The others have no Delete button, and a bulk
 Delete skips them.
 
 ```go

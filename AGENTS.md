@@ -51,3 +51,7 @@ Whenever you add, rename, or modify **any** Larakit feature, API, render hook, r
 2. Update the corresponding **`skills/*/SKILL.md`** file(s) with exact, verified Go and Rust symbols.
 3. Sync the **`cli/skills`** bundle so `npx larakit skills list|install` ships the updated skills.
 4. Update the corresponding page(s) in **`docs/`** and verify all Go/Rust doc checks (`readmecheck`, `tests/readme.rs`) pass.
+   larakit.com shows every page once for Go and once for Rust. Code fences tagged `go`/`rust` are split by
+   themselves; prose, tables and untagged blocks that only fit one language go between `<!-- go -->` …
+   `<!-- /go -->` or `<!-- rust -->` … `<!-- /rust -->` (see `docs/languages.mjs`), and
+   `node docs/languages.mjs check` must pass.

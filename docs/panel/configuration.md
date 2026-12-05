@@ -8,8 +8,12 @@ description: Every setting of a panel, from its name and address to the user men
 A panel has a name, an address and a rule for who may enter. Everything else is optional: the screens and the
 dashboard, sign-in and "Log out", a logo, the user menu, links and a bell for notifications.
 
-In Go a panel is a `*larakit.Panel` struct; name the fields you set. In Rust it is a builder: `Panel::new` takes the
-three required settings, and a method adds each of the others.
+<!-- go -->
+A panel is a `*larakit.Panel` struct; name the fields you set.
+<!-- /go -->
+<!-- rust -->
+A panel is a builder: `Panel::new` takes the three required settings, and a method adds each of the others.
+<!-- /rust -->
 
 ```go
 func Panel() *larakit.Panel {
@@ -31,36 +35,67 @@ pub fn panel() -> Panel {
 
 ## All settings
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Name` | `Panel::new`, first argument | The name in the browser's tab, and at the top of the menu when there is no logo |
-| `Path` | `Panel::new`, second argument | Where the panel lives, such as `/admin` |
-| `Access` | `Panel::new`, third argument | Who may enter. Required |
-| `Login` | `.login(path)` | Where people sign in. See [Signing in](#signing-in) |
-| `Logout` | `.logout::<User>()` | Puts "Log out" in the user menu |
-| `User` | `.user(...)` | Who is using the panel. Turns on the user menu |
-| `UserMenu` | `.user_menu([...])` | More lines for the user menu |
-| `Links` | `.links([...])` | Buttons in the topbar |
-| `Notifications` | `.notifications(...)` | A bell in the topbar |
-| `Logo`, `LogoDark` | `.logo(path)`, `.logo_dark(path)` | A picture in place of the name, and the one for dark mode |
-| `Favicon` | `.favicon(path)` | The picture in the browser's tab |
-| `Icons` | `.icon(name, path)` | Icons of your own. See [Navigation](navigation.md#icons-of-your-own) |
-| `Screens` | `.screen(screen)` | The [resources](../resources/overview.md), in the order of the menu |
-| `Dashboard` | `.dashboard([...])` | The widgets of the first page. See [Dashboards](../dashboards.md) |
-| `Dates` | `.dates(days)` | A date filter on the dashboard. See [Dashboards](../dashboards.md) |
-| `Theme` | `.theme(...)` | Colors, fonts and dark mode. See [Themes and layout](themes-and-layout.md) |
-| `Layout` | `.layout(...)` | Menu placement, form mode and loading skeleton delay. See [Themes and layout](themes-and-layout.md#layout) |
-| `Locale`, `LocaleOf` | `.locale(code)`, `.locale_by(fn)` | UI language and automatic RTL. See [Localization](localization.md) |
-| `LangDir`, `LangFS`, `Translations` | `.lang_dir(dir)`, `.translations(...)` | Vendor/custom language overrides and extra locales. See [Localization](localization.md) |
-| `CSP` | `.csp(policy)` | The Content Security Policy of the panel's page |
-| `Can` | `.can(...)` | Permissions by name. See [Permissions](../permissions.md) |
-| `Roles` | `.roles(...)` | Roles kept in the database. See [Permissions](../permissions.md) |
-| `RolesScreen(...)` | `.roles_screen()`, `.roles_screen_with(...)` | Built-in `#/roles` management screen. See [Permissions](../permissions.md#built-in-roles-screen) |
-| `Tenancy(...)` | `.tenancy(...)` | Multi-tenant workspace switcher and scoping. See [Multi-tenancy](tenancy.md) |
-| `Plugins` | `.plugin(plugin)` | Plugins. See [Plugins](../plugins.md) |
+<!-- go -->
+| Field | What it does |
+|---|---|
+| `Name` | The name in the browser's tab, and at the top of the menu when there is no logo |
+| `Path` | Where the panel lives, such as `/admin` |
+| `Access` | Who may enter. Required |
+| `Login` | Where people sign in. See [Signing in](#signing-in) |
+| `Logout` | Puts "Log out" in the user menu |
+| `User` | Who is using the panel. Turns on the user menu |
+| `UserMenu` | More lines for the user menu |
+| `Links` | Buttons in the topbar |
+| `Notifications` | A bell in the topbar |
+| `Logo`, `LogoDark` | A picture in place of the name, and the one for dark mode |
+| `Favicon` | The picture in the browser's tab |
+| `Icons` | Icons of your own. See [Navigation](navigation.md#icons-of-your-own) |
+| `Screens` | The [resources](../resources/overview.md), in the order of the menu |
+| `Dashboard` | The widgets of the first page. See [Dashboards](../dashboards.md) |
+| `Dates` | A date filter on the dashboard. See [Dashboards](../dashboards.md) |
+| `Theme` | Colors, fonts and dark mode. See [Themes and layout](themes-and-layout.md) |
+| `Layout` | Menu placement, form mode and loading skeleton delay. See [Themes and layout](themes-and-layout.md#layout) |
+| `Locale`, `LocaleOf` | UI language and automatic RTL. See [Localization](localization.md) |
+| `LangDir`, `LangFS`, `Translations` | Vendor/custom language overrides and extra locales. See [Localization](localization.md) |
+| `CSP` | The Content Security Policy of the panel's page |
+| `Can` | Permissions by name. See [Permissions](../permissions.md) |
+| `Roles` | Roles kept in the database. See [Permissions](../permissions.md) |
+| `RolesScreen(...)` | Built-in `#/roles` management screen. See [Permissions](../permissions.md#built-in-roles-screen) |
+| `Tenancy(...)` | Multi-tenant workspace switcher and scoping. See [Multi-tenancy](tenancy.md) |
+| `Plugins` | Plugins. See [Plugins](../plugins.md) |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `Panel::new`, first argument | The name in the browser's tab, and at the top of the menu when there is no logo |
+| `Panel::new`, second argument | Where the panel lives, such as `/admin` |
+| `Panel::new`, third argument | Who may enter. Required |
+| `.login(path)` | Where people sign in. See [Signing in](#signing-in) |
+| `.logout::<User>()` | Puts "Log out" in the user menu |
+| `.user(...)` | Who is using the panel. Turns on the user menu |
+| `.user_menu([...])` | More lines for the user menu |
+| `.links([...])` | Buttons in the topbar |
+| `.notifications(...)` | A bell in the topbar |
+| `.logo(path)`, `.logo_dark(path)` | A picture in place of the name, and the one for dark mode |
+| `.favicon(path)` | The picture in the browser's tab |
+| `.icon(name, path)` | Icons of your own. See [Navigation](navigation.md#icons-of-your-own) |
+| `.screen(screen)` | The [resources](../resources/overview.md), in the order of the menu |
+| `.dashboard([...])` | The widgets of the first page. See [Dashboards](../dashboards.md) |
+| `.dates(days)` | A date filter on the dashboard. See [Dashboards](../dashboards.md) |
+| `.theme(...)` | Colors, fonts and dark mode. See [Themes and layout](themes-and-layout.md) |
+| `.layout(...)` | Menu placement, form mode and loading skeleton delay. See [Themes and layout](themes-and-layout.md#layout) |
+| `.locale(code)`, `.locale_by(fn)` | UI language and automatic RTL. See [Localization](localization.md) |
+| `.lang_dir(dir)`, `.translations(...)` | Vendor/custom language overrides and extra locales. See [Localization](localization.md) |
+| `.csp(policy)` | The Content Security Policy of the panel's page |
+| `.can(...)` | Permissions by name. See [Permissions](../permissions.md) |
+| `.roles(...)` | Roles kept in the database. See [Permissions](../permissions.md) |
+| `.roles_screen()`, `.roles_screen_with(...)` | Built-in `#/roles` management screen. See [Permissions](../permissions.md#built-in-roles-screen) |
+| `.tenancy(...)` | Multi-tenant workspace switcher and scoping. See [Multi-tenancy](tenancy.md) |
+| `.plugin(plugin)` | Plugins. See [Plugins](../plugins.md) |
 
-In Rust, call `.screen(...)` and `.plugin(...)` once for each screen or plugin. `.user_menu(...)`, `.links(...)` and
+Call `.screen(...)` and `.plugin(...)` once for each screen or plugin. `.user_menu(...)`, `.links(...)` and
 `.dashboard(...)` take the whole list at once.
+<!-- /rust -->
 
 ## Name and path
 
@@ -75,12 +110,19 @@ Inside the page, addresses start with `#`, such as `/admin#/posts`.
 `Access` runs on every request to the panel. It decides who may enter at all; [permissions](../permissions.md) decide
 what they may do inside.
 
-In Go, a panel without `Access` refuses to start: registering it fails with `larakit: Panel.Access is required`. In
-Rust, `Panel::new` takes it as its third argument. Either way a panel is never open by accident.
+<!-- go -->
+A panel without `Access` refuses to start: registering it fails with `larakit: Panel.Access is required`. So a panel
+is never open by accident.
 
-`larakit::user_id(request)` in Rust gives the id of the user logged in on the request, or `None` for a guest. In Go,
-`auth.Check(r)` from go.laravel.com does the same job. A rule can ask more. In Go it can read the user, here a field
-`IsAdmin` of your own `User` model; in Rust it can compare the id with a list:
+`auth.Check(r)` from go.laravel.com tells whether a user is logged in on the request. A rule can ask more. It can read
+the user, here a field `IsAdmin` of your own `User` model:
+<!-- /go -->
+<!-- rust -->
+`Panel::new` takes it as its third argument, so a panel is never open by accident.
+
+`larakit::user_id(request)` gives the id of the user logged in on the request, or `None` for a guest. A rule can ask
+more. It can compare the id with a list:
+<!-- /rust -->
 
 ```go
 Access: func(r *web.Request) bool {
@@ -97,8 +139,10 @@ Panel::new("Blog", "/admin", |request| {
 })
 ```
 
-In Rust the rule is not async, so it can't load the user from the database. Use `user_id` there, and keep finer rules
-for [permissions](../permissions.md).
+<!-- rust -->
+The rule is not async, so it can't load the user from the database. Use `user_id` there, and keep finer rules for
+[permissions](../permissions.md).
+<!-- /rust -->
 
 ## Signing in
 
@@ -146,15 +190,29 @@ UserMenu: []larakit.Link{{Label: "Profile", Href: "/profile", Icon: "user"}},
 
 A `Visitor` has:
 
-| Go | Rust | What it is |
-|---|---|---|
-| `Name` | `name` | The person's name |
-| `Detail` | `detail` | A line below the name, such as an email address |
-| `Avatar` | `avatar` | The address of a picture. Without one, the initials are shown |
+<!-- go -->
+| Field | What it is |
+|---|---|
+| `Name` | The person's name |
+| `Detail` | A line below the name, such as an email address |
+| `Avatar` | The address of a picture. Without one, the initials are shown |
+<!-- /go -->
+<!-- rust -->
+| Field | What it is |
+|---|---|
+| `name` | The person's name |
+| `detail` | A line below the name, such as an email address |
+| `avatar` | The address of a picture. Without one, the initials are shown |
+<!-- /rust -->
 
 `Logout` puts "Log out" at the end of the user menu. It sends a POST to `{path}/logout`, which signs the person out
-and sends them to `Login`, or to `/` without it. In Go, pass a function that signs out, usually `auth.Logout`. In
-Rust, name your user type: `.logout::<User>()`. It must implement `laravel::auth::Authenticatable`.
+and sends them to `Login`, or to `/` without it.
+<!-- go -->
+Pass a function that signs out, usually `auth.Logout`.
+<!-- /go -->
+<!-- rust -->
+Name your user type: `.logout::<User>()`. It must implement `laravel::auth::Authenticatable`.
+<!-- /rust -->
 
 `UserMenu` adds lines above "Log out", such as a profile page. They are [links](#links).
 
@@ -179,13 +237,24 @@ Links: []larakit.Link{
 ])
 ```
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Label` | `Link::new(label, _)` | The text. Required |
-| `Href` | `Link::new(_, href)` | A path on this site such as `/profile`, a panel address such as `#/posts`, or an address that starts with `https://` |
-| `Icon` | `.icon(name)` | A [built-in icon](navigation.md#built-in-icons) or one of your own |
-| `Post` | `.post()` | Sends a POST with the CSRF token instead of opening the address. `Href` must then be a path on this site |
-| `Allow` | `.allow(...)` | Who sees the link. The default is everyone in the panel |
+<!-- go -->
+| Field | What it does |
+|---|---|
+| `Label` | The text. Required |
+| `Href` | A path on this site such as `/profile`, a panel address such as `#/posts`, or an address that starts with `https://` |
+| `Icon` | A [built-in icon](navigation.md#built-in-icons) or one of your own |
+| `Post` | Sends a POST with the CSRF token instead of opening the address. `Href` must then be a path on this site |
+| `Allow` | Who sees the link. The default is everyone in the panel |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `Link::new(label, _)` | The text. Required |
+| `Link::new(_, href)` | A path on this site such as `/profile`, a panel address such as `#/posts`, or an address that starts with `https://` |
+| `.icon(name)` | A [built-in icon](navigation.md#built-in-icons) or one of your own |
+| `.post()` | Sends a POST with the CSRF token instead of opening the address. The address must then be a path on this site |
+| `.allow(...)` | Who sees the link. The default is everyone in the panel |
+<!-- /rust -->
 
 A link without a label, or with any other kind of address, stops the application. The same goes for an unknown icon.
 
@@ -248,25 +317,41 @@ Notifications: &larakit.Notifications{
 )
 ```
 
-| Go | Rust | What it does |
-|---|---|---|
-| `List` | `Notifications::new`, first argument | The visitor's notifications, newest first. At most 100 are shown |
-| `Read` | `Notifications::new`, second argument | Marks the visitor's notifications as read: the ones in `ids`, or all of them when `all` is true |
-| `Poll` | `.poll(every)` | Looks for new ones this often. Without it, only when the panel opens |
+<!-- go -->
+| Field | What it does |
+|---|---|
+| `List` | The visitor's notifications, newest first. At most 100 are shown |
+| `Read` | Marks the visitor's notifications as read: the ones in `ids`, or all of them when `all` is true |
+| `Poll` | Looks for new ones this often. Without it, only when the panel opens |
 
-`List` and `Read` must only touch the visitor's own notifications. In Go, both are required.
+`List` and `Read` must only touch the visitor's own notifications. Both are required.
 
-A `Notification` has `ID`, `Title`, `Body`, `Icon`, `Color`, `Href`, `At` and `Read` (Rust: the same in lower case).
-`Color` is one of `gray`, `primary`, `info`, `success`, `warning` or `danger`. `Href` is an address as for a
-[link](#links); a click opens it and marks the notification as read. A notification without `Href` is marked as
-read when it is clicked. In Go, a notification without `At` gets the current time; in Rust, set `at` yourself.
+A `Notification` has `ID`, `Title`, `Body`, `Icon`, `Color`, `Href`, `At` and `Read`. `Color` is one of `gray`,
+`primary`, `info`, `success`, `warning` or `danger`. `Href` is an address as for a [link](#links); a click opens it and
+marks the notification as read. A notification without `Href` is marked as read when it is clicked. A notification
+without `At` gets the current time.
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `Notifications::new`, first argument | The visitor's notifications, newest first. At most 100 are shown |
+| `Notifications::new`, second argument | Marks the visitor's notifications as read: the ones in `ids`, or all of them when `all` is true |
+| `.poll(every)` | Looks for new ones this often. Without it, only when the panel opens |
+
+Both functions must only touch the visitor's own notifications.
+
+A `Notification` has `id`, `title`, `body`, `icon`, `color`, `href`, `at` and `read`. `color` is one of `gray`,
+`primary`, `info`, `success`, `warning` or `danger`. `href` is an address as for a [link](#links); a click opens it and
+marks the notification as read. A notification without `href` is marked as read when it is clicked. Set `at`
+yourself.
+<!-- /rust -->
 
 The bell has a permission of its own, `notifications`. See [Permissions](../permissions.md).
 
 ## Content Security Policy
 
 The panel's page is sent with a strict Content Security Policy: only its own scripts, and nothing may frame it. The
-policy is `larakit.DefaultCSP` in Go and `larakit::CSP` in Rust. To load images from another site, widen it rather
+policy is <!-- go -->`larakit.DefaultCSP`<!-- /go --><!-- rust -->`larakit::CSP`<!-- /rust -->. To load images from another site, widen it rather
 than drop it:
 
 ```go
@@ -277,7 +362,7 @@ CSP: larakit.DefaultCSP + "; img-src 'self' data: blob: https://images.example.c
 .csp(format!("{}; img-src 'self' data: blob: https://images.example.com", larakit::CSP))
 ```
 
-To send no policy at all, set `CSP: "-"` in Go or `.csp("")` in Rust. [Security](../security.md) explains what else
+To send no policy at all, set <!-- go -->`CSP: "-"`<!-- /go --><!-- rust -->`.csp("")`<!-- /rust -->. [Security](../security.md) explains what else
 the panel sends.
 
 ## Checking a panel
@@ -301,5 +386,9 @@ fn panel_is_valid() {
 }
 ```
 
-`Permissions()` in Go and `.permissions()` in Rust list every permission of the panel by name. See
-[Permissions](../permissions.md).
+<!-- go -->
+`Permissions()` lists every permission of the panel by name. See [Permissions](../permissions.md).
+<!-- /go -->
+<!-- rust -->
+`.permissions()` lists every permission of the panel by name. See [Permissions](../permissions.md).
+<!-- /rust -->

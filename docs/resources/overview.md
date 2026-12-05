@@ -47,10 +47,14 @@ pub fn posts() -> Resource<Post> {
 }
 ```
 
-In Go, a column's key is the model's column, and `user.name` follows the `User` relationship. Larakit checks every
-key against the model when the panel starts and loads the relationships the columns name. In Rust, each column
-reads its value with a function, and the query you give `Resource::new` loads the relationships, here with
-`.with(Post::user)`.
+<!-- go -->
+A column's key is the model's column, and `user.name` follows the `User` relationship. Larakit checks every key
+against the model when the panel starts and loads the relationships the columns name.
+<!-- /go -->
+<!-- rust -->
+Each column reads its value with a function, and the query you give `Resource::new` loads the relationships, here
+with `.with(Post::user)`.
+<!-- /rust -->
 
 Without a form, a resource is read-only. [Forms](forms.md) shows how to add one.
 
@@ -82,7 +86,7 @@ sorted. [Configuration](../panel/configuration.md) covers the rest of the panel.
 
 ## Icon and group
 
-`Icon` is the screen's picture in the menu, `Group` puts it below a heading. Screens with the same group are listed
+The screen's picture in the menu is <!-- go -->`Icon`<!-- /go --><!-- rust -->`icon`<!-- /rust -->, and <!-- go -->`Group`<!-- /go --><!-- rust -->`group`<!-- /rust --> puts it below a heading. Screens with the same group are listed
 together under it, in the order of the panel's screens.
 
 ```go
@@ -102,7 +106,7 @@ your own.
 Every query of the screen starts from one place: the list, the form, actions, bulk actions, global search and the
 view page. Narrow it there, and the screen can't reach the other records at all, not even by address.
 
-`Query` (Rust: `.query(...)`) changes the query. It gets the request, so it can depend on who is signed in.
+The query changes with <!-- go -->`Query`<!-- /go --><!-- rust -->`.query(...)`<!-- /rust -->. It gets the request, so it can depend on who is signed in.
 
 ```go
 larakit.For[models.Post]("my-posts", "My posts").
@@ -118,12 +122,14 @@ Resource::new("my-posts", "My posts", Post::query).query(|request, q| {
 })
 ```
 
-`currentUserID` stands for your own code, such as reading the signed-in user from the context. In Rust, the
-function you give `Resource::new` runs first, and `.query(...)` narrows what it returns.
+`currentUserID` stands for your own code, such as reading the signed-in user from the context.
+<!-- rust -->
+The function you give `Resource::new` runs first, and `.query(...)` narrows what it returns.
+<!-- /rust -->
 
 ## Create, update and delete
 
-A resource with a form lets people create and change records. `Deletable` adds a Delete button to every row and a
+A resource with a form lets people create and change records. <!-- go -->`Deletable`<!-- /go --><!-- rust -->`deletable`<!-- /rust --> adds a Delete button to every row and a
 bulk Delete to the table. Both ask before they delete.
 
 ```go
@@ -138,9 +144,14 @@ Resource::new("posts", "Posts", Post::query)
     .deletable(Post::delete)
 ```
 
-In Go, `Deletable` also removes the record's links of [many-to-many fields](selects-and-relations.md) in the same
-transaction. In Rust, `deletable` takes the function that deletes one record, such as `Post::delete`, or a function
-of your own that also removes its links.
+<!-- go -->
+`Deletable` also removes the record's links of [many-to-many fields](selects-and-relations.md) in the same
+transaction.
+<!-- /go -->
+<!-- rust -->
+`deletable` takes the function that deletes one record, such as `Post::delete`, or a function of your own that also
+removes its links of [many-to-many fields](selects-and-relations.md).
+<!-- /rust -->
 
 To replace the Delete button with your own, add an action named `delete`. Larakit then adds none. See
 [Actions](actions.md).
@@ -150,13 +161,24 @@ To replace the Delete button with your own, add an action named `delete`. Laraki
 Rules in code decide who may do what. Each one runs on the server, and the UI hides what the server would refuse
 anyway. The default for each is "everyone who may enter the panel".
 
-| Go | Rust | Decides |
-|---|---|---|
-| `AllowView(func(ctx) bool)` | `allow_view(\|request\| bool)` | Who may see the screen at all. Others get no menu entry, and every address of the screen refuses them. |
-| `AllowViewRecord(func(ctx, m) bool)` | `allow_view_record(\|request, m\| bool)` | Who may see a record. Other records are left out of the table and are not found when opened. |
-| `AllowCreate(func(ctx) bool)` | `allow_create(\|request\| bool)` | Who may create. Others see no New button. |
-| `AllowUpdate(func(ctx, m) bool)` | `allow_update(\|request, m\| bool)` | Who may change a record. Others see no Edit button on its row. |
-| `AllowDelete(func(ctx, m) bool)` | `allow_delete(\|request, m\| bool)` | Whether a record may be deleted, with `Deletable`. |
+<!-- go -->
+| Method | Decides |
+|---|---|
+| `AllowView(func(ctx) bool)` | Who may see the screen at all. Others get no menu entry, and every address of the screen refuses them. |
+| `AllowViewRecord(func(ctx, m) bool)` | Who may see a record. Other records are left out of the table and are not found when opened. |
+| `AllowCreate(func(ctx) bool)` | Who may create. Others see no New button. |
+| `AllowUpdate(func(ctx, m) bool)` | Who may change a record. Others see no Edit button on its row. |
+| `AllowDelete(func(ctx, m) bool)` | Whether a record may be deleted, with `Deletable`. |
+<!-- /go -->
+<!-- rust -->
+| Method | Decides |
+|---|---|
+| `allow_view(\|request\| bool)` | Who may see the screen at all. Others get no menu entry, and every address of the screen refuses them. |
+| `allow_view_record(\|request, m\| bool)` | Who may see a record. Other records are left out of the table and are not found when opened. |
+| `allow_create(\|request\| bool)` | Who may create. Others see no New button. |
+| `allow_update(\|request, m\| bool)` | Who may change a record. Others see no Edit button on its row. |
+| `allow_delete(\|request, m\| bool)` | Whether a record may be deleted, with `deletable`. |
+<!-- /rust -->
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -178,7 +200,7 @@ Resource::new("posts", "Posts", Post::query)
     .allow_delete(|_, post: &Post| post.status == "draft")
 ```
 
-`AllowViewRecord` runs page by page, after the records are read. A page can then show fewer rows than it should,
+The rule <!-- go -->`AllowViewRecord`<!-- /go --><!-- rust -->`allow_view_record`<!-- /rust --> runs page by page, after the records are read. A page can then show fewer rows than it should,
 and the total still counts the hidden ones. To keep records out of counts and pages too, narrow the
 [query](#which-records-the-screen-reaches) instead.
 
@@ -187,7 +209,7 @@ answer in one place or keep in the database. [Permissions](../permissions.md) ex
 
 ## The view page
 
-`Viewable` gives every row a View button that shows the record in its form, read only (or in a dedicated [infolist](infolists.md) when configured). People who may change the
+With <!-- go -->`Viewable`<!-- /go --><!-- rust -->`viewable`<!-- /rust -->, every row gets a View button that shows the record in its form, read only (or in a dedicated [infolist](infolists.md) when configured). People who may change the
 record can go on to edit it from there. A viewable resource needs a form or an infolist.
 
 ```go
@@ -208,7 +230,8 @@ explains what a click on a row opens.
 
 ## Global search
 
-`GloballySearchable` lets the search box at the top of the panel, with ⌘K or Ctrl+K, find the screen's records.
+With <!-- go -->`GloballySearchable`<!-- /go --><!-- rust -->`globally_searchable`<!-- /rust -->, the search box at the top of the panel, with ⌘K or Ctrl+K, finds the
+screen's records.
 It searches the columns you marked as searchable. The first of them is the result's title, the others are shown
 below it. It shows up to five records of each screen, the newest first.
 
@@ -232,12 +255,12 @@ Resource::new("posts", "Posts", Post::query)
     ])
 ```
 
-A globally searchable resource needs at least one searchable column. The search keeps to the screen's query and to
-`AllowView` and `AllowViewRecord`, so people only find what they may see.
+A globally searchable resource needs at least one searchable column. The search keeps to the screen's query and
+to <!-- go -->`AllowView`<!-- /go --><!-- rust -->`allow_view`<!-- /rust --> and <!-- go -->`AllowViewRecord`<!-- /go --><!-- rust -->`allow_view_record`<!-- /rust -->, so people only find what they may see.
 
 ## Columns of your own
 
-A plugin can bring its own kind of column, such as stars for a rating. `Custom` uses it, and `Props` passes it
+A plugin can bring its own kind of column, such as stars for a rating. <!-- go -->`Custom`<!-- /go --><!-- rust -->`custom`<!-- /rust --> uses it, and <!-- go -->`Props`<!-- /go --><!-- rust -->`props`<!-- /rust --> passes it
 settings besides the value.
 
 ```go
@@ -254,26 +277,51 @@ The first argument is `plugin/name`. The panel refuses to start if no installed 
 
 ## Everything on a resource
 
-| Go | Rust | Page |
-|---|---|---|
-| `For[T](name, label)` | `Resource::new(name, label, query)` | this page |
-| `Query` | the `query` of `Resource::new` | this page |
-| `Icon`, `Group` | `icon`, `group` | this page |
-| `GloballySearchable` | `globally_searchable` | this page |
-| `Viewable` | `viewable` | this page |
-| `Deletable`, `AllowDelete` | `deletable`, `allow_delete` | this page |
-| `AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate` | `allow_view`, `allow_view_record`, `allow_create`, `allow_update` | this page |
-| `Columns` | `columns` | [Columns](columns.md) |
-| `DefaultSort`, `PerPage`, `DefaultPerPage`, `Striped`, `Poll`, `Empty` | `default_sort`, `per_page`, `default_per_page`, `striped`, `poll`, `empty` | [Tables](tables.md) |
-| `Tabs`, `Groups`, `DefaultGroup`, `Reorderable` | `tabs`, `groups`, `default_group`, `reorderable` | [Tables](tables.md) |
-| `Exportable`, `Importable` | `exportable`, `importable` | [Tables](tables.md) |
-| `UpdateCell`, `AllowEditCell` | `editable_*`, `allow_edit` (on `Column`) | [Columns](columns.md) |
-| `ViewButton`, `EditButton`, `IconActions`, `TextButtons` | `view_button`, `edit_button`, `icon_actions`, `text_buttons` | [Tables](tables.md) |
-| `Filters`, `FiltersLayout`, `DeferFilters` | `filters`, `filters_layout`, `defer_filters` | [Filters](filters.md) |
-| `Form`, `FormColumns`, `FormWidth` | `form`, `form_with_request`, `form_columns`, `form_width` | [Forms](forms.md) |
-| `Infolist`, `WithInfolist`, `InfolistColumns` | `infolist`, `infolist_columns` | [Infolists](infolists.md) |
-| `Relations` | `relations` | [Relation managers](relation-managers.md) |
-| `NavigationBadge` | `navigation_badge`, `navigation_badge_with_request` | [Navigation](../panel/navigation.md) |
-| `Actions`, `BulkActions`, `HeaderActions` | `actions`, `bulk_actions`, `header_actions` | [Actions](actions.md) |
+<!-- go -->
+| Method | Page |
+|---|---|
+| `For[T](name, label)` | this page |
+| `Query` | this page |
+| `Icon`, `Group` | this page |
+| `GloballySearchable` | this page |
+| `Viewable` | this page |
+| `Deletable`, `AllowDelete` | this page |
+| `AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate` | this page |
+| `Columns` | [Columns](columns.md) |
+| `DefaultSort`, `PerPage`, `DefaultPerPage`, `Striped`, `Poll`, `Empty` | [Tables](tables.md) |
+| `Tabs`, `Groups`, `DefaultGroup`, `Reorderable` | [Tables](tables.md) |
+| `Exportable`, `Importable` | [Tables](tables.md) |
+| `UpdateCell`, `AllowEditCell` | [Columns](columns.md) |
+| `ViewButton`, `EditButton`, `IconActions`, `TextButtons` | [Tables](tables.md) |
+| `Filters`, `FiltersLayout`, `DeferFilters` | [Filters](filters.md) |
+| `Form`, `FormColumns`, `FormWidth` | [Forms](forms.md) |
+| `Infolist`, `WithInfolist`, `InfolistColumns` | [Infolists](infolists.md) |
+| `Relations` | [Relation managers](relation-managers.md) |
+| `NavigationBadge` | [Navigation](../panel/navigation.md) |
+| `Actions`, `BulkActions`, `HeaderActions` | [Actions](actions.md) |
+<!-- /go -->
+<!-- rust -->
+| Method | Page |
+|---|---|
+| `Resource::new(name, label, query)` | this page |
+| the `query` of `Resource::new` | this page |
+| `icon`, `group` | this page |
+| `globally_searchable` | this page |
+| `viewable` | this page |
+| `deletable`, `allow_delete` | this page |
+| `allow_view`, `allow_view_record`, `allow_create`, `allow_update` | this page |
+| `columns` | [Columns](columns.md) |
+| `default_sort`, `per_page`, `default_per_page`, `striped`, `poll`, `empty` | [Tables](tables.md) |
+| `tabs`, `groups`, `default_group`, `reorderable` | [Tables](tables.md) |
+| `exportable`, `importable` | [Tables](tables.md) |
+| `editable_*`, `allow_edit` (on `Column`) | [Columns](columns.md) |
+| `view_button`, `edit_button`, `icon_actions`, `text_buttons` | [Tables](tables.md) |
+| `filters`, `filters_layout`, `defer_filters` | [Filters](filters.md) |
+| `form`, `form_with_request`, `form_columns`, `form_width` | [Forms](forms.md) |
+| `infolist`, `infolist_columns` | [Infolists](infolists.md) |
+| `relations` | [Relation managers](relation-managers.md) |
+| `navigation_badge`, `navigation_badge_with_request` | [Navigation](../panel/navigation.md) |
+| `actions`, `bulk_actions`, `header_actions` | [Actions](actions.md) |
+<!-- /rust -->
 
-For tables backed by a Go slice or Rust struct rather than a database model, see [Data screens](data-screens.md).
+For tables backed by <!-- go -->a Go slice<!-- /go --><!-- rust -->a list of Rust structs<!-- /rust --> rather than a database model, see [Data screens](data-screens.md).

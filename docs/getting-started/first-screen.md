@@ -9,14 +9,14 @@ A screen shows the records of one model in a table, with a form to create and ch
 build one for the posts of a blog: a table with search and sorting, a filter by status, a form that checks its input,
 a "Publish" button and a small dashboard.
 
-It starts from the panel that [Installation](installation.md) made, in `admin/admin.go` (Go) or `src/admin.rs` (Rust).
+It starts from the panel that [Installation](installation.md) made, in <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust -->.
 
 <img alt="A table of records with search, filters and actions" src="../images/table.png">
 
 ## The models
 
 The blog has users who write posts. These are ordinary models of your application; Larakit needs nothing extra on
-them. In Go, the `User` field with `model:"belongs_to"` lets a column show the author's name.
+them<!-- go -->; the `User` field with `model:"belongs_to"` lets a column show the author's name<!-- /go -->.
 
 ```go
 type Post struct {
@@ -49,7 +49,8 @@ pub struct Post {
 }
 ```
 
-`User` has an `ID`, a `Name` and an `Email`, as in a new application. Your `posts` table needs the matching columns.
+The user model has <!-- go -->an `ID`, a `Name` and an `Email`<!-- /go --><!-- rust -->an `id`, a `name` and an `email`<!-- /rust -->, as in a new
+application. Your `posts` table needs the matching columns.
 
 ## 1. A table of posts
 
@@ -81,9 +82,13 @@ pub fn posts() -> Resource<Post> {
 }
 ```
 
-In Go, a column's key names the field to show, and `user.name` follows the `User` relation. Larakit loads the
-relation for the whole page at once, so a page takes the same few queries however many rows it has. In Rust, each
-column reads its value with a closure, and the query loads the relation with `.with(Post::user)`.
+<!-- go -->
+A column's key names the field to show, and `user.name` follows the `User` relation. Larakit loads the relation for
+the whole page at once, so a page takes the same few queries however many rows it has.
+<!-- /go -->
+<!-- rust -->
+Each column reads its value with a closure, and the query loads the relation with `.with(Post::user)`.
+<!-- /rust -->
 
 Add the screen to the panel:
 
@@ -133,9 +138,9 @@ DefaultSort("-created_at").GloballySearchable()
 .globally_searchable()
 ```
 
-The table now has a search box, and a click on a sortable heading sorts by it. `Since` shows the date as
-"3 hours ago". `GloballySearchable` also puts posts in the search box at the top of the panel, which opens with ⌘K or
-Ctrl+K. [Columns](../resources/columns.md) lists every kind of column and format.
+The table now has a search box, and a click on a sortable heading sorts by it. <!-- go -->`Since`<!-- /go --><!-- rust -->`since`<!-- /rust --> shows the date as
+"3 hours ago". <!-- go -->`GloballySearchable`<!-- /go --><!-- rust -->`globally_searchable`<!-- /rust --> also puts posts in the search box at the top of the panel, which
+opens with ⌘K or Ctrl+K. [Columns](../resources/columns.md) lists every kind of column and format.
 
 ## 3. A filter
 
@@ -167,7 +172,7 @@ An address can choose the filter too, such as `#/posts?filter.status=draft`, so 
 ## 4. A form
 
 A form lets people create and change posts. First write the input it sends. It is your application's usual
-validated input: in Go a struct with a `Rules()` method, in Rust a `#[laravel::input]` struct.
+validated input: <!-- go -->a struct with a `Rules()` method<!-- /go --><!-- rust -->a `#[laravel::input]` struct<!-- /rust -->.
 
 ```go
 type PostInput struct {
@@ -202,8 +207,13 @@ pub struct PostInput {
 }
 ```
 
-Then the form itself: its fields, and what to do with valid input. In Go, one function copies the input into the
-model, and Larakit saves it. In Rust, one function creates a post and another updates one.
+Then the form itself: its fields, and what to do with valid input.
+<!-- go -->
+One function copies the input into the model, and Larakit saves it.
+<!-- /go -->
+<!-- rust -->
+One function creates a post and another updates one.
+<!-- /rust -->
 
 ```go
 Form(func(in models.PostInput, p *models.Post) {
@@ -250,7 +260,7 @@ Form(func(in models.PostInput, p *models.Post) {
 ```
 
 The table now has a "New" button, and a click on a row opens the post to edit. The rules run on the server: when one
-fails, the form shows the message under its field. `Required()` only marks the field in the browser; the input's
+fails, the form shows the message under its field. <!-- go -->`Required()`<!-- /go --><!-- rust -->`required()`<!-- /rust --> only marks the field in the browser; the input's
 rules are what count. "Author" is a select that searches users by name as you type.
 
 <img alt="An edit form with sections, a toggle and a file drop zone" src="../images/form.png">
@@ -261,7 +271,7 @@ cover sections, tabs and every kind of field.
 
 ## 5. An action
 
-An action is a button for one record. This one publishes a draft. `Authorize` decides for which posts it shows, and
+An action is a button for one record. This one publishes a draft. <!-- go -->`Authorize`<!-- /go --><!-- rust -->`authorize`<!-- /rust --> decides for which posts it shows, and
 the server checks it again when the button is pressed.
 
 ```go
@@ -347,7 +357,7 @@ The counting happens in the database, so the dashboard stays fast however many p
 
 ## The whole screen
 
-Put together, the Go resource reads like this:
+Put together, the resource reads like this:
 
 ```go
 func Posts() *larakit.Resource[models.Post] {
@@ -453,10 +463,15 @@ pub fn posts() -> Resource<Post> {
 }
 ```
 
-The Go file imports `context`, `time`, `github.com/larakitdev/larakit-go` as `larakit`,
-`github.com/larakitdev/larakit-go/action`, `go.laravel.com/model` and your models. The Rust file uses
-`larakit::action::Action`, `larakit::{Choice, Resource, badge, items, select, select_filter, select_from, text,
-text_input, textarea}` (and `Stat`, `stats`, `list` for the dashboard), and `laravel::model::{create, update}`.
+<!-- go -->
+The file imports `context`, `time`, `github.com/larakitdev/larakit-go` as `larakit`,
+`github.com/larakitdev/larakit-go/action`, `go.laravel.com/model` and your models.
+<!-- /go -->
+<!-- rust -->
+The file uses `larakit::action::Action`, `larakit::{Choice, Resource, badge, items, select, select_filter,
+select_from, text, text_input, textarea}` (and `Stat`, `stats`, `list` for the dashboard), and
+`laravel::model::{create, update}`.
+<!-- /rust -->
 
 ## Where to go next
 
