@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import { changed, formBody, listSearch, nextSort, starting, type Action, type IndexProps, type ListQuery, type Modal, type Row, type Screen } from '@larakit/core';
 import { Cell } from './Cell';
+import { LayoutPart, Part, type ActionButtonProps, type EmptyProps, type HeaderProps, type PaginationProps } from './components';
 import { kitFor, useLarakit } from './context';
 import { Select } from './Field';
 import { Form } from './Form';
@@ -19,7 +20,7 @@ const stay = { preserveState: true, preserveScroll: true } as const;
 export function ResourceIndex(props: IndexProps & { path: string }) {
   const kit = useMemo(() => kitFor(props.larakit, props.path), [props.larakit, props.path]);
   return (
-    <PanelLayout kit={kit} current={props.screen.name}>
+    <PanelLayout kit={kit} current={props.screen.name} title={props.screen.label}>
       <Head title={props.screen.label} />
       <List {...props} />
     </PanelLayout>
@@ -43,10 +44,10 @@ function List({ screen, table, query, modal }: IndexProps) {
 
   return (
     <div data-lk="table" className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">{screen.label}</h1>
-        {screen.canCreate && screen.form && <Button tone="primary" onClick={() => open(base + '/create')}>{t('table.new', 'New')}</Button>}
-      </header>
+      <LayoutPart part="header" Default={PageHeader} props={{
+        title: screen.label,
+        actions: screen.canCreate && screen.form ? <Button tone="primary" onClick={() => open(base + '/create')}>{t('table.new', 'New')}</Button> : null,
+      }} />
 
       {screen.tabs && screen.tabs.length > 0 && (
         <div role="tablist" className="flex flex-wrap gap-1 border-b border-(--lk-border)">
@@ -86,19 +87,23 @@ function List({ screen, table, query, modal }: IndexProps) {
           </thead>
           <tbody className="divide-y divide-(--lk-border)">
             {table.data.length === 0 && (
-              <tr><td colSpan={columns.length + 1} className="px-4 py-10 text-center text-(--lk-muted)">{screen.table?.empty ?? t('table.empty', 'Nothing here yet.')}</td></tr>
+              <tr><td colSpan={columns.length + 1} className="px-4 py-10 text-center text-(--lk-muted)">
+                <LayoutPart part="empty" Default={EmptyText} props={{ text: screen.table?.empty ?? t('table.empty', 'Nothing here yet.') }} />
+              </td></tr>
             )}
             {table.data.map((row) => (
               <tr key={row.id} data-id={row.id} className="hover:bg-black/2 dark:hover:bg-white/2">
                 {columns.map((c) => (
-                  <td key={c.key} className={'px-4 py-2.5 align-top ' + (c.look?.align === 'end' ? 'text-right ' : '') + (c.look?.noWrap ? 'whitespace-nowrap' : '')}>
-                    <Cell column={c} cells={row.cells} />
+                  <td key={c.key} data-key={c.partKey ?? c.key} className={'px-4 py-2.5 align-top ' + (c.look?.align === 'end' ? 'text-right ' : '') + (c.look?.noWrap ? 'whitespace-nowrap' : '')}>
+                    <Cell column={c} row={row} />
                   </td>
                 ))}
                 <td className="px-4 py-2 text-right whitespace-nowrap">
                   <div className="inline-flex gap-1">
                     {row.can.update && screen.form && <Button onClick={() => open(`${base}/${row.id}/edit`)}>{t('table.edit', 'Edit')}</Button>}
-                    {actions(row).map((a) => <Button key={a.name} tone={a.danger ? 'danger' : 'plain'} onClick={() => run(a, row)}>{a.label}</Button>)}
+                    {actions(row).map((a) => (
+                      <Part key={a.name} name={a.component} data={a.props} partKey={a.partKey ?? a.name} props={{ action: a, row, run: () => run(a, row) }} Default={ActionButton} />
+                    ))}
                   </div>
                 </td>
               </tr>
@@ -107,18 +112,50 @@ function List({ screen, table, query, modal }: IndexProps) {
         </table>
       </div>
 
-      <footer className="flex items-center justify-between text-sm text-(--lk-muted)">
-        <span>{t('table.showing', 'Showing {from} to {to} of {total}', { from: table.total ? (table.page - 1) * perPage + 1 : 0, to: (table.page - 1) * perPage + table.data.length, total: table.total })}</span>
-        <div className="flex items-center gap-2">
-          <Button aria-label={t('table.prevPage', 'Previous page')} disabled={table.page <= 1} onClick={() => go({ page: String(table.page - 1) })}>‹</Button>
-          <span>{table.page} / {Math.max(table.lastPage, 1)}</span>
-          <Button aria-label={t('table.nextPage', 'Next page')} disabled={table.page >= table.lastPage} onClick={() => go({ page: String(table.page + 1) })}>›</Button>
-        </div>
-      </footer>
+      <LayoutPart part="pagination" Default={Pages} props={{
+        page: table.page, lastPage: table.lastPage, total: table.total,
+        from: table.total ? (table.page - 1) * perPage + 1 : 0, to: (table.page - 1) * perPage + table.data.length,
+        go: (page: number) => go({ page: String(page) }),
+      }} />
 
       {modal && <RecordModal key={modal.mode === 'edit' ? modal.record.id + modal.record.version : 'create'} screen={screen} modal={modal} base={base} search={search} close={() => open(base)} />}
       {acting && <ActionDialog action={acting.action} row={acting.row} url={`${base}/${acting.row.id}/actions/${acting.action.name}${search}`} close={() => setActing(null)} />}
     </div>
+  );
+}
+
+/** Larakit's button of a row action. */
+export function ActionButton({ action, run, partKey }: Pick<ActionButtonProps, 'action' | 'run'> & { partKey?: string }) {
+  return <Button data-key={partKey} tone={action.danger ? 'danger' : 'plain'} onClick={run}>{action.label}</Button>;
+}
+
+/** Larakit's heading of a screen, with its buttons. */
+export function PageHeader({ title, actions }: Pick<HeaderProps, 'title' | 'actions'>) {
+  return (
+    <header data-lk="header" className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      {actions}
+    </header>
+  );
+}
+
+/** Larakit's text for a table without rows. */
+export function EmptyText({ text }: Pick<EmptyProps, 'text'>) {
+  return <span data-lk="empty">{text}</span>;
+}
+
+/** Larakit's pages under a table. */
+export function Pages({ page, lastPage, total, from, to, go }: Omit<PaginationProps, 'data' | 'partKey' | 'Default'>) {
+  const { t } = useLarakit();
+  return (
+    <footer data-lk="pagination" className="flex items-center justify-between text-sm text-(--lk-muted)">
+      <span>{t('table.showing', 'Showing {from} to {to} of {total}', { from, to, total })}</span>
+      <div className="flex items-center gap-2">
+        <Button aria-label={t('table.prevPage', 'Previous page')} disabled={page <= 1} onClick={() => go(page - 1)}>‹</Button>
+        <span>{page} / {Math.max(lastPage, 1)}</span>
+        <Button aria-label={t('table.nextPage', 'Next page')} disabled={page >= lastPage} onClick={() => go(page + 1)}>›</Button>
+      </div>
+    </footer>
   );
 }
 

@@ -1,9 +1,17 @@
-import { shown, text, type Column } from '@larakit/core';
+import { shown, text, type Column, type Row } from '@larakit/core';
 import { useLarakit } from './context';
+import { Part, type ColumnCellProps } from './components';
 import { Badge } from './ui';
 
-/** One cell of the table, drawn by the column's type. */
-export function Cell({ column, cells }: { column: Column; cells: Record<string, unknown> }) {
+/** One cell of the table: the application's component when the column names one, Larakit's drawing otherwise. */
+export function Cell({ column, row }: { column: Column; row: Row }) {
+  const props = { value: row.cells[column.key], row, column };
+  return <Part name={column.component} data={column.props} partKey={column.partKey ?? column.key} props={props} Default={CellView} />;
+}
+
+/** Larakit's own drawing of a cell, by the column's type. */
+export function CellView({ column, row }: Pick<ColumnCellProps, 'column' | 'row'>) {
+  const cells = row.cells;
   const { locale } = useLarakit();
   const look = column.look ?? {};
   const value = cells[column.key];

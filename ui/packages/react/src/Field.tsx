@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { json, list, text, type Choice, type Field as FieldSpec } from '@larakit/core';
+import { Part } from './components';
 
 const input = 'block w-full rounded-(--lk-radius) border-0 bg-(--lk-surface) px-3 py-1.5 text-sm text-(--lk-text) ring-1 ring-inset ring-(--lk-border) focus:ring-2 focus:ring-(--lk-primary) aria-[invalid=true]:ring-(--lk-danger)';
 
@@ -19,10 +20,11 @@ export function Field({ field: f, value, set, error, required, disabled, options
   const id = 'lk-' + f.key, errorId = id + '-error';
   const look = f.look ?? {};
   const check = f.type === 'toggle' || f.type === 'checkbox';
-  const control = <Control id={id} field={f} value={value} set={set} invalid={!!error} describedBy={error ? errorId : undefined} required={required} disabled={disabled || look.readOnly} options={options} />;
+  const input = { id, field: f, value, set, invalid: !!error, describedBy: error ? errorId : undefined, required, disabled: disabled || look.readOnly, options };
+  const control = <Part name={f.component} data={f.props} partKey={f.partKey ?? f.key} props={input} Default={Control} />;
   if (f.type === 'hidden') return null;
   return (
-    <div data-lk="field" data-key={f.key} style={look.span === 12 ? { gridColumn: '1 / -1' } : undefined} className={f.type === 'textarea' ? 'sm:col-span-full' : ''}>
+    <div data-lk="field" data-key={f.partKey ?? f.key} style={look.span === 12 ? { gridColumn: '1 / -1' } : undefined} className={f.type === 'textarea' ? 'sm:col-span-full' : ''}>
       {check ? (
         <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium">{control}{f.label}</label>
       ) : (
@@ -37,9 +39,10 @@ export function Field({ field: f, value, set, error, required, disabled, options
   );
 }
 
-type ControlProps = { id: string; field: FieldSpec; value: unknown; set: (value: unknown) => void; invalid: boolean; describedBy?: string; required?: boolean; disabled?: boolean; options?: string };
+export type ControlProps = { id: string; field: FieldSpec; value: unknown; set: (value: unknown) => void; invalid: boolean; describedBy?: string; required?: boolean; disabled?: boolean; options?: string };
 
-function Control({ id, field: f, value, set, invalid, describedBy, required, disabled, options }: ControlProps) {
+/** Larakit's own input of a field, which an application's field component gets as `Default`. */
+export function Control({ id, field: f, value, set, invalid, describedBy, required, disabled, options }: ControlProps) {
   const look = f.look ?? {};
   const common = { id, 'aria-invalid': invalid, 'aria-describedby': describedBy, required, disabled };
   if (f.type === 'toggle' || f.type === 'checkbox') {

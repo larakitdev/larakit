@@ -22,11 +22,11 @@ export type Look = {
   [key: string]: unknown;
 };
 
-export type Column = { key: string; label: string; type: string; props?: Record<string, unknown>; look?: Look; sortable: boolean; searchable: boolean };
+export type Column = Custom & { key: string; label: string; type: string; look?: Look; sortable: boolean; searchable: boolean };
 export type Choice = { value: string | number | boolean; label: string; group?: string; description?: string; disabled?: boolean; icon?: string };
 export type Condition = { field: string; values?: string[]; not?: boolean };
 export type FieldLook = { helper?: string; hint?: string; placeholder?: string; prefix?: string; suffix?: string; required?: boolean; readOnly?: boolean; input?: string; rows?: number; span?: number; min?: unknown; max?: unknown; step?: unknown; [key: string]: unknown };
-export type Field = {
+export type Field = Custom & {
   key: string;
   label: string;
   type: string;
@@ -40,10 +40,10 @@ export type Field = {
   hiddenOn?: string[];
   disabledOn?: string[];
 };
-export type Group = { type: 'section' | 'fieldset' | 'grid' | 'tabs' | 'tab' | 'callout' | 'wizard' | 'step'; heading?: string; description?: string; columns?: number; span?: number; icon?: string; visibleWhen?: Condition[]; component?: string; props?: Record<string, unknown>; items: Place[] };
+export type Group = { type: 'section' | 'fieldset' | 'grid' | 'tabs' | 'tab' | 'callout' | 'wizard' | 'step'; heading?: string; description?: string; columns?: number; span?: number; icon?: string; visibleWhen?: Condition[]; items: Place[] } & Custom;
 export type Place = { field: string } | Group;
 export type FormLayout = { columns?: number; width?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'; items: Place[] };
-export type Action = { name: string; label: string; confirm: string; danger: boolean; icon?: string; form?: Field[]; color?: string; place?: 'menu' | 'row'; submitLabel?: string; cancelLabel?: string };
+export type Action = Custom & { name: string; label: string; confirm: string; danger: boolean; icon?: string; form?: Field[]; color?: string; place?: 'menu' | 'row'; submitLabel?: string; cancelLabel?: string };
 export type TableTab = { name: string; label: string; icon?: string; color?: string };
 
 /** A screen, as `screen` on a list page. */
@@ -85,7 +85,12 @@ export type Panel = {
   userMenu?: Link[];
   links?: Link[];
   resources: Pick<Screen, 'name' | 'label' | 'icon' | 'group'>[];
+  /** The application's components for parts of the layout, such as `{ brand: 'PanelBrand' }`. */
+  parts?: Record<string, string>;
 };
+
+/** How a part names the application's component that draws it: `.component(...)`, `.props(...)`, `.part_key(...)`. */
+export type Custom = { component?: string; props?: Record<string, unknown>; partKey?: string };
 
 /** What the list was asked for, as `query`: the address, read back. */
 export type ListQuery = { search?: string; sort?: string; tab?: string; page?: string; perPage?: string; filters: Record<string, string | string[]> };
