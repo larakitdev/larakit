@@ -43,6 +43,8 @@ import { RelationManagers } from './relations';
 import { RichEditor, sanitizeHtml } from './rich';
 import { RecordPage, Rows, Table } from './table';
 import { Shell } from './shell';
+import { Select } from './select';
+import { PageForm } from './pageform';
 
 afterEach(() => {
   cleanup();
@@ -363,6 +365,21 @@ describe('TagsInput', () => {
   });
 });
 
+describe('Select chip ordering', () => {
+  it('reorders selected values by dragging one chip onto another', () => {
+    const onChange = vi.fn();
+    const transfer = { effectAllowed: 'none', dropEffect: 'none', setData: vi.fn(), getData: vi.fn(() => 'washed') };
+    render(createElement(I18nProvider, { locale: 'en', children: createElement(Select, {
+      value: ['single-origin', 'washed', 'micro-lot'], onChange, options: [], settings: { multiple: true }, chosen: (v: string) => v,
+    }) }));
+    const chips = document.querySelectorAll('[data-lk="chip"]');
+    fireEvent.dragStart(chips[0], { dataTransfer: transfer });
+    fireEvent.dragOver(chips[2], { dataTransfer: transfer });
+    fireEvent.drop(chips[2], { dataTransfer: transfer });
+    expect(onChange).toHaveBeenCalledWith(['washed', 'micro-lot', 'single-origin']);
+  });
+});
+
 describe('KeyValue', () => {
   it('supports adding, editing, reordering, deleting, and respects editableKeys/editableValues', () => {
     const onChange = vi.fn();
@@ -492,6 +509,25 @@ describe('Repeater', () => {
 });
 
 describe('Slider', () => {
+  it('keeps the active handle mounted as values change in a grouped page form', async () => {
+    mockFetchJson(() => ({ body: { values: { price: [20, 70] } } }));
+    render(createElement(PageForm, {
+      page: 'settings',
+      fields: [{ key: 'price', label: 'Price', type: 'slider', look: { min: 10, max: 100, step: 10, range: true } }],
+      items: [{ type: 'section', heading: 'Prices', items: [{ field: 'price' }] }],
+      canSave: true,
+    }));
+    const high = await screen.findByRole('slider', { name: 'Price (Maximum)' });
+    high.focus();
+
+    for (const value of ['80', '90', '100']) {
+      fireEvent.change(high, { target: { value } });
+      expect(screen.getByRole('slider', { name: 'Price (Maximum)' })).toBe(high);
+      expect(document.activeElement).toBe(high);
+      expect(screen.getByText(`20 – ${value}`)).toBeTruthy();
+    }
+  });
+
   it('supports single handle and dual-handle range mode with marks', () => {
     const onSingle = vi.fn();
     render(

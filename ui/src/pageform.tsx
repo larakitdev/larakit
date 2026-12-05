@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { createContext, useContext, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError, fail, loginOf, type Field, type Place } from './api';
 import { Btn } from './button';
 import { FieldView, holds, toForm, toSend, type Vals } from './field';
@@ -8,6 +8,9 @@ import { Fields } from './layout';
 import { Loading, useDelayed } from './loading';
 import { say } from './notice';
 import { RenderHook } from './plugins';
+
+const PageFieldContext = createContext<(name: string) => ReactNode>(() => null);
+const PageField = ({ name }: { name: string }) => useContext(PageFieldContext)(name);
 
 /** The form of a page of the panel, such as its settings, with a Save button. */
 export function PageForm({ page, fields, items, columns = 1, canSave }: { page: string; fields: Field[]; items?: Place[]; columns?: number; canSave: boolean }) {
@@ -43,7 +46,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
   };
   // An error of a field that is not shown must still be seen.
   const rest = Object.keys(errors).filter((k) => !shown.some((f) => f.key === k));
-  const drawField = ({ name }: { name: string }) => {
+  const drawField = (name: string) => {
     const f = shown.find((x) => x.key === name);
     if (!f) return null;
     return <FieldView id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave || !!f.disabledOn?.includes('edit')} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />;
@@ -51,8 +54,8 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
   const alerts = <FormAlerts problem={problem} login={login} errors={errors} hiddenErrorKeys={rest} />;
   if (hasGroups && tree) {
     const loose = tree.some((p) => 'field' in p);
-    const body = <Fields resource={page} id={null} fields={shown.map(({ key, label, type }) => ({ key, label, type }))} Field={drawField}
-      layout={{ columns, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) }} />;
+    const body = <PageFieldContext value={drawField}><Fields resource={page} id={null} fields={shown.map(({ key, label, type }) => ({ key, label, type }))} Field={PageField}
+      layout={{ columns, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) }} /></PageFieldContext>;
     return <form data-lk="page-form" onSubmit={submit} noValidate className={containerClass + ' space-y-6'}>
       {alerts}
       <RenderHook name="form.before" className="flex flex-col gap-3" />
