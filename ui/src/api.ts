@@ -34,7 +34,7 @@ export type Condition = { field: string; values?: string[]; not?: boolean };
 export type Tone = 'gray' | 'primary' | 'info' | 'success' | 'warning' | 'danger' | 'indigo' | 'purple' | 'rose' | 'orange' | 'teal' | 'cyan';
 export type ButtonVariant = 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
-export type FieldLook = { helper?: string; hint?: string; placeholder?: string; prefix?: string; suffix?: string; hiddenLabel?: boolean; inlineLabel?: boolean; labelAbove?: boolean; autofocus?: boolean; readOnly?: boolean; required?: boolean; input?: string; inputMode?: string; autocomplete?: string; autocapitalize?: string; mask?: string; datalist?: string[]; revealable?: boolean; copyable?: boolean; step?: unknown; min?: unknown; max?: unknown; minLength?: number; maxLength?: number; rows?: number; autosize?: boolean; seconds?: boolean; inline?: boolean; grouped?: boolean; selectAll?: boolean; columns?: number; colors?: Record<string, string>; variant?: 'solid' | 'soft' | 'outline'; size?: ButtonSize; onColor?: string; offColor?: string; span?: number; toolbar?: string[]; minHeight?: number; maxHeight?: number; color?: string; fullWidth?: boolean; separator?: string; suggestions?: string[]; minItems?: number; maxItems?: number; keyLabel?: string; valueLabel?: string; keyPlaceholder?: string; valuePlaceholder?: string; addLabel?: string; editableKeys?: boolean; editableValues?: boolean; reorderable?: boolean; fields?: Field[]; itemLabel?: string; collapsible?: boolean; collapsed?: boolean; cloneable?: boolean; table?: boolean; range?: boolean; marks?: boolean; language?: string; wrap?: boolean; length?: number; numeric?: boolean; submitOnCompletion?: boolean };
+export type FieldLook = { helper?: string; hint?: string; placeholder?: string; prefix?: string; suffix?: string; hiddenLabel?: boolean; inlineLabel?: boolean; labelAbove?: boolean; autofocus?: boolean; readOnly?: boolean; required?: boolean; input?: string; inputMode?: string; autocomplete?: string; autocapitalize?: string; mask?: string; datalist?: string[]; revealable?: boolean; copyable?: boolean; step?: unknown; min?: unknown; max?: unknown; minLength?: number; maxLength?: number; rows?: number; autosize?: boolean; seconds?: boolean; inline?: boolean; grouped?: boolean; selectAll?: boolean; confirmChanges?: boolean; columns?: number; colors?: Record<string, string>; variant?: 'solid' | 'soft' | 'outline'; size?: ButtonSize; onColor?: string; offColor?: string; span?: number; toolbar?: string[]; minHeight?: number; maxHeight?: number; color?: string; fullWidth?: boolean; separator?: string; suggestions?: string[]; minItems?: number; maxItems?: number; keyLabel?: string; valueLabel?: string; keyPlaceholder?: string; valuePlaceholder?: string; addLabel?: string; editableKeys?: boolean; editableValues?: boolean; reorderable?: boolean; fields?: Field[]; itemLabel?: string; collapsible?: boolean; collapsed?: boolean; cloneable?: boolean; table?: boolean; range?: boolean; marks?: boolean; language?: string; wrap?: boolean; length?: number; numeric?: boolean; submitOnCompletion?: boolean };
 export type Place = { field: string } | Group;
 export type Group = { type: 'section' | 'fieldset' | 'grid' | 'tabs' | 'tab' | 'callout' | 'wizard' | 'step'; heading?: string; description?: string; columns?: number; span?: number; collapsible?: boolean; collapsed?: boolean; aside?: boolean; compact?: boolean; icon?: string; color?: string; badge?: string; badgeColor?: string; skippable?: boolean; visibleWhen?: Condition[]; items: Place[] };
 export type ModalWidth = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
@@ -173,7 +173,7 @@ export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens:
 export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page'; groups?: 'fixed' | 'collapsible'; loadingDelay?: number };
 export type TenantInfo = { id: string; name: string; slug?: string; avatar?: string; color?: string };
 export type TenancyMeta = { enabled: boolean; tenants: TenantInfo[]; active?: string };
-export type Panel = { logo?: string; logoDark?: string; icons?: Record<string, string>; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; topbarActions?: Action[]; hooks?: Partial<Record<HookName, HookItem[]>>; notifications?: { poll: number } | null; tenancy?: TenancyMeta; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: MenuPage[]; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[]; hooks?: HookName[] }[]; resources: Resource[] };
+export type Panel = { logo?: string; logoDark?: string; icons?: Record<string, string>; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; topbarActions?: Action[]; hooks?: Partial<Record<HookName, HookItem[]>>; notifications?: { poll: number } | null; tenancy?: TenancyMeta; preview?: { role: string; label: string }; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: MenuPage[]; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[]; hooks?: HookName[] }[]; resources: Resource[] };
 export type PanelMeta = Panel;
 export type PanelInfo = Panel;
 /** A page in the menu: a plugin's, with a type, or the panel's own, with a name, widgets and actions. */
@@ -186,7 +186,7 @@ export type Point = { label: string; value: number; href?: string };
 export type Series = { label: string; values: number[] };
 export type Chart = { labels: string[]; series: Series[]; hrefs?: string[] };
 export type ListData = { columns: { key: string; label: string; type: string; props?: Record<string, unknown> | null; look?: Look }[]; rows: { id: string; cells: Record<string, unknown> }[] };
-export type Row = { id: string; cells: Record<string, unknown>; can: { update: boolean; actions: string[]; bulk?: string[]; editColumns?: string[] } };
+export type Row = { id: string; cells: Record<string, unknown>; can: { update: boolean; actions: string[]; bulk?: string[]; editColumns?: string[]; preview?: string } };
 export type Page = { data: Row[]; total: number; page: number; lastPage: number; tabCounts?: Record<string, number>; summaries?: Record<string, ColumnSummaries> };
 export type RecordData = { id: string; version: string; values: Record<string, unknown>; infolist?: Record<string, unknown> };
 
@@ -259,6 +259,15 @@ export function setLoadingDelay(ms?: number) {
   if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0) delayMs = ms;
 }
 
+/** The role whose eyes the panel is seen through, for this tab. Every request says it, and the server saves nothing then. */
+export const previewRole = () => { try { return sessionStorage.getItem('larakit-as') ?? ''; } catch { return ''; } };
+/** Starts or ends seeing the panel as a role, and loads the panel again. */
+export function setPreviewRole(role: string) {
+  try { if (role) sessionStorage.setItem('larakit-as', role); else sessionStorage.removeItem('larakit-as'); } catch { /* no storage: no preview */ }
+  location.hash = '#/';
+  location.reload();
+}
+
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal, version?: string): Promise<T> {
   const send = () => {
     const token = xsrfToken();
@@ -269,6 +278,8 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
     if (version) headers['X-Larakit-Version'] = version;
     if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
     if (tenant) headers['X-Larakit-Tenant'] = tenant;
+    const as = previewRole();
+    if (as) headers['X-Larakit-As'] = as;
     return fetch(base + path, { method, headers, signal, body: body === undefined ? undefined : form ? body : JSON.stringify(body) });
   };
   let res = await send();

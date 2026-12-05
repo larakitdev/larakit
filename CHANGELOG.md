@@ -2,6 +2,20 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+- A checkbox list whose choices have groups shows each group in its own box, with a box that ticks the whole group and
+  how many of it are ticked. The Roles screen's permissions are grouped this way, by screen, page and widget.
+- `ConfirmChanges()` (Rust: `.confirm_changes()`) on a checkbox list asks before an edit form saves a change to it, and
+  lists what was added and taken away, by group. The Roles screen uses it: saving a role first shows the permissions it
+  gets and loses, and how many people have it (`affects` in the role's answer).
+- The roles field shows what someone can do and why: under the roles, every permission the ticked roles give, with the
+  roles that give each, and whether the person is a super admin by id. Its `props` carry `grants`, `permissions` and
+  `supers`.
+- "See the panel as this role" on the Roles screen opens the panel as a role sees it, with a bar that ends the preview.
+  Nothing can be saved during it, and it works only for a role the visitor fully has. The UI sends `X-Larakit-As`, and
+  `/api/panel` answers with `preview`.
+
 ## 0.4.0 (2026-12-05)
 
 - The server's own messages are in the visitor's language: validation errors, the Roles screen's messages, the

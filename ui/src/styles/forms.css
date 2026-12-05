@@ -1,5 +1,9 @@
 @layer components {
   .check { @apply size-4 shrink-0 cursor-pointer align-middle disabled:cursor-not-allowed disabled:opacity-40; accent-color: var(--lk-primary); }
+  .choice-groups { display: grid; gap: calc(var(--spacing) * 3); align-items: start; }
+  .choice-groups:not(.choice-grid) { grid-template-columns: minmax(0, 1fr); }
+  .choice-group { border: 1px solid var(--lk-border); border-radius: var(--lk-card-radius); padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4) calc(var(--spacing) * 4); background: var(--lk-surface); }
+  .choice-group-head { display: flex; align-items: center; gap: calc(var(--spacing) * 2); margin: 0 calc(var(--spacing) * -4) calc(var(--spacing) * 3); padding: 0 calc(var(--spacing) * 4) calc(var(--spacing) * 3); border-bottom: 1px solid var(--lk-border); }
   .form-grid { display: grid; gap: calc(var(--spacing) * 4); grid-template-columns: minmax(0, 1fr); align-items: start; }
   .choice-grid { display: grid; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4); grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 40rem) {

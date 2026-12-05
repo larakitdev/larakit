@@ -1,18 +1,18 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Btn, Modal } from './button';
 import { useT } from './i18n';
 import { Icon } from './icons';
 import { Slot, type Parts } from './plugins';
 
 type Toast = { id: number; text: string; bad: boolean };
-type Question = { id: number; text: string; button: string; danger: boolean; answer: (yes: boolean) => void };
+type Question = { id: number; text: string; button: string; danger: boolean; detail?: ReactNode; answer: (yes: boolean) => void };
 let next = 1, show: (t: Toast) => void = () => {}, put: (q: Question) => void = () => {};
 
 /** Tells the visitor something for a few seconds. */
 export const say = (text: string) => { if (text) show({ id: next++, text, bad: false }); };
 export const complain = (text: string) => show({ id: next++, text, bad: true });
-/** Asks before something happens. */
-export const sure = (text: string, button: string, danger: boolean) => new Promise<boolean>((answer) => put({ id: next++, text, button, danger, answer }));
+/** Asks before something happens. The detail, if any, says more under the question. */
+export const sure = (text: string, button: string, danger: boolean, detail?: ReactNode) => new Promise<boolean>((answer) => put({ id: next++, text, button, danger, detail, answer }));
 
 function DefaultToast({ text, bad, onClose }: Parts['toast']) {
   const t = useT();
@@ -42,6 +42,7 @@ function Ask({ q, done }: { q: Question; done: () => void }) {
     onClose={() => { q.answer(yes.current); done(); }}>
     <span className={'mx-auto mb-4 grid size-12 place-items-center rounded-full ' + (q.danger ? 'tone-danger' : 'tone-info')}><Icon name={q.danger ? 'warning' : 'help'} className="size-6" /></span>
     <p id={titleId} className="mb-6 text-lg font-semibold break-words">{q.text}</p>
+    {q.detail && <div data-lk="confirm-detail" className="-mt-2 mb-6 max-h-72 overflow-y-auto text-start text-sm">{q.detail}</div>}
     <div className="grid grid-cols-2 gap-3">
       <Btn dataLk="confirm-no" label={t('form.cancel')} onClick={() => dialog.current?.close()} />
       <Btn dataLk="confirm-yes" variant="solid" color={q.danger ? 'danger' : 'primary'} label={q.button} onClick={() => { yes.current = true; dialog.current?.close(); }} />

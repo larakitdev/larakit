@@ -205,7 +205,11 @@ A radio and toggle buttons have one value. A checkbox list has several, as a lis
 | `Size(size)` | `size(size)` | Toggle button size: `xs`, `sm`, `md` or `lg`. |
 | `Columns(n)` | `columns(n)` | Spreads the options over columns. |
 | `SelectAll()` | `select_all()` | Adds buttons to a checkbox list that choose all or none. |
+| `ConfirmChanges()` | `confirm_changes()` | Asks before an edit form saves a changed checkbox list, and lists what was added and taken away. |
 | `Boolean(yes, no)` | `yes_no(yes, no)` | Offers two options, true and false, for a radio or toggle buttons. |
+
+When the choices of a checkbox list have a `Group`, the list shows each group in its own box, with a box that ticks
+the whole group and how many of it are ticked. Columns then spread the groups.
 
 ```go
 larakit.ToggleButtons("status", "Status", "draft", "published").

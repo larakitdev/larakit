@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Breadcrumb, Btn, Modal, modalWidthClass, PageHeader } from './button';
-import { api, ApiError, base, fail, list, loginOf, type Layout, type Place, type RecordData, type Resource } from './api';
+import { api, ApiError, base, fail, list, loginOf, type Choice, type Field, type Layout, type Place, type RecordData, type Resource } from './api';
 import { Entry, one, titleOf } from './entry';
 import { useT } from './i18n';
 import { InfolistView, resolveInfolist } from './infolist';
@@ -35,13 +35,14 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
   const [busy, setBusy] = useState(false);
   const [editable, setEditable] = useState(false);
   const [cells, setCells] = useState<Record<string, unknown>>();
+  const [affects, setAffects] = useState<number>();
   const [allowed, setAllowed] = useState<string[]>([]);
   const again = useRef(false); // Save and create another
   const url = prefix + (id === null ? '' : '/' + encodeURIComponent(id));
   useEffect(() => {
     const start = (v: Record<string, unknown>) => { const s = strings(v); setValues(s); setWas(s); };
     if (id === null) start({});
-    else api<RecordData & { cells?: Record<string, unknown>; can?: { update?: boolean; actions?: string[] } }>(url).then((r) => {
+    else api<RecordData & { cells?: Record<string, unknown>; can?: { update?: boolean; actions?: string[] }; affects?: number }>(url).then((r) => {
       const rv = r.values ?? {};
       setRawValues(rv);
       setInfolistData(r.infolist);
@@ -49,6 +50,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
       setVersion(r.version);
       setEditable(!!r.can?.update);
       setCells(r.cells);
+      setAffects(r.affects);
       setAllowed(r.can?.actions ?? []);
     }).catch((e) => { setProblem(fail(e)); setLogin(loginOf(e)); });
   }, []);
@@ -77,6 +79,11 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (view || busy) return;
+    // A list that asks first says what changes before it is saved.
+    if (id !== null && values) {
+      const changes = fields.filter((f) => f.look?.confirmChanges).map((f) => ({ f, ...difference(f, list(was[f.key]), list(values[f.key])) })).filter((c) => c.added.length || c.removed.length);
+      if (changes.length && !await sure(t('form.saveSure'), t('form.save'), false, <Changes changes={changes} affects={affects} />)) return;
+    }
     setBusy(true); setErrors({}); setProblem(''); setLogin('');
     try {
       const done = await api<{ id?: string }>(url, id === null ? 'POST' : 'PUT', body(), undefined, version);
@@ -203,4 +210,32 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
       </form>
     </Modal>
   );
+}
+
+/** The options a list gains and loses. */
+const difference = (f: Field, was: string[], now: string[]) => {
+  const of = (v: string): Choice => f.options?.find((o) => String(o.value) === v) ?? { value: v, label: v };
+  return { added: now.filter((v) => !was.includes(v)).map(of), removed: was.filter((v) => !now.includes(v)).map(of) };
+};
+
+/** What saving changes: for each list, the options it gains and loses by group, and how many people it reaches. */
+function Changes({ changes, affects }: { changes: { f: Field; added: Choice[]; removed: Choice[] }[]; affects?: number }) {
+  const t = useT();
+  const part = (title: string, items: Choice[], tone: string, what: string) => {
+    if (!items.length) return null;
+    const groups = new Map<string, string[]>();
+    for (const o of items) groups.set(o.group ?? '', [...(groups.get(o.group ?? '') ?? []), o.label]);
+    return <div data-lk={what} className="mb-3">
+      <p className={'mb-1 font-semibold ' + tone}>{title} ({items.length})</p>
+      <ul className="space-y-0.5">{[...groups].map(([g, labels]) => <li key={g}>{g && <span className="muted">{g}: </span>}{labels.join(', ')}</li>)}</ul>
+    </div>;
+  };
+  return <>
+    {changes.map(({ f, added, removed }) => <div key={f.key}>
+      {changes.length > 1 && <p className="mb-1 font-medium">{f.label}</p>}
+      {part(t('form.added'), added, 'tone-text-success', 'changes-added')}
+      {part(t('form.removed'), removed, 'tone-text-danger', 'changes-removed')}
+    </div>)}
+    {!!affects && <p data-lk="changes-affects" className="muted">{t('roles.affects', { count: affects })}</p>}
+  </>;
 }

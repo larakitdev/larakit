@@ -1,54 +1,1012 @@
 [
- {"name":"no role: roles are closed","method":"GET","path":"/api/roles","headers":{"X-User":"8"},"status":403,"expect":{}},
- {"name":"no role: a role can't be made","method":"POST","path":"/api/roles","headers":{"X-User":"8"},"status":403,"expect":{},"body":{"name":"x","label":"X"}},
- {"name":"no roles yet","method":"GET","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"total":0}},
- {"name":"a role needs a key","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":422,"expect":{"errors.name.0":"A role needs a name."},"body":{"name":" ","label":"X"}},
- {"name":"a role needs a label","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":422,"expect":{"errors.label.0":"A role needs a label."},"body":{"name":"x","label":""}},
- {"name":"an unknown permission","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":422,"expect":{"errors.permissions.0":"There is no permission nope."},"body":{"name":"x","label":"X","permissions":["nope"]}},
- {"name":"create an editor","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":201,"expect":{},"body":{"name":"editor","label":"Editor","permissions":["users.view","posts.view"]},"save":{"editor":"id"}},
- {"name":"a role's key is taken","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":422,"expect":{"errors.name.0":"A role with this key already exists."},"body":{"name":"editor","label":"Again"}},
- {"name":"create a manager","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":201,"expect":{},"body":{"name":"manager","label":"Manager","permissions":["posts.view","users.view","users.update","roles.view","roles.create","roles.update","roles.action.delete"]},"save":{"manager":"id"}},
- {"name":"create an admin","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":201,"expect":{},"body":{"name":"admin","label":"Admin","permissions":["posts.view","posts.create","posts.update","posts.action.delete","users.view","users.update","roles.view","roles.create","roles.update","roles.action.delete"]},"save":{"admin":"id"}},
- {"name":"the panel names the permissions","method":"GET","path":"/api/roles/$editor","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.name":"editor","values.permissions.0":"posts.view","values.permissions.1":"users.view","values.permissions.2":null},"body":{}},
- {"name":"roles field: a person without roles","method":"GET","path":"/api/users/2","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.name":"Linus","values.roles.0":null},"save":{"v2":"version"}},
- {"name":"roles field: give a role in the form","method":"PUT","path":"/api/users/2","headers":{"X-User":"1","X-Super":"1","X-Larakit-Version":"$v2"},"status":200,"expect":{},"body":{"name":"Linus","roles":["manager","nope"]}},
- {"name":"roles field: the form shows it","method":"GET","path":"/api/users/2","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.roles.0":"manager","values.roles.1":null}},
- {"name":"roles: counts people","method":"GET","path":"/api/roles?sort=name","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"data.2.cells.name":"manager","data.2.cells.users_count":1}},
- {"name":"a manager sees the roles","method":"GET","path":"/api/roles?sort=name","headers":{"X-User":"2"},"status":200,"expect":{"total":3,"data.0.cells.name":"admin","data.0.can.update":false,"data.0.can.actions.0":null,"data.1.cells.name":"editor","data.1.can.update":true,"data.1.can.actions.0":"delete"}},
- {"name":"a manager can't give what they lack","method":"POST","path":"/api/roles","headers":{"X-User":"2"},"status":201,"expect":{},"body":{"name":"helper","label":"Helper","permissions":["posts.view","posts.create"]},"save":{"helper":"id"}},
- {"name":"what they lack was left out","method":"GET","path":"/api/roles/$helper","headers":{"X-User":"2"},"status":200,"expect":{"values.permissions.0":"posts.view","values.permissions.1":null},"save":{"vh":"version"}},
- {"name":"a manager can't change a stronger role","method":"PUT","path":"/api/roles/$admin","headers":{"X-User":"2"},"status":403,"expect":{},"body":{"label":"Admins","permissions":[]}},
- {"name":"a manager can't delete a stronger role","method":"POST","path":"/api/roles/$admin/actions/delete","headers":{"X-User":"2"},"status":403,"expect":{},"body":{}},
- {"name":"a manager can't delete a stronger role with others","method":"POST","path":"/api/roles/bulk/delete","headers":{"X-User":"2"},"status":200,"expect":{"message":"0 deleted."},"body":{"ids":["$admin"]}},
- {"name":"the stronger role stayed","method":"GET","path":"/api/roles/$admin","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.name":"admin"}},
- {"name":"a manager opens their own role","method":"GET","path":"/api/roles/$manager","headers":{"X-User":"2"},"status":200,"expect":{},"save":{"vm":"version"}},
- {"name":"a manager can't add what they lack to their role","method":"PUT","path":"/api/roles/$manager","headers":{"X-User":"2","X-Larakit-Version":"$vm"},"status":200,"expect":{},"body":{"label":"Manager","permissions":["posts.view","users.view","users.update","roles.view","roles.create","roles.update","roles.action.delete","posts.create","posts.action.delete"]}},
- {"name":"their role is as it was","method":"GET","path":"/api/roles/$manager","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.permissions.0":"posts.view","values.permissions.1":"roles.action.delete"}},
- {"name":"a role needs its version","method":"PUT","path":"/api/roles/$helper","headers":{"X-User":"2"},"status":428,"expect":{},"body":{"label":"Helpers","permissions":["posts.view"]}},
- {"name":"a manager changes a role","method":"PUT","path":"/api/roles/$helper","headers":{"X-User":"2","X-Larakit-Version":"$vh"},"status":200,"expect":{},"body":{"label":"Helpers","permissions":["posts.view"]}},
- {"name":"a role changed since is not overwritten","method":"PUT","path":"/api/roles/$helper","headers":{"X-User":"2","X-Larakit-Version":"$vh"},"status":409,"expect":{"message":"Someone else changed this record."},"body":{"label":"Helpers again","permissions":[]}},
- {"name":"a manager deletes a role","method":"POST","path":"/api/roles/$helper/actions/delete","headers":{"X-User":"2"},"status":200,"expect":{"message":"Deleted."},"body":{}},
- {"name":"a deleted role is gone","method":"GET","path":"/api/roles/$helper","headers":{"X-User":"2"},"status":404,"expect":{}},
- {"name":"an unknown role","method":"GET","path":"/api/roles/999999","headers":{"X-User":"2"},"status":404,"expect":{}},
- {"name":"roles field: a stronger role","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":201,"expect":{},"body":{"name":"boss","label":"Boss","permissions":["posts.view","posts.action.delete"]}},
- {"name":"roles field: every role for a super admin","method":"GET","path":"/api/panel","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"resources.1.name":"users","resources.1.fields.1.key":"roles","resources.1.fields.1.type":"checkboxes","resources.1.fields.1.options.0.value":"admin","resources.1.fields.1.options.0.disabled":null,"resources.1.fields.1.options.1.value":"boss","resources.1.fields.1.options.1.disabled":null}},
- {"name":"roles field: what a manager can't give is off","method":"GET","path":"/api/panel","headers":{"X-User":"2"},"status":200,"expect":{"resources.1.name":"users","resources.1.fields.1.options.0.value":"admin","resources.1.fields.1.options.0.disabled":true,"resources.1.fields.1.options.0.description":"It has permissions you don't have.","resources.1.fields.1.options.2.value":"editor","resources.1.fields.1.options.2.disabled":null}},
- {"name":"roles field: a person without roles","method":"GET","path":"/api/users/3","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.name":"Işıl 01","values.roles.0":null},"save":{"v3":"version"}},
- {"name":"roles field: roles must be a list","method":"PUT","path":"/api/users/3","headers":{"X-User":"1","X-Super":"1","X-Larakit-Version":"$v3"},"status":422,"expect":{"errors.roles.0":"Choose roles from the list."},"body":{"name":"Işıl 01","roles":"admin"}},
- {"name":"roles field: give roles in the form","method":"PUT","path":"/api/users/3","headers":{"X-User":"1","X-Super":"1","X-Larakit-Version":"$v3"},"status":200,"expect":{},"body":{"name":"Işıl 01","roles":["boss","admin","nope"]}},
- {"name":"roles field: the form shows them","method":"GET","path":"/api/users/3","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.roles.0":"admin","values.roles.1":"boss","values.roles.2":null},"save":{"v4":"version"}},
- {"name":"roles field: a manager changes only what they may give","method":"PUT","path":"/api/users/3","headers":{"X-User":"2","X-Larakit-Version":"$v4"},"status":200,"expect":{},"body":{"name":"Işıl 01","roles":["editor","manager"]}},
- {"name":"roles field: the stronger roles stayed","method":"GET","path":"/api/users/3","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.roles.0":"admin","values.roles.1":"boss","values.roles.2":"editor","values.roles.3":"manager","values.roles.4":null}},
- {"name":"roles field: a manager opens their own form","method":"GET","path":"/api/users/2","headers":{"X-User":"2"},"status":200,"expect":{"values.roles.0":"manager","values.roles.1":null},"save":{"v5":"version"}},
- {"name":"roles field: nobody changes their own roles","method":"PUT","path":"/api/users/2","headers":{"X-User":"2","X-Larakit-Version":"$v5"},"status":422,"expect":{"errors.roles.0":"You can't change your own roles."},"body":{"name":"Linus","roles":["manager","editor"]}},
- {"name":"roles field: their own form saves when the roles stay","method":"PUT","path":"/api/users/2","headers":{"X-User":"2","X-Larakit-Version":"$v5"},"status":200,"expect":{},"body":{"name":"Linus T.","roles":["manager"]}},
- {"name":"roles field: a new person gets roles","method":"POST","path":"/api/users","headers":{"X-User":"1","X-Super":"1"},"status":201,"expect":{},"body":{"name":"Grace","roles":["admin"]},"save":{"grace":"id"}},
- {"name":"roles field: the new person has them","method":"GET","path":"/api/users/$grace","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.roles.0":"admin","values.roles.1":null}},
- {"name":"roles field: a clerk who may not change roles","method":"POST","path":"/api/roles","headers":{"X-User":"1","X-Super":"1"},"status":201,"expect":{},"body":{"name":"clerk","label":"Clerk","permissions":["users.view","users.update"]}},
- {"name":"roles field: a clerk is made","method":"GET","path":"/api/users/4","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{},"save":{"v6":"version","n4":"values.name"}},
- {"name":"roles field: the clerk role is given","method":"PUT","path":"/api/users/4","headers":{"X-User":"1","X-Super":"1","X-Larakit-Version":"$v6"},"status":200,"expect":{},"body":{"name":"$n4","roles":["clerk"]}},
- {"name":"roles field: a clerk doesn't see the field","method":"GET","path":"/api/panel","headers":{"X-User":"4"},"status":200,"expect":{"resources.0.name":"users","resources.0.fields.0.key":"name","resources.0.fields.1":null}},
- {"name":"roles field: a clerk doesn't see the roles","method":"GET","path":"/api/users/5","headers":{"X-User":"4"},"status":200,"expect":{"values.name":"Işıl 03","values.roles":null},"save":{"v7":"version"}},
- {"name":"roles field: a clerk can't give roles","method":"PUT","path":"/api/users/5","headers":{"X-User":"4","X-Larakit-Version":"$v7"},"status":200,"expect":{},"body":{"name":"Işıl 03","roles":["admin"]}},
- {"name":"roles field: nothing was given","method":"GET","path":"/api/users/5","headers":{"X-User":"1","X-Super":"1"},"status":200,"expect":{"values.roles.0":null}}
+  {
+    "name": "no role: roles are closed",
+    "method": "GET",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "8"
+    },
+    "status": 403,
+    "expect": {}
+  },
+  {
+    "name": "no role: a role can't be made",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "8"
+    },
+    "status": 403,
+    "expect": {},
+    "body": {
+      "name": "x",
+      "label": "X"
+    }
+  },
+  {
+    "name": "no roles yet",
+    "method": "GET",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "total": 0
+    }
+  },
+  {
+    "name": "a role needs a key",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 422,
+    "expect": {
+      "errors.name.0": "A role needs a name."
+    },
+    "body": {
+      "name": " ",
+      "label": "X"
+    }
+  },
+  {
+    "name": "a role needs a label",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 422,
+    "expect": {
+      "errors.label.0": "A role needs a label."
+    },
+    "body": {
+      "name": "x",
+      "label": ""
+    }
+  },
+  {
+    "name": "an unknown permission",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 422,
+    "expect": {
+      "errors.permissions.0": "There is no permission nope."
+    },
+    "body": {
+      "name": "x",
+      "label": "X",
+      "permissions": [
+        "nope"
+      ]
+    }
+  },
+  {
+    "name": "create an editor",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 201,
+    "expect": {},
+    "body": {
+      "name": "editor",
+      "label": "Editor",
+      "permissions": [
+        "users.view",
+        "posts.view"
+      ]
+    },
+    "save": {
+      "editor": "id"
+    }
+  },
+  {
+    "name": "a role's key is taken",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 422,
+    "expect": {
+      "errors.name.0": "A role with this key already exists."
+    },
+    "body": {
+      "name": "editor",
+      "label": "Again"
+    }
+  },
+  {
+    "name": "create a manager",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 201,
+    "expect": {},
+    "body": {
+      "name": "manager",
+      "label": "Manager",
+      "permissions": [
+        "posts.view",
+        "users.view",
+        "users.update",
+        "roles.view",
+        "roles.create",
+        "roles.update",
+        "roles.action.delete"
+      ]
+    },
+    "save": {
+      "manager": "id"
+    }
+  },
+  {
+    "name": "create an admin",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 201,
+    "expect": {},
+    "body": {
+      "name": "admin",
+      "label": "Admin",
+      "permissions": [
+        "posts.view",
+        "posts.create",
+        "posts.update",
+        "posts.action.delete",
+        "users.view",
+        "users.update",
+        "roles.view",
+        "roles.create",
+        "roles.update",
+        "roles.action.delete"
+      ]
+    },
+    "save": {
+      "admin": "id"
+    }
+  },
+  {
+    "name": "the panel names the permissions",
+    "method": "GET",
+    "path": "/api/roles/$editor",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.name": "editor",
+      "values.permissions.0": "posts.view",
+      "values.permissions.1": "users.view",
+      "values.permissions.2": null
+    },
+    "body": {}
+  },
+  {
+    "name": "roles field: a person without roles",
+    "method": "GET",
+    "path": "/api/users/2",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.name": "Linus",
+      "values.roles.0": null
+    },
+    "save": {
+      "v2": "version"
+    }
+  },
+  {
+    "name": "roles field: give a role in the form",
+    "method": "PUT",
+    "path": "/api/users/2",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1",
+      "X-Larakit-Version": "$v2"
+    },
+    "status": 200,
+    "expect": {},
+    "body": {
+      "name": "Linus",
+      "roles": [
+        "manager",
+        "nope"
+      ]
+    }
+  },
+  {
+    "name": "roles field: the form shows it",
+    "method": "GET",
+    "path": "/api/users/2",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.roles.0": "manager",
+      "values.roles.1": null
+    }
+  },
+  {
+    "name": "roles: counts people",
+    "method": "GET",
+    "path": "/api/roles?sort=name",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "data.2.cells.name": "manager",
+      "data.2.cells.users_count": 1
+    }
+  },
+  {
+    "name": "a manager sees the roles",
+    "method": "GET",
+    "path": "/api/roles?sort=name",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {
+      "total": 3,
+      "data.0.cells.name": "admin",
+      "data.0.can.update": false,
+      "data.0.can.actions.0": null,
+      "data.1.cells.name": "editor",
+      "data.1.can.update": true,
+      "data.1.can.actions.0": "delete"
+    }
+  },
+  {
+    "name": "a manager can't give what they lack",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 201,
+    "expect": {},
+    "body": {
+      "name": "helper",
+      "label": "Helper",
+      "permissions": [
+        "posts.view",
+        "posts.create"
+      ]
+    },
+    "save": {
+      "helper": "id"
+    }
+  },
+  {
+    "name": "what they lack was left out",
+    "method": "GET",
+    "path": "/api/roles/$helper",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {
+      "values.permissions.0": "posts.view",
+      "values.permissions.1": null
+    },
+    "save": {
+      "vh": "version"
+    }
+  },
+  {
+    "name": "a manager can't change a stronger role",
+    "method": "PUT",
+    "path": "/api/roles/$admin",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 403,
+    "expect": {},
+    "body": {
+      "label": "Admins",
+      "permissions": []
+    }
+  },
+  {
+    "name": "a manager can't delete a stronger role",
+    "method": "POST",
+    "path": "/api/roles/$admin/actions/delete",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 403,
+    "expect": {},
+    "body": {}
+  },
+  {
+    "name": "a manager can't delete a stronger role with others",
+    "method": "POST",
+    "path": "/api/roles/bulk/delete",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {
+      "message": "0 deleted."
+    },
+    "body": {
+      "ids": [
+        "$admin"
+      ]
+    }
+  },
+  {
+    "name": "the stronger role stayed",
+    "method": "GET",
+    "path": "/api/roles/$admin",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.name": "admin"
+    }
+  },
+  {
+    "name": "a manager opens their own role",
+    "method": "GET",
+    "path": "/api/roles/$manager",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {},
+    "save": {
+      "vm": "version"
+    }
+  },
+  {
+    "name": "a manager can't add what they lack to their role",
+    "method": "PUT",
+    "path": "/api/roles/$manager",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-Version": "$vm"
+    },
+    "status": 200,
+    "expect": {},
+    "body": {
+      "label": "Manager",
+      "permissions": [
+        "posts.view",
+        "users.view",
+        "users.update",
+        "roles.view",
+        "roles.create",
+        "roles.update",
+        "roles.action.delete",
+        "posts.create",
+        "posts.action.delete"
+      ]
+    }
+  },
+  {
+    "name": "their role is as it was",
+    "method": "GET",
+    "path": "/api/roles/$manager",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.permissions.0": "posts.view",
+      "values.permissions.1": "roles.action.delete"
+    }
+  },
+  {
+    "name": "a role needs its version",
+    "method": "PUT",
+    "path": "/api/roles/$helper",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 428,
+    "expect": {},
+    "body": {
+      "label": "Helpers",
+      "permissions": [
+        "posts.view"
+      ]
+    }
+  },
+  {
+    "name": "a manager changes a role",
+    "method": "PUT",
+    "path": "/api/roles/$helper",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-Version": "$vh"
+    },
+    "status": 200,
+    "expect": {},
+    "body": {
+      "label": "Helpers",
+      "permissions": [
+        "posts.view"
+      ]
+    }
+  },
+  {
+    "name": "a role changed since is not overwritten",
+    "method": "PUT",
+    "path": "/api/roles/$helper",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-Version": "$vh"
+    },
+    "status": 409,
+    "expect": {
+      "message": "Someone else changed this record."
+    },
+    "body": {
+      "label": "Helpers again",
+      "permissions": []
+    }
+  },
+  {
+    "name": "a manager deletes a role",
+    "method": "POST",
+    "path": "/api/roles/$helper/actions/delete",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {
+      "message": "Deleted."
+    },
+    "body": {}
+  },
+  {
+    "name": "a deleted role is gone",
+    "method": "GET",
+    "path": "/api/roles/$helper",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 404,
+    "expect": {}
+  },
+  {
+    "name": "an unknown role",
+    "method": "GET",
+    "path": "/api/roles/999999",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 404,
+    "expect": {}
+  },
+  {
+    "name": "roles field: a stronger role",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 201,
+    "expect": {},
+    "body": {
+      "name": "boss",
+      "label": "Boss",
+      "permissions": [
+        "posts.view",
+        "posts.action.delete"
+      ]
+    }
+  },
+  {
+    "name": "roles field: every role for a super admin",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "resources.1.name": "users",
+      "resources.1.fields.1.key": "roles",
+      "resources.1.fields.1.type": "checkboxes",
+      "resources.1.fields.1.options.0.value": "admin",
+      "resources.1.fields.1.options.0.disabled": null,
+      "resources.1.fields.1.options.1.value": "boss",
+      "resources.1.fields.1.options.1.disabled": null
+    }
+  },
+  {
+    "name": "roles field: what a manager can't give is off",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {
+      "resources.1.name": "users",
+      "resources.1.fields.1.options.0.value": "admin",
+      "resources.1.fields.1.options.0.disabled": true,
+      "resources.1.fields.1.options.0.description": "It has permissions you don't have.",
+      "resources.1.fields.1.options.2.value": "editor",
+      "resources.1.fields.1.options.2.disabled": null
+    }
+  },
+  {
+    "name": "roles field: a person without roles",
+    "method": "GET",
+    "path": "/api/users/3",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.name": "Işıl 01",
+      "values.roles.0": null
+    },
+    "save": {
+      "v3": "version"
+    }
+  },
+  {
+    "name": "roles field: roles must be a list",
+    "method": "PUT",
+    "path": "/api/users/3",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1",
+      "X-Larakit-Version": "$v3"
+    },
+    "status": 422,
+    "expect": {
+      "errors.roles.0": "Choose roles from the list."
+    },
+    "body": {
+      "name": "Işıl 01",
+      "roles": "admin"
+    }
+  },
+  {
+    "name": "roles field: give roles in the form",
+    "method": "PUT",
+    "path": "/api/users/3",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1",
+      "X-Larakit-Version": "$v3"
+    },
+    "status": 200,
+    "expect": {},
+    "body": {
+      "name": "Işıl 01",
+      "roles": [
+        "boss",
+        "admin",
+        "nope"
+      ]
+    }
+  },
+  {
+    "name": "roles field: the form shows them",
+    "method": "GET",
+    "path": "/api/users/3",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.roles.0": "admin",
+      "values.roles.1": "boss",
+      "values.roles.2": null
+    },
+    "save": {
+      "v4": "version"
+    }
+  },
+  {
+    "name": "roles field: a manager changes only what they may give",
+    "method": "PUT",
+    "path": "/api/users/3",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-Version": "$v4"
+    },
+    "status": 200,
+    "expect": {},
+    "body": {
+      "name": "Işıl 01",
+      "roles": [
+        "editor",
+        "manager"
+      ]
+    }
+  },
+  {
+    "name": "roles field: the stronger roles stayed",
+    "method": "GET",
+    "path": "/api/users/3",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.roles.0": "admin",
+      "values.roles.1": "boss",
+      "values.roles.2": "editor",
+      "values.roles.3": "manager",
+      "values.roles.4": null
+    }
+  },
+  {
+    "name": "roles field: a manager opens their own form",
+    "method": "GET",
+    "path": "/api/users/2",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {
+      "values.roles.0": "manager",
+      "values.roles.1": null
+    },
+    "save": {
+      "v5": "version"
+    }
+  },
+  {
+    "name": "roles field: nobody changes their own roles",
+    "method": "PUT",
+    "path": "/api/users/2",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-Version": "$v5"
+    },
+    "status": 422,
+    "expect": {
+      "errors.roles.0": "You can't change your own roles."
+    },
+    "body": {
+      "name": "Linus",
+      "roles": [
+        "manager",
+        "editor"
+      ]
+    }
+  },
+  {
+    "name": "roles field: their own form saves when the roles stay",
+    "method": "PUT",
+    "path": "/api/users/2",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-Version": "$v5"
+    },
+    "status": 200,
+    "expect": {},
+    "body": {
+      "name": "Linus T.",
+      "roles": [
+        "manager"
+      ]
+    }
+  },
+  {
+    "name": "roles field: a new person gets roles",
+    "method": "POST",
+    "path": "/api/users",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 201,
+    "expect": {},
+    "body": {
+      "name": "Grace",
+      "roles": [
+        "admin"
+      ]
+    },
+    "save": {
+      "grace": "id"
+    }
+  },
+  {
+    "name": "roles field: the new person has them",
+    "method": "GET",
+    "path": "/api/users/$grace",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.roles.0": "admin",
+      "values.roles.1": null
+    }
+  },
+  {
+    "name": "roles field: a clerk who may not change roles",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 201,
+    "expect": {},
+    "body": {
+      "name": "clerk",
+      "label": "Clerk",
+      "permissions": [
+        "users.view",
+        "users.update"
+      ]
+    }
+  },
+  {
+    "name": "roles field: a clerk is made",
+    "method": "GET",
+    "path": "/api/users/4",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {},
+    "save": {
+      "v6": "version",
+      "n4": "values.name"
+    }
+  },
+  {
+    "name": "roles field: the clerk role is given",
+    "method": "PUT",
+    "path": "/api/users/4",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1",
+      "X-Larakit-Version": "$v6"
+    },
+    "status": 200,
+    "expect": {},
+    "body": {
+      "name": "$n4",
+      "roles": [
+        "clerk"
+      ]
+    }
+  },
+  {
+    "name": "roles field: a clerk doesn't see the field",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "4"
+    },
+    "status": 200,
+    "expect": {
+      "resources.0.name": "users",
+      "resources.0.fields.0.key": "name",
+      "resources.0.fields.1": null
+    }
+  },
+  {
+    "name": "roles field: a clerk doesn't see the roles",
+    "method": "GET",
+    "path": "/api/users/5",
+    "headers": {
+      "X-User": "4"
+    },
+    "status": 200,
+    "expect": {
+      "values.name": "Işıl 03",
+      "values.roles": null
+    },
+    "save": {
+      "v7": "version"
+    }
+  },
+  {
+    "name": "roles field: a clerk can't give roles",
+    "method": "PUT",
+    "path": "/api/users/5",
+    "headers": {
+      "X-User": "4",
+      "X-Larakit-Version": "$v7"
+    },
+    "status": 200,
+    "expect": {},
+    "body": {
+      "name": "Işıl 03",
+      "roles": [
+        "admin"
+      ]
+    }
+  },
+  {
+    "name": "roles field: nothing was given",
+    "method": "GET",
+    "path": "/api/users/5",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "values.roles.0": null
+    }
+  },
+  {
+    "name": "saving a role says whom it reaches",
+    "method": "GET",
+    "path": "/api/roles/$manager",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "affects": 2
+    }
+  },
+  {
+    "name": "a role's permissions ask before they are saved",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "resources.2.name": "roles",
+      "resources.2.fields.2.key": "permissions",
+      "resources.2.fields.2.look.confirmChanges": true
+    }
+  },
+  {
+    "name": "roles field: what each role gives",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 200,
+    "expect": {
+      "resources.1.fields.1.key": "roles",
+      "resources.1.fields.1.props.grants.manager.0": "posts.view",
+      "resources.1.fields.1.props.permissions.0.name": "posts.view",
+      "resources.1.fields.1.props.supers.0": "6",
+      "resources.1.fields.1.props.supers.1": null
+    }
+  },
+  {
+    "name": "preview: offered for a role one fully has",
+    "method": "GET",
+    "path": "/api/roles?sort=name",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {
+      "data.0.cells.name": "admin",
+      "data.0.can.preview": null
+    }
+  },
+  {
+    "name": "preview: the panel as a role",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-As": "manager"
+    },
+    "status": 200,
+    "expect": {
+      "preview.role": "manager",
+      "preview.label": "Manager"
+    }
+  },
+  {
+    "name": "preview: nothing is saved",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-As": "manager"
+    },
+    "status": 403,
+    "expect": {
+      "message": "This is a preview; nothing is saved."
+    },
+    "body": {
+      "name": "x",
+      "label": "X",
+      "permissions": []
+    }
+  },
+  {
+    "name": "preview: not as a stronger role",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-As": "admin"
+    },
+    "status": 403,
+    "expect": {}
+  },
+  {
+    "name": "preview: not as an unknown role",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "2",
+      "X-Larakit-As": "nobody"
+    },
+    "status": 404,
+    "expect": {}
+  },
+  {
+    "name": "preview: not without the roles screen",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "4",
+      "X-Larakit-As": "clerk"
+    },
+    "status": 403,
+    "expect": {}
+  },
+  {
+    "name": "preview: a role's eyes see only what it gives",
+    "method": "GET",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1",
+      "X-Larakit-As": "clerk"
+    },
+    "status": 403,
+    "expect": {}
+  }
 ]

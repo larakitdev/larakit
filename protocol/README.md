@@ -220,7 +220,7 @@ A resource in `resources` does not have to come from a database model. A non-mod
 A condition is `{field, values, not}`: the field has one of the values, or any without `values`. All conditions of a list must hold.
 `look` has only what is set: `helper`, `hint`, `placeholder`, `prefix`, `suffix`, `hiddenLabel`, `inlineLabel`, `labelAbove`, `autofocus`,
 `readOnly`, `required`, `input`, `inputMode`, `autocomplete`, `autocapitalize`, `mask`, `datalist`, `revealable`, `copyable`, `step`, `min`,
-`max`, `minLength`, `maxLength`, `rows`, `autosize`, `minHeight`, `maxHeight`, `seconds`, `inline`, `grouped`, `selectAll`, `columns`, `colors`,
+`max`, `minLength`, `maxLength`, `rows`, `autosize`, `minHeight`, `maxHeight`, `seconds`, `inline`, `grouped`, `selectAll`, `confirmChanges`, `columns`, `colors`,
 `color`, `variant`, `size`, `onColor`, `offColor`, `span`, `fullWidth`, `toolbar`, `separator`, `suggestions`, `minItems`, `maxItems`,
 `keyLabel`, `valueLabel`, `keyPlaceholder`, `valuePlaceholder`, `addLabel`, `editableKeys`, `editableValues`, `reorderable`, `fields`,
 `itemLabel`, `collapsible`, `collapsed`, `cloneable`, `table`, `range`, `marks`, `language`, `wrap`, `length`, `numeric`, `submitOnCompletion`.
@@ -596,7 +596,8 @@ Panels using `Roles` may add the built-in roles screen with `Panel.RolesScreen()
 
 - `GET {p}/api/roles?page&perPage&sort&search` answers `{data: [{id, cells: {name, label, permissions_count, users_count}, can}], total, page, lastPage}`. `sort` is `name` or `label`, with `-` for the other direction.
 - `POST {p}/api/roles` takes `{name, label, permissions}` and answers `201 {id}`, or 422 for an empty name or label, a name already taken, or an unknown permission.
-- `GET {p}/api/roles/{id}` answers `{id, version, values: {name, label, permissions}, cells, can}`.
+- `GET {p}/api/roles/{id}` answers `{id, version, values: {name, label, permissions}, cells, can, affects}`. `affects` is
+  how many people have the role; an edit form whose field has `confirmChanges` says it before it saves.
 - `PUT {p}/api/roles/{id}` takes `{label, permissions}` with `X-Larakit-Version`: 428 without it, 409 `{message, version, values}` when the role changed since.
 - `POST {p}/api/roles/{id}/actions/delete` answers `{message}`; `POST {p}/api/roles/bulk/delete` takes `{ids}` (at most 500).
 
@@ -605,9 +606,18 @@ the visitor doesn't have is left out when they save a role. A role with a permis
 403 to a change or a delete, a bulk delete skips it, and its `can` says so. With multi-tenancy, roles belong to the
 active tenant. See `conformance/roles.json` and `conformance/attacks.json`.
 
+The panel can be seen as a role. An `/api/` request with `X-Larakit-As: <role key>` is answered with that role's
+permissions instead of the visitor's: the rules in code still apply, and anything but `GET` and `HEAD` answers
+`403 {message}`. Only a visitor who sees the Roles screen and has every permission of the role may ask (403
+otherwise, 404 for an unknown role). `/api/panel` then has `preview: {role, label}`. A role the visitor may see as
+has `can.preview: <role key>` in the list, but not during a preview.
+
 A `checkboxes` field with `RolesField` (Go) / `roles_field` (Rust) gives a person roles in their own form. Its
 `options` are the roles; one that has a permission the visitor lacks has `disabled: true` and is kept as it was. It is
-shown only to visitors who may update roles, and nobody can change their own roles (422).
+shown only to visitors who may update roles, and nobody can change their own roles (422). Its `props` say what the
+roles give, so the form can show what someone can do and why: `grants` (each role's key with its permissions),
+`permissions` (`[{name, label, group}]`, every permission of the panel in menu order) and `supers` (the super admins by
+id, who can do everything).
 
 ## Multi-tenancy
 
