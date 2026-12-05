@@ -24,7 +24,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
     .catch((e) => { setProblem(fail(e)); setLogin(loginOf(e)); });
   useEffect(() => { read(); }, [url]);
   if (!values) return problem ? <p role="alert" data-lk="error" className="danger">{problem}</p> : showSkeleton ? <Loading kind="form" /> : null;
-  const shown = fields.filter((f) => f.type !== 'hidden' && holds(f.visibleWhen, values));
+  const shown = fields.filter((f) => f.type !== 'hidden' && !f.hiddenOn?.includes('edit') && holds(f.visibleWhen, values));
   const tree = items?.length ? filterVisiblePlaces(items, shown.map((f) => f.key), values) : undefined;
   const hasGroups = !!tree?.some((p) => 'items' in p);
   const containerClass = hasGroups || columns > 1 ? 'max-w-5xl' : 'max-w-2xl';
@@ -46,7 +46,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
   const drawField = ({ name }: { name: string }) => {
     const f = shown.find((x) => x.key === name);
     if (!f) return null;
-    return <FieldView id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />;
+    return <FieldView id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave || !!f.disabledOn?.includes('edit')} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />;
   };
   const alerts = <FormAlerts problem={problem} login={login} errors={errors} hiddenErrorKeys={rest} />;
   if (hasGroups && tree) {
@@ -64,7 +64,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
   return <form data-lk="page-form" onSubmit={submit} noValidate className={'card ' + containerClass + ' space-y-4 p-6'}>
     {alerts}
     <RenderHook name="form.before" className="flex flex-col gap-3" />
-    {shown.map((f) => <FieldView key={f.key} id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />)}
+    {shown.map((f) => <FieldView key={f.key} id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave || !!f.disabledOn?.includes('edit')} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />)}
     <RenderHook name="form.after" className="flex flex-col gap-3" />
     {canSave && <div className="flex justify-end"><Btn type="submit" dataLk="save" variant="solid" color="primary" label={t('form.save')} disabled={busy} /></div>}
   </form>;

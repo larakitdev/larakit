@@ -193,7 +193,7 @@ export type RecordData = { id: string; version: string; values: Record<string, u
 export const text = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 /** One value or several, as a list of texts. */
 export const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v === undefined || v === null || v === '' ? [] : [String(v)]);
-export const fail = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.');
+export const fail = (e: unknown) => (e instanceof Error ? e.message : t('page.wentWrong'));
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}, public data?: unknown) { super(message); }
@@ -267,7 +267,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
     const form = body instanceof FormData;
     if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
     if (version) headers['X-Larakit-Version'] = version;
-    if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = token;
+    if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
     if (tenant) headers['X-Larakit-Tenant'] = tenant;
     return fetch(base + path, { method, headers, signal, body: body === undefined ? undefined : form ? body : JSON.stringify(body) });
   };

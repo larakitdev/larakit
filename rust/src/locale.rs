@@ -127,7 +127,10 @@ fn read_lang_fs(
     let Some(fs) = fs else {
         return Ok(None);
     };
-    for rel in [format!("{code}.json"), format!("vendor/larakit/{code}.json")] {
+    for rel in [
+        format!("{code}.json"),
+        format!("vendor/larakit/{code}.json"),
+    ] {
         if let Some(raw) = fs.get(&rel) {
             let parsed: HashMap<String, String> = serde_json::from_slice(raw)
                 .map_err(|e| format!("larakit: invalid locale file {rel}: {e}"))?;
@@ -318,4 +321,9 @@ impl LocaleConfig {
         let lang = bcp47(&code);
         (code, lang, dir, out)
     }
+}
+
+/// The English text with this key.
+pub(crate) fn english(key: &str) -> Option<String> {
+    built_in().get("en").and_then(|m| m.get(key).cloned())
 }

@@ -36,12 +36,12 @@ mod upload;
 
 pub(crate) use export::{csv_line, csv_value, export_columns, format_export_cell};
 pub(crate) use handlers::all;
-pub use import::ImportColumn;
 use import::Import;
+pub use import::ImportColumn;
 use inline::Editable;
 pub use record::record;
-pub use reorder::{ColumnName, GroupBy};
 use reorder::Reorder;
+pub use reorder::{ColumnName, GroupBy};
 pub use search::contains;
 pub use summaries::Summary;
 pub(crate) use summaries::{compute_memory_summaries, compute_summaries};
@@ -138,7 +138,9 @@ pub(crate) fn looks(
         return Err(format!("larakit: {kind} {name:?} has no color {color:?}"));
     }
     if !variant.is_empty() && !BUTTON_VARIANTS.contains(&variant) {
-        return Err(format!("larakit: {kind} {name:?} has no variant {variant:?}"));
+        return Err(format!(
+            "larakit: {kind} {name:?} has no variant {variant:?}"
+        ));
     }
     if !size.is_empty() && !BUTTON_SIZES.contains(&size) {
         return Err(format!("larakit: {kind} {name:?} has no size {size:?}"));
@@ -312,6 +314,8 @@ pub struct Field<M> {
     pub(crate) read: Read<M>,
     pub(crate) file: Option<FileSettings>,
     pub(crate) repeater: Option<Arc<Vec<Field<()>>>>,
+    /// A roles field, whose value is kept with the roles, not in the model.
+    pub(crate) roles: bool,
 }
 
 pub(crate) fn field<M, V: Into<Value>>(
@@ -331,6 +335,7 @@ pub(crate) fn field<M, V: Into<Value>>(
         read: Arc::new(move |m| read(m).into()),
         file: None,
         repeater: None,
+        roles: false,
     }
 }
 
@@ -446,6 +451,10 @@ impl<M> Field<M> {
         let mut v = json!({ "key": self.key, "label": self.label, "type": self.kind });
         if !self.choosing.options.is_empty() {
             v["options"] = self.choosing.options.iter().map(Choice::define).collect();
+        }
+        if self.roles {
+            let choices = request.extension::<crate::rolesfield::RoleChoices>();
+            v["options"] = json!(choices.map(|c| c.0.clone()).unwrap_or_default());
         }
         let new = self
             .choosing
@@ -796,7 +805,11 @@ impl<M: Model> Resource<M> {
         U: Fn(M, In) -> UF + Send + Sync + 'static,
         UF: Future<Output = laravel::Result<M>> + Send + 'static,
     {
-        self.form_with_request(items, move |_, input| create(input), move |_, m, input| update(m, input))
+        self.form_with_request(
+            items,
+            move |_, input| create(input),
+            move |_, m, input| update(m, input),
+        )
     }
 
     /// Request-aware variant of [`Resource::form`], passing `&Request` to both `create` and `update`.
@@ -818,8 +831,11 @@ impl<M: Model> Resource<M> {
         let items = items.into_iter().map(Into::into).collect();
         self.places = layout(items, &mut self.fields);
         let (create, update) = (Arc::new(create), Arc::new(update));
-        self.create = Some(Arc::new(move |request| {
+        let rich = crate::rich::rich_keys(&self.fields);
+        let keys = rich.clone();
+        self.create = Some(Arc::new(move |mut request| {
             let create = create.clone();
+            crate::rich::clean_rich_input(&mut request, &keys);
             Box::pin(async move {
                 let (request, copy) = crate::permission::twice(request);
                 let input = request.validate::<In>().await?;
@@ -827,8 +843,9 @@ impl<M: Model> Resource<M> {
                 Ok(make)
             })
         }));
-        self.update = Some(Arc::new(move |request| {
+        self.update = Some(Arc::new(move |mut request| {
             let update = update.clone();
+            crate::rich::clean_rich_input(&mut request, &rich);
             Box::pin(async move {
                 let (request, copy) = crate::permission::twice(request);
                 let input = request.validate::<In>().await?;
@@ -946,6 +963,10 @@ pub trait Screen: Send + Sync + 'static {
     /// The names of the icons that the screen uses.
     fn icons(&self) -> Vec<&'static str>;
     fn define(&self, request: &Request) -> Value;
+    /// Whether the form has a roles field, which needs the Roles screen.
+    fn roles_field(&self) -> bool {
+        false
+    }
     /// Whether the visitor may see the screen at all.
     fn visible(&self, request: &Request) -> bool;
     /// Gives the screen the panel's permission check.
@@ -969,6 +990,10 @@ pub trait Screen: Send + Sync + 'static {
 impl<M: Model> Screen for Resource<M> {
     fn name(&self) -> &'static str {
         self.name
+    }
+
+    fn roles_field(&self) -> bool {
+        self.fields.iter().any(|f| f.roles)
     }
 
     fn check(&self) -> Result<(), String> {
@@ -1321,8 +1346,18 @@ impl<M: Model> Screen for Resource<M> {
             "headerActions": self.headers.iter()
                 .filter(|a| self.allows(request, &format!("action.{}", a.name)) && a.allowed(request, &()))
                 .map(|a| a.define(request)).collect::<Vec<_>>(),
-            "bulk": self.all_bulk().map(Bulk::define).collect::<Vec<_>>(),
-            "filters": self.filters.iter().map(|f| f.field.define(request)).collect::<Vec<_>>(),
+            "bulk": self.all_bulk().map(|b| b.define(request)).collect::<Vec<_>>(),
+            "filters": self.filters.iter().map(|f| {
+                let mut v = f.field.define(request);
+                if let Some(options) = v.get_mut("options").and_then(Value::as_array_mut) {
+                    for o in options {
+                        if let Some(label) = o.get("label").and_then(Value::as_str) {
+                            o["label"] = crate::words::word(request, label).into();
+                        }
+                    }
+                }
+                v
+            }).collect::<Vec<_>>(),
             "sort": self.sort,
             "perPage": self.size(),
             "perPages": self.sizes(),
@@ -1400,11 +1435,7 @@ impl<M: Model> Screen for Resource<M> {
             ));
         }
         let headers = self.headers.iter().map(|a| (a.name, a.label));
-        for (name, label) in self
-            .all_actions()
-            .map(|a| (a.name, a.label))
-            .chain(headers)
-        {
+        for (name, label) in self.all_actions().map(|a| (a.name, a.label)).chain(headers) {
             list.push(Permission::new(
                 format!("{}.action.{}", self.name, name),
                 label,

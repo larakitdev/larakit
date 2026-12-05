@@ -17,8 +17,8 @@ pub use field::{
     toggle_buttons,
 };
 pub(crate) use guard::{guard, is_json};
-pub(crate) use layout::{GroupParts, Place, check, layout};
 pub use layout::{Group, Item, callout, fieldset, grid, section, step, tab, tabs, wizard};
+pub(crate) use layout::{GroupParts, Place, check, layout};
 
 /// The form for a new record.
 pub const CREATE: &str = "create";
@@ -248,7 +248,9 @@ impl Form {
         .any(|k| has(k))
             && kind != "repeater"
         {
-            return fail("only a repeater has itemLabel, collapsible, collapsed, cloneable, table or subfields");
+            return fail(
+                "only a repeater has itemLabel, collapsible, collapsed, cloneable, table or subfields",
+            );
         }
         if (has("range") || has("marks")) && kind != "slider" {
             return fail("only a slider has range or marks");

@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline/promises';
 const MADE = 'Created by larakit install.';
 const START = '// larakit:roles', END = '// larakit:roles end';
 // The Rust crate's version that a new panel asks for. Go takes the newest with go mod tidy.
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 const files = {
   go: { panel: 'admin/admin.go', app: 'bootstrap/app.go' },

@@ -109,13 +109,17 @@ fn rich_panel_app() -> Application {
         )
         .render_hook(
             "topbar.end",
-            HookItem::button("Refresh", "/refresh").icon("refresh").icon_only().post(),
+            HookItem::button("Refresh", "/refresh")
+                .icon("refresh")
+                .icon_only()
+                .post(),
         )
         .render_hook("page.header.actions.after", HookItem::action(hook_deploy))
         .render_hook("table.toolbar.end", HookItem::action(hook_announce))
         .render_hook(
             "sidebar.footer",
-            HookItem::action(hook_secret).allow(|req: &Request| req.header("x-role") == Some("admin")),
+            HookItem::action(hook_secret)
+                .allow(|req: &Request| req.header("x-role") == Some("admin")),
         )
         .render_hook(
             "content.start",
@@ -137,7 +141,8 @@ fn rich_panel_app() -> Application {
         )
         .render_hook(
             "infolist.after",
-            HookItem::text("Admin note").allow(|req: &Request| req.header("x-role") == Some("admin")),
+            HookItem::text("Admin note")
+                .allow(|req: &Request| req.header("x-role") == Some("admin")),
         )
         .plugin(plugin);
 
@@ -152,11 +157,14 @@ fn parts_and_hooks_match_protocol_lists() {
     assert_eq!(PARTS.len(), 22);
     assert!(PARTS.contains(&"tenantSwitcher"));
 
-    let schema_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../protocol/plugin.schema.json");
+    let schema_path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../protocol/plugin.schema.json");
     if let Ok(raw) = std::fs::read_to_string(schema_path) {
         let schema: Value = serde_json::from_str(&raw).unwrap();
-        assert_eq!(schema["properties"]["replaces"]["items"]["enum"], json!(PARTS));
+        assert_eq!(
+            schema["properties"]["replaces"]["items"]["enum"],
+            json!(PARTS)
+        );
     }
 
     assert_eq!(HOOKS.len(), 22);
@@ -257,7 +265,11 @@ async fn topbar_actions_panel_filtering_permissions_and_execution(app: Applicati
     assert_eq!(body["topbarActions"][1]["form"][0]["key"], "note");
 
     // Admin sees `gated` too.
-    let admin_body: Value = app.get("/admin/api/panel").header("x-role", "admin").await.json();
+    let admin_body: Value = app
+        .get("/admin/api/panel")
+        .header("x-role", "admin")
+        .await
+        .json();
     let admin_names: Vec<_> = admin_body["topbarActions"]
         .as_array()
         .unwrap()
@@ -267,11 +279,18 @@ async fn topbar_actions_panel_filtering_permissions_and_execution(app: Applicati
     assert_eq!(admin_names, vec!["ping", "feedback", "gated"]);
 
     // When all permissions are denied, `topbarActions` is omitted completely.
-    let denied_body: Value = app.get("/admin/api/panel").header("x-deny-all", "1").await.json();
+    let denied_body: Value = app
+        .get("/admin/api/panel")
+        .header("x-deny-all", "1")
+        .await
+        .json();
     assert!(denied_body.get("topbarActions").is_none(), "{denied_body}");
 
     // Normal action execution.
-    let res = app.post("/admin/api/topbar/actions/ping").json(json!({})).await;
+    let res = app
+        .post("/admin/api/topbar/actions/ping")
+        .json(json!({}))
+        .await;
     assert_eq!(res.status().as_u16(), 200);
     assert_eq!(res.json()["message"], "pong");
 
@@ -349,8 +368,14 @@ async fn render_hooks_payload_permissions_and_action_routes(app: Application) {
         })
     );
     assert_eq!(hooks["page.header.actions.after"][0]["type"], "action");
-    assert_eq!(hooks["page.header.actions.after"][0]["action"]["name"], "deploy");
-    assert_eq!(hooks["table.toolbar.end"][0]["action"]["form"][0]["key"], "note");
+    assert_eq!(
+        hooks["page.header.actions.after"][0]["action"]["name"],
+        "deploy"
+    );
+    assert_eq!(
+        hooks["table.toolbar.end"][0]["action"]["form"][0]["key"],
+        "note"
+    );
     assert_eq!(
         hooks["content.start"][0],
         json!({
@@ -385,9 +410,16 @@ async fn render_hooks_payload_permissions_and_action_routes(app: Application) {
     assert!(!hooks.contains_key("infolist.after"));
 
     // Admin sees filtered slots.
-    let admin_body: Value = app.get("/admin/api/panel").header("x-role", "admin").await.json();
+    let admin_body: Value = app
+        .get("/admin/api/panel")
+        .header("x-role", "admin")
+        .await
+        .json();
     let admin_hooks = admin_body["hooks"].as_object().unwrap();
-    assert_eq!(admin_hooks["sidebar.footer"][0]["action"]["name"], "secret-hook");
+    assert_eq!(
+        admin_hooks["sidebar.footer"][0]["action"]["name"],
+        "secret-hook"
+    );
     assert_eq!(admin_hooks["infolist.after"][0]["text"], "Admin note");
 
     // Permission filtering for hook.action.{name}.
@@ -397,7 +429,9 @@ async fn render_hooks_payload_permissions_and_action_routes(app: Application) {
         .await
         .json();
     assert!(
-        denied_deploy["hooks"].get("page.header.actions.after").is_none(),
+        denied_deploy["hooks"]
+            .get("page.header.actions.after")
+            .is_none(),
         "{denied_deploy}"
     );
 
@@ -454,7 +488,9 @@ async fn render_hooks_payload_permissions_and_action_routes(app: Application) {
 #[test]
 fn panel_permissions_register_topbar_and_hook_actions() {
     let panel = Panel::new("Test", "/admin", |_| true)
-        .topbar_action(Action::new("sync", "Sync", |_: ()| async { Ok(String::new()) }))
+        .topbar_action(Action::new("sync", "Sync", |_: ()| async {
+            Ok(String::new())
+        }))
         .render_hook(
             "topbar.start",
             HookItem::action(Action::new("purge", "Purge", |_: ()| async {
@@ -484,7 +520,10 @@ fn validation_catches_invalid_links_hooks_actions_and_plugin_manifests() {
         ("color", Link::new("X", "/x").color("neon")),
         ("variant", Link::new("X", "/x").variant("rounded")),
         ("size", Link::new("X", "/x").size("xxl")),
-        ("badge color", Link::new("X", "/x").badge("1").badge_color("neon")),
+        (
+            "badge color",
+            Link::new("X", "/x").badge("1").badge_color("neon"),
+        ),
         ("shows only its icon", Link::new("X", "/x").icon_only()),
     ] {
         let err = base().links([bad_link]).check().unwrap_err();
@@ -520,14 +559,38 @@ fn validation_catches_invalid_links_hooks_actions_and_plugin_manifests() {
 
     for (needle, item) in [
         ("needs a label", HookItem::from(HookItem::button("", "/x"))),
-        ("starts with", HookItem::from(HookItem::button("X", "javascript:x"))),
-        ("post", HookItem::from(HookItem::button("X", "https://example.com").post())),
-        ("color", HookItem::from(HookItem::button("X", "/x").color("neon"))),
-        ("variant", HookItem::from(HookItem::button("X", "/x").variant("flat"))),
-        ("size", HookItem::from(HookItem::button("X", "/x").size("giant"))),
-        ("badge color", HookItem::from(HookItem::button("X", "/x").badge_color("neon"))),
-        ("only its icon", HookItem::from(HookItem::button("X", "/x").icon_only())),
-        ("unknown icon", HookItem::from(HookItem::button("X", "/x").icon("nope"))),
+        (
+            "starts with",
+            HookItem::from(HookItem::button("X", "javascript:x")),
+        ),
+        (
+            "post",
+            HookItem::from(HookItem::button("X", "https://example.com").post()),
+        ),
+        (
+            "color",
+            HookItem::from(HookItem::button("X", "/x").color("neon")),
+        ),
+        (
+            "variant",
+            HookItem::from(HookItem::button("X", "/x").variant("flat")),
+        ),
+        (
+            "size",
+            HookItem::from(HookItem::button("X", "/x").size("giant")),
+        ),
+        (
+            "badge color",
+            HookItem::from(HookItem::button("X", "/x").badge_color("neon")),
+        ),
+        (
+            "only its icon",
+            HookItem::from(HookItem::button("X", "/x").icon_only()),
+        ),
+        (
+            "unknown icon",
+            HookItem::from(HookItem::button("X", "/x").icon("nope")),
+        ),
         ("needs a label", HookItem::badge("")),
         ("starts with", HookItem::badge("v1").href("javascript:bad")),
         ("color", HookItem::badge("v1").color("neon")),
@@ -565,7 +628,13 @@ fn validation_catches_invalid_links_hooks_actions_and_plugin_manifests() {
     let no_script = Plugin::new(
         r#"{"id":"p","name":"P","version":"1","protocol":1,"languages":["rust"],"hooks":["topbar.start"]}"#,
     );
-    assert!(base().plugin(no_script).check().unwrap_err().contains("no script"));
+    assert!(
+        base()
+            .plugin(no_script)
+            .check()
+            .unwrap_err()
+            .contains("no script")
+    );
 
     let bad_hook = Plugin::new(
         r#"{"id":"p","name":"P","version":"1","protocol":1,"languages":["rust"],"script":"plugin.js","hooks":["bad.hook"]}"#,
@@ -583,5 +652,11 @@ fn validation_catches_invalid_links_hooks_actions_and_plugin_manifests() {
         r#"{"id":"p","name":"P","version":"1","protocol":1,"languages":["rust"],"script":"plugin.js","hooks":["topbar.start","topbar.start"]}"#,
     )
     .files(files);
-    assert!(base().plugin(dup_hook).check().unwrap_err().contains("twice"));
+    assert!(
+        base()
+            .plugin(dup_hook)
+            .check()
+            .unwrap_err()
+            .contains("twice")
+    );
 }

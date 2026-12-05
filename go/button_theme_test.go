@@ -39,15 +39,15 @@ func TestExtendedTonesButtonsAndVariants(t *testing.T) {
 				Solid().Size("md"),
 		)
 	panel := &larakit.Panel{
-		Path:   "/admin",
-		Access: func(*web.Request) bool { return true },
+		Path:    "/admin",
+		Access:  func(*web.Request) bool { return true },
 		Screens: []larakit.Screen{p},
 		Theme: larakit.Theme{
 			Tokens: map[string]string{
-				"surface-2": "#f0f0f0",
-				"ring":      "#6366f1",
+				"surface-2":  "#f0f0f0",
+				"ring":       "#6366f1",
 				"btn-radius": "9999px",
-				"font-mono": "monospace",
+				"font-mono":  "monospace",
 			},
 		},
 	}

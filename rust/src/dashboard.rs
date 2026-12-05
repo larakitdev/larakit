@@ -43,6 +43,8 @@ pub struct Widget {
     defer_filters: bool,
     assistive: Option<String>,
     stacked: bool,
+    /// Whether the visitor may see a screen of the panel, for a list that opens one.
+    pub(crate) sees: Option<Sees>,
 }
 
 #[derive(Serialize)]
@@ -67,6 +69,8 @@ struct WidgetDef<'a> {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     stacked: bool,
 }
+
+pub(crate) type Sees = Arc<dyn Fn(&Request, &str) -> bool + Send + Sync>;
 
 /// One number on the dashboard.
 pub struct Stat {
@@ -689,6 +693,7 @@ impl Widget {
             load: Arc::new(load),
             screen: "",
             links: Vec::new(),
+            sees: None,
             empty: None,
             filters: Arc::default(),
             defer_filters: false,
@@ -772,10 +777,7 @@ impl Widget {
     }
 
     pub(crate) fn icons(&self) -> Vec<&'static str> {
-        self.filters
-            .iter()
-            .flat_map(|f| f.field.icons())
-            .collect()
+        self.filters.iter().flat_map(|f| f.field.icons()).collect()
     }
 
     pub(crate) fn check(&self, installed: &Installed) -> Result<(), String> {
@@ -815,11 +817,23 @@ impl Widget {
     }
 
     pub(crate) fn allowed(&self, request: &Request) -> bool {
-        allows(&self.gate, request, &format!("widget.{}", self.name)) && (self.allow)(request)
+        // A list that opens the records of a screen shows them only to those who may see it.
+        let screen = self.screen.is_empty()
+            || self
+                .sees
+                .as_ref()
+                .is_none_or(|sees| sees(request, self.screen));
+        screen
+            && allows(&self.gate, request, &format!("widget.{}", self.name))
+            && (self.allow)(request)
     }
 
     pub(crate) fn define(&self, request: &Request) -> Value {
-        let filters: Vec<Value> = self.filters.iter().map(|f| f.field.define(request)).collect();
+        let filters: Vec<Value> = self
+            .filters
+            .iter()
+            .map(|f| f.field.define(request))
+            .collect();
         let def = WidgetDef {
             name: self.name,
             label: self.label,
@@ -848,8 +862,10 @@ impl Widget {
         let chosen: Chosen = request.query().await?;
         let range = match (chosen.from.as_deref(), chosen.to.as_deref()) {
             (None | Some(""), None | Some("")) => DateRange::last_days(days),
-            (first, last) => DateRange::parse(first.unwrap_or(""), last.unwrap_or(""))?,
+            (first, last) => DateRange::parse(request, first.unwrap_or(""), last.unwrap_or(""))?,
         };
-        CHOSEN.scope(range, async { (self.load)(request).await }).await
+        CHOSEN
+            .scope(range, async { (self.load)(request).await })
+            .await
     }
 }

@@ -4,7 +4,9 @@ package app
 import (
 	"cmp"
 	"context"
+	"embed"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"strconv"
@@ -70,6 +72,15 @@ type TopicInput struct {
 
 func (f *TopicInput) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(40), rule.Unique("topics", "name")))
+}
+
+// UserInput is what the users screen saves.
+type UserInput struct {
+	Name string `json:"name"`
+}
+
+func (f *UserInput) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(40)))
 }
 
 // NoteInput is what the note actions ask for.
@@ -272,6 +283,13 @@ func Topics() *larakit.Resource[Topic] {
 		AllowView(func(context.Context) bool { return false })
 }
 
+// Users is a screen of people with their roles. Tests add it when roles are on.
+func Users() *larakit.Resource[User] {
+	return larakit.For[User]("users", "Users").
+		Columns(larakit.Text("name", "Name")).
+		Form(func(in UserInput, u *User) { u.Name = in.Name }, larakit.TextInput("name", "Name"), larakit.RolesField("Roles"))
+}
+
 func mayDelete(_ context.Context, p *Post) bool { return p.ID != 1 }
 
 func average(ctx context.Context) (float64, error) {
@@ -329,8 +347,9 @@ func history() *larakit.Page {
 
 // SettingsInput is the form of the settings page.
 type SettingsInput struct {
-	Name string `json:"name"`
-	Open bool   `json:"open"`
+	Name  string `json:"name"`
+	Open  bool   `json:"open"`
+	About string `json:"about"`
 }
 
 func (f *SettingsInput) Rules() validation.Rules {
@@ -358,8 +377,11 @@ func settings() *larakit.Page {
 	}
 	return larakit.NewPage("settings", "Settings").Icon("gear").
 		Form(larakit.NewPageForm(load, save,
-			larakit.TextInput("name", "Blog name").Required(),
-			larakit.Toggle("open", "Open"),
+			larakit.Section("General",
+				larakit.TextInput("name", "Blog name").Required(),
+				larakit.Toggle("open", "Open"),
+			).Columns(2),
+			larakit.RichEditor("about", "About"),
 		))
 }
 
@@ -552,6 +574,20 @@ var Migrations = []db.Migration{
 	}},
 }
 
+// lang holds language files, the same as rust/tests/testapp/lang: tr.json changes a Turkish
+// string and tlh.json is a language Larakit doesn't ship.
+//
+//go:embed lang
+var lang embed.FS
+
+func langFiles() fs.FS {
+	sub, err := fs.Sub(lang, "lang")
+	if err != nil {
+		panic(err)
+	}
+	return sub
+}
+
 func Options() laravel.Options {
 	return laravel.Options{
 		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
@@ -567,6 +603,10 @@ func Options() laravel.Options {
 			Dashboard: dashboard(),
 			Pages:     []*larakit.Page{reports(), settings()},
 			Dates:     7,
+			// Tests pick the language with a header; a real app reads the user or session.
+			LocaleOf:     func(r *web.Request) string { return r.Header.Get("X-Lang") },
+			Translations: map[string]map[string]string{"tr": {"form.save": "Kaydet!"}},
+			LangFS:       langFiles(),
 			User: func(*web.Request) *larakit.Visitor {
 				return &larakit.Visitor{Name: "Ada Lovelace", Detail: "ada@example.com"}
 			},

@@ -96,7 +96,7 @@ func (s *rolesScreen) permissions() []Permission {
 	return []Permission{
 		{Name: s.name + ".view", Label: "View", Group: s.label},
 		{Name: s.name + ".create", Label: "Create", Group: s.label},
-		{Name: s.name + ".update", Label: "Edit", Group: s.label},
+		{Name: s.name + ".update", Label: "Update", Group: s.label},
 		{Name: s.name + ".action.delete", Label: "Delete", Group: s.label},
 	}
 }
@@ -123,42 +123,42 @@ func (s *rolesScreen) lookup(*web.Request, string) (map[string]any, error) { ret
 
 func (s *rolesScreen) badge(context.Context) (int, error) { return 0, nil }
 
-func (s *rolesScreen) columns() []Column {
+func (s *rolesScreen) columns(ctx context.Context) []Column {
 	return []Column{
-		Text("name", "Name").Sortable().Searchable(),
-		Text("label", "Label").Sortable().Searchable(),
-		Badge("permissions_count", "Permissions"),
-		Text("users_count", "Users"),
+		Text("name", say(ctx, "roles.key")).Sortable().Searchable(),
+		Text("label", say(ctx, "roles.name")).Sortable().Searchable(),
+		Badge("permissions_count", say(ctx, "roles.permissions")),
+		Text("users_count", say(ctx, "roles.people")),
 	}
 }
 
-func (s *rolesScreen) fields() []Field {
+func (s *rolesScreen) fields(ctx context.Context) []Field {
 	perms := s.panel.Permissions()
 	choices := make([]Choice, 0, len(perms))
 	for _, perm := range perms {
 		choices = append(choices, Choice{
 			Value:       perm.Name,
-			Label:       perm.Label,
-			Group:       perm.Group,
-			Description: perm.Group + " (" + perm.Name + ")",
+			Label:       word(ctx, perm.Label),
+			Group:       word(ctx, perm.Group),
+			Description: word(ctx, perm.Group) + " (" + perm.Name + ")",
 		})
 	}
 	return []Field{
-		TextInput("name", "Name").Required().DisabledOn(Edit),
-		TextInput("label", "Label").Required(),
-		CheckboxList("permissions", "Permissions").Choices(choices...).Searchable().SelectAll().Columns(2),
+		TextInput("name", say(ctx, "roles.key")).Required().DisabledOn(Edit),
+		TextInput("label", say(ctx, "roles.name")).Required(),
+		CheckboxList("permissions", say(ctx, "roles.permissions")).Choices(choices...).Searchable().SelectAll().Columns(2),
 	}
 }
 
 func (s *rolesScreen) define(ctx context.Context) map[string]any {
-	fields := s.fields()
+	fields := s.fields(ctx)
 	items := make([]any, 0, len(fields))
 	for _, f := range fields {
 		items = append(items, map[string]any{"field": f.Key})
 	}
-	del := action.New("delete", "Delete", func(context.Context, *None) (string, error) { return "", nil }).
-		Confirm("Delete this role? This can't be undone.").
-		Danger().Icon("trash").Info
+	del := said(ctx, action.New("delete", "Delete", func(context.Context, *None) (string, error) { return "", nil }).
+		Confirm("Delete this record? This can't be undone.").
+		Danger().Icon("trash").Info)
 	actions := []action.Info{}
 	bulk := []action.Info{}
 	if s.canDelete(ctx) {
@@ -167,12 +167,12 @@ func (s *rolesScreen) define(ctx context.Context) map[string]any {
 	}
 	return map[string]any{
 		"name":          s.name,
-		"label":         s.label,
+		"label":         word(ctx, s.label),
 		"icon":          s.icon,
 		"group":         s.group,
 		"canCreate":     s.canCreate(ctx),
 		"view":          false,
-		"columns":       s.columns(),
+		"columns":       s.columns(ctx),
 		"fields":        fields,
 		"form":          map[string]any{"fields": fields, "items": items, "columns": 1},
 		"actions":       actions,
@@ -182,7 +182,7 @@ func (s *rolesScreen) define(ctx context.Context) map[string]any {
 		"sort":          "name",
 		"perPage":       pageSize,
 		"perPages":      []int{pageSize, 50, 100},
-		"table":         tableLook{Empty: "No roles yet"},
+		"table":         tableLook{Empty: say(ctx, "roles.none")},
 	}
 }
 
@@ -204,14 +204,17 @@ func (s *rolesScreen) routes(route *routing.Router, prefix string) {
 	route.Post(base+"/{id}/actions/{action}", seen(s.act))
 }
 
-func (s *rolesScreen) rowCan(ctx context.Context) map[string]any {
+// rowCan says what the visitor may do with a role. A role that allows something the visitor may
+// not do is only seen, so nobody gives more than they have.
+func (s *rolesScreen) rowCan(ctx context.Context, perms []string) map[string]any {
 	actions := []string{}
 	bulk := []string{}
-	if s.canDelete(ctx) {
+	yours := s.panel.holdsAll(ctx, perms)
+	if yours && s.canDelete(ctx) {
 		actions = append(actions, "delete")
 		bulk = append(bulk, "delete")
 	}
-	return map[string]any{"update": s.canUpdate(ctx), "actions": actions, "bulk": bulk}
+	return map[string]any{"update": yours && s.canUpdate(ctx), "actions": actions, "bulk": bulk}
 }
 
 func (s *rolesScreen) rowCells(r roleRow, permCount, userCount int) map[string]any {
@@ -230,7 +233,7 @@ func (s *rolesScreen) index(r *web.Request) *web.Response {
 	if text := q.Get("perPage"); text != "" {
 		n, err := strconv.Atoi(text)
 		if err != nil || !slices.Contains(sizes, n) {
-			return web.Invalid("perPage", "This is not one of the sizes.")
+			return web.Invalid("perPage", say(r, "server.notSize"))
 		}
 		size = n
 	}
@@ -238,14 +241,14 @@ func (s *rolesScreen) index(r *web.Request) *web.Response {
 	if text := q.Get("page"); text != "" {
 		n, err := strconv.Atoi(text)
 		if err != nil || n < 1 {
-			return web.Invalid("page", "This is not a valid page.")
+			return web.Invalid("page", say(r, "server.notPage"))
 		}
 		pageNum = n
 	}
 	sortParam := cmp.Or(q.Get("sort"), "name")
 	sortKey, desc := strings.CutPrefix(sortParam, "-")
 	if sortKey != "name" && sortKey != "label" {
-		return web.Invalid("sort", "This column can't be sorted.")
+		return web.Invalid("sort", say(r, "server.notSortable"))
 	}
 	rows, perms, users, err := loadRoleRows(r, TenantID(r))
 	if err != nil {
@@ -273,13 +276,12 @@ func (s *rolesScreen) index(r *web.Request) *web.Response {
 	lastPage := max(1, (total+size-1)/size)
 	start := min((pageNum-1)*size, total)
 	end := min(start+size, total)
-	can := s.rowCan(r)
 	out := make([]map[string]any, 0, end-start)
 	for _, row := range rows[start:end] {
 		out = append(out, map[string]any{
 			"id":    strconv.FormatInt(row.ID, 10),
 			"cells": s.rowCells(row, len(perms[row.ID]), users[row.ID]),
-			"can":   can,
+			"can":   s.rowCan(r, perms[row.ID]),
 		})
 	}
 	return web.JSON(map[string]any{
@@ -347,11 +349,13 @@ func (s *rolesScreen) show(r *web.Request) *web.Response {
 		"version": version,
 		"values":  values,
 		"cells":   s.rowCells(row, len(perms), usersCount),
-		"can":     s.rowCan(r),
+		"can":     s.rowCan(r, perms),
 	})
 }
 
-func (s *rolesScreen) validatePermissions(perms []string) ([]string, *web.Response) {
+// validatePermissions checks the permissions sent for a role. Those the visitor doesn't have are
+// left out, so nobody makes a role stronger than themselves.
+func (s *rolesScreen) validatePermissions(ctx context.Context, perms []string) ([]string, *web.Response) {
 	allowed := map[string]bool{}
 	for _, p := range s.panel.Permissions() {
 		allowed[p.Name] = true
@@ -360,9 +364,9 @@ func (s *rolesScreen) validatePermissions(perms []string) ([]string, *web.Respon
 	out := make([]string, 0, len(perms))
 	for _, p := range perms {
 		if !allowed[p] {
-			return nil, web.Invalid("permissions", fmt.Sprintf("Unknown permission %q.", p))
+			return nil, web.Invalid("permissions", say(ctx, "roles.unknownPermission", "name", p))
 		}
-		if !seen[p] {
+		if !seen[p] && s.panel.holdsAll(ctx, []string{p}) {
 			seen[p] = true
 			out = append(out, p)
 		}
@@ -380,19 +384,19 @@ func (s *rolesScreen) store(r *web.Request) *web.Response {
 	}
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
-		return web.Invalid("name", "The name field is required.")
+		return web.Invalid("name", say(r, "roles.needsName"))
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return web.Invalid("label", "The label field is required.")
+		return web.Invalid("label", say(r, "roles.needsLabel"))
 	}
-	perms, bad := s.validatePermissions(in.Permissions)
+	perms, bad := s.validatePermissions(r, in.Permissions)
 	if bad != nil {
 		return bad
 	}
 	tenant := TenantID(r)
 	if _, err := roleID(r, name, tenant); err == nil {
-		return web.Invalid("name", "A role with this name already exists.")
+		return web.Invalid("name", say(r, "roles.nameTaken"))
 	} else if !db.IsNotFound(err) {
 		return web.Fail(err)
 	}
@@ -414,6 +418,9 @@ func (s *rolesScreen) edit(r *web.Request) *web.Response {
 	if fail != nil {
 		return fail
 	}
+	if !s.panel.holdsAll(r, currentPerms) {
+		return web.Abort(403)
+	}
 	had := r.Header.Get("X-Larakit-Version")
 	if had == "" {
 		return web.Abort(428)
@@ -423,7 +430,7 @@ func (s *rolesScreen) edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if had != now {
-		return web.JSON(map[string]any{"message": "Someone else changed this record.", "version": now, "values": values}).WithStatus(409)
+		return web.JSON(map[string]any{"message": say(r, "server.changed"), "version": now, "values": values}).WithStatus(409)
 	}
 	in, err := r.JSON[roleInput]()
 	if err != nil {
@@ -431,9 +438,9 @@ func (s *rolesScreen) edit(r *web.Request) *web.Response {
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return web.Invalid("label", "The label field is required.")
+		return web.Invalid("label", say(r, "roles.needsLabel"))
 	}
-	perms, bad := s.validatePermissions(in.Permissions)
+	perms, bad := s.validatePermissions(r, in.Permissions)
 	if bad != nil {
 		return bad
 	}
@@ -450,14 +457,17 @@ func (s *rolesScreen) act(r *web.Request) *web.Response {
 	if !s.canDelete(r) {
 		return web.Abort(403)
 	}
-	row, _, _, fail := s.findRole(r, r.PathValue("id"))
+	row, perms, _, fail := s.findRole(r, r.PathValue("id"))
 	if fail != nil {
 		return fail
+	}
+	if !s.panel.holdsAll(r, perms) {
+		return web.Abort(403)
 	}
 	if err := DeleteRole(r, row.Name); err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"message": "Deleted."})
+	return web.JSON(map[string]any{"message": say(r, "server.deleted")})
 }
 
 func (s *rolesScreen) bulk(r *web.Request) *web.Response {
@@ -474,10 +484,10 @@ func (s *rolesScreen) bulk(r *web.Request) *web.Response {
 		return web.Abort(422)
 	}
 	if len(body.IDs) == 0 {
-		return web.Invalid("ids", "Choose a record.")
+		return web.Invalid("ids", say(r, "server.chooseRecord"))
 	}
 	if len(body.IDs) > 500 {
-		return web.Invalid("ids", "Choose at most 500 records.")
+		return web.Invalid("ids", say(r, "server.chooseAtMost"))
 	}
 	ids := make([]int64, 0, len(body.IDs))
 	for _, raw := range body.IDs {
@@ -486,7 +496,7 @@ func (s *rolesScreen) bulk(r *web.Request) *web.Response {
 		}
 	}
 	if len(ids) == 0 {
-		return web.JSON(map[string]any{"message": "0 deleted."})
+		return web.JSON(map[string]any{"message": say(r, "server.deletedCount", "count", 0)})
 	}
 	var deleted int
 	err := db.Transaction(r, func(ctx context.Context) error {
@@ -496,6 +506,14 @@ func (s *rolesScreen) bulk(r *web.Request) *web.Response {
 			return err
 		}
 		for _, id := range matched {
+			perms, err := rolePermissions(ctx, id)
+			if err != nil {
+				return err
+			}
+			// A role that allows more than the visitor may do stays.
+			if !s.panel.holdsAll(ctx, perms) {
+				continue
+			}
 			if err := deleteRoleByID(ctx, id); err != nil {
 				return err
 			}
@@ -506,5 +524,5 @@ func (s *rolesScreen) bulk(r *web.Request) *web.Response {
 	if err != nil && !errors.Is(err, context.Canceled) {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"message": fmt.Sprintf("%d deleted.", deleted)})
+	return web.JSON(map[string]any{"message": say(r, "server.deletedCount", "count", deleted)})
 }

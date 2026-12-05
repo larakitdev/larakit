@@ -29,7 +29,7 @@ text_input("title", "Title", |p: &Post| p.title.clone())
 | --- | --- | --- |
 | `TextInput(key, label)` | `text_input(key, label, read)` | A line of text, a number, an email address, a password, a color and more. See [text input](#text-input). |
 | `Textarea(key, label)` | `textarea(key, label, read)` | Several lines of text. |
-| `RichEditor(key, label)` | `rich_editor(key, label, read)` | Formatted prose (headings, lists, links, quotes, code) sent as sanitized HTML. |
+| `RichEditor(key, label)` | `rich_editor(key, label, read)` | Formatted prose (headings, lists, links, quotes, code) saved as HTML. See [rich editor](#rich-editor). |
 | `MarkdownEditor(key, label)` | `markdown_editor(key, label, read)` | Markdown text with formatting and height controls. |
 | `CodeEditor(key, label)` | `code_editor(key, label, read)` | Source code with syntax highlighting. |
 | `Checkbox(key, label)` | `checkbox(key, label, read)` | True or false, with a checkbox. |
@@ -43,6 +43,7 @@ text_input("title", "Title", |p: &Post| p.title.clone())
 | `Repeater(key, label, fields...)` | `repeater(key, label, fields, read)` | A repeatable list of structured items, in cards or a table. |
 | `Slider(key, label)` | `slider(key, label, read)` | A number or two-thumb numeric range along a track. |
 | `OneTimeCode(key, label)` | `one_time_code(key, label, read)` | A verification code split into character boxes. |
+| `RolesField(label)` | `roles_field(label)` | A person's roles, with roles in the database. See [Permissions](../permissions.md#roles-in-a-persons-form). |
 | `DatePicker(key, label)` | `date_picker(key, label, read)` | A day, with a calendar. |
 | `DateTimePicker(key, label)` | `date_time_picker(key, label, read)` | A day and a time. |
 | `TimePicker(key, label)` | `time_picker(key, label, read)` | A time of day. |
@@ -52,6 +53,8 @@ text_input("title", "Title", |p: &Post| p.title.clone())
 
 The selects that get their choices from the database, `SelectFrom`, `SelectMany` and `SelectSearch`, are on the
 [selects and relations](selects-and-relations.md) page.
+
+A color is a text input with `Color()`, see [colors](#colors). A [color column](columns.md) shows it in the table.
 
 ## Text input
 
@@ -72,6 +75,7 @@ separate number or email field: they are text inputs with an option.
 | `Mask(pattern)` | `mask(pattern)` | Shapes what is typed: `9` is a digit, `a` is a letter, `*` is either, the rest is text. |
 | `Copyable()` | `copyable()` | Adds a button that copies the text. |
 | `Datalist(texts...)` | `datalist(&[texts])` | Suggests texts as the user types. They can still type something else. |
+| `Color()` | `color()` | A color, with a swatch that opens the color picker. See [colors](#colors). |
 
 ```go
 larakit.TextInput("price", "Price").Numeric().Step(0.01).Min(0).Suffix("EUR"),
@@ -89,6 +93,23 @@ text_input("city", "City", |p: &Post| p.city.clone()).datalist(&["Berlin", "Lisb
 
 These options only check in the browser. `Email` doesn't make an address valid: your rules check it, with
 `rule.Email` in Go or `#[validate(email)]` in Rust.
+
+### Colors
+
+`Color()` turns a text input into a color: a swatch opens the browser's color picker, and the text next to it shows
+the value, such as `#0e7a4d`, which can be typed too.
+
+```go
+larakit.TextInput("color", "Color").Color().Default("#0e7a4d"),
+```
+
+```rust
+text_input("color", "Color", |t: &Tag| t.color.clone()).color().default_value("#0e7a4d"),
+```
+
+The value is text, so the column is a string. Like the other options, it only checks in the browser; check the value
+with your rules if it must be a color. Show it in the table with a [color column](columns.md), `Color(key, label)` in
+Go and `color(key, label, read)` in Rust.
 
 ### Passwords
 
@@ -122,6 +143,27 @@ larakit.Textarea("body", "Body").Rows(10).Autosize(),
 ```rust
 textarea("body", "Body", |p: &Post| p.body.clone()).rows(10).autosize(),
 ```
+
+## Rich editor
+
+A rich editor writes formatted text: bold, headings, lists, quotes, code and links. Its value is HTML.
+
+| Go | Rust | What it does |
+| --- | --- | --- |
+| `Toolbar(buttons...)` | `toolbar(buttons)` | Which buttons the toolbar has, such as `"bold"`, `"h2"`, `"link"`. |
+
+```go
+larakit.RichEditor("body", "Body").Toolbar("bold", "italic", "h2", "bulletList", "link"),
+```
+
+```rust
+rich_editor("body", "Body", |p: &Post| p.body.clone()).toolbar(["bold", "italic", "h2", "bulletList", "link"]),
+```
+
+The server cleans the HTML before `In` is validated, so what you save is safe to show even if it didn't come from
+the panel. It keeps paragraphs, line breaks, bold, italic, underline, strikethrough, headings (`h2` to `h4`), lists,
+quotes, code, rules and links to `http`, `https`, `mailto`, a path or an anchor. Everything else is removed: scripts,
+styles, frames, pictures, `on...` attributes and every other attribute.
 
 ## Checkbox and toggle
 

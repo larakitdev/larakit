@@ -1,10 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { NewOption } from './create';
 import { usePopoverPosition } from './hooks';
 import { useT } from './i18n';
 import { Icon } from './icons';
 import { InlineSkeleton, useDelayed } from './loading';
 import { api, fail, type Choice, type Choosing } from './api';
+
+/** The record a form shows, so that its files and labels are read through it. */
+export const RecordId = createContext('');
 
 type Answer = { options: Choice[]; more: boolean };
 type Load = (query: string, signal: AbortSignal) => Promise<Answer>;
@@ -209,13 +212,15 @@ export function FieldSelect({ url, options = [], settings = {}, value, onKnown, 
 /** Labels for values, also for ones that no search has brought yet. */
 export function useLabels(url: string, options: Choice[], settings: Choosing, value: string[], onKnown?: (c: Choice[]) => void) {
   const [extra, setExtra] = useState<Record<string, string>>({});
+  // Someone who only looks at a record gets the labels through it.
+  const record = useContext(RecordId);
   const known = { ...extra, ...Object.fromEntries(options.map((o) => [key(o), o.label])) };
   const learn = (list: Choice[]) => { onKnown?.(list); setExtra((old) => ({ ...old, ...Object.fromEntries(list.map((o) => [key(o), o.label])) })); };
   const missing = settings.remote ? value.filter((v) => !(v in known)) : [];
   useEffect(() => {
     if (!missing.length) return;
     const stop = new AbortController();
-    const query = new URLSearchParams(missing.slice(0, SHOWN).map((v) => ['value', v]));
+    const query = new URLSearchParams([...missing.slice(0, SHOWN).map((v) => ['value', v]), ...(record ? [['record', record]] : [])]);
     // Without an answer the value itself is shown.
     api<Answer>(`${url}?${query}`, 'GET', undefined, stop.signal).then((a) => learn(a.options)).catch(() => {});
     return () => stop.abort();

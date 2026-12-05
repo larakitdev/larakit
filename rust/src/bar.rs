@@ -158,12 +158,7 @@ impl ButtonStyle {
 }
 
 /// Validates an optional semantic color tone against the protocol palette.
-pub(crate) fn check_tone(
-    kind: &str,
-    name: &str,
-    role: &str,
-    tone: &str,
-) -> Result<(), String> {
+pub(crate) fn check_tone(kind: &str, name: &str, role: &str, tone: &str) -> Result<(), String> {
     if !tone.is_empty() && !TONES.contains(&tone) {
         return Err(format!("larakit: {kind} {name:?} has no {role} {tone:?}"));
     }

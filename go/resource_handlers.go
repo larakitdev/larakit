@@ -107,7 +107,7 @@ func (s *Resource[T]) index(r *web.Request) *web.Response {
 	if text := q.Get("perPage"); text != "" {
 		n, err := strconv.Atoi(text)
 		if err != nil || !slices.Contains(s.sizes, n) {
-			return web.Invalid("perPage", "This is not one of the sizes.")
+			return web.Invalid("perPage", say(r, "server.notSize"))
 		}
 		size = n
 	}
@@ -164,7 +164,7 @@ func (s *Resource[T]) index(r *web.Request) *web.Response {
 		key, desc = strings.CutPrefix(sort, "-")
 		i := slices.IndexFunc(s.columns, func(c Column) bool { return c.CanSort && c.Key == key })
 		if i < 0 {
-			return web.Invalid("sort", "This column can't be sorted.")
+			return web.Invalid("sort", say(r, "server.notSortable"))
 		}
 		b = order(b, s.columns[i].place, desc)
 	}
@@ -237,7 +237,7 @@ func (s *Resource[T]) store(r *web.Request) *web.Response {
 		return bad
 	}
 	fields := s.guarded(r, Create)
-	own, err := guard(r, fields, starts(fields))
+	own, err := guard(r, fields, starts(fields), s.fields)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -253,7 +253,10 @@ func (s *Resource[T]) store(r *web.Request) *web.Response {
 		if err := model.Create(ctx, &m); err != nil {
 			return err
 		}
-		return s.saveLinks(ctx, &m)
+		if err := s.saveLinks(ctx, &m); err != nil {
+			return err
+		}
+		return s.saveRoles(ctx, own, id(&m))
 	}); err != nil {
 		return web.Fail(err)
 	}
@@ -281,11 +284,11 @@ func (s *Resource[T]) edit(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
-	kept, before, err := held(fields, &m)
+	kept, before, err := held(r, fields, &m, id(&m))
 	if err != nil {
 		return web.Fail(err)
 	}
-	own, err := guard(r, fields, kept)
+	own, err := guard(r, fields, kept, s.fields)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -313,7 +316,7 @@ func (s *Resource[T]) edit(r *web.Request) *web.Response {
 		if err := s.loadLinks(ctx, &m); err != nil {
 			return err
 		}
-		_, after, err := held(fields, &m)
+		_, after, err := held(ctx, fields, &m, id(&m))
 		if err != nil {
 			return err
 		}
@@ -333,6 +336,9 @@ func (s *Resource[T]) edit(r *web.Request) *web.Response {
 		if err := s.saveLinks(ctx, &m); err != nil {
 			return err
 		}
+		if err := s.saveRoles(ctx, own, id(&m)); err != nil {
+			return err
+		}
 		// Files the record let go of are deleted once the change is saved.
 		return db.AfterCommit(ctx, func(ctx context.Context) error { s.letGo(ctx, files, &m); return nil })
 	})
@@ -340,7 +346,7 @@ func (s *Resource[T]) edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if stale {
-		return web.JSON(map[string]any{"message": "Someone else changed this record.", "version": now, "values": values}).WithStatus(409)
+		return web.JSON(map[string]any{"message": say(r, "server.changed"), "version": now, "values": values}).WithStatus(409)
 	}
 	return web.JSON(map[string]any{"id": id(&m)})
 }
@@ -349,7 +355,13 @@ func (s *Resource[T]) edit(r *web.Request) *web.Response {
 func (s *Resource[T]) state(ctx context.Context, m *T) (string, map[string]any, error) {
 	values := make(map[string]any, len(s.fields))
 	for _, f := range s.fields {
-		if f.seen(ctx, Edit) && !f.secret() {
+		if f.forRoles && f.seen(ctx, Edit) {
+			roles, err := RolesOf(ctx, id(m))
+			if err != nil {
+				return "", nil, err
+			}
+			values[f.Key] = roles
+		} else if f.seen(ctx, Edit) && !f.secret() {
 			values[f.Key] = f.value(m)
 		}
 	}

@@ -148,9 +148,7 @@ fn power_posts() -> Resource<app::Post> {
         },
     )
     .allow_view_record(|_, post| post.title != "Hidden")
-    .allow_update(|request, post| {
-        request.header("x-readonly").is_none() && post.id != 3
-    })
+    .allow_update(|request, post| request.header("x-readonly").is_none() && post.id != 3)
 }
 
 fn metrics_screen() -> DataResource<MetricRow> {
@@ -248,22 +246,25 @@ fn power_feature_checks() {
 
     let dup_default_tab = Panel::new("x", "/admin", |_| true)
         .screen(
-            Resource::new("posts", "Posts", app::Post::query).tabs([
-                Tab::new("a", "A").default(),
-                Tab::new("b", "B").default(),
-            ]),
+            Resource::new("posts", "Posts", app::Post::query)
+                .tabs([Tab::new("a", "A").default(), Tab::new("b", "B").default()]),
         )
         .check()
         .unwrap_err();
-    assert!(dup_default_tab.contains("only one tab"), "{dup_default_tab}");
+    assert!(
+        dup_default_tab.contains("only one tab"),
+        "{dup_default_tab}"
+    );
 
     // Summary checks
     let bad_summary = Panel::new("x", "/admin", |_| true)
         .screen(
-            Resource::new("posts", "Posts", app::Post::query).columns([
-                text("priority", "Priority", |p: &app::Post| p.priority)
-                    .summarize([Summary::sum().cents()]),
-            ]),
+            Resource::new("posts", "Posts", app::Post::query).columns([text(
+                "priority",
+                "Priority",
+                |p: &app::Post| p.priority,
+            )
+            .summarize([Summary::sum().cents()])]),
         )
         .check()
         .unwrap_err();
@@ -290,8 +291,12 @@ fn power_feature_checks() {
     // Column icon & icon_colors checks
     let bad_icon_after = Panel::new("x", "/admin", |_| true)
         .screen(
-            Resource::new("posts", "Posts", app::Post::query)
-                .columns([text("title", "Title", |p: &app::Post| p.title.clone()).icon_after()]),
+            Resource::new("posts", "Posts", app::Post::query).columns([text(
+                "title",
+                "Title",
+                |p: &app::Post| p.title.clone(),
+            )
+            .icon_after()]),
         )
         .check()
         .unwrap_err();
@@ -299,11 +304,13 @@ fn power_feature_checks() {
 
     let bad_icon_color = Panel::new("x", "/admin", |_| true)
         .screen(
-            Resource::new("posts", "Posts", app::Post::query).columns([
-                text("title", "Title", |p: &app::Post| p.title.clone())
-                    .icon("file")
-                    .icon_colors([("x", "pink")]),
-            ]),
+            Resource::new("posts", "Posts", app::Post::query).columns([text(
+                "title",
+                "Title",
+                |p: &app::Post| p.title.clone(),
+            )
+            .icon("file")
+            .icon_colors([("x", "pink")])]),
         )
         .check()
         .unwrap_err();
@@ -317,7 +324,10 @@ fn power_feature_checks() {
         )
         .check()
         .unwrap_err();
-    assert!(empty_import.contains("at least one column"), "{empty_import}");
+    assert!(
+        empty_import.contains("at least one column"),
+        "{empty_import}"
+    );
 }
 
 #[laravel::test(app = create_power_app)]
@@ -346,7 +356,10 @@ async fn panel_definition_exposes_power_metadata(app: Application) {
     assert_eq!(posts["columns"][0]["editable"]["type"], "text");
     assert_eq!(posts["columns"][1]["look"]["icon"], "tag");
     assert_eq!(posts["columns"][1]["look"]["iconAfter"], true);
-    assert_eq!(posts["columns"][1]["look"]["iconColors"]["published"], "success");
+    assert_eq!(
+        posts["columns"][1]["look"]["iconColors"]["published"],
+        "success"
+    );
     assert_eq!(posts["columns"][1]["editable"]["type"], "select");
     assert_eq!(posts["columns"][2]["editable"]["type"], "toggle");
     assert_eq!(posts["columns"][3]["editable"]["type"], "number");
@@ -636,9 +649,7 @@ async fn csv_export_bom_formula_protection_and_filters(app: Application) {
         .await;
     assert_eq!(created.status().as_u16(), 200);
 
-    let res = app
-        .get("/admin/api/posts/export?ids=1,2&sort=title")
-        .await;
+    let res = app.get("/admin/api/posts/export?ids=1,2&sort=title").await;
     assert_eq!(res.status().as_u16(), 200);
     assert!(
         res.header("content-type")
@@ -703,7 +714,10 @@ async fn csv_import_multipart_and_row_errors(app: Application) {
     let bad_header = app
         .post("/admin/api/posts/import")
         .header("accept", "application/json")
-        .attach("file", Attachment::from_data("Title,Note\nA,B\n", "bad.csv"))
+        .attach(
+            "file",
+            Attachment::from_data("Title,Note\nA,B\n", "bad.csv"),
+        )
         .await;
     assert_eq!(bad_header.status().as_u16(), 422);
 
@@ -724,7 +738,10 @@ async fn csv_import_multipart_and_row_errors(app: Application) {
         .post("/admin/api/posts/import")
         .header("accept", "application/json")
         .header("x-deny-perm", "posts.create")
-        .attach("file", Attachment::from_data("title,status\nA,draft\n", "ok.csv"))
+        .attach(
+            "file",
+            Attachment::from_data("title,status\nA,draft\n", "ok.csv"),
+        )
         .await;
     assert_eq!(denied.status().as_u16(), 403);
 }
@@ -779,7 +796,10 @@ async fn data_resource_in_memory_table(app: Application) {
     assert!(groups.iter().any(|g| g["screen"] == "metrics"));
 
     // CSV export with formula injection protection & RFC-4180 quoting
-    let csv = app.get("/admin/api/metrics/export?sort=-revenue").await.text();
+    let csv = app
+        .get("/admin/api/metrics/export?sort=-revenue")
+        .await
+        .text();
     assert!(csv.starts_with('\u{FEFF}'));
     let body = csv.trim_start_matches('\u{FEFF}');
     assert!(body.contains("'=SUM(A1:A2)"), "{body}");

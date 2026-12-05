@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, base, fail, list, text, type Choice, type Condition, type Field } from './api';
 import { useT } from './i18n';
 import { InlineSkeleton, useDelayed } from './loading';
@@ -6,7 +6,7 @@ import { field as fieldPart, Guard, Slot, type Parts } from './plugins';
 import { DatePicker } from './picker';
 import { RichEditor } from './rich';
 import { Icon } from './icons';
-import { FieldSelect, useLabels } from './select';
+import { FieldSelect, RecordId, useLabels } from './select';
 import { CodeEditor } from './fields/CodeEditor';
 import { KeyValue } from './fields/KeyValue';
 import { MarkdownEditor } from './fields/MarkdownEditor';
@@ -237,8 +237,9 @@ function Choices({ id, url, field: f, value, set, invalid, describedBy, required
   </div>;
 }
 
-/** Where a stored file of a field is read. */
-export const fileUrl = (resource: string, key: string, path: string, baseUrl?: string) => `${base}${baseUrl ?? `/${resource}`}/files/${key}?${new URLSearchParams({ path })}`;
+export { RecordId };
+/** Where a stored file of a field is read: through its record, or as an upload of this visitor. */
+export const fileUrl = (resource: string, key: string, path: string, baseUrl?: string, record = '') => `${base}${baseUrl ?? `/${resource}`}/files/${key}?${new URLSearchParams(record ? { path, record } : { path })}`;
 const bytes = (n: number) => (n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
 /** Uploads files at once, so the form only sends their paths. */
@@ -246,7 +247,8 @@ function FileBox({ id, uploadUrl, fileBaseUrl, field: f, value, set, invalid, de
   const t = useT();
   const s = f.file ?? { maxSize: 10240 }, chosen = list(value), many = !!s.multiple;
   const [busy, setBusy] = useState(0), [problem, setProblem] = useState(''), [names, setNames] = useState<Record<string, string>>({}), [over, setOver] = useState(false);
-  const fileLink = (p: string) => (fileBaseUrl ? `${fileBaseUrl}?${new URLSearchParams({ path: p })}` : undefined);
+  const record = useContext(RecordId);
+  const fileLink = (p: string) => (fileBaseUrl ? `${fileBaseUrl}?${new URLSearchParams(record ? { path: p, record } : { path: p })}` : undefined);
   const room = many ? (s.maxFiles ? s.maxFiles - chosen.length : Infinity) : 1;
   // A kind such as "pdf" is an extension to the browser.
   const accept = s.accept?.map((k) => (k.includes('/') || k.startsWith('.') ? k : '.' + k)).join(',');

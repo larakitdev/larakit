@@ -86,7 +86,7 @@ function TableCell({ column, row }: { column: string; row: Row }) {
   if (!resource || !found) return null;
   // A picture that a file field uploaded is a path on a disk, which the panel serves.
   const v = row.cells[column], stored = found.type === 'image' && typeof v === 'string' && v !== '' && !/^([a-z][a-z\d+.-]*:|\/)/i.test(v);
-  const cells = stored && resource.fields.some((f) => f.key === column && f.type === 'file') ? { ...row.cells, [column]: fileUrl(resource.name, column, v, prefix) } : row.cells;
+  const cells = stored && resource.fields.some((f) => f.key === column && f.type === 'file') ? { ...row.cells, [column]: fileUrl(resource.name, column, v, prefix, row.id) } : row.cells;
   const enriched = withLabels(resource, found);
   const canEdit = !!enriched.editable && !!row.can.update && (!row.can.editColumns || row.can.editColumns.includes(column));
   return <Cell column={enriched} row={cells} editable={canEdit} onSave={onCellEdit ? (val) => onCellEdit(row.id, column, val) : undefined} />;

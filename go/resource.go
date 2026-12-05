@@ -24,34 +24,34 @@ var widgetTypes = []string{"stats", "bar", "line", "column", "doughnut", "pie", 
 
 // Resource is a screen for one model.
 type Resource[T any] struct {
-	name, label string
-	icon, group string
-	columns     []Column
-	fields      []Field
-	actions     []action.Action[T]
-	headers     []action.Action[None]
-	with        []string
-	read        func(r *web.Request) (func(m *T), error)
-	update      func(ctx context.Context, m *T) bool
-	create      func(ctx context.Context) bool
-	view        func(ctx context.Context) bool
-	viewRecord  func(ctx context.Context, m *T) bool
-	gate        gate
-	query       func(ctx context.Context, q *model.Builder[T]) *model.Builder[T]
-	filters     []Filter[T]
-	bulkActions []action.Bulk[T]
-	sort        string
-	sizes       []int
-	size        int
-	table       tableLook
-	viewable    bool
-	global      bool
-	deletable   bool
-	mayDelete   func(ctx context.Context, m *T) bool
-	items       []Item
-	formColumns int
-	formWidth   string
-	count       func(ctx context.Context) (int, error)
+	name, label     string
+	icon, group     string
+	columns         []Column
+	fields          []Field
+	actions         []action.Action[T]
+	headers         []action.Action[None]
+	with            []string
+	read            func(r *web.Request) (func(m *T), error)
+	update          func(ctx context.Context, m *T) bool
+	create          func(ctx context.Context) bool
+	view            func(ctx context.Context) bool
+	viewRecord      func(ctx context.Context, m *T) bool
+	gate            gate
+	query           func(ctx context.Context, q *model.Builder[T]) *model.Builder[T]
+	filters         []Filter[T]
+	bulkActions     []action.Bulk[T]
+	sort            string
+	sizes           []int
+	size            int
+	table           tableLook
+	viewable        bool
+	global          bool
+	deletable       bool
+	mayDelete       func(ctx context.Context, m *T) bool
+	items           []Item
+	formColumns     int
+	formWidth       string
+	count           func(ctx context.Context) (int, error)
 	pages           []*Page
 	tabs            []TableTab[T]
 	groups          []GroupBy
@@ -345,7 +345,9 @@ func (s *Resource[T]) start(ctx context.Context) *model.Builder[T] {
 func (s *Resource[T]) Form[In any](fill func(in In, m *T), items ...Item) *Resource[T] {
 	s.items = items
 	s.fields, _ = layout(items)
+	fields := s.fields
 	s.read = func(r *web.Request) (func(m *T), error) {
+		cleanRichInput(r, fields)
 		in, err := r.Validate[In]()
 		return func(m *T) { fill(in, m) }, err
 	}
@@ -489,7 +491,8 @@ func (s *Resource[T]) prepare() error {
 	for i := range s.fields {
 		var err error
 		// A password is never read, so it needs no column of its own.
-		if !s.fields[i].secret() {
+		// A password is never read, and roles are kept with the roles.
+		if !s.fields[i].secret() && !s.fields[i].forRoles {
 			s.fields[i].path, err = resolve(t, s.fields[i].Key)
 		}
 		errs = append(errs, err, s.fields[i].checkChoices(), s.fields[i].checkLinked(t))
@@ -601,21 +604,31 @@ func (s *Resource[T]) check(types map[string]bool) error {
 		errs = append(errs, checkAsk(a.Name(), a.Form, types))
 	}
 	errs = append(errs, checkFieldTypes(types, s.fields))
+	for _, f := range s.fields {
+		if f.forRoles && !types[rolesFieldType] {
+			errs = append(errs, fmt.Errorf("larakit: %s: the roles field needs Roles and the roles screen", s.name))
+		}
+	}
 	return errors.Join(errs...)
 }
 
 func (s *Resource[T]) define(ctx context.Context) map[string]any {
 	actions := make([]action.Info, 0, len(s.actions))
 	for _, a := range s.actions {
-		actions = append(actions, a.Info)
+		actions = append(actions, said(ctx, a.Info))
 	}
 	bulk := make([]action.Info, 0, len(s.bulkActions))
 	for _, a := range s.bulkActions {
-		bulk = append(bulk, a.Info)
+		bulk = append(bulk, said(ctx, a.Info))
 	}
 	filters := make([]Field, 0, len(s.filters))
 	for _, f := range s.filters {
-		filters = append(filters, f.field)
+		field := f.field
+		field.Options = slices.Clone(field.Options)
+		for i := range field.Options {
+			field.Options[i].Label = word(ctx, field.Options[i].Label)
+		}
+		filters = append(filters, field)
 	}
 	out := map[string]any{
 		"name": s.name, "label": s.label, "icon": s.icon, "group": s.group, "canCreate": s.canCreate(ctx), "view": s.viewable,

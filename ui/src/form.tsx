@@ -8,7 +8,7 @@ import { Loading, useDelayed } from './loading';
 import { say, sure } from './notice';
 import { RenderHook, Slot } from './plugins';
 import { RelationManagers } from './relations';
-import { FieldView, holds, toForm, toSend, type Known, type Val, type Vals } from './field';
+import { FieldView, holds, RecordId, toForm, toSend, type Known, type Val, type Vals } from './field';
 import { filterVisiblePlaces, FormAlerts } from './form-shared';
 import { Fields } from './layout';
 import { Labels } from './select';
@@ -153,7 +153,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
     : <FieldContext value={draw}><Slot part="form" own={Fields} props={{ resource: resource.name, id, fields: shown.filter((f) => drawn.includes(f.key)).map(({ key, label, type }) => ({ key, label, type })), Field: FormField,
       layout: { columns: resource.form?.columns ?? 1, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) } }} /></FieldContext>);
   const notes = <FormAlerts problem={problem} login={login} errors={errors} hiddenErrorKeys={unseen} />;
-  const drawnFields = fieldsPart;
+  const drawnFields = <RecordId.Provider value={id ?? ''}>{fieldsPart}</RecordId.Provider>;
   if (page) {
     const crumb = id === null ? t('form.create') : view ? null : t('form.edit');
     const crumbs = [

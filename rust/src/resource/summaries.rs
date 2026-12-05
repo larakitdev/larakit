@@ -129,8 +129,7 @@ impl Summary {
     pub(crate) fn check(&self, column: &str) -> Result<(), String> {
         let fail = |problem: &str| Err(format!("larakit: column {column} summary: {problem}"));
         if !self.currency.is_empty()
-            && !(self.currency.len() == 3
-                && self.currency.bytes().all(|b| b.is_ascii_uppercase()))
+            && !(self.currency.len() == 3 && self.currency.bytes().all(|b| b.is_ascii_uppercase()))
         {
             return fail("a currency has three capital letters, such as EUR");
         }
@@ -190,9 +189,7 @@ impl Decode for SummaryScalar {
             return Ok(Self(json!(v)));
         }
         if let Ok(v) = f64::decode(row, index) {
-            return Ok(Self(
-                Number::from_f64(v).map_or(Value::Null, Value::Number),
-            ));
+            return Ok(Self(Number::from_f64(v).map_or(Value::Null, Value::Number)));
         }
         if let Ok(v) = Decimal::decode(row, index) {
             if v.is_integer()
@@ -201,9 +198,7 @@ impl Decode for SummaryScalar {
                 return Ok(Self(json!(i)));
             }
             if let Some(f) = v.to_f64().filter(|f| f.is_finite()) {
-                return Ok(Self(
-                    Number::from_f64(f).map_or(Value::Null, Value::Number),
-                ));
+                return Ok(Self(Number::from_f64(f).map_or(Value::Null, Value::Number)));
             }
             return Ok(Self(json!(v.to_string())));
         }
@@ -285,10 +280,7 @@ fn compare_values(a: &Value, b: &Value) -> std::cmp::Ordering {
     }
 }
 
-pub(crate) fn compute_memory_summaries<M>(
-    columns: &[Column<M>],
-    rows: &[M],
-) -> Map<String, Value> {
+pub(crate) fn compute_memory_summaries<M>(columns: &[Column<M>], rows: &[M]) -> Map<String, Value> {
     let mut out = Map::new();
     for col in columns {
         if col.summaries.is_empty() {

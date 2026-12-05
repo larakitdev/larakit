@@ -312,10 +312,7 @@ impl<M> Field<M> {
         match (self.read)(m) {
             Value::Null
                 if text
-                    || matches!(
-                        self.kind,
-                        "textarea" | "rich" | "code" | "markdown" | "otp"
-                    ) =>
+                    || matches!(self.kind, "textarea" | "rich" | "code" | "markdown" | "otp") =>
             {
                 json!("")
             }

@@ -20,10 +20,13 @@ mod permission;
 mod plugin;
 mod relation_manager;
 mod resource;
+mod rich;
 mod roles;
 mod roles_screen;
+mod rolesfield;
 mod tenancy;
 mod theme;
+mod words;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
@@ -80,6 +83,7 @@ pub use roles::{
     save_role_for_tenant, take_role, take_role_for_tenant,
 };
 pub use roles_screen::RolesScreen;
+pub use rolesfield::roles_field;
 use serde_json::json;
 pub use tenancy::{IntoTenancy, Tenancy, Tenant, tenant, tenant_id};
 pub use theme::{PRESETS, TOKENS, Theme, Tokens};
@@ -130,11 +134,13 @@ struct Guard {
     access: Access,
     roles: Option<Roles>,
     tenancy: Option<Tenancy>,
+    roles_screen: Option<RolesScreen>,
     login: Option<Arc<str>>,
     /// The panel's own path, and its API's.
     page: Arc<str>,
     api: Arc<str>,
     csp: Arc<str>,
+    locale: locale::LocaleConfig,
 }
 
 /// The policy of the panel's page: only its own scripts, and nothing may frame it.
@@ -163,16 +169,21 @@ impl Guard {
 
 impl Middleware for Guard {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
-        let request = permission::log_in(request).await;
+        let mut request = permission::log_in(request).await;
+        let (_, _, _, messages) = self.locale.resolve(Some(&request));
+        request
+            .extensions_mut()
+            .insert(words::Words(Some(Arc::new(messages))));
         let (api, page) = (
             request.path().starts_with(&*self.api),
-            request.path() == &*self.page,
+            // The router takes "/admin/" for "/admin", so the page keeps its policy there too.
+            request.path().trim_end_matches('/') == &*self.page,
         );
         if !(self.access)(&request) {
             return match &self.login {
                 // The UI keeps an open form and says where to sign in again.
                 Some(login) if api => Ok(Json(
-                    json!({ "message": "Please sign in again.", "login": &**login }),
+                    json!({ "message": words::say(&request, "page.signedOut"), "login": &**login }),
                 )
                 .into_response()
                 .with_status(401)),
@@ -191,10 +202,14 @@ impl Middleware for Guard {
             },
             None => (request, None),
         };
-        let request = match &self.roles {
+        let mut request = match &self.roles {
             Some(roles) => roles.grant(request).await,
             None => request,
         };
+        // The roles field follows the rules of the roles screen.
+        if let Some(screen) = &self.roles_screen {
+            request.extensions_mut().insert(screen.clone());
+        }
         let mut response = roles::scope_tenant(active_tenant, next.run(request)).await;
         self.apply_headers(&mut response, page, api);
         Ok(response)
@@ -439,11 +454,9 @@ impl Panel {
     }
 
     /// Adds multiple server action buttons to the topbar.
-    pub fn topbar_actions(
-        mut self,
-        actions: impl IntoIterator<Item = action::Action<()>>,
-    ) -> Self {
-        self.topbar_actions.extend(actions.into_iter().map(Arc::new));
+    pub fn topbar_actions(mut self, actions: impl IntoIterator<Item = action::Action<()>>) -> Self {
+        self.topbar_actions
+            .extend(actions.into_iter().map(Arc::new));
         self
     }
 
@@ -581,7 +594,16 @@ impl Panel {
                 bar::check_icon(&self.icons, icon)?;
             }
         }
-        let mut seen = vec!["panel", "dashboard", "plugins", "notifications"];
+        // "page" and "widget" start the permissions of pages and widgets, so a screen named so
+        // could share one.
+        let mut seen = vec![
+            "panel",
+            "dashboard",
+            "plugins",
+            "notifications",
+            "page",
+            "widget",
+        ];
         for screen in &self.all_screens() {
             if !segment(screen.name()) || seen.contains(&screen.name()) {
                 return Err(format!(
@@ -591,6 +613,12 @@ impl Panel {
             }
             seen.push(screen.name());
             screen.check()?;
+            if screen.roles_field() && (self.roles.is_none() || self.roles_screen.is_none()) {
+                return Err(format!(
+                    "larakit: {}: the roles field needs roles and the roles screen",
+                    screen.name()
+                ));
+            }
             for icon in screen.icons() {
                 bar::check_icon(&self.icons, icon)?;
             }
@@ -658,7 +686,7 @@ async fn search(
     }
     if text.chars().count() > 100 {
         return Err(laravel::validation::InvalidInput::new()
-            .with("q", "Search for 100 letters at most.")
+            .with("q", crate::words::say(request, "server.searchTooLong"))
             .into());
     }
     for screen in screens {
@@ -701,14 +729,17 @@ impl ServiceProvider for Panel {
         if let Some(rs) = &self.roles_screen {
             rs.set_permissions(self.permissions());
         }
+        let roles_screen = self.roles_screen.clone();
         let guard = Guard {
             access: self.access.clone(),
             roles: self.roles.clone(),
             tenancy: self.tenancy.clone(),
+            roles_screen: self.roles_screen.clone(),
             login: self.login.as_deref().map(Into::into),
             page: self.path.as_str().into(),
             api: format!("{}/api/", self.path).into(),
             csp: self.csp.as_str().into(),
+            locale: self.locale.clone(),
         };
         let gate = match &self.roles {
             Some(_) => Roles::gate(),
@@ -763,9 +794,14 @@ impl ServiceProvider for Panel {
             ),
         };
         let (layout, days) = (self.layout.clone(), self.dates);
+        let all = self.all_screens();
+        let sees: dashboard::Sees = Arc::new(move |request: &Request, name: &str| {
+            all.iter().any(|s| s.name() == name && s.visible(request))
+        });
         let mut widgets = self.all_widgets();
         for w in &mut widgets {
             w.gate = gate.clone();
+            w.sees = Some(sees.clone());
         }
         let widgets = Arc::new(widgets);
         let (name, path, screens) = (self.name.clone(), self.path.clone(), self.all_screens());
@@ -775,6 +811,9 @@ impl ServiceProvider for Panel {
         let mut own = self.pages.clone();
         for page in &mut own {
             page.bind(gate.clone());
+            for w in &mut page.widgets {
+                w.sees = Some(sees.clone());
+            }
         }
         let own = Arc::new(own);
         let locale = self.locale.clone();
@@ -891,6 +930,7 @@ impl ServiceProvider for Panel {
                 let (name, theme, layout, all) = (name.clone(), theme.clone(), layout.clone(), screens.clone());
                 let listed = own.clone();
                 let (signs_out, base) = (logout.is_some(), path.clone());
+                let has_roles = roles_screen.is_some();
                 let panel_locale = locale.clone();
                 let (panel_topbar_actions, panel_hooks, panel_gate) =
                     (topbar_actions.clone(), hooks.clone(), gate.clone());
@@ -936,7 +976,6 @@ impl ServiceProvider for Panel {
                         "plugins": plugins,
                         "protocol": 1, "name": name, "theme": theme, "layout": layout, "dates": days,
                         "dashboard": widgets.iter().filter(|w| w.allowed(&request)).map(|w| w.define(&request)).collect::<Vec<_>>(),
-                        "resources": all.iter().filter(|s| s.visible(&request)).map(|s| s.define(&request)).collect::<Vec<_>>(),
                     });
                     let bar_actions: Vec<_> = panel_topbar_actions
                         .iter()
@@ -966,7 +1005,19 @@ impl ServiceProvider for Panel {
                             .expect("tenancy payload always serializes");
                     }
                     let find = user.clone();
+                    let all = all.clone();
+                    // A roles field lists the roles, which are read from the database first.
+                    let choose = has_roles && request.extension::<RolesScreen>().is_some_and(|s| s.can_update(&request));
                     async move {
+                        let request = if choose {
+                            let choices = rolesfield::choices(&request).await;
+                            let mut request = request.into_http();
+                            request.extensions_mut().insert(choices);
+                            Request::from_http(request)
+                        } else {
+                            request
+                        };
+                        body["resources"] = all.iter().filter(|s| s.visible(&request)).map(|s| s.define(&request)).collect();
                         body["user"] = match find {
                             Some(find) => json!(find(request).await?),
                             None => serde_json::Value::Null,

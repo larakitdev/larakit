@@ -407,7 +407,7 @@ impl<P: Model, C: Model> RelationOps<P> for RelationImpl<P, C> {
         route.get(
             &format!("{rel_base}/files/{{field}}"),
             wrap1(&parent, c, None, |s, field, req| async move {
-                s.file(&field, &req)
+                s.file(&field, &req).await
             }),
         );
         route.post(
@@ -418,9 +418,12 @@ impl<P: Model, C: Model> RelationOps<P> for RelationImpl<P, C> {
         );
         route.get(
             &format!("{rel_base}/export"),
-            wrap0(&parent, c, None, |s, (), req| async move {
-                s.export(req).await
-            }),
+            wrap0(
+                &parent,
+                c,
+                None,
+                |s, (), req| async move { s.export(req).await },
+            ),
         );
         route.post(
             &format!("{rel_base}/import"),
@@ -454,23 +457,18 @@ impl<P: Model, C: Model> RelationOps<P> for RelationImpl<P, C> {
         );
         route.post(
             &format!("{rel_base}/{{child}}/actions/{{action}}"),
-            wrap2(
-                &parent,
-                c,
-                None,
-                |s, (child_id, action), req| async move {
-                    let model = s.found(&req, &child_id).await?;
-                    let Some(found) = s.all_actions().find(|a| a.name == action) else {
-                        return Err(laravel::abort(404));
-                    };
-                    if !s.allows(&req, &format!("action.{action}")) {
-                        return Err(laravel::abort(403));
-                    }
-                    run_action(found, req, model)
-                        .await
-                        .map(|message| Json(json!({ "message": message })))
-                },
-            ),
+            wrap2(&parent, c, None, |s, (child_id, action), req| async move {
+                let model = s.found(&req, &child_id).await?;
+                let Some(found) = s.all_actions().find(|a| a.name == action) else {
+                    return Err(laravel::abort(404));
+                };
+                if !s.allows(&req, &format!("action.{action}")) {
+                    return Err(laravel::abort(403));
+                }
+                run_action(found, req, model)
+                    .await
+                    .map(|message| Json(json!({ "message": message })))
+            }),
         );
     }
 }

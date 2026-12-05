@@ -124,7 +124,7 @@ func (p *Page) define(ctx context.Context) map[string]any {
 	actions := []action.Info{}
 	for _, a := range p.actions {
 		if p.gate.allows(ctx, p.permission+".action."+a.Name()) && a.Allowed(ctx, &None{}) {
-			actions = append(actions, a.Info)
+			actions = append(actions, said(ctx, a.Info))
 		}
 	}
 	widgets := []map[string]any{}
@@ -136,7 +136,7 @@ func (p *Page) define(ctx context.Context) map[string]any {
 	out := map[string]any{"name": p.name, "label": p.label, "icon": p.icon, "group": p.group, "description": p.description, "actions": actions, "widgets": widgets}
 	if p.form != nil {
 		out["form"] = map[string]any{
-			"fields":  p.form.fields,
+			"fields":  p.form.shown(ctx),
 			"items":   p.form.places,
 			"columns": cmp.Or(p.form.columns, 1),
 			"canSave": p.canSave(ctx),

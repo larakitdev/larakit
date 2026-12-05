@@ -3,6 +3,7 @@ import { api as request, type Action, type Button, type ButtonSize, type ButtonV
 import { Badge, LinkBtn } from './button';
 import { ActionBtn } from './create';
 import { TONES } from './hooks';
+import { t } from './i18n';
 import { Icon } from './icons';
 
 export type Props = Record<string, unknown>;
@@ -126,7 +127,7 @@ export const field = (type: string) => parts.field.get(type);
 export const widget = (type: string) => parts.widget.get(type);
 export const page = (type: string) => parts.page.get(type);
 
-const limit = <T,>(work: Promise<T>) => Promise.race([work, new Promise<never>((_, no) => setTimeout(() => no(new Error('It took too long.')), 10000))]);
+const limit = <T,>(work: Promise<T>) => Promise.race([work, new Promise<never>((_, no) => setTimeout(() => no(new Error(t('page.tooLong'))), 10000))]);
 
 /** Loads every plugin. One that fails is named in the answer, and the panel works without it. */
 export async function load(panel: Panel): Promise<string[]> {

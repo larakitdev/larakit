@@ -32,12 +32,20 @@ panel answers without asking for its permission. See [Permissions](permissions.m
 
 The server also decides what a form may write:
 
-- A field that the form does not declare is never written, whatever the request sends.
+- A field that the form does not declare is never written, whatever the request sends. Keys that are no field of
+  the form are dropped before your input struct sees them, so a struct with more fields than the form is safe too.
 - A field that is hidden or disabled for the visitor keeps its value: a new record gets the default, an old one keeps
   what it had.
 - A password field is never sent to the browser.
 - Conditions such as "show this field when another one says so" only help in the browser. The form's rules still
   validate everything.
+- The same holds for the form of a page: a field the visitor may not see isn't sent to them, and one they may not
+  change keeps the value your load function gives. An action's form is for everyone who may run the action, so its
+  fields can't have `AllowSee`, `AllowChange`, `HiddenOn` or `DisabledOn`; the panel refuses to start with them.
+- The options of a select that asks the server are only for those who fill in the form. Someone who may only look
+  gets the labels of what a record they see already has, so nobody can list your users through an "Author" field.
+  A table filter's options are for everyone who sees the table, as the filter is.
+- A widget that lists the records of a screen (`Screen("orders")`) is shown only to visitors who may see that screen.
 
 ### Forged requests
 
@@ -100,9 +108,19 @@ CSP: strings.Replace(larakit.DefaultCSP, "font-src 'self' data:", "font-src 'sel
 - Only visitors who may create or update records may upload.
 - The session remembers the last 50 files each visitor uploaded. A form may only point at those and at the files the
   record already has, so nobody can attach another person's file by guessing its path.
-- A file is sent only to visitors who see the screen, and only from its field's directory.
+- A file is sent only from its field's directory, and only when it belongs to a record the visitor may see (with
+  the screen's `Query` and record rule) in a field they see, or when they uploaded it themselves. Knowing a path is
+  not enough.
+- Kinds of file that a browser runs, such as HTML, SVG, XML and JavaScript, are refused unless the field names that
+  exact kind in `Accept`. `image/*` never lets an SVG in.
 - Pictures (PNG, JPEG, GIF, WebP) are shown; every other file is downloaded. Both are sent with
   `Content-Security-Policy: sandbox` and `nosniff`, so an uploaded HTML page or script can't run on your site.
+
+### Rich text
+
+The HTML of a [rich editor](resources/fields.md#rich-editor) is cleaned on the server before it is validated, with
+the same list of tags the panel allows. Scripts, styles, frames, event attributes and `javascript:` links never reach
+your models, even when the request didn't come from the panel.
 
 ### Two people editing one record
 
@@ -116,6 +134,27 @@ refused with 428.
 A plugin runs with your application's full rights, on the server and in the browser. Its manifest's `permissions`
 tell people what it does; they don't limit it. Install only plugins you trust. A plugin's own routes are reachable
 only for people that `Access` lets in, but they check permissions for themselves. See [Plugins](plugins.md#routes).
+
+### Roles
+
+On top of [the rules of roles](permissions.md#the-roles-screen), ids are compared as a database may compare them:
+`"7 "` and `"7"` are the same person, so nobody gets past "you can't change your own roles" with a space or another
+letter case. Screens can't be named `page` or `widget`, whose permissions would share names with those of pages and
+widgets.
+
+### What we tried
+
+[`protocol/conformance/attacks.json`](../protocol/conformance/attacks.json) holds what someone might try to get more
+than they were given, and both test suites run it: every address without a role, a role that may only look trying to
+write, people giving themselves roles or a stronger role, growing their own role or one stronger than them, records a
+rule hides, files without a record, and searches that are too long. A new way in becomes a new case there.
+
+Some things are known and left as they are:
+
+- **Counts.** A record rule (`AllowViewRecord`) runs for each record shown, so the number of records and the pages of
+  a table, and what a search finds, still count records it hides. Use `Query` for records that some visitors must not
+  know about at all.
+- **A preview** of a role gives that role's permissions, but your rules in code still see who the visitor really is.
 
 ## What is still your application's job
 

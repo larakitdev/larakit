@@ -187,16 +187,14 @@ impl<M: Model> Resource<M> {
                 .with("file", "The file may be at most 10 MB.")
                 .into());
         }
-        let bytes = upload
-            .file
-            .bytes()
-            .await
-            .map_err(|e| InvalidInput::new().with("file", format!("Could not read file: {e}")))?;
+        let bytes =
+            upload.file.bytes().await.map_err(|e| {
+                InvalidInput::new().with("file", format!("Could not read file: {e}"))
+            })?;
         let text = String::from_utf8(bytes)
             .map_err(|_| InvalidInput::new().with("file", "The CSV file must be valid UTF-8."))?;
 
-        let mut rows =
-            parse_csv(&text).map_err(|msg| InvalidInput::new().with("file", msg))?;
+        let mut rows = parse_csv(&text).map_err(|msg| InvalidInput::new().with("file", msg))?;
         if rows.is_empty() {
             return Err(InvalidInput::new()
                 .with("file", "The CSV file is empty.")
@@ -217,9 +215,9 @@ impl<M: Model> Resource<M> {
         let mut mapping: Vec<(&ImportColumn, Option<usize>)> =
             Vec::with_capacity(import.columns.len());
         for col in &import.columns {
-            let idx = headers.iter().position(|h| {
-                h.eq_ignore_ascii_case(col.key) || h.eq_ignore_ascii_case(col.label)
-            });
+            let idx = headers
+                .iter()
+                .position(|h| h.eq_ignore_ascii_case(col.key) || h.eq_ignore_ascii_case(col.label));
             if col.required && idx.is_none() {
                 return Err(InvalidInput::new()
                     .with("file", format!("Missing required column: {}", col.label))

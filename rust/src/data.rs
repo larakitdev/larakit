@@ -320,9 +320,11 @@ impl<R: Send + Sync + 'static> DataResource<R> {
             .next()
             .filter(|t| !t.is_empty());
         if let Some(name) = asked {
-            let tab = self.tabs.iter().find(|t| t.name == name).ok_or_else(|| {
-                InvalidInput::new().with("tab", "There is no such tab.")
-            })?;
+            let tab = self
+                .tabs
+                .iter()
+                .find(|t| t.name == name)
+                .ok_or_else(|| InvalidInput::new().with("tab", "There is no such tab."))?;
             return Ok(Some(tab));
         }
         Ok(self.tabs.iter().find(|t| t.default))
@@ -348,7 +350,9 @@ impl<R: Send + Sync + 'static> DataResource<R> {
                 .into());
         }
         if let Some(raw) = asked_group {
-            let (key, neg) = raw.strip_prefix('-').map_or((raw.as_str(), false), |k| (k, true));
+            let (key, neg) = raw
+                .strip_prefix('-')
+                .map_or((raw.as_str(), false), |k| (k, true));
             let Some(group) = self.groups.iter().find(|g| g.key == key) else {
                 return Err(InvalidInput::new()
                     .with("group", "There is no such group.")
@@ -370,7 +374,9 @@ impl<R: Send + Sync + 'static> DataResource<R> {
             .into_iter()
             .next()
             .filter(|s| !s.is_empty());
-        let sort = asked.as_deref().or(Some(self.sort).filter(|s| !s.is_empty()));
+        let sort = asked
+            .as_deref()
+            .or(Some(self.sort).filter(|s| !s.is_empty()));
         let Some(sort) = sort else {
             return Ok(None);
         };
@@ -444,9 +450,7 @@ impl<R: Send + Sync + 'static> DataResource<R> {
                 .parse::<u64>()
                 .ok()
                 .filter(|&n| n >= 1)
-                .ok_or_else(|| {
-                    InvalidInput::new().with("page", "The page must be at least 1.")
-                })?,
+                .ok_or_else(|| InvalidInput::new().with("page", "The page must be at least 1."))?,
             _ => 1,
         };
         let active_tab = self.resolve_tab(request)?;
@@ -639,7 +643,10 @@ fn compare_cell_values(a: &Value, b: &Value) -> std::cmp::Ordering {
     }
 }
 
-fn compute_summaries_from_refs<R: 'static>(columns: &[Column<R>], rows: &[&R]) -> Map<String, Value> {
+fn compute_summaries_from_refs<R: 'static>(
+    columns: &[Column<R>],
+    rows: &[&R],
+) -> Map<String, Value> {
     // Reuse the shared memory summary logic via a lightweight adapter.
     let adapted: Vec<Column<&R>> = columns
         .iter()

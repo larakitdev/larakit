@@ -39,7 +39,7 @@ async fn answer(remote: &Remote, request: &Request) -> laravel::Result<Value> {
     let values = all(request, "value");
     if values.len() > ASKED {
         return Err(InvalidInput::new()
-            .with("value", "These are too many values.")
+            .with("value", crate::words::say(request, "server.tooManyValues"))
             .into());
     }
     let asked = !values.is_empty();
@@ -111,7 +111,8 @@ impl<M: Model> Resource<M> {
             .filter(|a| a.allowed(request, m))
             .map(|a| a.name)
             .collect();
-        let mut out = json!({ "update": self.may_update(request, m), "actions": names, "bulk": bulk });
+        let mut out =
+            json!({ "update": self.may_update(request, m), "actions": names, "bulk": bulk });
         if self
             .columns
             .iter()
@@ -132,19 +133,49 @@ impl<M: Model> Resource<M> {
     }
 
     /// Reads the form values that this visitor sees, and a deterministic SHA-256 version.
-    fn state(&self, request: &Request, m: &M) -> (String, Value) {
+    fn state(&self, request: &Request, m: &M, roles: &Value) -> (String, Value) {
         let values: Map<String, Value> = self
             .fields
             .iter()
             .filter(|f| f.form.seen(EDIT, request) && !f.form.secret())
-            .map(|f| (f.key.into(), f.value(m)))
+            .map(|f| {
+                (
+                    f.key.into(),
+                    if f.roles { roles.clone() } else { f.value(m) },
+                )
+            })
             .collect();
         let values = Value::Object(values);
         let raw = serde_json::to_vec(&values).unwrap_or_default();
         (sha256_hex(&raw), values)
     }
 
-    pub(crate) async fn find(&self, request: &Request, key: &str, lock: bool) -> laravel::Result<M> {
+    /// The roles of a record, for a roles field. Without one, nothing is read.
+    async fn roles_of(&self, m: &M) -> laravel::Result<Value> {
+        if !self.fields.iter().any(|f| f.roles) {
+            return Ok(Value::Null);
+        }
+        crate::rolesfield::value(&M::META.key.get(m).to_string()).await
+    }
+
+    /// What the form sent for a roles field, if it has one and sent it.
+    fn sent_roles(
+        &self,
+        request: &Request,
+    ) -> laravel::Result<Option<(&'static str, Vec<String>)>> {
+        let Some(field) = self.fields.iter().find(|f| f.roles) else {
+            return Ok(None);
+        };
+        let body = request.json::<Value>().unwrap_or(Value::Null);
+        Ok(crate::rolesfield::sent(request, &body, field.key)?.map(|sent| (field.key, sent)))
+    }
+
+    pub(crate) async fn find(
+        &self,
+        request: &Request,
+        key: &str,
+        lock: bool,
+    ) -> laravel::Result<M> {
         // A key that can't be read as the model's key type matches no record.
         let key = crate::parse_key::<M::Key>(key).ok_or_else(|| laravel::abort(404))?;
         let query = (self.query)(request);
@@ -158,9 +189,11 @@ impl<M: Model> Resource<M> {
             .next()
             .filter(|t| !t.is_empty());
         if let Some(name) = asked {
-            let tab = self.tabs.iter().find(|t| t.name == name).ok_or_else(|| {
-                InvalidInput::new().with("tab", "There is no such tab.")
-            })?;
+            let tab = self
+                .tabs
+                .iter()
+                .find(|t| t.name == name)
+                .ok_or_else(|| InvalidInput::new().with("tab", "There is no such tab."))?;
             return Ok(Some(tab));
         }
         Ok(self.tabs.iter().find(|t| t.default))
@@ -178,7 +211,10 @@ impl<M: Model> Resource<M> {
         })
     }
 
-    fn resolve_group(&self, request: &Request) -> laravel::Result<Option<(&'static str, &'static str)>> {
+    fn resolve_group(
+        &self,
+        request: &Request,
+    ) -> laravel::Result<Option<(&'static str, &'static str)>> {
         let asked_group = all(request, "group")
             .into_iter()
             .next()
@@ -195,7 +231,9 @@ impl<M: Model> Resource<M> {
                 .into());
         }
         if let Some(raw) = asked_group {
-            let (key, neg) = raw.strip_prefix('-').map_or((raw.as_str(), false), |k| (k, true));
+            let (key, neg) = raw
+                .strip_prefix('-')
+                .map_or((raw.as_str(), false), |k| (k, true));
             let Some(group) = self.groups.iter().find(|g| g.key == key) else {
                 return Err(InvalidInput::new()
                     .with("group", "There is no such group.")
@@ -249,7 +287,7 @@ impl<M: Model> Resource<M> {
                 Some(order) => q = q.order_by(order(desc)),
                 None => {
                     return Err(InvalidInput::new()
-                        .with("sort", "This column can't be sorted.")
+                        .with("sort", crate::words::say(request, "server.notSortable"))
                         .into());
                 }
             }
@@ -258,7 +296,11 @@ impl<M: Model> Resource<M> {
     }
 
     /// Limits `q` to what the request's search and filters ask for.
-    pub(crate) fn narrow(&self, request: &Request, mut q: Builder<M>) -> laravel::Result<Builder<M>> {
+    pub(crate) fn narrow(
+        &self,
+        request: &Request,
+        mut q: Builder<M>,
+    ) -> laravel::Result<Builder<M>> {
         let mut names: Vec<String> = pairs(request).map(|(key, _)| key).collect();
         names.sort();
         names.dedup();
@@ -268,22 +310,31 @@ impl<M: Model> Resource<M> {
             };
             let Some(filter) = self.filters.iter().find(|f| f.field.key == name) else {
                 return Err(InvalidInput::new()
-                    .with(key, "There is no such filter.")
+                    .with(key, crate::words::say(request, "server.noFilter"))
                     .into());
             };
-            if let Some(condition) = filter.read(all(request, &key))? {
+            if let Some(condition) = filter.read(request, all(request, &key))? {
                 q = q.filter(condition);
             }
         }
         let Some(text) = all(request, "search").into_iter().find(|t| !t.is_empty()) else {
             return Ok(q);
         };
+        if text.chars().count() > 100 {
+            return Err(InvalidInput::new()
+                .with("search", crate::words::say(request, "server.searchTooLong"))
+                .into());
+        }
         let found = self.columns.iter().filter_map(|c| c.search.as_ref());
         Ok(q.filter(db::any(found.map(|s| s(&text)))))
     }
 
     /// The choices of a filter that asks the server.
-    pub(crate) async fn filter_choices(&self, name: &str, request: &Request) -> laravel::Result<Value> {
+    pub(crate) async fn filter_choices(
+        &self,
+        name: &str,
+        request: &Request,
+    ) -> laravel::Result<Value> {
         let filter = self.filters.iter().find(|f| f.field.key == name);
         match filter.and_then(Filter::remote) {
             Some(remote) => answer(remote, request).await,
@@ -299,7 +350,8 @@ impl<M: Model> Resource<M> {
                 .into_iter()
                 .find(|n| n.to_string() == text)
                 .ok_or_else(|| {
-                    InvalidInput::new().with("perPage", "This is not one of the sizes.")
+                    InvalidInput::new()
+                        .with("perPage", crate::words::say(request, "server.notSize"))
                 })?,
             _ => self.size(),
         };
@@ -359,7 +411,8 @@ impl<M: Model> Resource<M> {
 
     pub(crate) async fn show(&self, request: &Request, key: &str) -> laravel::Result<Value> {
         let m = self.found(request, key).await?;
-        let (version, values) = self.state(request, &m);
+        let roles = self.roles_of(&m).await?;
+        let (version, values) = self.state(request, &m, &roles);
         // The cells show it as the table does, such as on a view page.
         let cells = cells(&self.columns, &m);
         let mut out = json!({
@@ -389,14 +442,46 @@ impl<M: Model> Resource<M> {
         let Some(remote) = field.choosing.remote.as_ref() else {
             return Err(laravel::abort(404));
         };
-        if field.form.nowhere(request) {
+        // The options are for those who fill in the form. Someone who only looks gets the labels
+        // of what a record they may see already has, and nothing else.
+        let fills = self.may_create(request) && field.form.open(CREATE, request)
+            || self.update.is_some()
+                && self.allows(request, "update")
+                && field.form.open(EDIT, request);
+        if !fills && !self.holds(field, request).await {
             return Err(laravel::abort(403));
         }
         answer(remote, request).await
     }
 
+    /// Whether every value asked for is one that the record of `record` has in this field, and
+    /// the visitor may see that record and the field.
+    async fn holds(&self, field: &crate::resource::Field<M>, request: &Request) -> bool {
+        let asked = all(request, "value");
+        let Some(record) = all(request, "record").into_iter().next() else {
+            return false;
+        };
+        if asked.is_empty() || !field.form.seen(EDIT, request) {
+            return false;
+        }
+        let Ok(m) = self.found(request, &record).await else {
+            return false;
+        };
+        let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_owned);
+        let has: Vec<String> = match field.value(&m) {
+            Value::Array(list) => list.iter().map(text).collect(),
+            Value::Null => Vec::new(),
+            v => vec![text(&v)],
+        };
+        asked.iter().all(|v| has.contains(v))
+    }
+
     /// Adds an option to a select.
-    pub(crate) async fn add_choice(&self, name: &str, request: Request) -> laravel::Result<Response> {
+    pub(crate) async fn add_choice(
+        &self,
+        name: &str,
+        request: Request,
+    ) -> laravel::Result<Response> {
         let Some(field) = self.fields.iter().find(|f| f.key == name) else {
             return Err(laravel::abort(404));
         };
@@ -405,8 +490,8 @@ impl<M: Model> Resource<M> {
         };
         let open = field.form.open(CREATE, &request) || field.form.open(EDIT, &request);
         // Adding an option writes a record, so it needs a form that this visitor may send.
-        let writes = self.create.is_some() && self.allows(&request, "create")
-            || self.update.is_some() && self.allows(&request, "update");
+        let writes =
+            self.may_create(&request) || self.update.is_some() && self.allows(&request, "update");
         let allowed = writes && open && new.allowed(&request);
         let Some(save) = new.save.as_ref().filter(|_| allowed) else {
             return Err(laravel::abort(403));
@@ -427,17 +512,32 @@ impl<M: Model> Resource<M> {
             .iter()
             .filter_map(|f| Some((f.key.into(), f.start.clone()?)))
             .collect();
-        guard(&mut request, fields.iter().map(|f| f.key).collect(), starts)?;
+        let all = self.fields.iter().map(|f| f.key).collect();
+        guard(
+            &mut request,
+            fields.iter().map(|f| f.key).collect(),
+            starts,
+            all,
+        )?;
         if let Some(attach) = request
             .extension::<crate::relation_manager::AttachParent>()
             .cloned()
         {
             (attach.0)(&mut request);
         }
+        let sent = self.sent_roles(&request)?;
+        let (request, visitor) = twice(request);
         let make = create(request).await?;
         // The record and what it links to are written together or not at all.
         let m = connection::<M>()?
-            .transaction(async |_| make().await)
+            .transaction(async |_| {
+                let m = make().await?;
+                if let Some((key, sent)) = &sent {
+                    let user = M::META.key.get(&m).to_string();
+                    crate::rolesfield::save(&visitor, key, &user, sent).await?;
+                }
+                Ok(m)
+            })
             .await?;
         Ok(Json(json!({ "id": M::META.key.get(&m).to_string() }))
             .into_response()
@@ -462,19 +562,27 @@ impl<M: Model> Resource<M> {
         };
         self.check_files(&request, Some(&m))?;
         let fields = self.guarded(EDIT, &request);
-        let held = |m: &M| -> Map<String, Value> {
+        let held = |m: &M, roles: &Value| -> Map<String, Value> {
             let own = fields.iter().filter(|f| !f.form.secret());
-            own.map(|f| (f.key.into(), f.value(m))).collect()
+            own.map(|f| {
+                (
+                    f.key.into(),
+                    if f.roles { roles.clone() } else { f.value(m) },
+                )
+            })
+            .collect()
         };
-        let before = held(&m);
+        let before = held(&m, &self.roles_of(&m).await?);
         let keys = fields.iter().map(|f| f.key).collect();
-        guard(&mut request, keys, before.clone())?;
+        let all = self.fields.iter().map(|f| f.key).collect();
+        guard(&mut request, keys, before.clone(), all)?;
         if let Some(attach) = request
             .extension::<crate::relation_manager::AttachParent>()
             .cloned()
         {
             (attach.0)(&mut request);
         }
+        let sent = self.sent_roles(&request)?;
         // The rules are asked again inside the lock, with a copy, as the update takes the request.
         let (request, visitor) = twice(request);
         // Validation reads the body, so it must not run while the row is locked.
@@ -492,14 +600,19 @@ impl<M: Model> Resource<M> {
                 if !self.may_update(&visitor, &m) {
                     return Err(laravel::abort(403));
                 }
-                let (now, values) = self.state(&visitor, &m);
+                let roles = self.roles_of(&m).await?;
+                let (now, values) = self.state(&visitor, &m, &roles);
                 // The kept values are written back, so they must still be the same.
-                if now != had || held(&m) != before {
-                    let body = json!({ "message": "Someone else changed this record.", "version": now, "values": values });
+                if now != had || held(&m, &roles) != before {
+                    let body = json!({ "message": crate::words::say(&visitor, "server.changed"), "version": now, "values": values });
                     return Ok(Json(body).into_response().with_status(409));
                 }
                 let had = upload::stored(&kept, &m);
                 let m = write(m).await?;
+                if let Some((key, sent)) = &sent {
+                    let user = M::META.key.get(&m).to_string();
+                    crate::rolesfield::save(&visitor, key, &user, sent).await?;
+                }
                 // Files the record let go of are deleted once the change is saved.
                 upload::let_go(had, upload::stored(&kept, &m)).await?;
                 Ok(Json(json!({ "id": M::META.key.get(&m).to_string() })).into_response())

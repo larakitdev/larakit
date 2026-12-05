@@ -222,7 +222,11 @@ fn validate_cell_value(kind: &EditableKind, value: &Value) -> Result<(), Invalid
         EditableKind::Select(choices) => {
             let offered = choices.iter().any(|c| {
                 let def = c.define();
-                if def.get("disabled").and_then(Value::as_bool).unwrap_or(false) {
+                if def
+                    .get("disabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false)
+                {
                     return false;
                 }
                 def["value"] == *value

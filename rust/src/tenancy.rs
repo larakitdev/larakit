@@ -53,8 +53,7 @@ impl Tenant {
     }
 }
 
-type ResolveTenants =
-    Arc<dyn Fn(Request) -> BoxFuture<laravel::Result<Vec<Tenant>>> + Send + Sync>;
+type ResolveTenants = Arc<dyn Fn(Request) -> BoxFuture<laravel::Result<Vec<Tenant>>> + Send + Sync>;
 
 /// Multi-tenancy configuration for a [`Panel`](crate::Panel).
 #[derive(Clone)]

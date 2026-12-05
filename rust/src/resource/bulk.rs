@@ -39,10 +39,10 @@ impl<M: Model> Resource<M> {
             chosen.all.unwrap_or_default(),
         );
         if !every && ids.is_empty() {
-            return wrong("Choose a record.");
+            return wrong(&crate::words::say(&request, "server.chooseRecord"));
         }
         if ids.len() > BULK_NAMED {
-            return wrong("Choose at most 500 records, or all of them.");
+            return wrong(&crate::words::say(&request, "server.chooseAtMost"));
         }
         let q = if every {
             self.narrow(&request, (self.query)(&request))?
@@ -63,7 +63,7 @@ impl<M: Model> Resource<M> {
                     return Err(laravel::abort(404));
                 }
                 if items.len() > BULK_LIMIT {
-                    return wrong("These are more than 5000 records. Filter them first.");
+                    return wrong(&crate::words::say(&request, "server.tooManyRecords"));
                 }
                 // Records the visitor may not see are left out as if they were not there.
                 let items: Vec<M> = items
@@ -83,7 +83,7 @@ impl<M: Model> Resource<M> {
                 }
                 let done = items.len();
                 let message = action.run_with_request(&request, items).await?;
-                Ok(json!({ "message": message, "done": done, "skipped": found - done }))
+                Ok(json!({ "message": crate::words::word(&request, &message), "done": done, "skipped": found - done }))
             })
             .await
     }

@@ -15,14 +15,15 @@ pub(crate) fn is_json(request: &Request) -> bool {
 
 /// Puts the server's own values in place of what was sent for these fields. A field without a
 /// value is as if nothing had been sent.
+///
+/// Keys that are no field of the form (`all`) are dropped, so nothing the form doesn't show
+/// reaches the input.
 pub(crate) fn guard(
     request: &mut Request,
     keys: Vec<&'static str>,
     values: Map<String, Value>,
+    all: Vec<&'static str>,
 ) -> laravel::Result<()> {
-    if keys.is_empty() {
-        return Ok(());
-    }
     if !is_json(request) {
         return Err(laravel::abort(415));
     }
@@ -30,12 +31,19 @@ pub(crate) fn guard(
     let sent = request
         .content()
         .and_then(|b| serde_json::from_slice::<Map<String, Value>>(b).ok());
+    let stranger = sent
+        .as_ref()
+        .is_some_and(|m| m.keys().any(|k| !all.contains(&k.as_str())));
+    if keys.is_empty() && !stranger {
+        return Ok(());
+    }
     if sent.is_none_or(|m| m.is_empty()) {
         return Err(InvalidInput::new()
-            .with("form", "The form is empty.")
+            .with("form", crate::words::say(request, "server.formEmpty"))
             .into());
     }
     request.transform_input(move |input| {
+        input.retain(|k, _| all.contains(&k.as_str()));
         for key in &keys {
             match values.get(*key) {
                 Some(v) => input.insert((*key).into(), v.clone()),

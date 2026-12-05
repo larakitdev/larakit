@@ -101,11 +101,8 @@ impl<M: Model> Resource<M> {
         if !self.global || !self.visible_to(request) {
             return Ok(None);
         }
-        let searched: Vec<&Column<M>> = self
-            .columns
-            .iter()
-            .filter(|c| c.search.is_some())
-            .collect();
+        let searched: Vec<&Column<M>> =
+            self.columns.iter().filter(|c| c.search.is_some()).collect();
         let found = searched.iter().filter_map(|c| c.search.as_ref());
         let items = (self.query)(request)
             .filter(db::any(found.map(|s| s(text))))

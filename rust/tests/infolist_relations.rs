@@ -6,8 +6,8 @@ use larakit::action::{Action, Bulk};
 use larakit::{
     Choice, FILLED, Panel, Resource, badge_entry, bool_entry, callout, code_entry, color_entry,
     fieldset, grid, has_many, icon_entry, image_entry, infolist_items, key_value_entry,
-    markdown_entry, nothing, repeatable_entry, rich_entry, section, select_filter, tab, tabs,
-    text, text_entry, text_input,
+    markdown_entry, nothing, repeatable_entry, rich_entry, section, select_filter, tab, tabs, text,
+    text_entry, text_input,
 };
 use laravel::db;
 use laravel::model::{create, update};
@@ -112,18 +112,23 @@ fn child_posts_resource() -> Resource<app::Post> {
         .modal_width("lg")
         .modal_submit_label("Apply")
         .modal_cancel_label("Nevermind")])
-        .bulk_actions([Bulk::new("publish", "Publish", |items: Vec<app::Post>| async move {
-            let n = items.len();
-            for mut p in items {
-                update!(p { status: "published".to_owned() }).await?;
-            }
-            Ok(format!("{n} published."))
-        })
-        .modal_eyebrow("Bulk")
-        .modal_description("Publish selected posts.")
-        .modal_width("md")
-        .modal_submit_label("Publish all")
-        .modal_cancel_label("Cancel")])
+        .bulk_actions([
+            Bulk::new("publish", "Publish", |items: Vec<app::Post>| async move {
+                let n = items.len();
+                for mut p in items {
+                    update!(p {
+                        status: "published".to_owned()
+                    })
+                    .await?;
+                }
+                Ok(format!("{n} published."))
+            })
+            .modal_eyebrow("Bulk")
+            .modal_description("Publish selected posts.")
+            .modal_width("md")
+            .modal_submit_label("Publish all")
+            .modal_cancel_label("Cancel"),
+        ])
         .deletable(|post| async move { post.delete().await })
 }
 
@@ -176,8 +181,12 @@ fn users_with_infolist_and_relations() -> Resource<app::User> {
                             text_entry("joined_date", "Joined", |_: &app::User| "2026-01-01")
                                 .date()
                                 .limit(10),
-                            text_entry("joined_dt", "Joined At", |_: &app::User| "2026-01-01T00:00:00Z")
-                                .date_time(),
+                            text_entry(
+                                "joined_dt",
+                                "Joined At",
+                                |_: &app::User| "2026-01-01T00:00:00Z"
+                            )
+                            .date_time(),
                             text_entry("joined_time", "Time", |_: &app::User| "12:00:00").time(),
                             text_entry("since", "Seen", |_: &app::User| "2026-01-01T00:00:00Z")
                                 .since(),
@@ -258,30 +267,35 @@ fn action_modal_fields_and_validation() {
         let panel = Panel::new("ok", "/admin", |_| true).screen(
             Resource::new("users", "Users", app::User::query)
                 .columns([text("name", "Name", |u: &app::User| u.name.clone())])
-                .actions([Action::new("ping", "Ping", |_: app::User| async {
-                    Ok("pong".into())
-                })
-                .modal_eyebrow("Confirm")
-                .modal_description("Proceed?")
-                .slide_over()
-                .modal_width(width)
-                .modal_submit_label("Go")
-                .modal_cancel_label("Stop")])
-                .bulk_actions([Bulk::new("ping-all", "Ping all", |_: Vec<app::User>| async {
-                    Ok("pong".into())
-                })
-                .modal_width(width)]),
+                .actions([
+                    Action::new("ping", "Ping", |_: app::User| async { Ok("pong".into()) })
+                        .modal_eyebrow("Confirm")
+                        .modal_description("Proceed?")
+                        .slide_over()
+                        .modal_width(width)
+                        .modal_submit_label("Go")
+                        .modal_cancel_label("Stop"),
+                ])
+                .bulk_actions([
+                    Bulk::new("ping-all", "Ping all", |_: Vec<app::User>| async {
+                        Ok("pong".into())
+                    })
+                    .modal_width(width),
+                ]),
         );
-        panel.check().unwrap_or_else(|e| panic!("width {width:?}: {e}"));
+        panel
+            .check()
+            .unwrap_or_else(|e| panic!("width {width:?}: {e}"));
     }
 
     let bad_action = Panel::new("bad", "/admin", |_| true)
         .screen(
-            Resource::new("users", "Users", app::User::query)
-                .actions([Action::new("ping", "Ping", |_: app::User| async {
-                    Ok("pong".into())
-                })
-                .modal_width("3xl")]),
+            Resource::new("users", "Users", app::User::query).actions([Action::new(
+                "ping",
+                "Ping",
+                |_: app::User| async { Ok("pong".into()) },
+            )
+            .modal_width("3xl")]),
         )
         .check()
         .unwrap_err();
@@ -311,11 +325,9 @@ fn infolist_and_relation_checks() {
 
     // Unknown icon in entry fails check().
     let bad_icon = Panel::new("bad", "/admin", |_| true)
-        .screen(
-            Resource::new("users", "Users", app::User::query)
-                .infolist([text_entry("name", "Name", |u: &app::User| u.name.clone())
-                    .icon("not-an-icon")]),
-        )
+        .screen(Resource::new("users", "Users", app::User::query).infolist([
+            text_entry("name", "Name", |u: &app::User| u.name.clone()).icon("not-an-icon"),
+        ]))
         .check()
         .unwrap_err();
     assert!(bad_icon.contains("not-an-icon"), "{bad_icon}");
@@ -323,8 +335,12 @@ fn infolist_and_relation_checks() {
     // Unknown bool true_icon fails check().
     let bad_bool_icon = Panel::new("bad", "/admin", |_| true)
         .screen(
-            Resource::new("users", "Users", app::User::query)
-                .infolist([bool_entry("ok", "OK", |_: &app::User| true).true_icon("bogus")]),
+            Resource::new("users", "Users", app::User::query).infolist([bool_entry(
+                "ok",
+                "OK",
+                |_: &app::User| true,
+            )
+            .true_icon("bogus")]),
         )
         .check()
         .unwrap_err();
@@ -333,8 +349,12 @@ fn infolist_and_relation_checks() {
     // Invalid tone fails check().
     let bad_tone = Panel::new("bad", "/admin", |_| true)
         .screen(
-            Resource::new("users", "Users", app::User::query)
-                .infolist([icon_entry("st", "Status", |_: &app::User| "check").tone("magenta")]),
+            Resource::new("users", "Users", app::User::query).infolist([icon_entry(
+                "st",
+                "Status",
+                |_: &app::User| "check",
+            )
+            .tone("magenta")]),
         )
         .check()
         .unwrap_err();
@@ -343,10 +363,12 @@ fn infolist_and_relation_checks() {
     // Invalid visible_when target fails check().
     let bad_when = Panel::new("bad", "/admin", |_| true)
         .screen(
-            Resource::new("users", "Users", app::User::query).infolist([
-                text_entry("name", "Name", |u: &app::User| u.name.clone())
-                    .visible_when("missing", FILLED),
-            ]),
+            Resource::new("users", "Users", app::User::query).infolist([text_entry(
+                "name",
+                "Name",
+                |u: &app::User| u.name.clone(),
+            )
+            .visible_when("missing", FILLED)]),
         )
         .check()
         .unwrap_err();
@@ -379,9 +401,11 @@ fn infolist_and_relation_checks() {
 
 #[laravel::test(app = create_phase3_app)]
 async fn standalone_infolist_and_modal_serialization(app: Application) {
-    let u1 = create!(app::User { name: "Ada Lovelace".to_owned() })
-        .await
-        .unwrap();
+    let u1 = create!(app::User {
+        name: "Ada Lovelace".to_owned()
+    })
+    .await
+    .unwrap();
 
     // Panel definition: view=true, canCreate=false, infolist present, relations present with modal metadata
     let panel_def: Value = app.get("/admin/api/panel").await.json();
@@ -481,11 +505,21 @@ async fn standalone_infolist_and_modal_serialization(app: Application) {
 
 #[laravel::test(app = create_phase3_app)]
 async fn relation_manager_crud_and_cross_parent_isolation(app: Application) {
-    let u1 = create!(app::User { name: "Ada".to_owned() }).await.unwrap();
-    let u2 = create!(app::User { name: "Linus".to_owned() }).await.unwrap();
-    let hidden = create!(app::User { name: "Hidden User".to_owned() })
-        .await
-        .unwrap();
+    let u1 = create!(app::User {
+        name: "Ada".to_owned()
+    })
+    .await
+    .unwrap();
+    let u2 = create!(app::User {
+        name: "Linus".to_owned()
+    })
+    .await
+    .unwrap();
+    let hidden = create!(app::User {
+        name: "Hidden User".to_owned()
+    })
+    .await
+    .unwrap();
 
     // 1. Create child under Parent 1 (client even tries to spoof user_id = u2.id)
     let created1: Value = app
@@ -525,7 +559,10 @@ async fn relation_manager_crud_and_cross_parent_isolation(app: Application) {
 
     // 2. Index scopes strictly to parent
     let list1: Value = app
-        .get(format!("/admin/api/users/{}/relations/posts?sort=title", u1.id))
+        .get(format!(
+            "/admin/api/users/{}/relations/posts?sort=title",
+            u1.id
+        ))
         .await
         .assert_status(200)
         .json();
@@ -542,22 +579,31 @@ async fn relation_manager_crud_and_cross_parent_isolation(app: Application) {
     assert_eq!(list2["data"][0]["cells"]["title"], "Linus Secret");
 
     // 3. Cross-parent isolation: Parent 1 CANNOT read, edit, patch cell, act on, bulk, or reorder Parent 2's child
-    app.get(format!("/admin/api/users/{}/relations/posts/{}", u1.id, c2_id))
-        .await
-        .assert_status(404);
+    app.get(format!(
+        "/admin/api/users/{}/relations/posts/{}",
+        u1.id, c2_id
+    ))
+    .await
+    .assert_status(404);
 
     let show1: Value = app
-        .get(format!("/admin/api/users/{}/relations/posts/{}", u1.id, c1_id))
+        .get(format!(
+            "/admin/api/users/{}/relations/posts/{}",
+            u1.id, c1_id
+        ))
         .await
         .assert_status(200)
         .json();
     let ver1 = show1["version"].as_str().unwrap().to_owned();
 
-    app.put(format!("/admin/api/users/{}/relations/posts/{}", u1.id, c2_id))
-        .header("x-larakit-version", &ver1)
-        .json(json!({ "title": "Hijacked", "status": "published" }))
-        .await
-        .assert_status(404);
+    app.put(format!(
+        "/admin/api/users/{}/relations/posts/{}",
+        u1.id, c2_id
+    ))
+    .header("x-larakit-version", &ver1)
+    .json(json!({ "title": "Hijacked", "status": "published" }))
+    .await
+    .assert_status(404);
 
     app.patch(format!(
         "/admin/api/users/{}/relations/posts/{}/cell",
@@ -618,15 +664,18 @@ async fn relation_manager_crud_and_cross_parent_isolation(app: Application) {
         .assert_status(403);
 
     // 6. Parent 1 CAN edit, inline-patch, action, reorder, bulk, export its own children
-    app.put(format!("/admin/api/users/{}/relations/posts/{}", u1.id, c1_id))
-        .header("x-larakit-version", &ver1)
-        .json(json!({
-            "title": "Ada Updated",
-            "status": "published",
-            "user_id": u2.id // attempt to reassign parent must be ignored
-        }))
-        .await
-        .assert_status(200);
+    app.put(format!(
+        "/admin/api/users/{}/relations/posts/{}",
+        u1.id, c1_id
+    ))
+    .header("x-larakit-version", &ver1)
+    .json(json!({
+        "title": "Ada Updated",
+        "status": "published",
+        "user_id": u2.id // attempt to reassign parent must be ignored
+    }))
+    .await
+    .assert_status(200);
 
     // Confirm child still belongs to u1 and filter works
     let list1_after: Value = app
@@ -675,10 +724,7 @@ async fn relation_manager_crud_and_cross_parent_isolation(app: Application) {
 
     // Export scopes strictly to Parent 1
     let csv = app
-        .get(format!(
-            "/admin/api/users/{}/relations/posts/export",
-            u1.id
-        ))
+        .get(format!("/admin/api/users/{}/relations/posts/export", u1.id))
         .await
         .assert_status(200)
         .text();
@@ -721,7 +767,10 @@ async fn relation_manager_crud_and_cross_parent_isolation(app: Application) {
     assert_eq!(list1_empty["total"], 0);
 
     let show2: Value = app
-        .get(format!("/admin/api/users/{}/relations/posts/{}", u2.id, c2_id))
+        .get(format!(
+            "/admin/api/users/{}/relations/posts/{}",
+            u2.id, c2_id
+        ))
         .await
         .assert_status(200)
         .json();

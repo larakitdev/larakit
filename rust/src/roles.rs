@@ -37,6 +37,7 @@ type FindSuper = Arc<dyn Fn(Request) -> BoxFuture<laravel::Result<bool>> + Send 
 pub struct Roles {
     user: FindUser,
     super_admin: Option<FindSuper>,
+    super_ids: Vec<&'static str>,
 }
 
 impl Roles {
@@ -48,6 +49,7 @@ impl Roles {
         Self {
             user: Arc::new(move |request| Box::pin(user(request))),
             super_admin: None,
+            super_ids: Vec::new(),
         }
     }
 
@@ -56,17 +58,10 @@ impl Roles {
         Self::new(|request: Request| async move { Ok(crate::user_id(&request).map(str::to_owned)) })
     }
 
-    /// Users who may do everything, by id. Like [`Roles::super_admin`], with a list.
-    pub fn super_admins<const N: usize>(self, ids: [&'static str; N]) -> Self {
-        let user = self.user.clone();
-        self.super_admin(move |request: Request| {
-            let user = user.clone();
-            async move {
-                Ok(user(request)
-                    .await?
-                    .is_some_and(|id| ids.contains(&id.as_str())))
-            }
-        })
+    /// Users who may do everything, by id. It adds to [`Roles::super_admin`], which can be used too.
+    pub fn super_admins<const N: usize>(mut self, ids: [&'static str; N]) -> Self {
+        self.super_ids.extend(ids);
+        self
     }
 
     /// Says who may do everything. It comes from code, never from the database.
@@ -94,15 +89,21 @@ impl Roles {
             .is_some();
         let tenant = crate::tenancy::tenant_id(&request).map(str::to_owned);
         let (request, copy) = twice(request);
-        if let Some(check) = &self.super_admin
-            && check(copy).await?
+        let id = (self.user)(copy).await?.filter(|id| !id.is_empty());
+        let listed = id.as_deref().is_some_and(|id| self.super_ids.contains(&id));
+        if listed
+            || match &self.super_admin {
+                Some(check) => check(request).await?,
+                None => false,
+            }
         {
             return Ok(Granted {
                 all: true,
-                names: Arc::default(),
+                id,
+                ..Granted::default()
             });
         }
-        let Some(id) = (self.user)(request).await?.filter(|id| !id.is_empty()) else {
+        let Some(id) = id else {
             return Ok(Granted::default());
         };
         let rows = if tenancy_active {
@@ -126,8 +127,9 @@ impl Roles {
             .map(|row| row.try_get::<String>("permission"))
             .collect::<laravel::Result<HashSet<_>>>()?;
         Ok(Granted {
-            all: false,
             names: Arc::new(names),
+            id: Some(id),
+            ..Granted::default()
         })
     }
 
@@ -141,11 +143,12 @@ impl Roles {
     }
 }
 
-/// What one visitor may do.
+/// What one visitor may do, and who they are.
 #[derive(Clone, Default)]
-struct Granted {
-    all: bool,
-    names: Arc<HashSet<String>>,
+pub(crate) struct Granted {
+    pub(crate) all: bool,
+    pub(crate) names: Arc<HashSet<String>>,
+    pub(crate) id: Option<String>,
 }
 
 /// A named set of permissions.
@@ -209,14 +212,12 @@ async fn role_id(
             .select_one()
             .await?
         }
-        None => {
-            db::query!(
-                tx,
-                "SELECT id FROM larakit_roles WHERE name = {name} AND (tenant IS NULL OR tenant = '')"
-            )
-            .select_one()
-            .await?
-        }
+        None => db::query!(
+            tx,
+            "SELECT id FROM larakit_roles WHERE name = {name} AND (tenant IS NULL OR tenant = '')"
+        )
+        .select_one()
+        .await?,
     };
     found.map(|row| row.try_get::<i64>("id")).transpose()
 }
@@ -382,10 +383,7 @@ pub async fn roles_of(user: &str) -> laravel::Result<Vec<String>> {
 }
 
 /// The names of a user's roles within `tenant` (`None` for global).
-pub async fn roles_of_for_tenant(
-    tenant: Option<&str>,
-    user: &str,
-) -> laravel::Result<Vec<String>> {
+pub async fn roles_of_for_tenant(tenant: Option<&str>, user: &str) -> laravel::Result<Vec<String>> {
     let rows = match normalize_tenant(tenant) {
         Some(t) => {
             db::query!(
@@ -489,4 +487,62 @@ pub async fn get_role_for_tenant(
         label,
         permissions,
     }))
+}
+
+/// A role as the Roles screen lists it, with how many people have it.
+pub(crate) struct RoleRow {
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) label: String,
+    pub(crate) permissions: Vec<String>,
+    pub(crate) users: i64,
+}
+
+/// The roles of `tenant` (`None` for global), by key.
+pub(crate) async fn role_rows(tenant: Option<&str>) -> laravel::Result<Vec<RoleRow>> {
+    let rows = match normalize_tenant(tenant) {
+        Some(t) => {
+            db::query!(
+                "SELECT r.id, r.name, r.label, (SELECT COUNT(*) FROM larakit_role_users u WHERE u.role_id = r.id) AS users FROM larakit_roles r WHERE r.tenant = {t} ORDER BY r.name"
+            )
+            .select()
+            .await?
+        }
+        None => {
+            db::query!(
+                "SELECT r.id, r.name, r.label, (SELECT COUNT(*) FROM larakit_role_users u WHERE u.role_id = r.id) AS users FROM larakit_roles r WHERE r.tenant IS NULL OR r.tenant = '' ORDER BY r.name"
+            )
+            .select()
+            .await?
+        }
+    };
+    let mut out = Vec::with_capacity(rows.len());
+    for row in &rows {
+        let id = row.try_get::<i64>("id")?;
+        out.push(RoleRow {
+            id,
+            name: row.try_get("name")?,
+            label: row.try_get("label")?,
+            permissions: permissions_of(id).await?,
+            users: row.try_get("users")?,
+        });
+    }
+    Ok(out)
+}
+
+/// One role of `tenant` (`None` for global) by its id.
+pub(crate) async fn role_row(tenant: Option<&str>, id: i64) -> laravel::Result<Option<RoleRow>> {
+    Ok(role_rows(tenant).await?.into_iter().find(|r| r.id == id))
+}
+
+/// The permissions of a role, by its id.
+pub(crate) async fn permissions_of(id: i64) -> laravel::Result<Vec<String>> {
+    let rows = db::query!(
+        "SELECT permission FROM larakit_role_permissions WHERE role_id = {id} ORDER BY permission"
+    )
+    .select()
+    .await?;
+    rows.iter()
+        .map(|row| row.try_get::<String>("permission"))
+        .collect()
 }

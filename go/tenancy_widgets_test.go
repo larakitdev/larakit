@@ -290,7 +290,7 @@ func TestRolesScreenCRUDAndTenantIsolation(t *testing.T) {
 	}).AssertStatus(http.StatusCreated)
 
 	// Show and edit role in Acme with optimistic version check.
-	showRes := superAcme.GetJSON("/admin/api/roles/" + created.ID).AssertOK().
+	showRes := superAcme.GetJSON("/admin/api/roles/"+created.ID).AssertOK().
 		AssertJSONPath("values.name", "editor").
 		AssertJSONPath("values.label", "Editor")
 	var shown struct {
@@ -423,7 +423,7 @@ func TestDashboardWidgetUpgradesAndFilters(t *testing.T) {
 	c.GetJSON("/admin/api/dashboard/status-pie").AssertOK().AssertJSONCount("points", 2)
 	c.GetJSON("/admin/api/dashboard/status-pie?filter_status=draft").AssertOK().AssertJSONCount("points", 1)
 	c.GetJSON("/admin/api/dashboard/status-pie?filter.status=draft").AssertOK().AssertJSONCount("points", 1)
-	c.GetJSON("/admin/api/dashboard/status-pie?filters=" + url.QueryEscape(`{"status":"draft"}`)).AssertOK().AssertJSONCount("points", 1)
+	c.GetJSON("/admin/api/dashboard/status-pie?filters="+url.QueryEscape(`{"status":"draft"}`)).AssertOK().AssertJSONCount("points", 1)
 
 	// Test AreaChart and AreaSeries responses.
 	c.GetJSON("/admin/api/dashboard/traffic-area").AssertOK().AssertJSONPath("points.1.value", float64(25))

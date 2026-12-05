@@ -9,6 +9,11 @@ Larakit bundles every built-in language from Laravel Filament (**64 languages**,
 
 Every string in the chrome — navigation, dates, pagination, filters, bulk actions, forms, rich editor toolbar, file uploads, and `"Log out"` — as well as numbers, currencies, and relative dates (`Intl`), adapts automatically. Only the active language's translations are sent with the panel definition.
 
+The server's own messages use the same files and the same language: validation errors such as "This is not a date.",
+"Someone else changed this record.", the Roles screen's messages, the default Delete action and the built-in permission
+names. Their keys start with `server.` and `roles.`, and they can be changed like any other key. Texts you give a screen
+yourself, such as labels and action messages, are shown as you wrote them.
+
 ## Choosing a language
 
 ```go

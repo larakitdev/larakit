@@ -349,10 +349,7 @@ impl<M> Entry<M> {
     }
 
     /// Decides whether `request` may see this entry.
-    pub fn allow_see(
-        mut self,
-        check: impl Fn(&Request) -> bool + Send + Sync + 'static,
-    ) -> Self {
+    pub fn allow_see(mut self, check: impl Fn(&Request) -> bool + Send + Sync + 'static) -> Self {
         self.see = Some(Arc::new(check));
         self
     }

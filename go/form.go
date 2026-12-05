@@ -110,6 +110,7 @@ type Field struct {
 	linked     func(v any) []any // the keys of a relationship that the form writes
 	holds      reflect.Type
 	path       path
+	forRoles   bool // a RolesField, whose value is kept with the roles, not in the model
 	fileErr    error
 }
 

@@ -91,7 +91,10 @@ impl<M> Tab<M> {
 
 impl<M: Model> Tab<M> {
     /// Narrows the database query when this tab is active.
-    pub fn query(mut self, query: impl Fn(Builder<M>) -> Builder<M> + Send + Sync + 'static) -> Self {
+    pub fn query(
+        mut self,
+        query: impl Fn(Builder<M>) -> Builder<M> + Send + Sync + 'static,
+    ) -> Self {
         self.query = Some(Arc::new(query));
         self
     }

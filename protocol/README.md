@@ -35,7 +35,7 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `POST {p}/api/{resource}/{id}/actions/{action}` | 200 `{message}`, see Actions |
 | `POST {p}/api/{resource}/actions/{action}` | 200 `{message}`, an action above the table, see Actions |
 | `POST {p}/api/{resource}/uploads/{field}` | `multipart/form-data` with `file`. 201 `{value, name, size}`, see Files |
-| `GET {p}/api/{resource}/files/{field}?path` | The stored file, see Files |
+| `GET {p}/api/{resource}/files/{field}?path&record` | The stored file, see Files |
 | `GET {p}/api/{resource}/{id}/relations/{relation}?page&perPage&search&sort&tab&group&groupDir&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage, summaries?, tabCounts?}`, see Relation managers |
 | `GET {p}/api/{resource}/{id}/relations/{relation}/export?search&sort&tab&group&groupDir&filter.{name}` | CSV download (`text/csv; charset=utf-8`), see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}/import` | `multipart/form-data` with CSV `file`. `200 {imported, skipped, errors}`, see Relation managers |
@@ -51,7 +51,7 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `POST {p}/api/{resource}/{id}/relations/{relation}/{childId}/actions/{action}` | 200 `{message}`, see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}/actions/{action}` | 200 `{message}`, see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}/uploads/{field}` | `multipart/form-data` with `file`. 201 `{value, name, size}`, see Relation managers |
-| `GET {p}/api/{resource}/{id}/relations/{relation}/files/{field}?path` | The stored file, see Relation managers |
+| `GET {p}/api/{resource}/{id}/relations/{relation}/files/{field}?path&record` | The stored file, see Relation managers |
 
 Rules every backend must follow:
 
@@ -287,7 +287,9 @@ The server remembers the last 50 paths each visitor uploaded, in the session. A 
 already has; any other path is 422, so nobody can attach another person's file by guessing its path. Only visitors who may create
 or update records may upload.
 
-`files/{field}?path` sends a file of that field's folder to those who see the screen. Pictures (PNG, JPEG, GIF, WebP) are shown;
+`files/{field}?path&record` sends a file of that field's folder. It is sent only when the record of `record` is one the
+visitor may see (the screen's query and record rule), the field is in their edit form and the record has that path, or
+when the visitor uploaded the path themselves and may use the field. Anything else is 404. Pictures (PNG, JPEG, GIF, WebP) are shown;
 every other file is downloaded. Both come with `Content-Security-Policy: sandbox` and `nosniff`, so an uploaded page can't run.
 An `image` column whose value is a path of a `file` field with the same key shows the picture from there.
 
@@ -316,7 +318,10 @@ A value is text, a whole number, true or false, and a form sends it back as that
 
 A remote select asks `GET {p}/api/{resource}/options/{field}` with `?search=` and gets at most 50 options; `more` says
 that there are others. With `?value=1&value=2` it gets the labels of values that are already chosen. Over 200 values
-answer 422, a field that is unknown or not remote 404. Everyone who may list the resource may ask, so the field itself limits what it finds.
+answer 422, a field that is unknown or not remote 404. The options are for those who fill in the form: a visitor who
+may create records and change the field there, or update them and change it there. Anyone else gets 403, except for
+labels with `&record={id}`: when the visitor may see that record and the field, and every value asked for is one the
+record has in the field, its labels are sent. A view page asks so.
 
 `POST {p}/api/{resource}/options/{field}` adds an option and answers 201 `{option: {value, label}}`. Invalid input answers 422,
 a visitor who may not 403, a field without `create` 404. The option stays when the record is not saved after all.
@@ -583,20 +588,26 @@ The panel brings the migration of these tables itself, only when roles are on. `
 When multi-tenancy is active, `larakit_roles` and `larakit_role_users` are scoped by the active tenant so role definitions
 and permissions apply per tenant.
 
-### Roles & Permissions screen
+### Roles screen
 
-Panels using `Roles` may enable the optional built-in `#/roles` screen via `Panel.RolesScreen()` (Go) or
-`Panel::roles_screen()` (Rust). When enabled and the visitor may access it, `/api/panel` includes `rolesScreen: true`
-(omitted when disabled or unauthorized) and the UI mounts Roles in the navigation at `#/roles`.
+Panels using `Roles` may add the built-in roles screen with `Panel.RolesScreen()` (Go) or `Panel::roles_screen()`
+(Rust). It is a screen like the others, named `roles` unless its slug says otherwise: it is in `resources` of
+`/api/panel` for visitors who may see it, and its addresses answer as a resource's do.
 
-The screen manages roles over `{p}/api/roles` using `Panel.Permissions()` (Go) / `Panel::permissions()` (Rust) together
-with `larakit_roles` and `larakit_role_permissions` (scoped to the active tenant when tenancy is enabled):
+- `GET {p}/api/roles?page&perPage&sort&search` answers `{data: [{id, cells: {name, label, permissions_count, users_count}, can}], total, page, lastPage}`. `sort` is `name` or `label`, with `-` for the other direction.
+- `POST {p}/api/roles` takes `{name, label, permissions}` and answers `201 {id}`, or 422 for an empty name or label, a name already taken, or an unknown permission.
+- `GET {p}/api/roles/{id}` answers `{id, version, values: {name, label, permissions}, cells, can}`.
+- `PUT {p}/api/roles/{id}` takes `{label, permissions}` with `X-Larakit-Version`: 428 without it, 409 `{message, version, values}` when the role changed since.
+- `POST {p}/api/roles/{id}/actions/delete` answers `{message}`; `POST {p}/api/roles/bulk/delete` takes `{ids}` (at most 500).
 
-- `GET {p}/api/roles` answers `{roles: [{id, name, label, permissions, users?}], permissions: [{name, label, group}], canManage?}` where `permissions` lists every panel permission grouped by `group`.
-- `POST {p}/api/roles` takes `{name, label, permissions}` (with `X-XSRF-TOKEN`) and answers `201 {id}` (or `422 {message, errors}` on an empty/duplicate `name` or unknown permission).
-- `PUT {p}/api/roles/{id}` takes `{name?, label, permissions}` (with `X-XSRF-TOKEN`) and answers `200 {id}` (`404` if missing or outside the active tenant, `422` on invalid input).
-- `DELETE {p}/api/roles/{id}` (with `X-XSRF-TOKEN`) removes the role and its permission and user links, answering `200 {message}` (`404` if missing or outside the active tenant).
-- Requests when `RolesScreen` is off or by unauthorized visitors answer `403`.
+They need `roles.view`, and `roles.create`, `roles.update` or `roles.action.delete` to change something. A permission
+the visitor doesn't have is left out when they save a role. A role with a permission the visitor doesn't have answers
+403 to a change or a delete, a bulk delete skips it, and its `can` says so. With multi-tenancy, roles belong to the
+active tenant. See `conformance/roles.json` and `conformance/attacks.json`.
+
+A `checkboxes` field with `RolesField` (Go) / `roles_field` (Rust) gives a person roles in their own form. Its
+`options` are the roles; one that has a permission the visitor lacks has `disabled: true` and is kept as it was. It is
+shown only to visitors who may update roles, and nobody can change their own roles (422).
 
 ## Multi-tenancy
 

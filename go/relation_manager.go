@@ -14,9 +14,9 @@ import (
 )
 
 type (
-	routeParamKey           struct{}
-	scopeKey[T any]         struct{ res *Resource[T] }
-	storeHookKey[T any]     struct{ res *Resource[T] }
+	routeParamKey       struct{}
+	scopeKey[T any]     struct{ res *Resource[T] }
+	storeHookKey[T any] struct{ res *Resource[T] }
 )
 
 func routeIDParam(ctx context.Context) string {
@@ -90,8 +90,8 @@ func (s *Resource[T]) Relations(rels ...RelationSpec[T]) *Resource[T] {
 	return s
 }
 
-func (rm *RelationManager[Parent, Child]) relName() string  { return rm.name }
-func (rm *RelationManager[Parent, Child]) relIcon() string  { return rm.icon }
+func (rm *RelationManager[Parent, Child]) relName() string { return rm.name }
+func (rm *RelationManager[Parent, Child]) relIcon() string { return rm.icon }
 func (rm *RelationManager[Parent, Child]) relIcons() []string {
 	if rm.child == nil {
 		return nil

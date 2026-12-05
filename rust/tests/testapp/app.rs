@@ -8,7 +8,7 @@ use larakit::{
     Choice, DateRange, EDIT, Layout, Link, Notification, Notifications, Page, Panel, Point,
     Resource, Series, Stat, Theme, Visitor, Widget, badge, bar_chart, bar_series, contains, custom,
     custom_field, date_filter, date_picker, date_time_picker, dates, file_upload, image, items,
-    line_chart, line_series, list, nothing, radio, section, select, select_filter,
+    line_chart, line_series, list, nothing, radio, rich_editor, section, select, select_filter,
     select_filter_from, select_from, select_many, stats, tab, tabs, text, text_input, textarea,
     toggle, toggle_buttons, toggle_filter, yes_no_filter,
 };
@@ -72,6 +72,13 @@ pub struct NoteInput {
 #[validate(anyone)]
 pub struct TopicInput {
     #[validate(required, max_length(40), unique("topics", "name"))]
+    pub name: String,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct UserInput {
+    #[validate(required, max_length(40))]
     pub name: String,
 }
 
@@ -593,6 +600,17 @@ pub fn panel(access: impl Fn(&Request) -> bool + Send + Sync + 'static) -> Panel
         .layout(layout())
         .dashboard(dashboard())
         .dates(7)
+        // Tests pick the language with a header; a real app reads the user or session.
+        .locale_by(|r| {
+            r.headers()
+                .get("x-lang")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or_default()
+                .to_string()
+        })
+        .translations("tr", [("form.save", "Kaydet!")])
+        // The same files as go/internal/testapp/app/lang.
+        .lang_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/testapp/lang"))
         .user(|_| async {
             Ok(Some(Visitor {
                 name: "Ada Lovelace".into(),
@@ -641,25 +659,34 @@ pub struct SettingsInput {
     #[validate(required, max_length(50))]
     pub name: String,
     pub open: bool,
+    #[serde(default)]
+    pub about: String,
 }
 
 /// The settings are kept in memory: the test application has no table for them.
-static KEPT: Mutex<Option<(String, bool)>> = Mutex::new(None);
+static KEPT: Mutex<Option<(String, bool, String)>> = Mutex::new(None);
 
 /// A page of the panel with a form.
 fn settings() -> Page {
     Page::new("settings", "Settings").icon("gear").form(
-        [
-            text_input("name", "Blog name", nothing).required(),
-            toggle("open", "Open", |_: &()| false),
+        items![
+            section(
+                "General",
+                items![
+                    text_input("name", "Blog name", nothing).required(),
+                    toggle("open", "Open", |_: &()| false),
+                ],
+            )
+            .columns(2),
+            rich_editor("about", "About", nothing),
         ],
         || async {
             let kept = KEPT.lock().unwrap().clone();
-            let (name, open) = kept.unwrap_or(("Blog".into(), true));
-            Ok(serde_json::json!({ "name": name, "open": open }))
+            let (name, open, about) = kept.unwrap_or(("Blog".into(), true, String::new()));
+            Ok(serde_json::json!({ "name": name, "open": open, "about": about }))
         },
         |input: SettingsInput| async move {
-            *KEPT.lock().unwrap() = Some((input.name, input.open));
+            *KEPT.lock().unwrap() = Some((input.name, input.open, input.about));
             Ok("Saved.".to_string())
         },
     )
@@ -696,6 +723,24 @@ fn topics() -> Resource<Topic> {
     Resource::new("topics", "Topics", Topic::query)
         .columns([text("name", "Name", |t: &Topic| t.name.clone())])
         .allow_view(|_| false)
+}
+
+/// People with their roles. Tests add it when roles are on.
+#[allow(dead_code)] // the app binary leaves it out
+pub fn users() -> Resource<User> {
+    Resource::new("users", "Users", User::query)
+        .columns([text("name", "Name", |u: &User| u.name.clone())])
+        .form(
+            [
+                text_input("name", "Name", |u: &User| u.name.clone()),
+                larakit::roles_field("Roles"),
+            ],
+            |input: UserInput| async move { create!(User { name: input.name }).await },
+            |mut user: User, input: UserInput| async move {
+                update!(user { name: input.name }).await?;
+                Ok(user)
+            },
+        )
 }
 
 /// Try layouts without editing code: `LARAKIT_NAV=top LARAKIT_WIDTH=narrow LARAKIT_FORM=drawer`.

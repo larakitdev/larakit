@@ -14,21 +14,30 @@ use crate::hash::sha256_hex;
 use crate::permission::{Gate, Permission, allows};
 use crate::resource::{Screen, all, text_input};
 use crate::roles::{
-    Role, delete_role_for_tenant, get_role_for_tenant, list_roles, save_role_for_tenant,
+    Role, RoleRow, delete_role_for_tenant, role_row, role_rows, save_role_for_tenant,
 };
-use crate::tenancy::{TenancyEnabled, tenant_id};
+use crate::tenancy::tenant_id;
+use crate::words::{say, say_with, word};
 
 const PAGE_SIZE: usize = 25;
-const MAX_PAGE_SIZE: usize = 500;
+const SIZES: [usize; 3] = [PAGE_SIZE, 50, 100];
+/// The most roles that one bulk delete names.
+const BULK_NAMED: usize = 500;
+
+type Allow = Arc<dyn Fn(&Request) -> bool + Send + Sync>;
 
 /// Built-in management screen for database-backed [`Roles`](crate::Roles) and
 /// [`Panel::permissions`](crate::Panel::permissions).
+///
+/// Nobody makes a role stronger than themselves: a permission the visitor doesn't have is left
+/// out of what they save, and a role that allows something they may not do can only be looked at.
 #[derive(Clone)]
 pub struct RolesScreen {
     name: &'static str,
     label: &'static str,
     icon: &'static str,
     group: &'static str,
+    allow: Option<Allow>,
     permissions: Arc<OnceLock<Vec<Permission>>>,
     gate: Arc<OnceLock<Gate>>,
 }
@@ -47,9 +56,16 @@ impl RolesScreen {
             label: "Roles",
             icon: "shield",
             group: "",
+            allow: None,
             permissions: Arc::default(),
             gate: Arc::default(),
         }
+    }
+
+    /// Sets the address of the screen (default `"roles"`).
+    pub fn slug(mut self, slug: &'static str) -> Self {
+        self.name = slug;
+        self
     }
 
     /// Sets the menu label (default `"Roles"`).
@@ -70,6 +86,12 @@ impl RolesScreen {
         self
     }
 
+    /// Decides who may use the screen, on top of its permissions.
+    pub fn allow(mut self, check: impl Fn(&Request) -> bool + Send + Sync + 'static) -> Self {
+        self.allow = Some(Arc::new(check));
+        self
+    }
+
     pub(crate) fn set_permissions(&self, perms: Vec<Permission>) {
         let _ = self.permissions.set(perms);
     }
@@ -78,280 +100,283 @@ impl RolesScreen {
         self.permissions.get().map_or(&[], Vec::as_slice)
     }
 
-    fn allows(&self, request: &Request, action: &str) -> bool {
-        let perm = format!("{}.{action}", self.name);
+    fn allows(&self, request: &Request, permission: &str) -> bool {
         self.gate
             .get()
-            .is_none_or(|gate| allows(gate, request, &perm))
+            .is_none_or(|gate| allows(gate, request, permission))
     }
 
-    fn missing_tenant(&self, request: &Request) -> bool {
-        request.extension::<TenancyEnabled>().is_some() && tenant_id(request).is_none()
+    fn may(&self, request: &Request, action: &str) -> bool {
+        self.visible(request) && self.allows(request, &format!("{}.{action}", self.name))
     }
 
-    fn active_tenant<'a>(&self, request: &'a Request) -> Option<&'a str> {
-        tenant_id(request)
+    /// Whether the visitor may change roles, which the roles field needs too.
+    pub(crate) fn can_update(&self, request: &Request) -> bool {
+        self.may(request, "update")
     }
 
-    fn role_values(role: &Role) -> (String, Value) {
+    fn known(&self, name: &str) -> bool {
+        self.all_permissions().iter().any(|p| p.name == name)
+    }
+
+    /// Whether the visitor has every permission of a role, which they need to change it. A
+    /// permission the panel no longer has opens nothing, so it doesn't count.
+    pub(crate) fn holds_all(&self, request: &Request, names: &[String]) -> bool {
+        names
+            .iter()
+            .all(|n| !self.known(n) || self.allows(request, n))
+    }
+
+    /// What the visitor may do with a role. A role that allows something the visitor may not do
+    /// is only seen, so nobody gives more than they have.
+    fn row_can(&self, request: &Request, perms: &[String]) -> Value {
+        let yours = self.holds_all(request, perms);
+        let delete: Vec<&str> = if yours && self.may(request, "action.delete") {
+            vec!["delete"]
+        } else {
+            Vec::new()
+        };
+        json!({
+            "update": yours && self.can_update(request),
+            "actions": delete,
+            "bulk": delete,
+        })
+    }
+
+    fn cells(row: &RoleRow) -> Value {
+        json!({
+            "name": row.name,
+            "label": row.label,
+            "permissions_count": row.permissions.len(),
+            "users_count": row.users,
+        })
+    }
+
+    fn state(row: &RoleRow) -> (String, Value) {
         let values = json!({
-            "name": role.name,
-            "label": role.label,
-            "permissions": role.permissions,
+            "name": row.name,
+            "label": row.label,
+            "permissions": row.permissions,
         });
         let raw = serde_json::to_vec(&values).unwrap_or_default();
         (sha256_hex(&raw), values)
     }
 
-    fn can_row(&self, request: &Request) -> Value {
-        let can_update = self.allows(request, "update");
-        let can_delete = self.allows(request, "action.delete");
-        let actions: Vec<&str> = if can_delete { vec!["delete"] } else { vec![] };
-        let bulk: Vec<&str> = if can_delete { vec!["delete"] } else { vec![] };
-        json!({
-            "update": can_update,
-            "actions": actions,
-            "bulk": bulk,
-        })
+    async fn find(&self, request: &Request, id: &str) -> laravel::Result<RoleRow> {
+        let id = id
+            .parse::<i64>()
+            .ok()
+            .filter(|id| *id > 0)
+            .ok_or_else(|| laravel::abort(404))?;
+        role_row(tenant_id(request), id)
+            .await?
+            .ok_or_else(|| laravel::abort(404))
     }
 
     async fn index(&self, request: &Request) -> laravel::Result<Value> {
-        if !self.allows(request, "view") {
-            return Err(laravel::abort(403));
-        }
-        let mut roles = if self.missing_tenant(request) {
-            Vec::new()
-        } else {
-            list_roles(self.active_tenant(request)).await?
+        let size = match all(request, "perPage").into_iter().next() {
+            Some(text) if !text.is_empty() => SIZES
+                .into_iter()
+                .find(|n| n.to_string() == text)
+                .ok_or_else(|| invalid("perPage", &say(request, "server.notSize")))?,
+            _ => PAGE_SIZE,
         };
-        let search = all(request, "search")
-            .into_iter()
-            .find(|s| !s.is_empty())
-            .map(|s| s.trim().to_lowercase());
-        if let Some(needle) = search {
-            roles.retain(|r| {
-                r.name.to_lowercase().contains(&needle) || r.label.to_lowercase().contains(&needle)
-            });
-        }
+        let page = match all(request, "page").into_iter().next() {
+            Some(text) if !text.is_empty() => text
+                .parse::<usize>()
+                .ok()
+                .filter(|n| *n >= 1)
+                .ok_or_else(|| invalid("page", &say(request, "server.notPage")))?,
+            _ => 1,
+        };
         let sort = all(request, "sort")
             .into_iter()
             .find(|s| !s.is_empty())
             .unwrap_or_else(|| "name".into());
-        let desc = sort.starts_with('-');
-        let sort_key = sort.trim_start_matches('-');
-        roles.sort_by(|a, b| {
-            let ord = match sort_key {
-                "label" => a.label.cmp(&b.label).then_with(|| a.name.cmp(&b.name)),
-                _ => a.name.cmp(&b.name),
+        let (key, desc) = sort
+            .strip_prefix('-')
+            .map_or((sort.as_str(), false), |k| (k, true));
+        if key != "name" && key != "label" {
+            return Err(invalid("sort", &say(request, "server.notSortable")));
+        }
+        let mut rows = role_rows(tenant_id(request)).await?;
+        let search = all(request, "search")
+            .into_iter()
+            .next()
+            .map(|s| s.trim().to_lowercase())
+            .filter(|s| !s.is_empty());
+        if let Some(text) = search {
+            rows.retain(|r| {
+                r.name.to_lowercase().contains(&text) || r.label.to_lowercase().contains(&text)
+            });
+        }
+        rows.sort_by(|a, b| {
+            let order = if key == "label" {
+                a.label.cmp(&b.label)
+            } else {
+                a.name.cmp(&b.name)
             };
-            if desc { ord.reverse() } else { ord }
+            if desc { order.reverse() } else { order }
         });
-
-        let per_page = all(request, "perPage")
-            .into_iter()
-            .next()
-            .and_then(|s| s.parse::<usize>().ok())
-            .filter(|n| (1..=MAX_PAGE_SIZE).contains(n))
-            .unwrap_or(PAGE_SIZE);
-        let page = all(request, "page")
-            .into_iter()
-            .next()
-            .and_then(|s| s.parse::<usize>().ok())
-            .filter(|n| *n >= 1)
-            .unwrap_or(1);
-
-        let total = roles.len();
-        let last_page = total.div_ceil(per_page).max(1);
-        let start = (page - 1).saturating_mul(per_page).min(total);
-        let end = start.saturating_add(per_page).min(total);
-        let can = self.can_row(request);
-        let data: Vec<Value> = roles[start..end]
+        let total = rows.len();
+        let last_page = total.div_ceil(size).max(1);
+        let start = (page - 1).saturating_mul(size).min(total);
+        let end = start.saturating_add(size).min(total);
+        let data: Vec<Value> = rows[start..end]
             .iter()
             .map(|r| {
                 json!({
-                    "id": r.name,
-                    "cells": {
-                        "name": r.name,
-                        "label": r.label,
-                        "permissions": r.permissions,
-                    },
-                    "can": can,
+                    "id": r.id.to_string(),
+                    "cells": Self::cells(r),
+                    "can": self.row_can(request, &r.permissions),
                 })
             })
             .collect();
-
-        Ok(json!({
-            "data": data,
-            "total": total,
-            "page": page,
-            "lastPage": last_page,
-        }))
+        Ok(json!({ "data": data, "total": total, "page": page, "lastPage": last_page }))
     }
 
-    async fn list_permissions(&self, request: &Request) -> laravel::Result<Value> {
-        if !self.allows(request, "view") {
-            return Err(laravel::abort(403));
-        }
-        Ok(json!({ "permissions": self.all_permissions() }))
-    }
-
-    async fn show(&self, request: &Request, name: &str) -> laravel::Result<Value> {
-        if !self.allows(request, "view") {
-            return Err(laravel::abort(403));
-        }
-        if self.missing_tenant(request) {
-            return Err(laravel::abort(404));
-        }
-        let Some(role) = get_role_for_tenant(self.active_tenant(request), name).await? else {
-            return Err(laravel::abort(404));
-        };
-        let (version, values) = Self::role_values(&role);
+    async fn show(&self, request: &Request, id: &str) -> laravel::Result<Value> {
+        let row = self.find(request, id).await?;
+        let (version, values) = Self::state(&row);
         Ok(json!({
-            "id": role.name,
+            "id": row.id.to_string(),
             "version": version,
             "values": values,
-            "cells": values,
-            "can": self.can_row(request),
+            "cells": Self::cells(&row),
+            "can": self.row_can(request, &row.permissions),
         }))
+    }
+
+    /// Checks the permissions sent for a role. Those the visitor doesn't have are left out, so
+    /// nobody makes a role stronger than themselves.
+    fn permissions_sent(&self, request: &Request, sent: &[String]) -> laravel::Result<Vec<String>> {
+        let mut out: Vec<String> = Vec::with_capacity(sent.len());
+        for p in sent {
+            if !self.known(p) {
+                let message = say_with(request, "roles.unknownPermission", &[("name", p.clone())]);
+                return Err(invalid("permissions", &message));
+            }
+            if !out.contains(p) && self.allows(request, p) {
+                out.push(p.clone());
+            }
+        }
+        Ok(out)
     }
 
     async fn store(&self, request: Request) -> laravel::Result<Response> {
-        if !self.allows(&request, "create") || self.missing_tenant(&request) {
+        if !self.may(&request, "create") {
             return Err(laravel::abort(403));
         }
         let body: RoleBody = request.validate().await?;
         let name = body.name.unwrap_or_default().trim().to_owned();
         if name.is_empty() {
-            return Err(InvalidInput::new()
-                .with("name", "A role needs a name.")
-                .into());
+            return Err(invalid("name", &say(&request, "roles.needsName")));
         }
-        let tenant = self.active_tenant(&request).map(str::to_owned);
-        if get_role_for_tenant(tenant.as_deref(), &name)
-            .await?
-            .is_some()
-        {
-            return Err(InvalidInput::new()
-                .with("name", "A role with this name already exists.")
-                .into());
+        let label = body.label.unwrap_or_default().trim().to_owned();
+        if label.is_empty() {
+            return Err(invalid("label", &say(&request, "roles.needsLabel")));
         }
-        let label = body
-            .label
-            .map(|l| l.trim().to_owned())
-            .filter(|l| !l.is_empty())
-            .unwrap_or_else(|| name.clone());
-        let permissions = clean_permissions(body.permissions);
+        let permissions = self.permissions_sent(&request, &body.permissions.unwrap_or_default())?;
+        let tenant = tenant_id(&request);
+        let rows = role_rows(tenant).await?;
+        if rows.iter().any(|r| r.name == name) {
+            return Err(invalid("name", &say(&request, "roles.nameTaken")));
+        }
         let role = Role {
             name: name.clone(),
             label,
             permissions,
         };
-        save_role_for_tenant(tenant.as_deref(), &role).await?;
-        Ok(Json(json!({ "id": name }))
-            .into_response()
-            .with_status(201))
+        save_role_for_tenant(tenant, &role).await?;
+        let id = role_rows(tenant)
+            .await?
+            .into_iter()
+            .find(|r| r.name == name)
+            .map(|r| r.id.to_string())
+            .unwrap_or_default();
+        Ok(Json(json!({ "id": id })).into_response().with_status(201))
     }
 
-    async fn update(&self, name: &str, request: Request) -> laravel::Result<Response> {
-        if !self.allows(&request, "update") {
+    async fn update(&self, id: &str, request: Request) -> laravel::Result<Response> {
+        if !self.can_update(&request) {
             return Err(laravel::abort(403));
         }
-        if self.missing_tenant(&request) {
-            return Err(laravel::abort(404));
+        let row = self.find(&request, id).await?;
+        if !self.holds_all(&request, &row.permissions) {
+            return Err(laravel::abort(403));
         }
-        let tenant = self.active_tenant(&request).map(str::to_owned);
-        let Some(existing) = get_role_for_tenant(tenant.as_deref(), name).await? else {
-            return Err(laravel::abort(404));
-        };
-        if let Some(had) = request
+        let Some(had) = request
             .header("x-larakit-version")
             .filter(|v| !v.is_empty())
-        {
-            let (now, values) = Self::role_values(&existing);
-            if now != had {
-                let body = json!({
-                    "message": "Someone else changed this record.",
-                    "version": now,
-                    "values": values,
-                });
-                return Ok(Json(body).into_response().with_status(409));
-            }
+            .map(str::to_owned)
+        else {
+            return Err(laravel::abort(428));
+        };
+        let (now, values) = Self::state(&row);
+        if now != had {
+            let body = json!({ "message": say(&request, "server.changed"), "version": now, "values": values });
+            return Ok(Json(body).into_response().with_status(409));
         }
         let body: RoleBody = request.validate().await?;
-        let label = match body.label {
-            Some(l) => {
-                let trimmed = l.trim().to_owned();
-                if trimmed.is_empty() {
-                    return Err(InvalidInput::new()
-                        .with("label", "A role needs a label.")
-                        .into());
-                }
-                trimmed
-            }
-            None => existing.label,
-        };
-        let permissions = match body.permissions {
-            Some(perms) => clean_permissions(Some(perms)),
-            None => existing.permissions,
-        };
-        let updated = Role {
-            name: existing.name.clone(),
+        let label = body.label.unwrap_or_default().trim().to_owned();
+        if label.is_empty() {
+            return Err(invalid("label", &say(&request, "roles.needsLabel")));
+        }
+        let permissions = self.permissions_sent(&request, &body.permissions.unwrap_or_default())?;
+        let role = Role {
+            name: row.name,
             label,
             permissions,
         };
-        save_role_for_tenant(tenant.as_deref(), &updated).await?;
-        Ok(Json(json!({ "id": updated.name })).into_response())
+        save_role_for_tenant(tenant_id(&request), &role).await?;
+        Ok(Json(json!({ "id": row.id.to_string() })).into_response())
     }
 
-    async fn delete_one(&self, request: &Request, name: &str) -> laravel::Result<Value> {
-        if !self.allows(request, "action.delete") {
+    async fn act(&self, request: &Request, id: &str, action: &str) -> laravel::Result<Value> {
+        if action != "delete" {
+            return Err(laravel::abort(404));
+        }
+        if !self.may(request, "action.delete") {
             return Err(laravel::abort(403));
         }
-        if self.missing_tenant(request) {
-            return Err(laravel::abort(404));
+        let row = self.find(request, id).await?;
+        if !self.holds_all(request, &row.permissions) {
+            return Err(laravel::abort(403));
         }
-        let tenant = self.active_tenant(request);
-        if get_role_for_tenant(tenant, name).await?.is_none() {
-            return Err(laravel::abort(404));
-        }
-        delete_role_for_tenant(tenant, name).await?;
-        Ok(json!({ "message": "Deleted." }))
+        delete_role_for_tenant(tenant_id(request), &row.name).await?;
+        Ok(json!({ "message": say(request, "server.deleted") }))
     }
 
-    async fn bulk_delete(&self, request: Request) -> laravel::Result<Value> {
-        if !self.allows(&request, "action.delete") {
-            return Err(laravel::abort(403));
-        }
-        if self.missing_tenant(&request) {
+    async fn bulk(&self, request: Request, action: &str) -> laravel::Result<Value> {
+        if action != "delete" {
             return Err(laravel::abort(404));
         }
-        let chosen: BulkDeleteBody = request.validate().await?;
-        let tenant = self.active_tenant(&request).map(str::to_owned);
-        let ids: Vec<String> = if chosen.all.unwrap_or(false) {
-            list_roles(tenant.as_deref())
-                .await?
-                .into_iter()
-                .map(|r| r.name)
-                .collect()
-        } else {
-            let ids = chosen.ids.unwrap_or_default();
-            if ids.is_empty() {
-                return Err(InvalidInput::new().with("ids", "Choose a record.").into());
-            }
-            ids
-        };
-        let mut done = 0usize;
-        for id in ids {
-            if get_role_for_tenant(tenant.as_deref(), &id).await?.is_some() {
-                delete_role_for_tenant(tenant.as_deref(), &id).await?;
-                done += 1;
+        if !self.may(&request, "action.delete") {
+            return Err(laravel::abort(403));
+        }
+        let chosen: BulkBody = request.validate().await?;
+        let ids = chosen.ids.unwrap_or_default();
+        if ids.is_empty() {
+            return Err(invalid("ids", &say(&request, "server.chooseRecord")));
+        }
+        if ids.len() > BULK_NAMED {
+            return Err(invalid("ids", &say(&request, "server.chooseAtMost")));
+        }
+        let tenant = tenant_id(&request);
+        let mut deleted = 0usize;
+        for row in role_rows(tenant).await? {
+            // A role that allows more than the visitor may do stays.
+            if ids.contains(&row.id.to_string()) && self.holds_all(&request, &row.permissions) {
+                delete_role_for_tenant(tenant, &row.name).await?;
+                deleted += 1;
             }
         }
-        Ok(json!({
-            "message": format!("{done} deleted."),
-            "done": done,
-            "skipped": 0,
-        }))
+        let message = say_with(
+            &request,
+            "server.deletedCount",
+            &[("count", deleted.to_string())],
+        );
+        Ok(json!({ "message": message }))
     }
 }
 
@@ -365,20 +390,12 @@ struct RoleBody {
 
 #[laravel::input]
 #[validate(anyone)]
-struct BulkDeleteBody {
+struct BulkBody {
     ids: Option<Vec<String>>,
-    all: Option<bool>,
 }
 
-fn clean_permissions(perms: Option<Vec<String>>) -> Vec<String> {
-    let mut out = Vec::new();
-    for p in perms.unwrap_or_default() {
-        let trimmed = p.trim();
-        if !trimmed.is_empty() && !out.iter().any(|x| x == trimmed) {
-            out.push(trimmed.to_owned());
-        }
-    }
-    out
+fn invalid(field: &str, message: &str) -> laravel::Error {
+    InvalidInput::new().with(field, message).into()
 }
 
 impl Screen for RolesScreen {
@@ -388,7 +405,10 @@ impl Screen for RolesScreen {
 
     fn check(&self) -> Result<(), String> {
         if self.label.is_empty() {
-            return Err("larakit: roles screen needs a label".into());
+            return Err(format!(
+                "larakit: roles screen {:?} needs a label",
+                self.name
+            ));
         }
         Ok(())
     }
@@ -411,79 +431,85 @@ impl Screen for RolesScreen {
             .all_permissions()
             .iter()
             .map(|p| {
-                Choice::new(p.name.clone(), format!("{}: {}", p.group, p.label))
-                    .group(p.group.clone())
-                    .description(p.name.clone())
+                let group = word(request, &p.group);
+                Choice::new(p.name.clone(), word(request, &p.label))
+                    .group(group.clone())
+                    .description(format!("{group} ({})", p.name))
             })
             .collect();
         let fields = vec![
-            text_input("name", "Name", nothing::<()>)
+            text_input("name", "", nothing::<()>)
                 .required()
                 .disabled_on(EDIT)
                 .define(request),
-            text_input("label", "Label", nothing::<()>)
+            text_input("label", "", nothing::<()>)
                 .required()
                 .define(request),
-            checkbox_list("permissions", "Permissions", &[], nothing::<()>)
+            checkbox_list("permissions", "", &[], nothing::<()>)
                 .choices(choices)
+                .searchable()
+                .select_all()
+                .columns(2)
                 .define(request),
         ];
-        let can_delete = self.allows(request, "action.delete");
-        let actions = if can_delete {
-            vec![json!({
-                "name": "delete",
-                "label": "Delete",
-                "confirm": "Delete this role? This can't be undone.",
-                "danger": true,
-                "icon": "trash",
-            })]
-        } else {
-            Vec::new()
-        };
-        let bulk = if can_delete {
-            vec![json!({
-                "name": "delete",
-                "label": "Delete",
-                "confirm": "Delete the chosen roles? This can't be undone.",
-                "danger": true,
-                "icon": "trash",
-            })]
+        let labels = [
+            say(request, "roles.key"),
+            say(request, "roles.name"),
+            say(request, "roles.permissions"),
+        ];
+        let fields: Vec<Value> = fields
+            .into_iter()
+            .zip(labels)
+            .map(|(mut f, label)| {
+                f["label"] = label.into();
+                f
+            })
+            .collect();
+        let items: Vec<Value> = fields
+            .iter()
+            .map(|f| json!({ "field": f["key"] }))
+            .collect();
+        let delete = json!({
+            "name": "delete",
+            "label": word(request, "Delete"),
+            "confirm": word(request, "Delete this record? This can't be undone."),
+            "danger": true,
+            "icon": "trash",
+        });
+        let deletes = if self.may(request, "action.delete") {
+            vec![delete]
         } else {
             Vec::new()
         };
         json!({
             "name": self.name,
-            "label": self.label,
+            "label": word(request, self.label),
             "icon": self.icon,
             "group": self.group,
-            "canCreate": self.allows(request, "create") && !self.missing_tenant(request),
+            "canCreate": self.may(request, "create"),
             "view": false,
             "columns": [
-                { "key": "name", "label": "Name", "type": "text", "sortable": true, "searchable": true },
-                { "key": "label", "label": "Label", "type": "text", "sortable": true, "searchable": true },
-                { "key": "permissions", "label": "Permissions", "type": "badge", "sortable": false, "searchable": false },
+                { "key": "name", "label": say(request, "roles.key"), "type": "text", "sortable": true, "searchable": true },
+                { "key": "label", "label": say(request, "roles.name"), "type": "text", "sortable": true, "searchable": true },
+                { "key": "permissions_count", "label": say(request, "roles.permissions"), "type": "badge", "sortable": false, "searchable": false },
+                { "key": "users_count", "label": say(request, "roles.people"), "type": "text", "sortable": false, "searchable": false },
             ],
             "fields": fields,
-            "form": {
-                "items": [
-                    { "field": "name" },
-                    { "field": "label" },
-                    { "field": "permissions" },
-                ]
-            },
-            "actions": actions,
+            "form": { "fields": fields, "items": items, "columns": 1 },
+            "actions": deletes,
             "headerActions": [],
-            "bulk": bulk,
+            "bulk": deletes,
             "filters": [],
             "sort": "name",
             "perPage": PAGE_SIZE,
-            "perPages": [25, 50, 100],
-            "table": {},
+            "perPages": SIZES,
+            "table": { "empty": say(request, "roles.none") },
         })
     }
 
     fn visible(&self, request: &Request) -> bool {
-        self.allows(request, "view")
+        self.allows(request, &format!("{}.view", self.name))
+            && self.allow.as_ref().is_none_or(|allow| allow(request))
     }
 
     fn bind(&self, gate: Gate) {
@@ -501,41 +527,54 @@ impl Screen for RolesScreen {
 
     fn routes(self: Arc<Self>, route: &mut Router, prefix: &str) {
         let base = format!("{prefix}/api/{}", self.name);
+        // Every address of the screen is for those who may see it.
+        fn seen(s: &RolesScreen, request: &Request) -> laravel::Result<()> {
+            if s.visible(request) {
+                Ok(())
+            } else {
+                Err(laravel::abort(403))
+            }
+        }
 
         let s = self.clone();
         route.get(&base, move |req: Request| {
             let s = s.clone();
-            Box::pin(async move { s.index(&req).await.map(Json) })
-                as BoxFuture<laravel::Result<Json<Value>>>
-        });
-
-        let s = self.clone();
-        route.get(&format!("{base}/permissions"), move |req: Request| {
-            let s = s.clone();
-            Box::pin(async move { s.list_permissions(&req).await.map(Json) })
-                as BoxFuture<laravel::Result<Json<Value>>>
+            Box::pin(async move {
+                seen(&s, &req)?;
+                s.index(&req).await.map(Json)
+            }) as BoxFuture<laravel::Result<Json<Value>>>
         });
 
         let s = self.clone();
         route.post(&base, move |req: Request| {
             let s = s.clone();
-            Box::pin(async move { s.store(req).await }) as BoxFuture<laravel::Result<Response>>
+            Box::pin(async move {
+                seen(&s, &req)?;
+                s.store(req).await
+            }) as BoxFuture<laravel::Result<Response>>
         });
 
         let s = self.clone();
-        route.post(&format!("{base}/bulk/delete"), move |req: Request| {
-            let s = s.clone();
-            Box::pin(async move { s.bulk_delete(req).await.map(Json) })
-                as BoxFuture<laravel::Result<Json<Value>>>
-        });
+        route.post(
+            &format!("{base}/bulk/{{action}}"),
+            move |Params(action): Params<String>, req: Request| {
+                let s = s.clone();
+                Box::pin(async move {
+                    seen(&s, &req)?;
+                    s.bulk(req, &action).await.map(Json)
+                }) as BoxFuture<laravel::Result<Json<Value>>>
+            },
+        );
 
         let s = self.clone();
         route.get(
             &format!("{base}/{{id}}"),
             move |Params(id): Params<String>, req: Request| {
                 let s = s.clone();
-                Box::pin(async move { s.show(&req, &id).await.map(Json) })
-                    as BoxFuture<laravel::Result<Json<Value>>>
+                Box::pin(async move {
+                    seen(&s, &req)?;
+                    s.show(&req, &id).await.map(Json)
+                }) as BoxFuture<laravel::Result<Json<Value>>>
             },
         );
 
@@ -544,28 +583,22 @@ impl Screen for RolesScreen {
             &format!("{base}/{{id}}"),
             move |Params(id): Params<String>, req: Request| {
                 let s = s.clone();
-                Box::pin(async move { s.update(&id, req).await })
-                    as BoxFuture<laravel::Result<Response>>
-            },
-        );
-
-        let s = self.clone();
-        route.delete(
-            &format!("{base}/{{id}}"),
-            move |Params(id): Params<String>, req: Request| {
-                let s = s.clone();
-                Box::pin(async move { s.delete_one(&req, &id).await.map(Json) })
-                    as BoxFuture<laravel::Result<Json<Value>>>
+                Box::pin(async move {
+                    seen(&s, &req)?;
+                    s.update(&id, req).await
+                }) as BoxFuture<laravel::Result<Response>>
             },
         );
 
         let s = self;
         route.post(
-            &format!("{base}/{{id}}/actions/delete"),
-            move |Params(id): Params<String>, req: Request| {
+            &format!("{base}/{{id}}/actions/{{action}}"),
+            move |Params((id, action)): Params<(String, String)>, req: Request| {
                 let s = s.clone();
-                Box::pin(async move { s.delete_one(&req, &id).await.map(Json) })
-                    as BoxFuture<laravel::Result<Json<Value>>>
+                Box::pin(async move {
+                    seen(&s, &req)?;
+                    s.act(&req, &id, &action).await.map(Json)
+                }) as BoxFuture<laravel::Result<Json<Value>>>
             },
         );
     }

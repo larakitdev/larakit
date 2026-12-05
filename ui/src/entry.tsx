@@ -1,6 +1,7 @@
 import { list, text, type Field, type Resource } from './api';
 import { Cell, shown, withLabels } from './cell';
-import { fileUrl, type Val } from './field';
+import { useContext } from 'react';
+import { fileUrl, RecordId, type Val } from './field';
 import { markdownToHtml } from './fields/MarkdownEditor';
 import { useT } from './i18n';
 import { Icon } from './icons';
@@ -11,7 +12,7 @@ const choosing = (f: Field) => ['select', 'radio', 'checkboxes', 'buttons'].incl
 
 /** A field of a record that is only shown: its label, and its value as a person reads it. */
 export function Entry({ resource, field: f, value, cells, baseUrl }: { resource: Resource; field: Field; value: Val; cells?: Record<string, unknown>; baseUrl?: string }) {
-  const t = useT();
+  const t = useT(), record = useContext(RecordId);
   const prefix = baseUrl ?? `/${resource.name}`;
   const l = f.look ?? {}, all = list(value), url = `${prefix}/options/${f.key}`;
   // A column of the same name knows how the value looks, such as money or a colored badge.
@@ -45,8 +46,8 @@ export function Entry({ resource, field: f, value, cells, baseUrl }: { resource:
     body = <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'file') {
     body = <ul className="flex flex-wrap gap-3">{all.map((p) => <li key={p}>{f.file?.image
-      ? <a href={fileUrl(resource.name, f.key, p, baseUrl)} target="_blank" rel="noopener"><img src={fileUrl(resource.name, f.key, p, baseUrl)} alt="" className="picture size-24 border object-cover" /></a>
-      : <a href={fileUrl(resource.name, f.key, p, baseUrl)} target="_blank" rel="noopener" className="underline">{p.split('/').pop()}</a>}</li>)}</ul>;
+      ? <a href={fileUrl(resource.name, f.key, p, baseUrl, record)} target="_blank" rel="noopener"><img src={fileUrl(resource.name, f.key, p, baseUrl, record)} alt="" className="picture size-24 border object-cover" /></a>
+      : <a href={fileUrl(resource.name, f.key, p, baseUrl, record)} target="_blank" rel="noopener" className="underline">{p.split('/').pop()}</a>}</li>)}</ul>;
   } else if (column) {
     body = <Cell column={withLabels(resource, column)} row={cells!} />;
   } else if (choosing(f)) {

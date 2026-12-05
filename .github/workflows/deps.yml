@@ -1,0 +1,52 @@
+name: Dependencies
+
+# Looks for known vulnerabilities in what Larakit depends on: on every pull request, on main, and once a week,
+# since a dependency that was fine yesterday can have an advisory today.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          # The standard library is scanned too, so this has to be the newest patch release.
+          go-version: '1.27.x'
+          check-latest: true
+          cache-dependency-path: go/go.sum
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        working-directory: go
+
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit --deny warnings
+        working-directory: rust
+
+  npm:
+    name: npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # Only what ends up in the bundle. The CLI has no dependencies.
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: ui

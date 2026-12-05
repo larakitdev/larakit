@@ -241,7 +241,7 @@ func (d *DataScreen[Row]) define(ctx context.Context) map[string]any {
 }
 
 func (d *DataScreen[Row]) lookup(*web.Request, string) (map[string]any, error) { return nil, nil }
-func (d *DataScreen[Row]) badge(context.Context) (int, error)               { return 0, nil }
+func (d *DataScreen[Row]) badge(context.Context) (int, error)                  { return 0, nil }
 
 func (d *DataScreen[Row]) routes(route *routing.Router, prefix string) {
 	base := prefix + "/api/" + d.name

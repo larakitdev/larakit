@@ -200,6 +200,8 @@ Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
 .roles(larakit::Roles::logged_in().super_admins(["1"]))
 ```
 
+To change roles without code, add the [Roles screen](#the-roles-screen) too.
+
 Then run the migrations (`go run . migrate`, `cargo run -- migrate`). The panel brings the migration itself, and only
 when roles are on. It creates three tables: `larakit_roles`, `larakit_role_permissions` and `larakit_role_users`.
 `npx larakit roles remove` turns roles off again and keeps the tables and their rows. See [The command line](cli.md).
@@ -216,9 +218,11 @@ A panel takes roles or `Can`, not both. In Go, `Roles` also needs `User`.
 Super admins come from code, never from the database. They have every permission, and the rules in code still apply
 to them. Without a super admin, nobody can do anything until a role is given.
 
-### Built-in roles screen
+### The Roles screen
 
-Enable the built-in `#/roles` management screen so administrators can create, edit, and delete database-backed roles and assign permissions directly in the UI:
+`RolesScreen` adds "Roles" to the menu. It lists the roles with how many permissions and people each has, and opens a
+form to create or change one: its key, its name and its permissions, grouped and searchable, with buttons that tick
+all or none. Roles can be deleted there, one at a time or several at once.
 
 ```go
 panel := &larakit.Panel{
@@ -237,11 +241,55 @@ Panel::new("Admin", "/admin", access)
     .roles_screen_with(RolesScreen::new().label("Roles").group("Access"))
 ```
 
-In Go, `Panel.RolesScreen` also accepts `RolesScreenSlug(slug)`, `RolesScreenIcon(icon)`, and `RolesScreenAllow(fn)`. In Rust, `.roles_screen()` enables the screen with default settings (`#/roles`, label `"Roles"`, icon `"shield"`). The screen enforces `{slug}.view`, `{slug}.create`, `{slug}.update`, and `{slug}.action.delete`, and scopes roles automatically when [multi-tenancy](panel/tenancy.md) is enabled.
+`.roles_screen()` in Rust adds it with its defaults: the address `#/roles`, the label "Roles" and the icon `shield`.
 
-### Giving roles
+| Go | Rust | What it does |
+|---|---|---|
+| `RolesScreenSlug(slug)` | `.slug(slug)` | The address, `roles` by default |
+| `RolesScreenLabel(label)` | `.label(label)` | The name in the menu |
+| `RolesScreenIcon(icon)` | `.icon(icon)` | The icon in the menu |
+| `RolesScreenGroup(group)` | `.group(group)` | The group in the menu |
+| `RolesScreenAllow(fn)` | `.allow(fn)` | Who may use it, on top of its permissions |
 
-You can also create and assign roles in code, such as in a seeder:
+It has four permissions, which are in the list with the others: `roles.view`, `roles.create`, `roles.update` and
+`roles.action.delete`. A super admin always has them. With [multi-tenancy](panel/tenancy.md), each tenant has roles
+of its own.
+
+The screen keeps its own rules, on the server, so nobody gets more than they have:
+
+- A permission the visitor doesn't have is left out when they save a role. Unknown permissions are refused.
+- A role that can do something the visitor can't is only shown. They can't change it or delete it, and a bulk delete
+  leaves it alone.
+- Saving a role needs the version the form was opened with (the `X-Larakit-Version` header), so two people never
+  overwrite each other.
+
+### Roles in a person's form
+
+A users screen can give roles too, with one field:
+
+```go
+larakit.For[models.User]("users", "Users").
+	Columns(larakit.Text("name", "Name")).
+	Form(fill, larakit.TextInput("name", "Name"), larakit.RolesField("Roles"))
+```
+
+```rust
+Resource::new("users", "Users", User::query)
+    .columns([text("name", "Name", |u: &User| u.name.clone())])
+    .form([text_input("name", "Name", |u: &User| u.name.clone()), larakit::roles_field("Roles")], create, update)
+```
+
+It lists the roles as checkboxes and keeps them for the record's id, which must be the id that `User` gives. The
+form's input needs no field for it, and `fill` (Rust: `create` and `update`) leaves it alone: the panel saves the
+roles in the same transaction as the record.
+
+It needs the Roles screen, and keeps its rules: only someone who may update roles sees the field, a role that can do
+something the visitor can't is shown but can't be ticked or unticked, and nobody can change their own roles. A form
+that doesn't send the field leaves the roles as they are.
+
+### Giving roles in code
+
+Roles can also be created and given in code, such as in a seeder.
 
 | Go | Rust | What it does |
 |---|---|---|

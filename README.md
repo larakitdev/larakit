@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://demo.larakit.com"><img alt="Try the live demo" src="docs/images/demo-button.svg" height="52"></a>
   &nbsp;
-  <a href="docs/README.md"><img alt="Read the docs" src="docs/images/docs-button.svg" height="52"></a>
+  <a href="https://larakit.com/docs"><img alt="Read the docs" src="docs/images/docs-button.svg" height="52"></a>
 </p>
 
 <p align="center">

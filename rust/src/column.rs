@@ -5,8 +5,8 @@ use serde_json::{Map, Value, json};
 use crate::resource::{Column, Read};
 
 pub(crate) const TONES: [&str; 12] = [
-    "gray", "primary", "info", "success", "warning", "danger",
-    "indigo", "purple", "rose", "orange", "teal", "cyan",
+    "gray", "primary", "info", "success", "warning", "danger", "indigo", "purple", "rose",
+    "orange", "teal", "cyan",
 ];
 pub(crate) const BUTTON_VARIANTS: [&str; 5] = ["solid", "soft", "outline", "ghost", "link"];
 pub(crate) const TOGGLE_VARIANTS: [&str; 3] = ["solid", "soft", "outline"];
@@ -276,7 +276,11 @@ impl<M> Column<M> {
             v["look"] = Value::Object(look);
         }
         if !self.summaries.is_empty() {
-            v["summaries"] = self.summaries.iter().map(crate::resource::Summary::define).collect();
+            v["summaries"] = self
+                .summaries
+                .iter()
+                .map(crate::resource::Summary::define)
+                .collect();
         }
         if let Some(editable) = &self.editable {
             v["editable"] = editable.define();

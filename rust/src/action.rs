@@ -69,11 +69,11 @@ impl ActionMeta {
         }
     }
 
-    pub(crate) fn define(&self) -> Value {
+    pub(crate) fn define(&self, request: &Request) -> Value {
         let mut v = json!({
             "name": self.name,
-            "label": self.label,
-            "confirm": self.confirm,
+            "label": crate::words::word(request, self.label),
+            "confirm": crate::words::word(request, self.confirm),
             "danger": self.danger,
             "icon": self.icon,
         });
@@ -154,8 +154,7 @@ pub struct Action<M> {
     pub(crate) form: Option<ActionForm<M>>,
 }
 
-type RunBulk<M> =
-    Arc<dyn Fn(&Request, Vec<M>) -> BoxFuture<laravel::Result<String>> + Send + Sync>;
+type RunBulk<M> = Arc<dyn Fn(&Request, Vec<M>) -> BoxFuture<laravel::Result<String>> + Send + Sync>;
 
 /// A named operation on several models.
 pub struct Bulk<M> {
@@ -354,7 +353,7 @@ impl<M: 'static> Action<M> {
     }
 
     pub(crate) fn define(&self, request: &Request) -> Value {
-        let mut v = self.meta.define();
+        let mut v = self.meta.define(request);
         if !self.place.is_empty() {
             v["place"] = self.place.into();
         }
@@ -389,8 +388,8 @@ impl<M: 'static> Bulk<M> {
         }
     }
 
-    pub(crate) fn define(&self) -> Value {
-        self.meta.define()
+    pub(crate) fn define(&self, request: &Request) -> Value {
+        self.meta.define(request)
     }
 
     /// Does the work. The caller has checked that it is allowed for every item.

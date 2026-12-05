@@ -33,8 +33,8 @@ var (
 		"radius", "btn-radius", "input-radius", "card-radius", "badge-radius",
 		"font", "font-mono", "space",
 	}
-	badToken   = regexp.MustCompile(`[;{}<>]|(?i:url\()`)
-	goodSheet  = regexp.MustCompile(`^/[^/\\]`)
+	badToken  = regexp.MustCompile(`[;{}<>]|(?i:url\()`)
+	goodSheet = regexp.MustCompile(`^/[^/\\]`)
 )
 
 func (t Theme) prepare(plugins map[string]Preset) (Theme, error) {

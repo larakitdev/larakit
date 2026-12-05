@@ -34,7 +34,7 @@ These are the files it touches:
 | The panel | creates `admin/admin.go` | creates `src/admin.rs` |
 | Registering it | adds `admin.Panel()` to `Packages` in `bootstrap/app.go`, and imports your `admin` package | adds `providers.add(crate::admin::panel());` to `with_providers` in `src/app.rs` |
 | The module | | adds `pub mod admin;` to `src/lib.rs` |
-| The dependency | none: `go mod tidy` fetches the module | adds `larakit = "0.3.0"` to `[dependencies]` in `Cargo.toml` |
+| The dependency | none: `go mod tidy` fetches the module | adds `larakit = "0.4.0"` to `[dependencies]` in `Cargo.toml` |
 
 In Go it runs `gofmt` on the files it wrote. When it is done it prints what to run next:
 
@@ -130,10 +130,10 @@ You can also add Larakit yourself. First add the package:
 
 ```bash
 # Go
-go get github.com/larakitdev/larakit-go@v0.3.0
+go get github.com/larakitdev/larakit-go@v0.4.0
 
 # Rust
-cargo add larakit@0.3.0
+cargo add larakit@0.4.0
 ```
 
 Then write a panel. `Access` decides who may enter. It is required: in Go a panel without `Access` refuses to

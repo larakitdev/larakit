@@ -44,7 +44,7 @@ A field that has no file sends an empty value.
 | Go | Rust | What it does |
 | --- | --- | --- |
 | `Image()` | `image()` | Accepts JPEG, PNG, GIF and WebP pictures, and shows them. |
-| `Accept(kinds...)` | `accept([kinds])` | Accepts only these kinds of files: `"pdf"`, `"application/pdf"` or `"image/*"`. |
+| `Accept(kinds...)` | `accept([kinds])` | Accepts only these kinds of files: `"pdf"`, `"application/pdf"` or `"image/*"`. HTML, SVG, XML and JavaScript are taken only when named exactly, such as `"image/svg+xml"`. |
 | `MaxSize(kb)` | `max_size(kb)` | The largest file, in kilobytes. The default is 10240, which is 10 MB. |
 | `Directory(dir)` | `directory(dir)` | The directory the files go to, such as `"covers"`. The default is the screen's name, such as `posts`. |
 | `Disk(name)` | `disk(name)` | The storage disk of the files, such as `"public"`. The default is your application's default disk. |

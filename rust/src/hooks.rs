@@ -331,10 +331,7 @@ impl HookItem {
                 check_tone("hook badge", label, "color", color)
             }
             HookKind::Banner {
-                title,
-                icon,
-                color,
-                ..
+                title, icon, color, ..
             } => {
                 if title.is_empty() {
                     return Err("larakit: hook banner needs a title".into());
@@ -466,10 +463,11 @@ pub(crate) async fn execute_hook_action(
     name: &str,
     request: Request,
 ) -> laravel::Result<Value> {
-    let found = hooks
-        .values()
-        .flatten()
-        .find_map(|item| item.action_ref().filter(|a| a.name == name).map(|a| (item, a)));
+    let found = hooks.values().flatten().find_map(|item| {
+        item.action_ref()
+            .filter(|a| a.name == name)
+            .map(|a| (item, a))
+    });
     let (action, extra_allowed) = match found {
         Some((item, action)) => (Some(action), (item.allow)(&request)),
         None => (None, false),

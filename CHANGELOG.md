@@ -2,6 +2,43 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.4.0 (2026-12-05)
+
+- The server's own messages are in the visitor's language: validation errors, the Roles screen's messages, the
+  default Delete action and its confirmation, and the built-in permission names. They come from the same language files,
+  under keys that start with `server.` and `roles.`. Every text is now in all 64 languages, and a test keeps it so.
+- The Roles screen no longer lets anyone make a role stronger than themselves: a permission the visitor doesn't have
+  is left out when they save a role, and a role that has one can't be changed or deleted by them (403; a bulk delete
+  skips it). Unknown permissions are refused. Its texts are translated, and Go and Rust now answer the same: roles by
+  id, `permissions_count` and `users_count` columns, and `X-Larakit-Version` needed to save. Rust's `RolesScreen` gets
+  `.slug(...)` and `.allow(...)`, as Go has.
+- Security review (LA-248). `protocol/conformance/attacks.json` tries what someone might do to get more than they were
+  given, in both languages. Fixed on the way:
+  - A file is sent only through a record the visitor may see that has it, or to the visitor who uploaded it. The UI
+    asks with `&record=`.
+  - Keys that are no field of the form no longer reach the input struct.
+  - A page's form keeps the rules of its fields (`AllowSee`, `AllowChange`). An action's form refuses them, as they
+    would mean nothing there.
+  - A `List` widget that opens a screen is shown only to visitors who may see that screen.
+  - HTML, SVG, XML and JavaScript uploads need their exact kind in `Accept`; `image/*` no longer takes SVG.
+  - The options of a remote select are only for those who fill in the form. A visitor who only looks gets the labels
+    of what a record they see has, with `&record=`, which the UI sends.
+  - Adding an option to a select also asks `AllowCreate`.
+  - A table search is at most 100 characters, as the global search.
+  - Screens can't be named `page` or `widget`.
+  - Rust: the panel's page keeps its security policy at `/admin/` too.
+- Rust: `.super_admins([...])` now adds to `.super_admin(...)` instead of replacing it, as `SuperAdmins` and `Super`
+  do in Go.
+- A roles field for a person's form: `RolesField("Roles")` in Go and `roles_field("Roles")` in Rust. It lists the
+  roles as checkboxes and saves them with the record, with the rules of the Roles screen; nobody can change their own
+  roles, also with an id that differs only by a space or letter case. See
+  [Roles in a person's form](docs/permissions.md#roles-in-a-persons-form).
+- The HTML of a rich editor is now cleaned on the server too, before the input is validated, with the same tags the
+  panel allows. Until now only the browser cleaned it, so a request sent around the panel could save a script. Go
+  uses [bluemonday](https://github.com/microcosm-cc/bluemonday), Rust uses [ammonia](https://crates.io/crates/ammonia).
+- Dependencies are checked for known vulnerabilities on every pull request and once a week: `govulncheck`,
+  `cargo audit` and `npm audit`. [SECURITY.md](SECURITY.md) says what to report and what helps.
+
 ## 0.3.0 (2026-12-05)
 
 - **Rich button system & ToggleButtons**: Added 12 semantic color tones (`gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal`, `cyan`), 5 style variants (`solid`, `soft`, `outline`, `ghost`, `link`), 4 sizes (`xs`, `sm`, `md`, `lg`), `IconOnly` buttons, and `ToggleButtons` with `Solid`/`Soft`/`Outline`, `FullWidth`, and `Choice.Icon` support.
@@ -15,23 +52,22 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## 0.2.0 (2026-12-05)
 
-- **Localization (64 languages + RTL)**: Bundles all 64 Laravel Filament languages (`am` through `zh_TW`),
-  with automatic RTL layout direction for Arabic (`ar`), Central Kurdish (`ckb`), Persian (`fa`), Hebrew (`he`),
-  and Urdu (`ur`). Configure via `Locale` / `LocaleOf` in Go or `.locale(...)` / `.locale_by(...)` in Rust.
-- **Laravel-style language publishing & custom overrides**: Publish editable `<locale>.json` files into
-  `lang/vendor/larakit/` via `npx larakit lang list` and `npx larakit lang publish <code>`. Partial overrides,
-  custom new languages (with optional `"_dir": "rtl"`), embedded `LangFS`, and programmatic `Translations` /
-  `TranslationsOf` (Rust: `.lang_dir(...)`, `.translations(...)`, `.translations_by(...)`) layer cleanly on top
-  of built-in strings.
-- **Delayed loading skeletons & replaceable slots**: Responses faster than `LoadingDelay` (default `150` ms) render no
-  skeleton flash; slower loads display tailored placeholders. Plugins can now replace `loading` and `empty` parts
-  in addition to `nav`, `topbar`, `table`, `form`, and `dashboard`.
-- **Built-in rich text editor & color picker**: Added `RichEditor` (Rust: `rich_editor`) with strict HTML sanitization
-  and configurable `.Toolbar(...)` buttons, plus `TextInput(...).Color()` (Rust: `.color()`).
-- **Page forms with layout groups**: `NewPageForm` (Go) and `Page::form` (Rust) now accept `Section`, `Tabs`, `Fieldset`,
-  and `Grid` containers alongside `.Columns(...)` / `.form_columns(...)`.
-- **Lucide icons & visual polish**: Replaced custom UI paths with `lucide-react` icons and refined the default `ink`
-  theme contrast, elevation, and typography.
+- The panel speaks the 64 languages of Filament, from `am` to `zh_TW`. Pick one with `Locale` in Go and `.locale(...)`
+  in Rust, or one for each visitor with `LocaleOf` and `.locale_by(...)`. Arabic, Central Kurdish, Persian, Hebrew
+  and Urdu are shown right to left. See [Localization](docs/panel/localization.md).
+- Change the panel's texts as in Laravel: `npx larakit lang publish tr` copies `tr.json` into `lang/vendor/larakit/`,
+  where you edit it, and `npx larakit lang list` lists the languages. A file can change a few texts or add a
+  language of its own, with `"_dir": "rtl"` if it is written right to left. Texts can also come from code:
+  `Translations` and `TranslationsOf` in Go, `.translations(...)` and `.translations_by(...)` in Rust, and files
+  from `LangFS` in Go or `.lang_dir(...)` in Rust.
+- A loading placeholder appears only when an answer takes longer than `LoadingDelay`, 150 ms by default, so fast
+  pages don't flicker. Plugins can replace the `loading` and `empty` parts too.
+- A rich editor: `RichEditor` in Go and `rich_editor` in Rust, with the buttons of its toolbar set by
+  `.Toolbar(...)`. Its HTML is cleaned in the browser.
+- A color picker: `TextInput(...).Color()` in Go and `.color()` in Rust.
+- A page's form can be arranged with `Section`, `Tabs`, `Fieldset` and `Grid`, and `.Columns(...)` in Go or
+  `.form_columns(...)` in Rust, as a resource's form can.
+- The icons are [Lucide](https://lucide.dev) icons now, and the `ink` theme has clearer contrast, shadows and type.
 
 ## 0.1.0 (2026-12-05)
 

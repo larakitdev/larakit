@@ -65,7 +65,58 @@ fn dig<'a>(v: &'a Value, path: &str) -> Option<&'a Value> {
 
 #[laravel::test(app = create)]
 async fn conformance(app: Application) {
-    let Some(cases) = protocol_file("../protocol/conformance/cases.json") else {
+    run_cases(&app, "../protocol/conformance/cases.json").await;
+}
+
+/// The role screen. The visitor is the X-User header, and X-Super makes them a super admin.
+fn with_role_screen() -> Application {
+    let roles = larakit::Roles::new(|request: Request| async move {
+        Ok(request.header("x-user").map(str::to_owned))
+    })
+    .super_admin(|request: Request| async move { Ok(request.header("x-super") == Some("1")) })
+    .super_admins(["6"]);
+    app::configure_with(
+        app::panel(|_| true)
+            .screen(app::users())
+            .roles(roles)
+            .roles_screen(),
+    )
+    .for_testing(env!("CARGO_MANIFEST_DIR"))
+    .with_env("DATABASE_URL", database())
+    .refresh_database()
+    .create()
+}
+
+#[test]
+fn the_roles_field_needs_the_roles_screen() {
+    let roles = || larakit::Roles::new(|_: Request| async { Ok(None) });
+    let panel = || Panel::new("x", "/admin", |_| true).screen(app::users());
+    let problem = panel().check().unwrap_err();
+    assert!(
+        problem.contains("needs roles and the roles screen"),
+        "{problem}"
+    );
+    let problem = panel().roles(roles()).check().unwrap_err();
+    assert!(
+        problem.contains("needs roles and the roles screen"),
+        "{problem}"
+    );
+    panel().roles(roles()).roles_screen().check().unwrap();
+}
+
+#[laravel::test(app = with_role_screen)]
+async fn role_conformance(app: Application) {
+    run_cases(&app, "../protocol/conformance/roles.json").await;
+}
+
+/// What someone might do to get more than they were given.
+#[laravel::test(app = with_role_screen)]
+async fn attacks(app: Application) {
+    run_cases(&app, "../protocol/conformance/attacks.json").await;
+}
+
+async fn run_cases(app: &Application, file: &str) {
+    let Some(cases) = protocol_file(file) else {
         return;
     };
     let cases: Value = serde_json::from_str(&cases).unwrap();
@@ -91,6 +142,7 @@ async fn conformance(app: Application) {
             "GET" => app.get(&url),
             "POST" => app.post(&url).json(value(&case["body"])),
             "PUT" => app.put(&url).json(value(&case["body"])),
+            "DELETE" => app.delete(&url),
             other => panic!("{other}"),
         };
         let mut request = request.header("accept", "application/json");
@@ -1392,6 +1444,7 @@ async fn uploads(app: Application) {
     disk.assert_exists(&path).await;
     let file = app
         .get(format!("/admin/api/posts/files/cover?path={path}"))
+        .with_session(serde_json::json!({ "larakit.uploads": mine.clone() }))
         .await;
     assert_eq!(file.status().as_u16(), 200);
     assert!(
@@ -1431,6 +1484,15 @@ async fn uploads(app: Application) {
     assert_eq!(changed.status().as_u16(), 200);
     disk.assert_missing(&path).await;
     disk.assert_exists(&next).await;
+    // Someone else gets a file only through a record they may see that has it.
+    for (record, want) in [("", 404), (id.as_str(), 200), ("1", 404)] {
+        let url = format!("/admin/api/posts/files/cover?path={next}&record={record}");
+        assert_eq!(
+            app.get(url).await.status().as_u16(),
+            want,
+            "record {record:?}"
+        );
+    }
     let gone = app
         .post(format!("/admin/api/posts/{id}/actions/delete"))
         .json(serde_json::json!({}))
@@ -1731,6 +1793,121 @@ async fn locales_are_checked_and_served(app: Application) {
 
     let tr_req: Value = app.get("/admin/api/panel?lang=tr&req=1").await.json();
     assert_eq!(tr_req["messages"]["form.save"], "İstek Özel");
+
+    // The server's own messages are in the visitor's language too.
+    let long = format!("/admin/api/search?lang=tr&q={}", "a".repeat(101));
+    let too_long = app.get(&long).header("accept", "application/json").await;
+    assert_eq!(too_long.status().as_u16(), 422);
+    let body: Value = too_long.json();
+    assert_eq!(body["errors"]["q"][0], "En fazla 100 harfle arayın.");
+}
+
+#[test]
+fn every_locale_has_every_text() {
+    let read = |code: &str| -> std::collections::HashMap<String, String> {
+        let path = format!("{}/locales/{code}.json", env!("CARGO_MANIFEST_DIR"));
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap()
+    };
+    let en = read("en");
+    for code in larakit::LOCALES {
+        let m = read(code);
+        let missing: Vec<_> = en.keys().filter(|k| !m.contains_key(*k)).collect();
+        assert!(missing.is_empty(), "{code} has no {missing:?}");
+    }
+}
+
+/// Every address of the role screen needs the `roles.view` permission.
+#[laravel::test(app = with_role_screen)]
+async fn every_role_address_asks_permission(app: Application) {
+    larakit::save_role(&role("editor", "Editor", &["posts.view"]))
+        .await
+        .unwrap();
+    larakit::give_role("7", "editor").await.unwrap();
+    let routes: Vec<_> = app
+        .routes()
+        .iter()
+        .filter(|r| r.uri.starts_with("/admin/api/roles"))
+        .map(|r| {
+            let path = r.uri.replace("{id}", "1").replace("{action}", "delete");
+            (r.methods.clone(), path)
+        })
+        .collect();
+    let body = serde_json::json!({ "name": "x", "label": "X", "user": "3" });
+    let mut checked = 0;
+    for (methods, path) in routes {
+        for method in methods {
+            let request = match method.as_str() {
+                "GET" => app.get(&path),
+                "POST" => app.post(&path).json(body.clone()),
+                "PUT" => app.put(&path).json(body.clone()),
+                "DELETE" => app.delete(&path),
+                _ => continue,
+            };
+            let response = request
+                .header("accept", "application/json")
+                .header("x-user", "7")
+                .await;
+            checked += 1;
+            let status = response.status().as_u16();
+            assert_eq!(
+                status, 403,
+                "{method} {path} answered {status} without the roles permission"
+            );
+        }
+    }
+    assert!(checked >= 6, "only {checked} addresses were checked");
+    let panel: Value = app
+        .get("/admin/api/panel")
+        .header("x-user", "7")
+        .await
+        .json();
+    let names: Vec<&str> = panel["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|r| r["name"].as_str())
+        .collect();
+    assert!(!names.contains(&"roles"), "{names:?}");
+}
+
+static SHOP: std::sync::Mutex<Option<(String, bool, String)>> = std::sync::Mutex::new(None);
+
+/// A page form whose fields have rules for who sees and changes them.
+fn with_shop_form() -> Application {
+    let nothing = |_: &()| Value::Null;
+    let page = larakit::Page::new("shop", "Shop").form(
+        [
+            larakit::text_input("name", "Name", nothing),
+            larakit::toggle("open", "Open", |_: &()| false).allow_see(|_| false),
+            larakit::text_input("about", "About", nothing).allow_change(|_| false),
+        ],
+        || async { Ok(serde_json::json!({ "name": "shop", "open": true, "about": "kept" })) },
+        |input: app::SettingsInput| async move {
+            *SHOP.lock().unwrap() = Some((input.name, input.open, input.about));
+            Ok("Saved.".to_string())
+        },
+    );
+    app::configure_with(app::panel(|_| true).page(page))
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", database())
+        .refresh_database()
+        .create()
+}
+
+/// What a visitor may not see isn't sent to them, and what they may not change, or what is no
+/// field, never reaches save.
+#[laravel::test(app = with_shop_form)]
+async fn page_form_keeps_field_rules(app: Application) {
+    let values: Value = app.get("/admin/api/shop/form").await.json();
+    assert_eq!(values["values"].get("open"), None);
+    assert_eq!(values["values"]["about"], "kept");
+    let save = app
+        .post("/admin/api/shop/form")
+        .json(serde_json::json!({ "name": "x", "open": false, "about": "evil", "extra": 1 }))
+        .await;
+    assert_eq!(save.status().as_u16(), 200);
+    let saved = SHOP.lock().unwrap().clone();
+    assert_eq!(saved, Some(("x".into(), true, "kept".into())));
 }
 
 #[test]
@@ -1738,20 +1915,30 @@ fn extended_tones_variants_tokens_and_parts_are_checked() {
     let post = larakit::Resource::new("posts", "Posts", app::Post::query)
         .columns([
             larakit::text("title", "Title", |p: &app::Post| p.title.clone()),
-            larakit::badge("status", "Status", |p: &app::Post| p.status.clone())
-                .colors([("a", "indigo"), ("b", "purple"), ("c", "rose"), ("d", "orange"), ("e", "teal"), ("f", "cyan")]),
+            larakit::badge("status", "Status", |p: &app::Post| p.status.clone()).colors([
+                ("a", "indigo"),
+                ("b", "purple"),
+                ("c", "rose"),
+                ("d", "orange"),
+                ("e", "teal"),
+                ("f", "cyan"),
+            ]),
         ])
         .actions([
-            larakit::action::Action::new("pub", "Publish", |_: app::Post| async { Ok(String::new()) })
-                .color("indigo")
-                .solid()
-                .size("sm"),
+            larakit::action::Action::new("pub", "Publish", |_: app::Post| async {
+                Ok(String::new())
+            })
+            .color("indigo")
+            .solid()
+            .size("sm"),
         ])
         .bulk_actions([
-            larakit::action::Bulk::new("arch", "Archive", |_: Vec<app::Post>| async { Ok(String::new()) })
-                .color("teal")
-                .outline()
-                .size("xs"),
+            larakit::action::Bulk::new("arch", "Archive", |_: Vec<app::Post>| async {
+                Ok(String::new())
+            })
+            .color("teal")
+            .outline()
+            .size("xs"),
         ])
         .view_button(larakit::Button {
             color: "cyan",
@@ -1768,7 +1955,10 @@ fn extended_tones_variants_tokens_and_parts_are_checked() {
         .form(
             [
                 larakit::toggle_buttons("status", "Status", &[], |p: &app::Post| p.status.clone())
-                    .choices([larakit::Choice::new("a", "A"), larakit::Choice::new("b", "B")])
+                    .choices([
+                        larakit::Choice::new("a", "A"),
+                        larakit::Choice::new("b", "B"),
+                    ])
                     .colors([("a", "indigo"), ("b", "rose")])
                     .solid()
                     .size("md"),
@@ -1799,8 +1989,10 @@ fn extended_tones_variants_tokens_and_parts_are_checked() {
         Panel::new("x", "/admin", |_| true)
             .screen(
                 larakit::Resource::new("posts", "Posts", app::Post::query).actions([
-                    larakit::action::Action::new("bad", "Bad", |_: app::Post| async { Ok(String::new()) })
-                        .variant("3d")
+                    larakit::action::Action::new("bad", "Bad", |_: app::Post| async {
+                        Ok(String::new())
+                    })
+                    .variant("3d")
                 ])
             )
             .check()
@@ -1811,9 +2003,11 @@ fn extended_tones_variants_tokens_and_parts_are_checked() {
             .screen(
                 larakit::Resource::new("posts", "Posts", app::Post::query).form(
                     [
-                        larakit::toggle_buttons("status", "Status", &[], |p: &app::Post| p.status.clone())
-                            .choices([larakit::Choice::new("a", "A")])
-                            .variant("ghost"),
+                        larakit::toggle_buttons("status", "Status", &[], |p: &app::Post| p
+                            .status
+                            .clone())
+                        .choices([larakit::Choice::new("a", "A")])
+                        .variant("ghost"),
                     ],
                     |_: app::PostInput| async { Err(laravel::abort(500)) },
                     |p: app::Post, _: app::PostInput| async { Ok(p) },
@@ -1888,10 +2082,8 @@ fn empty_filter_app() -> Application {
             text("id", "ID", |p: &app::Post| p.id).sortable(app::Post::id),
             text("title", "Title", |p: &app::Post| p.title.clone()),
         ])
-        .filters([
-            larakit::empty_filter("tags", "Tags", app::Post::tags)
-                .labels("With tags", "Without tags"),
-        ])
+        .filters([larakit::empty_filter("tags", "Tags", app::Post::tags)
+            .labels("With tags", "Without tags")])
         .form(
             [
                 larakit::text_input("title", "Title", |p: &app::Post| p.title.clone()),
@@ -2049,8 +2241,7 @@ async fn optimistic_lock_version_is_deterministic_sha256(app: Application) {
 fn action_ask_and_page_form_are_checked_at_panel_check() {
     use larakit::action::Action;
     use larakit::{
-        Choice, Page, file_upload, hidden_field, nothing, select, select_from, text_input,
-        textarea,
+        Choice, Page, file_upload, hidden_field, nothing, select, select_from, text_input, textarea,
     };
 
     // Constructing Action::ask with hidden or file fields must not panic.
@@ -2063,12 +2254,9 @@ fn action_ask_and_page_form_are_checked_at_panel_check() {
         )
     };
     let make_header = |fields: Vec<larakit::Field<()>>| {
-        Action::ask(
-            "bad",
-            "Bad",
-            fields,
-            |_: (), _: app::NoteInput| async { Ok(String::new()) },
-        )
+        Action::ask("bad", "Bad", fields, |_: (), _: app::NoteInput| async {
+            Ok(String::new())
+        })
     };
     let none = |_: app::TopicInput| async { Ok(Choice::new(1, "a")) };
     let bad_fields = || {
@@ -2103,10 +2291,7 @@ fn action_ask_and_page_form_are_checked_at_panel_check() {
                     text_input("dup", "B", nothing),
                 ],
             ),
-            (
-                "field check",
-                vec![textarea("bio", "Bio", nothing).email()],
-            ),
+            ("field check", vec![textarea("bio", "Bio", nothing).email()]),
         ]
     };
 
@@ -2182,9 +2367,12 @@ fn new_fields_panel() -> Application {
                             .disable_editing_keys()
                             .disable_editing_values()
                             .reorderable(),
-                        toggle_buttons("status", "Status", &["draft", "published"], |p: &app::Post| {
-                            p.status.clone()
-                        })
+                        toggle_buttons(
+                            "status",
+                            "Status",
+                            &["draft", "published"],
+                            |p: &app::Post| p.status.clone(),
+                        )
                         .full_width(),
                         select("kind", "Kind", &[], nothing)
                             .choices([Choice::new("a", "A").icon("check")]),
@@ -2298,10 +2486,7 @@ async fn new_form_fields_and_layout_groups_serialize_accurately(app: Application
         ("resources.0.form.items.0.color", Value::from("warning")),
         ("resources.0.form.items.1.type", Value::from("wizard")),
         ("resources.0.form.items.1.skippable", Value::from(true)),
-        (
-            "resources.0.form.items.1.items.0.type",
-            Value::from("step"),
-        ),
+        ("resources.0.form.items.1.items.0.type", Value::from("step")),
         (
             "resources.0.form.items.1.items.0.heading",
             Value::from("Basics"),
@@ -2319,10 +2504,7 @@ async fn new_form_fields_and_layout_groups_serialize_accurately(app: Application
             "resources.0.form.items.1.items.0.badgeColor",
             Value::from("primary"),
         ),
-        (
-            "resources.0.form.items.1.items.1.type",
-            Value::from("step"),
-        ),
+        ("resources.0.form.items.1.items.1.type", Value::from("step")),
         (
             "resources.0.form.items.1.items.1.heading",
             Value::from("Advanced"),
@@ -2331,7 +2513,10 @@ async fn new_form_fields_and_layout_groups_serialize_accurately(app: Application
         ("resources.0.fields.1.type", Value::from("tags")),
         ("resources.0.fields.1.look.separator", Value::from(",")),
         ("resources.0.fields.1.look.suggestions.0", Value::from("go")),
-        ("resources.0.fields.1.look.suggestions.1", Value::from("rust")),
+        (
+            "resources.0.fields.1.look.suggestions.1",
+            Value::from("rust"),
+        ),
         ("resources.0.fields.1.look.minItems", Value::from(1)),
         ("resources.0.fields.1.look.maxItems", Value::from(5)),
         ("resources.0.fields.1.look.color", Value::from("indigo")),
@@ -2521,8 +2706,13 @@ fn new_form_fields_and_groups_are_checked() {
                                     .length(6)
                                     .numeric()
                                     .submit_on_completion(),
-                                toggle_buttons("status", "Status", &["draft", "published"], nothing)
-                                    .full_width(),
+                                toggle_buttons(
+                                    "status",
+                                    "Status",
+                                    &["draft", "published"],
+                                    nothing,
+                                )
+                                .full_width(),
                             ],
                         )
                         .description("Advanced")
@@ -2659,10 +2849,7 @@ fn new_form_fields_and_groups_are_checked() {
             repeater(
                 "items",
                 "Items",
-                [
-                    text_input("a", "A", nothing),
-                    text_input("a", "B", nothing),
-                ],
+                [text_input("a", "A", nothing), text_input("a", "B", nothing)],
                 nothing,
             ),
             "unique non-empty keys",
@@ -2849,25 +3036,27 @@ fn new_form_fields_and_groups_are_checked() {
     assert!(bad_page.contains("unknown icon"), "{bad_page}");
 
     let good_page = Panel::new("x", "/admin", |_| true)
-        .page(Page::new("settings", "Settings").form(
-            [wizard([step(
-                "Step 1",
-                larakit::items![
-                    callout("Notice")
-                        .description("Check carefully")
-                        .icon("check")
-                        .color("info"),
-                    tags_input("tags", "Tags", nothing).suggestions(["alpha", "beta"]),
-                ],
-            )
-            .description("Step one")
-            .icon("gear")
-            .badge("New")
-            .badge_color("primary")])
-            .skippable()],
-            || async { Ok(serde_json::json!({})) },
-            |_: app::NoteInput| async { Ok(String::new()) },
-        ))
+        .page(
+            Page::new("settings", "Settings").form(
+                [wizard([step(
+                    "Step 1",
+                    larakit::items![
+                        callout("Notice")
+                            .description("Check carefully")
+                            .icon("check")
+                            .color("info"),
+                        tags_input("tags", "Tags", nothing).suggestions(["alpha", "beta"]),
+                    ],
+                )
+                .description("Step one")
+                .icon("gear")
+                .badge("New")
+                .badge_color("primary")])
+                .skippable()],
+                || async { Ok(serde_json::json!({})) },
+                |_: app::NoteInput| async { Ok(String::new()) },
+            ),
+        )
         .check();
     assert_eq!(good_page, Ok(()));
 }

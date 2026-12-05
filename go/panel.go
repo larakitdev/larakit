@@ -149,6 +149,7 @@ func (p *Panel) Check() error {
 	if err != nil {
 		return err
 	}
+	types[rolesFieldType] = p.Roles != nil && p.rolesScreen != nil
 	p.screens, p.widgets = slices.Clone(p.Screens), slices.Clone(p.Dashboard)
 	for _, plugin := range p.Plugins {
 		p.screens = append(p.screens, plugin.Screens...)
@@ -171,7 +172,8 @@ func (p *Panel) Check() error {
 	if err := p.checkLocale(); err != nil {
 		return err
 	}
-	seen := map[string]bool{"panel": true, "dashboard": true, "plugins": true, "notifications": true}
+	// "page" and "widget" start the permissions of pages and widgets, so a screen named so could share one.
+	seen := map[string]bool{"panel": true, "dashboard": true, "plugins": true, "notifications": true, "page": true, "widget": true}
 	for _, s := range p.screens {
 		if !validName.MatchString(s.key()) || seen[s.key()] {
 			return fmt.Errorf("larakit: resource name %q is invalid, reserved or used twice", s.key())
@@ -240,16 +242,17 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 	}
 	app.Middleware(func(m *laravel.Middleware) { m.Global.Append(small) })
 	guard := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+		r = r.WithContext(context.WithValue(r, wordsKey{}, &words{p: p, r: r}))
 		if !p.Access(r) {
 			switch {
 			case p.Login == "":
 				return web.Abort(403)
 			case strings.HasPrefix(r.URL.Path, p.Path+"/api/"):
-				return web.JSON(map[string]any{"message": "Please sign in again.", "login": p.Login}).WithStatus(401)
+				return web.JSON(map[string]any{"message": say(r, "page.signedOut"), "login": p.Login}).WithStatus(401)
 			}
 			return web.Redirect(p.Login)
 		}
-		api, page := strings.HasPrefix(r.URL.Path, p.Path+"/api/"), r.URL.Path == p.Path
+		api, page := strings.HasPrefix(r.URL.Path, p.Path+"/api/"), strings.TrimSuffix(r.URL.Path, "/") == p.Path
 		if api && p.tenancy != nil {
 			var resp *web.Response
 			if r, resp = p.resolveTenancy(r); resp != nil {
@@ -258,7 +261,9 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		}
 		if p.Roles != nil {
 			// The permissions are read once, so a role that was taken counts from the next request.
-			r = r.WithContext(context.WithValue(r, givenKey{}, p.Roles.load(r)))
+			given := p.Roles.load(r)
+			given.panel = p
+			r = r.WithContext(context.WithValue(r, givenKey{}, given))
 		}
 		res := next(r)
 		set := func(key, value string) {
@@ -321,7 +326,7 @@ func (p *Panel) search(r *web.Request) *web.Response {
 		return web.JSON(map[string]any{"groups": groups})
 	}
 	if utf8.RuneCountInString(text) > 100 {
-		return web.Invalid("q", "Search for 100 letters at most.")
+		return web.Invalid("q", say(r, "server.searchTooLong"))
 	}
 	for _, s := range p.screens {
 		group, err := s.lookup(r, text)

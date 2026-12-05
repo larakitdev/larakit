@@ -204,7 +204,50 @@ fn settings() -> Page {
 
 In Rust, `load` returns anything that turns into a JSON object, such as `json!` or a struct that derives `Serialize`.
 The fields are those of an action's form, so a field can't upload files, be hidden or load its options from the server.
-A password field starts empty. A page can have a form, widgets and buttons together; the form comes first.
+A password field starts empty. `AllowSee` and `AllowChange` (Rust: `allow_see`, `allow_change`) work as in a screen's
+form: a field someone may not see isn't sent to them, and one they may not change keeps the value `load` gives. A page
+can have a form, widgets and buttons together; the form comes first.
+
+#### Arrange the form
+
+A page's form takes the same groups as a resource's form: `Section`, `Fieldset`, `Tabs` and `Grid`, which [forms
+and layout](../resources/forms.md#layout) explains. `Columns(n)` in Go and `form_columns(n)` in Rust put that many
+fields or groups side by side at the top of the form; the default is 1.
+
+```go
+Form(larakit.NewPageForm(loadSettings, saveSettings,
+	larakit.Section("Shop",
+		larakit.TextInput("name", "Shop name").Required(),
+		larakit.Toggle("open", "Open for orders"),
+	).Columns(2),
+	larakit.Section("Look",
+		larakit.TextInput("color", "Brand color").Color(),
+	),
+).Columns(2))
+```
+
+```rust
+Page::new("settings", "Settings")
+    .icon("gear")
+    .form(
+        items![
+            section(
+                "Shop",
+                items![
+                    text_input("name", "Shop name", nothing).required(),
+                    toggle("open", "Open for orders", |_: &()| false),
+                ],
+            )
+            .columns(2),
+            section("Look", [text_input("color", "Brand color", nothing).color()]),
+        ],
+        load_settings,
+        save_settings,
+    )
+    .form_columns(2)
+```
+
+In Rust, call `form_columns` after `form`.
 
 ### Who may open it
 

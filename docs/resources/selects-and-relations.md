@@ -248,6 +248,10 @@ select_search(
 Here `countries` stands for your own code. Larakit shows the first 50 options that `search` gives, and asks again as
 the text changes. `SelectFrom` is a `SelectSearch` that Larakit writes for you.
 
+Only people who may fill in the form get these options: they may create records and change the field there, or update
+them and change it there. Someone who may only look at a record gets the labels of the values it already has, and
+nothing more. See [Security](../security.md).
+
 ## Create a new option
 
 A select that gets its options from the server, `SelectFrom`, `SelectMany` or `SelectSearch`, can let people add an

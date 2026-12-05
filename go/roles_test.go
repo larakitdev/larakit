@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	larakit "github.com/larakitdev/larakit-go"
+	"github.com/larakitdev/larakit-go/internal/testapp/app"
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -103,6 +104,22 @@ func TestRolesTakeThePlaceOfCan(t *testing.T) {
 	p.Can, p.Roles.User = nil, nil
 	if err := p.Check(); err == nil {
 		t.Error("Roles without User was accepted")
+	}
+}
+
+func TestTheRolesFieldNeedsTheRolesScreen(t *testing.T) {
+	p := &larakit.Panel{Path: "/admin", Access: func(*web.Request) bool { return true },
+		Screens: []larakit.Screen{app.Users()}}
+	if err := p.Check(); err == nil || !strings.Contains(err.Error(), "needs Roles and the roles screen") {
+		t.Errorf("a roles field without roles: %v", err)
+	}
+	p.Roles = &larakit.Roles{User: func(context.Context) string { return "" }}
+	if err := p.Check(); err == nil || !strings.Contains(err.Error(), "needs Roles and the roles screen") {
+		t.Errorf("a roles field without the screen: %v", err)
+	}
+	p.RolesScreen()
+	if err := p.Check(); err != nil {
+		t.Error(err)
 	}
 }
 

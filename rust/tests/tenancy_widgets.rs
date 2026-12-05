@@ -42,10 +42,9 @@ fn tenant_resolver(req: Request) -> std::future::Ready<laravel::Result<Vec<Tenan
 }
 
 fn tenanted_roles_app() -> Application {
-    let roles = Roles::new(|req: Request| async move {
-        Ok(req.header("x-user").map(str::to_owned))
-    })
-    .super_admins(["root"]);
+    let roles =
+        Roles::new(|req: Request| async move { Ok(req.header("x-user").map(str::to_owned)) })
+            .super_admins(["root"]);
 
     let posts = Resource::new("posts", "Posts", app::Post::query)
         .columns([text("title", "Title", |p: &app::Post| p.title.clone())])
@@ -104,13 +103,13 @@ fn tenanted_roles_app() -> Application {
                 "status",
                 "Status",
                 app::Post::status,
-                [Choice::new("draft", "Draft"), Choice::new("published", "Published")],
+                [
+                    Choice::new("draft", "Draft"),
+                    Choice::new("published", "Published"),
+                ],
             )]),
             pie_chart("by-status-pie", "By status", || async {
-                Ok(vec![
-                    Point::new("Draft", 4),
-                    Point::new("Published", 6),
-                ])
+                Ok(vec![Point::new("Draft", 4), Point::new("Published", 6)])
             }),
             pie_chart_with_request("negative-pie", "Bad pie", |_| async {
                 Ok(vec![Point::new("Oops", -1)])
@@ -449,21 +448,11 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     assert!(perm_options.iter().any(|o| o["value"] == "posts.view"));
     assert!(perm_options.iter().any(|o| o["value"] == "roles.view"));
 
-    // GET /admin/api/roles/permissions lists all panel permissions.
-    let perms: Value = app
-        .get("/admin/api/roles/permissions")
-        .header("x-user", "root")
-        .await
-        .json();
-    let perm_names: Vec<&str> = perms["permissions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|p| p["name"].as_str())
-        .collect();
-    assert!(perm_names.contains(&"posts.view"));
-    assert!(perm_names.contains(&"roles.create"));
-    assert!(perm_names.contains(&"roles.action.delete"));
+    assert!(
+        perm_options
+            .iter()
+            .any(|o| o["value"] == "roles.action.delete")
+    );
 
     // Create role in "acme".
     let created = app
@@ -477,6 +466,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
         }))
         .await;
     assert_eq!(created.status().as_u16(), 201);
+    let acme_id = created.json()["id"].as_str().unwrap().to_owned();
 
     // Duplicate role name in same tenant fails with 422.
     assert_eq!(
@@ -491,15 +481,25 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     );
 
     // Same role name in "beta" succeeds independently.
+    let beta = app
+        .post("/admin/api/roles")
+        .header("x-user", "root")
+        .header("X-Larakit-Tenant", "beta")
+        .json(
+            json!({ "name": "reviewer", "label": "Beta Reviewer", "permissions": ["posts.view"] }),
+        )
+        .await;
+    assert_eq!(beta.status().as_u16(), 201);
+    let beta_id = beta.json()["id"].as_str().unwrap().to_owned();
+    // A role of another tenant is not found.
     assert_eq!(
-        app.post("/admin/api/roles")
+        app.get(format!("/admin/api/roles/{beta_id}"))
             .header("x-user", "root")
-            .header("X-Larakit-Tenant", "beta")
-            .json(json!({ "name": "reviewer", "label": "Beta Reviewer", "permissions": ["posts.view"] }))
+            .header("X-Larakit-Tenant", "acme")
             .await
             .status()
             .as_u16(),
-        201
+        404
     );
 
     // List in acme shows only acme's role.
@@ -514,7 +514,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
 
     // Show & update with optimistic lock check.
     let shown: Value = app
-        .get("/admin/api/roles/reviewer")
+        .get(format!("/admin/api/roles/{acme_id}"))
         .header("x-user", "root")
         .header("X-Larakit-Tenant", "acme")
         .await
@@ -524,7 +524,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
 
     // Stale version returns 409.
     assert_eq!(
-        app.put("/admin/api/roles/reviewer")
+        app.put(format!("/admin/api/roles/{acme_id}"))
             .header("x-user", "root")
             .header("X-Larakit-Tenant", "acme")
             .header("X-Larakit-Version", "stale-version")
@@ -537,7 +537,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
 
     // Valid version updates cleanly.
     let updated = app
-        .put("/admin/api/roles/reviewer")
+        .put(format!("/admin/api/roles/{acme_id}"))
         .header("x-user", "root")
         .header("X-Larakit-Tenant", "acme")
         .header("X-Larakit-Version", &version)
@@ -549,7 +549,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     assert_eq!(updated.status().as_u16(), 200);
 
     let after: Value = app
-        .get("/admin/api/roles/reviewer")
+        .get(format!("/admin/api/roles/{acme_id}"))
         .header("x-user", "root")
         .header("X-Larakit-Tenant", "acme")
         .await
@@ -562,7 +562,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
 
     // Delete in acme does not delete beta's reviewer.
     assert_eq!(
-        app.post("/admin/api/roles/reviewer/actions/delete")
+        app.post(format!("/admin/api/roles/{acme_id}/actions/delete"))
             .header("x-user", "root")
             .header("X-Larakit-Tenant", "acme")
             .json(json!({}))
@@ -572,7 +572,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
         200
     );
     assert_eq!(
-        app.get("/admin/api/roles/reviewer")
+        app.get(format!("/admin/api/roles/{acme_id}"))
             .header("x-user", "root")
             .header("X-Larakit-Tenant", "acme")
             .await
@@ -581,7 +581,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
         404
     );
     assert_eq!(
-        app.get("/admin/api/roles/reviewer")
+        app.get(format!("/admin/api/roles/{beta_id}"))
             .header("x-user", "root")
             .header("X-Larakit-Tenant", "beta")
             .await
@@ -595,10 +595,10 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
         .post("/admin/api/roles/bulk/delete")
         .header("x-user", "root")
         .header("X-Larakit-Tenant", "beta")
-        .json(json!({ "ids": ["reviewer"] }))
+        .json(json!({ "ids": [beta_id] }))
         .await;
     assert_eq!(bulk.status().as_u16(), 200);
-    assert_eq!(bulk.json()["done"], 1);
+    assert_eq!(bulk.json()["message"], "1 deleted.");
 }
 
 #[laravel::test(app = tenanted_roles_app)]
@@ -618,14 +618,20 @@ async fn widget_upgrades_and_request_aware_closures(app: Application) {
     assert_eq!(summary["filters"][0]["key"], "status");
     assert!(summary.get("stacked").is_none());
 
-    let pie = widgets.iter().find(|w| w["name"] == "by-status-pie").unwrap();
+    let pie = widgets
+        .iter()
+        .find(|w| w["name"] == "by-status-pie")
+        .unwrap();
     assert_eq!(pie["type"], "pie");
     assert!(pie.get("empty").is_none());
     assert!(pie.get("filters").is_none());
     assert!(pie.get("deferFilters").is_none());
     assert!(pie.get("assistive").is_none());
 
-    let area = widgets.iter().find(|w| w["name"] == "traffic-area").unwrap();
+    let area = widgets
+        .iter()
+        .find(|w| w["name"] == "traffic-area")
+        .unwrap();
     assert_eq!(area["type"], "area");
     assert_eq!(area["stacked"], true);
 

@@ -84,9 +84,10 @@ impl<M: Model> Resource<M> {
                 if exists && !s.allows(&req, &format!("action.{action}")) {
                     return Err(laravel::abort(403));
                 }
+                let words = crate::words::of(&req);
                 execute(&s.headers, &action, req, ())
                     .await
-                    .map(|message| Json(json!({ "message": message })))
+                    .map(|message| Json(json!({ "message": words.word(&message) })))
             }),
         );
         route.get(
@@ -110,7 +111,7 @@ impl<M: Model> Resource<M> {
         route.get(
             &format!("{base}/files/{{field}}"),
             with_seen_params(&self, |s, field: String, req| async move {
-                s.file(&field, &req)
+                s.file(&field, &req).await
             }),
         );
         route.post(
@@ -137,9 +138,10 @@ impl<M: Model> Resource<M> {
         );
         route.put(
             &format!("{base}/{{id}}"),
-            with_seen_params(&self, |s, id: String, req| async move {
-                s.edit(&id, req).await
-            }),
+            with_seen_params(
+                &self,
+                |s, id: String, req| async move { s.edit(&id, req).await },
+            ),
         );
         route.patch(
             &format!("{base}/{{id}}/cell"),
@@ -157,9 +159,10 @@ impl<M: Model> Resource<M> {
                 if !s.allows(&req, &format!("action.{action}")) {
                     return Err(laravel::abort(403));
                 }
+                let words = crate::words::of(&req);
                 run_action(found, req, model)
                     .await
-                    .map(|message| Json(json!({ "message": message })))
+                    .map(|message| Json(json!({ "message": words.word(&message) })))
             }),
         );
     }

@@ -3,6 +3,14 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { build } from 'rolldown';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
+// The most app.js may weigh with gzip. Every panel downloads it, so a build that grows past it stops.
+const limit = 150 * 1024;
+const weight = gzipSync(readFileSync('../go/assets/app.js'), { level: 9 }).length;
+if (weight > limit) {
+  console.error(`app.js is ${weight} bytes with gzip, more than the limit of ${limit}. See limit in ui/pack.js.`);
+  process.exit(1);
+}
+
 rmSync('../rust/assets', { recursive: true, force: true });
 cpSync('../go/assets', '../rust/assets', { recursive: true });
 for (const to of ['../go/locales', '../rust/locales', '../cli/locales']) {
