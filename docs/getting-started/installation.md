@@ -34,7 +34,14 @@ These are the files it touches:
 | The panel | creates `admin/admin.go` | creates `src/admin.rs` |
 | Registering it | adds `admin.Panel()` to `Packages` in `bootstrap/app.go`, and imports your `admin` package | adds `providers.add(crate::admin::panel());` to `with_providers` in `src/app.rs` |
 | The module | | adds `pub mod admin;` to `src/lib.rs` |
-| The dependency | none: `go mod tidy` fetches the module | adds `larakit = "0.4.0"` to `[dependencies]` in `Cargo.toml` |
+| The dependency | none: `go mod tidy` fetches the module | adds the compatible crate with Cargo and updates `Cargo.lock` |
+
+For Rust, the installer reads the resolved framework version from Cargo. Laravel Rust 0.1.2 through 0.1.x uses
+`larakit-laravel-01` under the dependency name `larakit`. Laravel Rust 0.2 uses `larakit` directly.
+Both require Rust 1.99 or newer. The installer uses the project's Cargo toolchain, verifies that the
+app and Larakit share one framework package, and runs `cargo check --locked`. On failure it
+restores the edited source files, manifest and workspace lockfile. Earlier 0.1 patches and other framework series receive an
+explicit error. See [Rust installation compatibility](rust-compatibility.md) for the verified versions. Use `--local` with a compatible checkout or staged crate for unpublished builds.
 
 In Go it runs `gofmt` on the files it wrote. When it is done it prints what to run next:
 

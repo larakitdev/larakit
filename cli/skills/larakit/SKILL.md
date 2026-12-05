@@ -33,6 +33,9 @@ npx larakit install
 npx larakit install --path /admin --roles --super 1 --yes
 ```
 
+The Rust installer selects the crate for the app's resolved Laravel Rust series (0.1 or 0.2)
+and runs Cargo check before reporting success. Both series require Rust 1.99 or newer.
+
 Then run migrations:
 
 ```bash

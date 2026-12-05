@@ -8,8 +8,37 @@ import { VERSION } from './install.js';
 
 const work = mkdtempSync(join(tmpdir(), 'larakit-install-'));
 after(() => rmSync(work, { recursive: true }));
+// These skeletons test source edits. rust-compat.test.js exercises real Cargo projects.
+const fakeBin = join(work, 'bin');
+mkdirSync(fakeBin);
+writeFileSync(join(fakeBin, 'cargo'), `#!${process.execPath}
+const fs = require('node:fs');
+const path = require('node:path');
+const dir = process.cwd();
+const manifest = path.join(dir, 'Cargo.toml');
+const text = fs.readFileSync(manifest, 'utf8');
+const [, command, subcommand] = process.argv.slice(1);
+const version = fs.existsSync('framework-version') ? fs.readFileSync('framework-version', 'utf8') : '0.2.0';
+const app = { id: 'app', name: 'rsapp', manifest_path: manifest };
+const framework = { id: 'framework', name: 'laravel-rust', version };
+const kit = { id: 'kit', name: 'larakit' };
+const dep = (name, pkg) => ({ name, pkg, dep_kinds: [{ kind: null }] });
+if (command === 'add') {
+  if (version === '0.1.6' && subcommand !== 'larakit-laravel-01@${VERSION}') process.exit(9);
+  fs.writeFileSync(manifest, text.replace('[dependencies]\\n', '[dependencies]\\nlarakit = "' + subcommand.split('@')[1] + '"\\n'));
+  fs.writeFileSync('Cargo.lock', 'changed');
+} else if (command === 'metadata') {
+  console.log(JSON.stringify({ workspace_root: dir, packages: [app, framework, kit], resolve: { nodes: [
+    { id: 'app', deps: [dep('laravel', 'framework'), ...(/^larakit =/m.test(text) ? [dep('larakit', 'kit')] : [])] },
+    { id: 'kit', deps: [dep('laravel', 'framework')] },
+  ] } }));
+} else if (command === 'check' && fs.existsSync('fail-check')) {
+  console.error('intentional check failure');
+  process.exitCode = 1;
+}
+`, { mode: 0o755 });
 const cli = (cwd, ...args) => {
-  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), ...args], { cwd, env: { ...process.env, PATH: fakeBin + ':' + process.env.PATH }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   return { code: r.status, out: r.stdout + r.stderr };
 };
 const read = (dir, file) => readFileSync(join(dir, file), 'utf8');
@@ -119,7 +148,7 @@ test('Rust: install with roles, then again', () => {
   assert.ok(read(dir, 'Cargo.toml').includes(`[dependencies]\nlarakit = "${VERSION}"\nlaravel-rust`));
 
   const files = ['src/admin.rs', 'src/app.rs', 'src/lib.rs', 'Cargo.toml'].map((f) => read(dir, f));
-  assert.match(cli(dir, 'install', '--yes').out, /installed already\. Nothing changed/);
+  assert.match(cli(dir, 'install', '--yes').out, /configuration verified/);
   assert.deepEqual(['src/admin.rs', 'src/app.rs', 'src/lib.rs', 'Cargo.toml'].map((f) => read(dir, f)), files);
 });
 
@@ -168,4 +197,38 @@ test('Without the User model of a new application, the panel has no user menu', 
     assert.equal(r.code, 0, r.out);
     assert.doesNotMatch(read(dir, panel), /Logout|logout|models/);
   }
+});
+
+test('Rust: failed validation restores the manifest, lockfile and source', () => {
+  const dir = project('rust', { 'Cargo.lock': 'original', 'fail-check': '' });
+  const result = cli(dir, 'install', '--yes');
+  assert.equal(result.code, 2, result.out);
+  assert.match(result.out, /intentional check failure/);
+  assert.doesNotMatch(result.out, /installed|check passed/);
+  assert.equal(existsSync(join(dir, 'src/admin.rs')), false);
+  assert.equal(read(dir, 'Cargo.lock'), 'original');
+  for (const file of ['Cargo.toml', 'src/lib.rs', 'src/app.rs']) {
+    assert.equal(read(dir, file), skeletons.rust[file]);
+  }
+});
+
+test('Rust: unsupported Laravel releases leave the application untouched', () => {
+  const dir = project('rust', { 'framework-version': '0.3.0' });
+  const result = cli(dir, 'install', '--yes');
+  assert.equal(result.code, 2, result.out);
+  assert.match(result.out, /Unsupported Laravel Rust 0.3.0/);
+  assert.equal(existsSync(join(dir, 'src/admin.rs')), false);
+  assert.equal(existsSync(join(dir, 'Cargo.lock')), false);
+});
+
+test('Rust: picks the compatibility package from the resolved version', () => {
+  const result = cli(project('rust', { 'framework-version': '0.1.6' }), 'install', '--yes');
+  assert.equal(result.code, 0, result.out);
+  assert.match(result.out, /Laravel Rust 0.1.6/);
+});
+
+test('Rust: rejects early patches with missing framework APIs', () => {
+  const result = cli(project('rust', { 'framework-version': '0.1.1' }), 'install', '--yes');
+  assert.equal(result.code, 2, result.out);
+  assert.match(result.out, /Unsupported Laravel Rust 0.1.1/);
 });

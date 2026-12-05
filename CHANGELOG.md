@@ -2,6 +2,13 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+- The Rust installer selects the Larakit crate for the app's resolved Laravel Rust version, checks that
+  Cargo shares the framework dependency, and restores its edits if the app fails to compile. The
+  compatibility crate supports Laravel Rust 0.1.2–0.1.6 alongside the main crate for Laravel Rust 0.2.
+  Both use Rust 1.99 or newer.
+
 ## 0.4.0 (2026-12-05)
 
 - The server's own messages are in the visitor's language: validation errors, the Roles screen's messages, the

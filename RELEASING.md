@@ -1,10 +1,11 @@
 # Releasing
 
-Larakit ships three packages from this repository, all with the same version:
+Larakit ships four packages from this repository, all with the same version:
 
 | Package | Where | Version lives in |
 |---|---|---|
 | `larakit` (Rust crate) | crates.io | `rust/Cargo.toml` |
+| `larakit-laravel-01` (Rust compatibility crate) | crates.io | staged from `rust/Cargo.toml` |
 | `larakit` (the command) | npm | `cli/package.json`, and `VERSION` in `cli/install.js` |
 | `github.com/larakitdev/larakit-go` | the Go proxy, from a tag of larakit-go | `cli/template/go/go.mod.tmpl` |
 
@@ -39,10 +40,18 @@ Do these in order: the command installs the crate, so the crate goes first.
 
 2. Publish the crate from `rust`: `cargo publish --features laravel-rust/database-sqlite`. Laravel Rust builds only
    with a database driver, so the check before the upload needs one; applications turn on their own.
-3. Publish the command from `cli`: `npm publish`. npm asks for a two-factor code.
-4. Once the Split workflow has finished, ask the Go proxy for the module, so that pkg.go.dev shows it:
+3. Stage and publish the Laravel Rust 0.1 compatibility crate before the CLI:
+
+   ```bash
+   stage=$(mktemp -d)
+   node scripts/stage-laravel-01.mjs "$stage/rust"
+   cargo publish --manifest-path "$stage/rust/Cargo.toml" --features laravel-rust/database-sqlite
+   ```
+
+4. Publish the command from `cli`: `npm publish`. npm asks for a two-factor code.
+5. Once the Split workflow has finished, ask the Go proxy for the module, so that pkg.go.dev shows it:
    `GOPROXY=https://proxy.golang.org go list -m github.com/larakitdev/larakit-go@v0.1.0`.
-5. Make a GitHub release from the tag, with the changelog's section as its notes. Mark it as the latest release,
+6. Make a GitHub release from the tag, with the changelog's section as its notes. Mark it as the latest release,
    not as a pre-release.
 
 ## After

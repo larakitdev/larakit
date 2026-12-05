@@ -1,6 +1,6 @@
-import { existsSync, readFileSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
 // The panel file is ours as long as it has this line. Roles live between the two markers.
@@ -17,7 +17,11 @@ const files = {
 /** Which language the project in `dir` is written in. */
 function detect(dir, lang) {
   const read = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '');
-  const found = [read('go.mod').includes('go.laravel.com') && 'go', read('Cargo.toml').includes('laravel-rust') && 'rust'].filter(Boolean);
+  const manifest = read('Cargo.toml');
+  const inherited = manifest.includes('workspace') && lang !== 'go' && !manifest.includes('laravel-rust');
+  const rust = manifest.includes('laravel-rust') || (inherited &&
+    rustGraph(dir, ['--no-deps'], true).app.dependencies.some((dep) => dep.name === 'laravel-rust'));
+  const found = [read('go.mod').includes('go.laravel.com') && 'go', rust && 'rust'].filter(Boolean);
   if (lang !== undefined) {
     if (!['go', 'rust'].includes(lang)) throw new Error(`"${lang}" is not a language. Use go or rust.`);
     if (!found.includes(lang)) throw new Error(`This is not a Laravel ${lang === 'go' ? 'Go' : 'Rust'} project: run larakit in the project's directory.`);
@@ -174,26 +178,18 @@ export function planInstall(dir, { lang, path = '/admin', roles = false, superAd
   }
   changes.push(...dependency(dir, lang, local));
   const next = lang === 'go' ? 'Next: run go mod tidy, then go run . migrate.' : 'Next: run cargo run -- migrate.';
-  return { lang, changes, manual, next };
+  return { lang, changes, manual, next, rustInstall: lang === 'rust' ? { local } : undefined };
 }
 
-/** Adds Larakit to go.mod or Cargo.toml when it is missing. */
+/** Adds a local Go checkout to go.mod. */
 function dependency(dir, lang, local) {
-  if (local !== undefined) {
-    if (!existsSync(join(local, lang))) throw new Error(`${local} is not a Larakit checkout: it has no ${lang} directory.`);
-    local = realpathSync(join(local, lang));
-  }
-  if (lang === 'go') {
-    const mod = readFileSync(join(dir, 'go.mod'), 'utf8');
-    if (local === undefined || mod.includes('github.com/larakitdev/larakit-go')) return [];
-    return [{ file: 'go.mod', why: 'use Larakit from ' + local, text: mod.replace(/\n*$/, '\n') + `\nrequire github.com/larakitdev/larakit-go v0.0.0\n\nreplace github.com/larakitdev/larakit-go => ${JSON.stringify(local)}\n` }];
-  }
-  const cargo = readFileSync(join(dir, 'Cargo.toml'), 'utf8');
-  if (/^larakit\s*=/m.test(cargo)) return [];
-  const line = `larakit = ${local === undefined ? `"${VERSION}"` : `{ path = ${JSON.stringify(local)} }`}`;
-  const deps = cargo.match(/^\[dependencies\]\n/m);
-  const text = deps ? cargo.slice(0, deps.index + deps[0].length) + line + '\n' + cargo.slice(deps.index + deps[0].length) : cargo.replace(/\n*$/, '\n') + `\n[dependencies]\n${line}\n`;
-  return [{ file: 'Cargo.toml', why: 'add Larakit', text }];
+  if (lang !== 'go' || local === undefined) return [];
+  const checkout = join(resolve(dir, local), 'go');
+  if (!existsSync(checkout)) throw new Error(`${local} is not a Larakit checkout: it has no go directory.`);
+  local = realpathSync(checkout);
+  const mod = readFileSync(join(dir, 'go.mod'), 'utf8');
+  if (mod.includes('github.com/larakitdev/larakit-go')) return [];
+  return [{ file: 'go.mod', why: 'use Larakit from ' + local, text: mod.replace(/\n*$/, '\n') + `\nrequire github.com/larakitdev/larakit-go v0.0.0\n\nreplace github.com/larakitdev/larakit-go => ${JSON.stringify(local)}\n` }];
 }
 
 function checkIds(ids) {
@@ -230,18 +226,99 @@ export function planRolesRemove(dir, { lang }) {
     after: 'The tables larakit_roles, larakit_role_permissions and larakit_role_users stay, with their rows. Drop them yourself if you want them gone.' };
 }
 
+function cargo(dir, args) {
+  const result = spawnSync('cargo', args, { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (result.error) throw new Error(`Could not run Cargo: ${result.error.message}`);
+  if (result.status !== 0) throw new Error(`cargo ${args[0]} failed:\n${result.stderr || result.stdout}`);
+  return result.stdout;
+}
+
+function rustGraph(dir, args, unresolved = false) {
+  const graph = JSON.parse(cargo(dir, ['metadata', '--format-version', '1', ...args]));
+  const manifest = realpathSync(join(dir, 'Cargo.toml'));
+  const app = graph.packages.find((pkg) => pkg.manifest_path === manifest);
+  if (!app) throw new Error('Run larakit from the Laravel Rust package directory, rather than a virtual workspace root.');
+  if (unresolved) return { graph, app };
+  const direct = (pkg, name) => graph.resolve.nodes.find((node) => node.id === pkg.id).deps
+    .filter((dep) => dep.dep_kinds.some((kind) => kind.kind === null))
+    .map((dep) => ({ name: dep.name, pkg: graph.packages.find((pkg) => pkg.id === dep.pkg) }))
+    .filter((dep) => dep.pkg.name === name || dep.name === name);
+  const frameworks = direct(app, 'laravel-rust');
+  if (frameworks.length !== 1) throw new Error('Expected one active Laravel Rust dependency in the application.');
+  return { app, framework: frameworks[0].pkg, direct };
+}
+
+function installRust(dir, plan, out) {
+  const { graph } = rustGraph(dir, ['--no-deps'], true);
+  const manifest = join(dir, 'Cargo.toml');
+  const paths = [...new Set([manifest, join(graph.workspace_root, 'Cargo.lock'),
+    ...plan.changes.map((change) => join(dir, change.file))])];
+  const originals = paths.map((file) => [file, existsSync(file) ? readFileSync(file) : null]);
+  try {
+    const before = rustGraph(dir, []);
+    const { framework, app, direct } = before;
+    const series = /^(0\.[12])\.\d+$/.exec(framework.version)?.[1];
+    if (!series || (series === '0.1' && Number(framework.version.split('.')[2]) < 2)) {
+      throw new Error(`Unsupported Laravel Rust ${framework.version}. Supported versions are 0.1.2+ in the 0.1 series and stable 0.2.x.`);
+    }
+    const existing = direct(app, 'larakit');
+    const oldPanel = join(dir, files.rust.panel);
+    const previous = existing[0]?.pkg;
+    const recorded = /^larakit = "(\d+\.\d+\.\d+)"\r?$/m.exec(readFileSync(manifest, 'utf8'))?.[1];
+    const repair = existing.length === 1 && previous.name === 'larakit' &&
+      previous.source === 'registry+https://github.com/rust-lang/crates.io-index' &&
+      recorded === previous.version && existsSync(oldPanel) && readFileSync(oldPanel, 'utf8').includes(MADE) &&
+      direct(previous, 'laravel-rust')[0]?.pkg.id !== framework.id;
+    const changeDependency = existing.length === 0 || repair;
+    if (repair) cargo(dir, ['remove', 'larakit']);
+    if (changeDependency) {
+      const { local } = plan.rustInstall;
+      if (local !== undefined) {
+        const root = resolve(dir, local);
+        const crate = existsSync(join(root, 'Cargo.toml')) ? root : join(root, 'rust');
+        cargo(dir, ['add', '--path', realpathSync(crate), '--rename', 'larakit']);
+      } else {
+        const pkg = series === '0.1' ? 'larakit-laravel-01' : 'larakit';
+        cargo(dir, ['add', `${pkg}@${VERSION}`, ...(pkg === 'larakit' ? [] : ['--rename', 'larakit'])]);
+      }
+    }
+    const after = changeDependency ? rustGraph(dir, []) : before;
+    const kits = after.direct(after.app, 'larakit');
+    const kitFrameworks = kits.length === 1 ? after.direct(kits[0].pkg, 'laravel-rust') : [];
+    if (kits.length !== 1 || kits[0].name !== 'larakit' || kitFrameworks.length !== 1 ||
+        kitFrameworks[0].pkg.id !== framework.id ||
+        after.framework.id !== framework.id) {
+      throw new Error(`Larakit must use the same resolved Laravel Rust package as the app (${framework.version}). Check the existing dependency or --local checkout.`);
+    }
+    for (const change of plan.changes) writeFileSync(join(dir, change.file), change.text);
+    out(`Checking ${app.name} with Laravel Rust ${framework.version} using the project's Cargo toolchain...`);
+    cargo(dir, ['check', '--locked', '--package', app.name]);
+    return changeDependency || plan.changes.length > 0;
+  } catch (error) {
+    for (const [file, original] of originals) {
+      if (original === null) rmSync(file, { force: true });
+      else if (!existsSync(file) || !readFileSync(file).equals(original)) writeFileSync(file, original);
+    }
+    throw error;
+  }
+}
+
 /** Shows the plan, asks, and writes. Returns the exit code. */
 export async function apply(dir, plan, { yes, out = console.log }) {
   if (plan.already) {
     out(plan.already + ' Nothing changed.');
     return 0;
   }
-  if (plan.changes.length === 0 && plan.manual.length === 0) {
+  if (plan.rustInstall && plan.manual.length) {
+    throw new Error(plan.manual.join(' '));
+  }
+  if (!plan.rustInstall && plan.changes.length === 0 && plan.manual.length === 0) {
     out('Larakit is installed already. Nothing changed.');
     return 0;
   }
-  if (plan.changes.length) {
+  if (plan.changes.length || plan.rustInstall) {
     out('larakit will change these files:');
+    if (plan.rustInstall) out('  resolve Larakit with Cargo and check the application');
     for (const c of plan.changes) out(`  ${existsSync(join(dir, c.file)) ? 'change' : 'create'}  ${c.file}  (${c.why})`);
     if (!yes) {
       if (!process.stdin.isTTY) throw new Error('Add --yes to change the files without asking.');
@@ -249,6 +326,13 @@ export async function apply(dir, plan, { yes, out = console.log }) {
         out('Nothing changed.');
         return 1;
       }
+    }
+    if (plan.rustInstall) {
+      const changed = installRust(dir, plan, out);
+      out(changed ? 'Larakit installed. Cargo check passed.' : 'Larakit configuration verified. Cargo check passed.');
+      out(plan.next);
+      if (plan.after) out(plan.after);
+      return 0;
     }
     for (const c of plan.changes) {
       mkdirSync(dirname(join(dir, c.file)), { recursive: true });
