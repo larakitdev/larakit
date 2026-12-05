@@ -17,7 +17,7 @@ function resolveState(locale = 'en', dir?: Dir, messages: Messages = {}): State 
   return { locale: clean, bcp47: toBcp47(clean), dir: resolvedDir, messages };
 }
 
-function formatMessage(messages: Messages, key: string, vars?: Record<string, string | number>): string {
+export function formatMessage(messages: Messages, key: string, vars?: Record<string, string | number>): string {
   const raw = messages[key] ?? fallback[key] ?? key;
   if (!vars) return raw;
   return raw.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));
