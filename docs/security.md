@@ -21,7 +21,7 @@ A panel needs an access rule. A `Panel` without `Access` stops the application f
 `larakit: Panel.Access is required`. `larakit install` writes a rule that lets in people who are logged in.
 
 `Access` runs first, for every address of the panel, before anything else of Larakit. A visitor it refuses gets 403,
-or with `Login` is sent to the sign-in page, and the panel's requests answer 401. See
+or with `Auth` or `Login` a guest is sent to the sign-in page, and the panel's requests answer 401. See
 [Permissions](permissions.md#who-may-enter).
 <!-- /go -->
 <!-- rust -->
@@ -29,7 +29,7 @@ A panel needs an access rule. The rule is an argument of `Panel::new`, so a pane
 `larakit install` writes a rule that lets in people who are logged in.
 
 The access rule runs first, for every address of the panel, before anything else of Larakit. A visitor it refuses
-gets 403, or with `.login(...)` is sent to the sign-in page, and the panel's requests answer 401. See
+gets 403, or with `.auth(...)` or `.login(...)` a guest is sent to the sign-in page, and the panel's requests answer 401. See
 [Permissions](permissions.md#who-may-enter).
 <!-- /rust -->
 
@@ -176,8 +176,11 @@ Larakit protects the panel. The application around it decides the rest:
 
 - **HTTPS.** Serve the application over HTTPS only, and set the session cookie to be sent only over HTTPS. Without
   it, someone on the same network can read the session and act as the admin.
-- **Signing in.** Larakit doesn't sign people in; your application does, at the <!-- go -->`Login`<!-- /go --><!-- rust -->`.login(...)`<!-- /rust --> address. Limit how often
-  someone may try a password, and consider a second factor for admins.
+- **Signing in.** With <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust -->, the panel signs people in with your application's session guard. It allows
+  five wrong passwords a minute for an email from one address, and five reset emails a minute from one address. Its
+  pages send the same security headers as the panel. Without it, your application signs people in, at
+  the <!-- go -->`Login`<!-- /go --><!-- rust -->`.login(...)`<!-- /rust --> address: limit how often someone may try a password there. Either way, consider a second
+  factor for admins.
 - **Trusted proxies.** Behind a load balancer or a proxy, tell the application which proxies to trust, so that it
   knows the visitor's real address and whether the request came over HTTPS. The addresses of Larakit's own files leave the host
   out, so they work either way.

@@ -62,6 +62,10 @@
     "userMenu": {
       "$ref": "#/$defs/links"
     },
+    "profile": {
+      "type": "boolean",
+      "description": "The panel has the built-in profile at #/profile."
+    },
     "links": {
       "$ref": "#/$defs/links"
     },

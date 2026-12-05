@@ -15,6 +15,14 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - "See the panel as this role" on the Roles screen opens the panel as a role sees it, with a bar that ends the preview.
   Nothing can be saved during it, and it works only for a role the visitor fully has. The UI sends `X-Larakit-As`, and
   `/api/panel` answers with `preview`.
+- The panel can have its own sign-in page (LA-260): Go `Auth: larakit.Auth[models.User]()`, Rust
+  `.auth(larakit::auth::<User>())`. Guests who open the panel go to `{path}/login` instead of getting 403, and sign in
+  with their email and password through the application's session guard. "Forgot your password?" emails a reset link,
+  and "Profile" in the user menu changes the name, email and password. Each part can be moved or left out with
+  `Path`/`.path`, `NoPasswordReset`/`.no_password_reset`, `NoProfile`/`.no_profile` and `Columns`/`.columns`. A
+  signed-in user whom `Access` refuses gets 403 rather than the sign-in page again. Tries are limited to five a
+  minute. `larakit install` now writes it for the `User` model of a new application, in place of `User` and
+  `Logout`. Its texts are in all 64 languages, and `protocol/conformance/auth.json` keeps Go and Rust the same.
 
 ## 0.4.0 (2026-12-05)
 

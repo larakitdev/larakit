@@ -18,7 +18,7 @@ Larakit builds server-driven admin panels for **Laravel Go** (`go.laravel.com` +
 | Row/Bulk/Header/Page/Topbar/Hook actions, `Ask` forms, modals, `SlideOver`, permissions | [`larakit-actions-and-modals`](../larakit-actions-and-modals/SKILL.md) |
 | Standalone `Infolist`, 11 entry types, `HasMany` / `Relation` managers | [`larakit-infolists-and-relations`](../larakit-infolists-and-relations/SKILL.md) |
 | Dashboards, custom `Page`s, `PageForm`, `RecordPages`, all 8 widget types, `DateRange`, `WidgetFilter` | [`larakit-dashboards-and-widgets`](../larakit-dashboards-and-widgets/SKILL.md) |
-| `Access` guard, `User`/`Logout`, `Can` vs DB `Roles`, `RolesScreen`, Multi-Tenancy, `Notifications`, global search | [`larakit-auth-roles-and-tenancy`](../larakit-auth-roles-and-tenancy/SKILL.md) |
+| `Access` guard, `Auth` sign-in pages, `User`/`Logout`, `Can` vs DB `Roles`, `RolesScreen`, Multi-Tenancy, `Notifications`, global search | [`larakit-auth-roles-and-tenancy`](../larakit-auth-roles-and-tenancy/SKILL.md) |
 | `npx larakit` CLI commands, `larakit.json` manifest, JS plugin `api`, Go/Rust plugin packaging, CSP | [`larakit-plugins-and-cli`](../larakit-plugins-and-cli/SKILL.md) |
 
 ---
@@ -60,15 +60,17 @@ import (
 	larakit "github.com/larakitdev/larakit-go"
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
+
+	"app/models"
 )
 
 func Panel() *larakit.Panel {
 	return &larakit.Panel{
 		Name:   "Admin",
 		Path:   "/admin",
-		Login:  "/login",
 		Access: func(r *web.Request) bool { return auth.Check(r) },
-		Logout: auth.Logout,
+		// Sign-in page at /admin/login, password reset, and "Profile" in the user menu.
+		Auth: larakit.Auth[models.User](),
 		Screens: []larakit.Screen{
 			Posts(),
 		},
@@ -81,15 +83,15 @@ Register in `bootstrap/app.go` under `Packages: []laravel.Package{ admin.Panel()
 ### 4. Minimal `Panel` in Rust
 
 ```rust
-use larakit::{Panel, Visitor};
+use larakit::Panel;
 use laravel::http::Request;
 
 pub fn panel() -> Panel {
     Panel::new("Admin", "/admin", |request: &Request| {
         larakit::user_id(request).is_some()
     })
-    .login("/login")
-    .logout::<crate::models::User>()
+    // Sign-in page at /admin/login, password reset, and "Profile" in the user menu.
+    .auth(larakit::auth::<crate::models::User>())
     .screen(posts())
 }
 ```
@@ -105,7 +107,7 @@ Larakit enforces defense-in-depth on the server — UI hiding (`VisibleWhen`, `A
 1. **Fail-Closed `Access` Guard:**
    - In Go, `Panel.Check()` fails at startup if `Panel.Access == nil`.
    - In Rust, `Panel::new(name, path, access)` requires an `access` closure.
-   - Refused HTML page requests redirect to `Login` (or abort `403` if `Login` is unset). Refused `/api/*` requests return `401` JSON (`{"message":"Please sign in again.","login":"..."}`) so open forms stay intact.
+   - Refused HTML page requests from guests redirect to the sign-in page (`Auth`'s, else `Login`), or abort `403` with neither. Refused `/api/*` requests return `401` JSON (`{"message":"Please sign in again.","login":"..."}`) so open forms stay intact.
 2. **Strict Default CSP & Security Headers:**
    - `DefaultCSP` (Go) / `CSP` (Rust): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`.
    - Every response sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`.

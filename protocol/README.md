@@ -83,6 +83,29 @@ they answer 403. On 401, and when a request was sent to a page that is not JSON,
 asks the visitor to sign in again in another tab, with a link to `login`. On 419 it asks for a new token once and tries again.
 A form that has changes asks before it closes.
 
+## Signing in
+
+A panel with `Auth` (Go) or `.auth(...)` (Rust) has its own sign-in page, at `{login}`, which is `{p}/login` unless
+the panel moves it. Guests are sent there as above. A visitor who is signed in but refused gets 403.
+
+| Request | Answer |
+|---|---|
+| `GET {login}` | HTML shell with `data-auth="login"`. A visitor who is signed in is sent to `{p}` |
+| `GET {p}/forgot-password` | HTML shell with `data-auth="forgot"` |
+| `GET {p}/reset-password/{token}?email=` | HTML shell with `data-auth="reset"`, the page a reset link opens |
+| `GET {p}/api/auth` | `{protocol, name, logo, logoDark, theme, locale, dir, messages, login, home, reset}`. `reset` is false without password reset |
+| `POST {p}/api/auth/login` | `{email, password, remember}`. `200 {redirect}`, 422 on `email` or `password`, 429 `{message, errors}` after 5 wrong tries a minute |
+| `POST {p}/api/auth/forgot` | `{email}`. `200 {message}`, the same whether or not the email has an account; 422, or 429 |
+| `POST {p}/api/auth/reset` | `{email, token, password, password_confirmation}`. `200 {message, redirect}`, or 422 on `password` or `password_confirmation` |
+| `GET {p}/api/profile` | `{name, email}` of who is signed in |
+| `POST {p}/api/profile` | `{name, email}`. `200 {message, name, email}`, or 422 on `name` or `email` |
+| `POST {p}/api/profile/password` | `{current_password, password, password_confirmation}`. `200 {message}`, 422, or 429 |
+
+The UI shows the sign-in pages when its root element has `data-auth`. Without password reset, its pages and requests
+are not there. With the profile, the panel's JSON has `profile: true`, the user menu starts with a link to `#/profile`,
+and the UI shows the profile there. A new password has 8 to 200 characters. The texts are the `auth.*` texts of the
+locales. See `conformance/auth.json`.
+
 ## Menu badges
 
 A resource with `badge` true has a number next to it in the menu. `GET {p}/api/badges` answers with the number of each

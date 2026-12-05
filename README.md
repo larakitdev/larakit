@@ -175,7 +175,7 @@ npx larakit skills install --target all
 | `larakit-actions-and-modals` | Row, bulk, header, page, topbar & hook actions, `Ask` forms, `SlideOver` drawers |
 | `larakit-infolists-and-relations` | Standalone `Infolist` views and `HasMany` relation managers |
 | `larakit-dashboards-and-widgets` | Dashboards, custom `Page` / `PageForm` / `RecordPage`, charts, and widget filters |
-| `larakit-auth-roles-and-tenancy` | `Access`, `User`/`Visitor`, `Can` vs `Roles`, `RolesScreen`, and multi-tenancy |
+| `larakit-auth-roles-and-tenancy` | `Access`, sign-in pages (`Auth`), `User`/`Visitor`, `Can` vs `Roles`, `RolesScreen`, and multi-tenancy |
 | `larakit-plugins-and-cli` | `npx larakit` CLI, `larakit.json` schema, plugin JS `api`, and browser testing |
 
 See [The command line](docs/cli.md) and [Plugins](docs/plugins.md) for details.
