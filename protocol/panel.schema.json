@@ -62,6 +62,10 @@
     "userMenu": {
       "$ref": "#/$defs/links"
     },
+    "profile": {
+      "type": "boolean",
+      "description": "The panel has the built-in profile at #/profile."
+    },
     "links": {
       "$ref": "#/$defs/links"
     },
@@ -226,6 +230,12 @@
           }
         }
       }
+    },
+    "preview": {
+      "type": "object",
+      "description": "The role the panel is seen as, when the request asked with X-Larakit-As. Nothing is saved during a preview.",
+      "required": ["role", "label"],
+      "properties": { "role": { "type": "string" }, "label": { "type": "string" } }
     },
     "rolesScreen": {
       "type": "boolean"

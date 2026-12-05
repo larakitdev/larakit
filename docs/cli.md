@@ -21,6 +21,8 @@ prints every command and option.
 | [`larakit roles install`](#roles-install) | Keeps roles and permissions in the database |
 | [`larakit roles remove`](#roles-remove) | Goes back to permissions in code |
 | [`larakit make`](#make) | Scaffolds a starter resource, page, or widget |
+| [`larakit make user`](#make-user) | Adds someone who signs in to the panel |
+| [`larakit doctor`](#doctor) | Checks the panel's settings, tables and users for problems |
 | [`larakit lang list`, `lang publish`](#lang) | Lists the 64 built-in languages or publishes editable `<locale>.json` files |
 | [`larakit theme list`, `theme publish`](#theme) | Lists presets/CSS tokens or generates an editable stylesheet |
 | [`larakit ui list`, `ui publish`](#ui) | Lists the 22 overridable UI components or scaffolds a local override plugin |
@@ -36,56 +38,33 @@ them there. An unknown command or option prints the help and exits with code 2.
 ## install
 
 ```bash
-npx larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes]
+bunx larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes] [--migrate | --no-migrate] [--scaffold-only]
 ```
 
 Adds an admin panel to the <!-- go -->Laravel Go<!-- /go --><!-- rust -->Laravel Rust<!-- /rust --> project in the current directory. It asks for what the options leave
 out. [Installation](getting-started/installation.md) shows what it writes.
 
-<!-- go -->
 | Option | What it does |
 |---|---|
 | `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin`. Without it, the command asks, with `/admin` as the default |
 | `--roles` | Keeps roles and permissions in the database |
-| `--no-roles` | Doesn't. Without either, the command asks; the answer defaults to yes. With `--yes` or without a terminal, roles stay off |
+| `--no-roles` | Keeps roles off. With neither flag, the installer defaults to roles off and offers them interactively |
 | `--super id,id` | The user ids of the super admins, who may do everything. Only with roles. Without it, the command asks |
-| `--lang go` | The project's language. Only needed when the project is also a Rust project |
-| `--local path` | Uses a Larakit checkout on this computer in place of the published package. It adds a `require` and a `replace` to `go.mod` |
-| `--yes`, `-y` | Changes the files without asking |
-<!-- /go -->
-<!-- rust -->
-| Option | What it does |
-|---|---|
-| `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin`. Without it, the command asks, with `/admin` as the default |
-| `--roles` | Keeps roles and permissions in the database |
-| `--no-roles` | Doesn't. Without either, the command asks; the answer defaults to yes. With `--yes` or without a terminal, roles stay off |
-| `--super id,id` | The user ids of the super admins, who may do everything. Only with roles. Without it, the command asks |
-| `--lang rust` | The project's language. Only needed when the project is also a Go project |
-| `--local path` | Uses a Larakit checkout on this computer in place of the published package. It adds a `path` dependency to `Cargo.toml` |
-| `--yes`, `-y` | Changes the files without asking |
-<!-- /rust -->
+| `--lang go`, `--lang rust` | The project's language. Only needed when a project is both |
+| `--local path` | Uses a Larakit checkout on this computer in place of the published package. In Go it adds a `require` and a `replace` to `go.mod`; in Rust a `path` dependency |
+| `--yes`, `-y` | Approves source changes and the build, and skips interactive prompts |
+| `--migrate` | Approves running all pending Laravel migrations after a successful build |
+| `--no-migrate` | Skips the migration prompt and step |
+| `--scaffold-only` | Writes the panel and application registration for manual setup. Run install again to resolve dependencies and compile |
 
-What it does:
-
-<!-- go -->
-- Writes the panel to `admin/admin.go`. If that file exists and the command did not make it, it stops.
-- Registers the panel: `admin.Panel()` in `Packages` in `bootstrap/app.go`. When it can't tell where the line goes,
-  it tells you to add it yourself and exits with code 1.
-- Adds nothing to `go.mod`: `go mod tidy` fetches the module afterwards.
-- Runs `gofmt` on the files it wrote.
-- Prints what to run next: `go mod tidy`, then `go run . migrate`.
-<!-- /go -->
-<!-- rust -->
-- Writes the panel to `src/admin.rs`. If that file exists and the command did not make it, it stops.
-- Registers the panel: `providers.add(crate::admin::panel())` in `with_providers` in `src/app.rs`. It also adds
-  `pub mod admin;` to `src/lib.rs`. When it can't tell where the line goes, it tells you to add it yourself and exits
-  with code 1.
-- Adds `larakit` to `[dependencies]` in `Cargo.toml`.
-- Prints what to run next: `cargo run -- migrate`.
-<!-- /rust -->
+The installer resolves dependencies and compiles using the project's Go or Cargo toolchain. It formats generated Go
+files and creates a local `.env` from an eligible starter template when one is missing. Custom bootstraps that cannot
+be registered safely receive manual registration instructions before any changes are applied.
 
 The new panel lets in people who are logged in. When the project has a `User` model with a name and an email, the
-panel also gets a user menu with "Log out". Running the command again when the panel is there changes nothing.
+panel also gets its own sign-in page at `{path}/login`, password reset, and a user menu with "Profile" and "Log out".
+See [Signing in](panel/configuration.md#signing-in). Running the command again keeps the existing panel and verifies
+the build. Pass `--migrate` to resume database setup.
 
 With roles on and no super admin, the panel is empty for everyone, and the command says so.
 
@@ -142,7 +121,68 @@ npx larakit make widget <Name> [--lang go|rust] [--force]
 Scaffolds a starter resource, custom page, or dashboard stats widget in `admin/<snake>.go`, and prints the exact line to register it in `admin/admin.go`. Pass `--force` to overwrite an existing file, or `--lang go` when the project also has a `Cargo.toml`.
 <!-- /go -->
 <!-- rust -->
-Scaffolds a starter resource, custom page, or dashboard stats widget in `src/admin/<snake>.rs`, and prints the exact line to register it in `src/admin.rs`. Pass `--force` to overwrite an existing file, or `--lang rust` when the project also has a `go.mod`.
+Scaffolds a starter resource, custom page, or dashboard stats widget in `src/admin/<snake>.rs`. Pass `--force` to overwrite an existing file, or `--lang rust` when the project also has a `go.mod`.
+
+Rust pages are registered automatically in the standard `src/admin.rs` panel builder. Rerun the same command to
+register an existing page and preserve its source. For custom panel builders, the CLI prints the lines to add manually.
+<!-- /rust -->
+
+## make user
+
+```bash
+npx larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
+```
+
+Adds someone who signs in to a panel with its own [sign-in page](panel/configuration.md#signing-in). It asks for the
+name, the email and the password, the password hidden, unless you pass them. The email must be free, and the password
+at least 8 characters long. The password is hashed the way your application hashes passwords. Passing `--password`
+leaves it in your shell's history, so leave it out when you can.
+
+It runs the panel's own command in your application, which you can also run yourself:
+
+<!-- go -->
+```bash
+go run . larakit:user
+```
+<!-- /go -->
+<!-- rust -->
+```bash
+cargo run -- larakit:user
+```
+<!-- /rust -->
+
+It prints the new user's id. With roles on, add that id to the super admins to let them do everything.
+
+## doctor
+
+```bash
+npx larakit doctor [--lang go|rust]
+```
+
+Looks for what stops the panel from working, or leaves it more open than you meant:
+
+- `APP_KEY` is empty, or `APP_DEBUG` is on in production.
+- The database can't be reached, or a table is missing: the users', the roles', or the `jobs` table that the password
+  reset emails wait in on a database queue. `migrate` makes the roles' tables; the others come from your application's
+  own migrations. The `jobs` table's migration runs <!-- go -->`queue.CreateTables`<!-- /go --><!-- rust -->`queue::tables!`<!-- /rust -->.
+- Nobody can sign in yet. `larakit make user` adds someone.
+- In production, the session cookie may travel without HTTPS, `APP_URL` starts with `http://`, or `MAIL_MAILER` is `log`, so
+  the reset emails reach nobody.
+- The panel has no <!-- go -->`Can` or `Roles`<!-- /go --><!-- rust -->`.can(...)` or `.roles(...)`<!-- /rust -->, so
+  everyone whom `Access` lets in may do everything, or it sends no Content-Security-Policy.
+
+Each check prints a line. A problem makes it exit with code 1, so it can stop a deploy; a warning doesn't. It runs the
+panel's own command:
+
+<!-- go -->
+```bash
+go run . larakit:doctor
+```
+<!-- /go -->
+<!-- rust -->
+```bash
+cargo run -- larakit:doctor
+```
 <!-- /rust -->
 
 ## lang

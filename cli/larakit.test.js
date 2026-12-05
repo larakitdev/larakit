@@ -279,9 +279,42 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   assert.match(rustResCode, /pub fn resource\(\) -> Resource<OrderItem>/);
   assert.match(rustResCode, /Resource::new\("order-item", "Order Item"/);
 
+  const panelPath = join(rustApp, 'src/admin.rs');
+  writeFileSync(panelPath, `//! Admin panel.
+use larakit::Panel;
+
+// mod analytics;
+pub fn panel() -> Panel {
+    // A nested access check and a string containing a closing parenthesis.
+    Panel::new("Admin )", "/admin", |request| larakit::user_id(request).is_some())
+        .page(dashboard::page())
+}
+`);
   const rustPage = run(rustApp, 'page', 'Analytics');
   assert.equal(rustPage.code, 0, rustPage.out);
   assert.match(readFileSync(join(rustApp, 'src/admin/analytics.rs'), 'utf8'), /pub fn page\(\) -> Page/);
+
+  assert.match(rustPage.out, /Registered in src\/admin\.rs/);
+  const registeredPanel = readFileSync(panelPath, 'utf8');
+  assert.match(registeredPanel, /^\/\/! Admin panel\.\nmod analytics;/);
+  assert.match(registeredPanel, /is_some\(\)\)\n {8}\.page\(analytics::page\(\)\)\n {8}\.page\(dashboard::page\(\)\)/);
+  assert.equal(run(rustApp, 'page', 'Analytics', '--force').code, 0);
+  assert.equal(readFileSync(panelPath, 'utf8'), registeredPanel);
+
+  const settingsPath = join(rustApp, 'src/admin/settings.rs');
+  const settings = 'pub fn page() -> Page { /* custom page */ }\n';
+  writeFileSync(settingsPath, settings);
+  const existingPage = run(rustApp, 'page', 'Settings');
+  assert.equal(existingPage.code, 0, existingPage.out);
+  assert.match(existingPage.out, /Registered existing/);
+  assert.match(readFileSync(panelPath, 'utf8'), /\.page\(settings::page\(\)\)/);
+  assert.equal(readFileSync(settingsPath, 'utf8'), settings);
+
+  writeFileSync(panelPath, 'pub fn panel() -> Panel { custom_panel() }\n');
+  const fallback = run(rustApp, 'page', 'Help');
+  assert.equal(fallback.code, 0, fallback.out);
+  assert.match(fallback.out, /add `mod help;`/);
+  assert.equal(readFileSync(panelPath, 'utf8'), 'pub fn panel() -> Panel { custom_panel() }\n');
 
   const rustWidget = run(rustApp, 'widget', 'DailyStats');
   assert.equal(rustWidget.code, 0, rustWidget.out);

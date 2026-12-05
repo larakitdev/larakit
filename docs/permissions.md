@@ -330,6 +330,18 @@ The screen keeps its own rules, on the server, so nobody gets more than they hav
 - Saving a role needs the version the form was opened with (the `X-Larakit-Version` header), so two people never
   overwrite each other.
 
+The permissions in the form are grouped by screen, page or widget, each group in its own box with a box that ticks the
+whole group. Saving a changed role first shows what changes: the permissions it gets and loses, and how many people
+have it.
+
+#### Seeing the panel as a role
+
+"See the panel as this role", in the menu of a role's row, opens the panel as someone with only that role would see
+it: the menu, the screens, the buttons and the widgets. A bar on top says so and ends the preview. Nothing can be saved
+during it, and the rules in code still apply. It is offered only for a role whose every permission the visitor has, so
+nobody sees more than they may. The preview stays in the browser tab, so other tabs and other people see nothing of
+it.
+
 ### Roles in a person's form
 
 A users screen can give roles too, with one field:
@@ -353,6 +365,18 @@ it alone: the panel saves the roles in the same transaction as the record.
 It needs the Roles screen, and keeps its rules: only someone who may update roles sees the field, a role that can do
 something the visitor can't is shown but can't be ticked or unticked, and nobody can change their own roles. A form
 that doesn't send the field leaves the roles as they are.
+
+Under the roles, "What they can do" lists every permission the ticked roles give, grouped like the Roles screen, with
+the roles that give each. It follows the boxes as they are ticked, before anything is saved.
+
+<!-- go -->
+A super admin by id (`SuperAdmins`) is shown as one, who can do everything. A check in code (`Super`) can't be asked
+about someone else, so for them the list shows what their roles give.
+<!-- /go -->
+<!-- rust -->
+A super admin by id (`.super_admins(...)`) is shown as one, who can do everything. A check in code
+(`.super_admin(...)`) can't be asked about someone else, so for them the list shows what their roles give.
+<!-- /rust -->
 
 ### Giving roles in code
 

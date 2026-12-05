@@ -62,7 +62,7 @@ posts
 | `select` (remote) | `SelectSearch`, `SelectFrom`, `SelectMany` | `select_search`, `select_from`, `select_many` | `Creating` + `AllowCreating`, `Multiple`, `MaxItems`, `Clearable` |
 | `radio` | `Radio(k, l, opts...)` | `radio(k, l, opts, r)` | `Choices`, `Inline`, `Columns`, `Boolean`/`yes_no` |
 | `checkbox` | `Checkbox(k, l)` | `checkbox(k, l, r)` | `LabelAbove`, `Default`/`default_value` |
-| `checkboxes` | `CheckboxList(k, l, opts...)` | `checkbox_list(k, l, opts, r)` | `SelectAll`, `Columns`, `Searchable`, `Choices` |
+| `checkboxes` | `CheckboxList(k, l, opts...)` | `checkbox_list(k, l, opts, r)` | `SelectAll`, `Columns`, `Searchable`, `Choices`, `ConfirmChanges` (Rust `confirm_changes`); choices with `Group` show grouped boxes |
 | `toggle` | `Toggle(k, l)` | `toggle(k, l, r)` | `OnColor`, `OffColor`, `LabelAbove` |
 | `buttons` | `ToggleButtons(k, l, opts...)` | `toggle_buttons(k, l, opts, r)` | `FullWidth`, `Grouped`, `Solid`/`Soft`/`Outline`, `Size`, `Colors`, `Boolean`/`yes_no`, `Choice.Icon` |
 | `date` | `DatePicker(k, l)` | `date_picker(k, l, r)` | `Min`, `Max` (format `YYYY-MM-DD`) |

@@ -83,6 +83,29 @@ they answer 403. On 401, and when a request was sent to a page that is not JSON,
 asks the visitor to sign in again in another tab, with a link to `login`. On 419 it asks for a new token once and tries again.
 A form that has changes asks before it closes.
 
+## Signing in
+
+A panel with `Auth` (Go) or `.auth(...)` (Rust) has its own sign-in page, at `{login}`, which is `{p}/login` unless
+the panel moves it. Guests are sent there as above. A visitor who is signed in but refused gets 403.
+
+| Request | Answer |
+|---|---|
+| `GET {login}` | HTML shell with `data-auth="login"`. A visitor who is signed in is sent to `{p}` |
+| `GET {p}/forgot-password` | HTML shell with `data-auth="forgot"` |
+| `GET {p}/reset-password/{token}?email=` | HTML shell with `data-auth="reset"`, the page a reset link opens |
+| `GET {p}/api/auth` | `{protocol, name, logo, logoDark, theme, locale, dir, messages, login, home, reset}`. `reset` is false without password reset |
+| `POST {p}/api/auth/login` | `{email, password, remember}`. `200 {redirect}`, 422 on `email` or `password`, 429 `{message, errors}` after 5 wrong tries a minute |
+| `POST {p}/api/auth/forgot` | `{email}`. `200 {message}`, the same whether or not the email has an account; 422, or 429 |
+| `POST {p}/api/auth/reset` | `{email, token, password, password_confirmation}`. `200 {message, redirect}`, or 422 on `password` or `password_confirmation` |
+| `GET {p}/api/profile` | `{name, email}` of who is signed in |
+| `POST {p}/api/profile` | `{name, email}`. `200 {message, name, email}`, or 422 on `name` or `email` |
+| `POST {p}/api/profile/password` | `{current_password, password, password_confirmation}`. `200 {message}`, 422, or 429 |
+
+The UI shows the sign-in pages when its root element has `data-auth`. Without password reset, its pages and requests
+are not there. With the profile, the panel's JSON has `profile: true`, the user menu starts with a link to `#/profile`,
+and the UI shows the profile there. A new password has 8 to 200 characters. The texts are the `auth.*` texts of the
+locales. See `conformance/auth.json`.
+
 ## Menu badges
 
 A resource with `badge` true has a number next to it in the menu. `GET {p}/api/badges` answers with the number of each
@@ -220,7 +243,7 @@ A resource in `resources` does not have to come from a database model. A non-mod
 A condition is `{field, values, not}`: the field has one of the values, or any without `values`. All conditions of a list must hold.
 `look` has only what is set: `helper`, `hint`, `placeholder`, `prefix`, `suffix`, `hiddenLabel`, `inlineLabel`, `labelAbove`, `autofocus`,
 `readOnly`, `required`, `input`, `inputMode`, `autocomplete`, `autocapitalize`, `mask`, `datalist`, `revealable`, `copyable`, `step`, `min`,
-`max`, `minLength`, `maxLength`, `rows`, `autosize`, `minHeight`, `maxHeight`, `seconds`, `inline`, `grouped`, `selectAll`, `columns`, `colors`,
+`max`, `minLength`, `maxLength`, `rows`, `autosize`, `minHeight`, `maxHeight`, `seconds`, `inline`, `grouped`, `selectAll`, `confirmChanges`, `columns`, `colors`,
 `color`, `variant`, `size`, `onColor`, `offColor`, `span`, `fullWidth`, `toolbar`, `separator`, `suggestions`, `minItems`, `maxItems`,
 `keyLabel`, `valueLabel`, `keyPlaceholder`, `valuePlaceholder`, `addLabel`, `editableKeys`, `editableValues`, `reorderable`, `fields`,
 `itemLabel`, `collapsible`, `collapsed`, `cloneable`, `table`, `range`, `marks`, `language`, `wrap`, `length`, `numeric`, `submitOnCompletion`.
@@ -596,7 +619,8 @@ Panels using `Roles` may add the built-in roles screen with `Panel.RolesScreen()
 
 - `GET {p}/api/roles?page&perPage&sort&search` answers `{data: [{id, cells: {name, label, permissions_count, users_count}, can}], total, page, lastPage}`. `sort` is `name` or `label`, with `-` for the other direction.
 - `POST {p}/api/roles` takes `{name, label, permissions}` and answers `201 {id}`, or 422 for an empty name or label, a name already taken, or an unknown permission.
-- `GET {p}/api/roles/{id}` answers `{id, version, values: {name, label, permissions}, cells, can}`.
+- `GET {p}/api/roles/{id}` answers `{id, version, values: {name, label, permissions}, cells, can, affects}`. `affects` is
+  how many people have the role; an edit form whose field has `confirmChanges` says it before it saves.
 - `PUT {p}/api/roles/{id}` takes `{label, permissions}` with `X-Larakit-Version`: 428 without it, 409 `{message, version, values}` when the role changed since.
 - `POST {p}/api/roles/{id}/actions/delete` answers `{message}`; `POST {p}/api/roles/bulk/delete` takes `{ids}` (at most 500).
 
@@ -605,9 +629,18 @@ the visitor doesn't have is left out when they save a role. A role with a permis
 403 to a change or a delete, a bulk delete skips it, and its `can` says so. With multi-tenancy, roles belong to the
 active tenant. See `conformance/roles.json` and `conformance/attacks.json`.
 
+The panel can be seen as a role. An `/api/` request with `X-Larakit-As: <role key>` is answered with that role's
+permissions instead of the visitor's: the rules in code still apply, and anything but `GET` and `HEAD` answers
+`403 {message}`. Only a visitor who sees the Roles screen and has every permission of the role may ask (403
+otherwise, 404 for an unknown role). `/api/panel` then has `preview: {role, label}`. A role the visitor may see as
+has `can.preview: <role key>` in the list, but not during a preview.
+
 A `checkboxes` field with `RolesField` (Go) / `roles_field` (Rust) gives a person roles in their own form. Its
 `options` are the roles; one that has a permission the visitor lacks has `disabled: true` and is kept as it was. It is
-shown only to visitors who may update roles, and nobody can change their own roles (422).
+shown only to visitors who may update roles, and nobody can change their own roles (422). Its `props` say what the
+roles give, so the form can show what someone can do and why: `grants` (each role's key with its permissions),
+`permissions` (`[{name, label, group}]`, every permission of the panel in menu order) and `supers` (the super admins by
+id, who can do everything).
 
 ## Multi-tenancy
 

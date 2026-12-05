@@ -219,22 +219,67 @@ function Choices({ id, url, field: f, value, set, invalid, describedBy, required
   const pick = (v: string, on: boolean) => set(many ? (on ? [...chosen, v] : chosen.filter((x) => x !== v)) : v);
   const buttons = f.type === 'buttons', free = shown.filter((o) => !o.disabled).map((o) => String(o.value));
   const name = id + '-choice', grid = columns(l.columns);
+  // A checkbox list whose choices have groups shows each group on its own, with a box for the whole group.
+  const grouped = many && !buttons && shown.some((o) => o.group);
+  const option = (o: Choice, i: number) => {
+    const v = String(o.value), on = chosen.includes(v), about = o.description ? `${id}-d${i}` : undefined;
+    const input = <input type={many ? 'checkbox' : 'radio'} name={name} value={v} checked={on} disabled={off(o)} aria-describedby={about} className={buttons ? 'sr-only' : 'check mt-0.5' + (many ? '' : ' rounded-full')} onChange={(e) => pick(v, e.target.checked)} />;
+    return buttons ? <label key={v} data-lk="choice" data-on={on || undefined} data-variant={on ? (l.variant ?? 'soft') : undefined} data-color={on ? (l.colors?.[v] ?? 'primary') : undefined} data-size={l.size ?? 'md'} className={`btn choice relative inline-flex items-center justify-center ${l.fullWidth ? 'flex-1 ' : ''}${on ? 'tone-' + (l.colors?.[v] ?? 'primary') : ''}`}>{input}{o.icon && <Icon name={o.icon} className="size-4 shrink-0" />}<span>{o.label}</span>{o.description && <span id={about} className="sr-only">{o.description}</span>}</label>
+      : <label key={v} data-lk="choice" className={'flex items-start gap-2 text-sm ' + (off(o) ? 'opacity-50' : 'cursor-pointer')}>{input}<span className="min-w-0"><span className="inline-flex items-center gap-1.5 break-words">{o.icon && <Icon name={o.icon} className="size-4 shrink-0" />}<span>{o.label}</span></span>{o.description && <span id={about} className="muted block text-xs">{o.description}</span>}</span></label>;
+  };
   return <div id={id} role={many ? 'group' : 'radiogroup'} tabIndex={-1} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} aria-required={!many && required || undefined} data-lk="choices">
     {s.searchable && <input type="search" aria-label={`${t('search.label')} ${f.label}`} placeholder={t('search.label')} className="input mb-2" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />}
     {l.selectAll && <div className="mb-2 flex gap-3 text-xs">
       {!s.maxItems && <button type="button" data-lk="all" className="underline" onClick={() => set([...new Set([...chosen, ...free])])}>{t('form.selectAll')}</button>}
       <button type="button" data-lk="none" className="underline" onClick={() => set([])}>{t('form.selectNone')}</button></div>}
     {problem ? <p role="alert" className="danger text-sm">{t('form.optionsError')}</p> : s.remote && !found ? (wait ? <InlineSkeleton /> : null) : !shown.length ? <p role="status" className="muted text-sm">{t('table.empty')}</p> : null}
-    <div {...grid} className={grid.className ?? (buttons ? (l.grouped ? (l.fullWidth ? 'grouped flex w-full flex-wrap' : 'grouped flex flex-wrap') : l.fullWidth ? 'flex w-full flex-wrap gap-2' : 'flex flex-wrap gap-2') : l.inline ? 'flex flex-wrap gap-x-5 gap-y-2' : 'space-y-2')}>
-      {shown.map((o, i) => {
-        const v = String(o.value), on = chosen.includes(v), about = o.description ? `${id}-d${i}` : undefined;
-        const input = <input type={many ? 'checkbox' : 'radio'} name={name} value={v} checked={on} disabled={off(o)} aria-describedby={about} className={buttons ? 'sr-only' : 'check mt-0.5' + (many ? '' : ' rounded-full')} onChange={(e) => pick(v, e.target.checked)} />;
-        return buttons ? <label key={v} data-lk="choice" data-on={on || undefined} data-variant={on ? (l.variant ?? 'soft') : undefined} data-color={on ? (l.colors?.[v] ?? 'primary') : undefined} data-size={l.size ?? 'md'} className={`btn choice relative inline-flex items-center justify-center ${l.fullWidth ? 'flex-1 ' : ''}${on ? 'tone-' + (l.colors?.[v] ?? 'primary') : ''}`}>{input}{o.icon && <Icon name={o.icon} className="size-4 shrink-0" />}<span>{o.label}</span>{o.description && <span id={about} className="sr-only">{o.description}</span>}</label>
-          : <label key={v} data-lk="choice" className={'flex items-start gap-2 text-sm ' + (off(o) ? 'opacity-50' : 'cursor-pointer')}>{input}<span className="min-w-0"><span className="inline-flex items-center gap-1.5 break-words">{o.icon && <Icon name={o.icon} className="size-4 shrink-0" />}<span>{o.label}</span></span>{o.description && <span id={about} className="muted block text-xs">{o.description}</span>}</span></label>;
+    {grouped ? <div {...grid} data-lk="choice-groups" className={grid.className ? grid.className + ' choice-groups' : 'choice-groups'}>
+      {[...new Set(shown.map((o) => o.group ?? ''))].map((g) => {
+        const these = shown.filter((o) => (o.group ?? '') === g), open = these.filter((o) => !off(o)).map((o) => String(o.value));
+        const on = these.filter((o) => chosen.includes(String(o.value))).length, all = !!open.length && open.every((v) => chosen.includes(v));
+        return <section key={g} data-lk="choice-group" className="choice-group" aria-label={g || f.label}>
+          {g && <div className="choice-group-head">
+            <label className="flex min-w-0 items-center gap-2 text-sm font-medium cursor-pointer"><input type="checkbox" className="check" checked={all} disabled={!open.length || !!s.maxItems}
+              ref={(e) => { if (e) e.indeterminate = on > 0 && !all; }} onChange={(e) => set(e.target.checked ? [...new Set([...chosen, ...open])] : chosen.filter((v) => !open.includes(v)))} /><span className="truncate">{g}</span></label>
+            <span data-lk="choice-count" className="muted ml-auto text-xs tabular-nums">{t('form.chosenOf', { count: on, total: these.length })}</span></div>}
+          <div className="space-y-2">{these.map((o) => option(o, shown.indexOf(o)))}</div>
+        </section>;
       })}
-    </div>
+    </div> : <div {...grid} className={grid.className ?? (buttons ? (l.grouped ? (l.fullWidth ? 'grouped flex w-full flex-wrap' : 'grouped flex flex-wrap') : l.fullWidth ? 'flex w-full flex-wrap gap-2' : 'flex flex-wrap gap-2') : l.inline ? 'flex flex-wrap gap-x-5 gap-y-2' : 'space-y-2')}>
+      {shown.map((o, i) => option(o, i))}
+    </div>}
     {found?.more && <p className="muted mt-2 text-xs">{s.searchable ? t('form.searchMore') : t('form.moreAvailable')}</p>}
+    {!!f.props?.grants && <Abilities props={f.props as Grants} options={f.options ?? []} chosen={chosen} />}
   </div>;
+}
+
+type Grants = { grants: Record<string, string[]>; permissions: { name: string; label: string; group: string }[]; supers?: string[] };
+
+/** What someone can do with the roles that are ticked, and which role gives each permission. */
+function Abilities({ props: p, options, chosen }: { props: Grants; options: Choice[]; chosen: string[] }) {
+  const t = useT();
+  const record = useContext(RecordId);
+  const labelOf = (role: string) => options.find((o) => String(o.value) === role)?.label ?? role;
+  if (record && p.supers?.includes(record)) return <p data-lk="abilities" className="callout tone-info mt-3 border p-3 text-sm">{t('roles.superAll')}</p>;
+  const groups = new Map<string, { name: string; label: string; by: string[] }[]>();
+  let count = 0;
+  for (const perm of p.permissions) {
+    const by = chosen.filter((role) => p.grants[role]?.includes(perm.name));
+    if (!by.length) continue;
+    count++;
+    groups.set(perm.group, [...(groups.get(perm.group) ?? []), { name: perm.name, label: perm.label, by: by.map(labelOf) }]);
+  }
+  return <details data-lk="abilities" className="choice-group mt-3">
+    <summary className="cursor-pointer text-sm font-medium">{t('roles.canDo', { count })}</summary>
+    {!count ? <p className="muted mt-3 text-sm">{t('roles.nothingHeld')}</p> : <div className="mt-3 space-y-3">
+      {[...groups].map(([group, items]) => <div key={group}>
+        <p className="muted mb-1 text-xs font-semibold uppercase tracking-wide">{group}</p>
+        <ul className="space-y-1">{items.map((item) => <li key={item.name} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span>{item.label}</span>{item.by.map((role) => <span key={role} className="badge px-1.5 py-0.5 text-xs">{role}</span>)}
+        </li>)}</ul>
+      </div>)}
+    </div>}
+  </details>;
 }
 
 export { RecordId };

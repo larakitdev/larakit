@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, changed, fail, root, setLoadingDelay, syncActiveTenant, type Panel } from './api';
+import { AuthApp } from './auth';
+import { ProfilePage } from './profile';
+import { api, changed, fail, previewRole, root, setLoadingDelay, setPreviewRole, syncActiveTenant, type Panel } from './api';
 import { Dashboard, PanelPage } from './dashboard';
-import { I18nProvider, setI18n, useT } from './i18n';
+import { formatMessage, I18nProvider, setI18n, useT } from './i18n';
 import { Icon, IconContext } from './icons';
 import { PanelSkeleton, useDelayed } from './loading';
 import { Notices } from './notice';
@@ -13,7 +15,7 @@ import { RecordPage, Table } from './table';
 import { useTheme } from './theme';
 import './style.css';
 
-function App() {
+export function App() {
   const [panel, setPanel] = useState<Panel>();
   const [error, setError] = useState('');
   const [broken, setBroken] = useState<string[]>([]);
@@ -24,12 +26,14 @@ function App() {
     api<Panel>('/panel').then(async (p) => {
       if (!active) return;
       if (p.protocol !== 1) return setError(`This UI can't read protocol ${p.protocol}.`);
+      // A preview the server no longer gives, such as of a role that was deleted, ends.
+      if (previewRole() && !p.preview) return setPreviewRole('');
       syncActiveTenant(p.tenancy);
       setI18n(p.locale ?? 'en', p.dir, p.messages ?? {});
       setLoadingDelay(p.layout.loadingDelay ?? 150);
       setBroken(await load(p));
       if (active) setPanel(p);
-    }).catch((e) => { if (active) setError(fail(e)); });
+    }).catch((e) => { if (!active) return; if (previewRole()) setPreviewRole(''); else setError(fail(e)); });
     return () => { active = false; };
   }, [tenantEpoch]);
   useEffect(() => {
@@ -50,10 +54,11 @@ function App() {
     return () => { removeEventListener('hashchange', read); removeEventListener(changed, read); };
   }, [counted, tenantEpoch]);
   const theme = useTheme(panel?.theme);
-  const t = useT();
   const wait = useDelayed(!panel && !error);
   if (error) return <p role="alert" className="p-8">{error}</p>;
   if (!panel) return wait ? <PanelSkeleton /> : null;
+  const messages = panel.messages ?? {};
+  const t = (key: string, vars?: Record<string, string | number>) => formatMessage(messages, key, vars);
   // An address can choose a table's search, sort and filters: #/orders?filter.status=pending
   const q = name.indexOf('?'), path = q < 0 ? name : name.slice(0, q), given = q < 0 ? '' : name.slice(q + 1);
   const asked = panel.pages.find((p) => (p.type ? path === p.type || path.startsWith(p.type + '/') : path === p.name));
@@ -67,14 +72,16 @@ function App() {
   const resource = asked ? undefined : (own && (rest.length === 0 || record || opened) ? own : undefined) ?? (path === '' && !panel.dashboard.length ? panel.resources[0] : undefined);
   // A page of a record has an address below it: posts/7/history.
   const sub = own && rest.length === 2 && rest[0] !== '' && rest[0] !== 'new' ? own.pages?.find((p) => p.name === rest[1]) : undefined;
-  const page = asked ?? (resource || sub || panel.dashboard.length ? undefined : panel.pages[0]);
+  // The profile of who is signed in.
+  const profile = !!panel.profile && path === 'profile' && !asked && !own;
+  const page = asked ?? (resource || sub || profile || panel.dashboard.length ? undefined : panel.pages[0]);
   // A screen this visitor may not see is not in the panel, so its address finds nothing.
-  const missing = path !== '' && !asked && !resource && !sub;
-  const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: t('nav.dashboard'), href: '#/', current: !resource && !page && !sub && !missing, icon: 'home', group: '' }] : []),
+  const missing = path !== '' && !asked && !resource && !sub && !profile;
+  const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: t('nav.dashboard'), href: '#/', current: !resource && !page && !sub && !missing && !profile, icon: 'home', group: '' }] : []),
     ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource || (!!sub && r === own), icon: r.icon, group: r.group, badge: badges[r.name] })),
     ...panel.pages.map((p) => ({ name: p.type ?? p.name ?? '', label: p.label, href: '#/' + (p.type ?? p.name), current: p === page, icon: p.icon, group: p.group }))];
-  const title = missing ? t('page.notFound') : sub ? sub.label : items.find((i) => i.current)?.label;
-  const screen = resource?.name ?? (sub && own?.name) ?? page?.type ?? page?.name ?? 'dashboard';
+  const title = missing ? t('page.notFound') : profile ? t('auth.profile') : sub ? sub.label : items.find((i) => i.current)?.label;
+  const screen = profile ? 'profile' : resource?.name ?? (sub && own?.name) ?? page?.type ?? page?.name ?? 'dashboard';
   return (
     <I18nProvider locale={panel.locale} dir={panel.dir} messages={panel.messages}>
       <IconContext value={panel.icons ?? {}}>
@@ -82,8 +89,11 @@ function App() {
           <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
           <Shell panel={panel} theme={theme} items={items} name={screen} onTenantChange={() => setTenantEpoch((n) => n + 1)}>
             <Fragment key={tenantEpoch}>
+              {panel.preview && <div role="status" data-lk="preview-bar" className="callout tone-warning mb-4 flex flex-wrap items-center gap-3 border p-3 text-sm">
+                <Icon name="eye" className="size-4 shrink-0" /><span className="min-w-0 flex-1">{t('roles.previewing', { role: panel.preview.label })}</span>
+                <button type="button" data-lk="end-preview" className="btn" onClick={() => setPreviewRole('')}>{t('roles.endPreview')}</button></div>}
               {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">{t('page.couldNotLoad', { names: broken.join(', ') })}</p>}
-              {missing ? <Missing /> : sub && own ? <PanelPage key={path} page={sub} panel={panel} at={`${own.name}/${encodeURIComponent(rest[0])}/pages/${sub.name}`} back={{ href: '#/' + own.name, label: own.label }} /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">{t('page.chooseScreen')}</p>
+              {missing ? <Missing /> : profile ? <ProfilePage onSaved={(name, detail) => setPanel({ ...panel, user: panel.user && { ...panel.user, name, detail } })} /> : sub && own ? <PanelPage key={path} page={sub} panel={panel} at={`${own.name}/${encodeURIComponent(rest[0])}/pages/${sub.name}`} back={{ href: '#/' + own.name, label: own.label }} /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">{t('page.chooseScreen')}</p>
                 : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">{t('page.nothingYet')}</h2><p className="muted mt-2 text-sm">{t('page.nothingYetHint')}</p></div>}
             </Fragment>
           </Shell>
@@ -106,4 +116,4 @@ function Missing() {
   );
 }
 
-if (root) createRoot(root).render(<App />);
+if (root) createRoot(root).render(root.dataset.auth ? <AuthApp /> : <App />);

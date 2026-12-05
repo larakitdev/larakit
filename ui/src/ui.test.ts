@@ -17,6 +17,8 @@ import {
   type RelationResource,
   type Resource,
 } from './api';
+import { ProfilePage } from './profile';
+import tr from '../locales/tr.json';
 import { buttonAttrs } from './button';
 import { Cell } from './cell';
 import { Area, Pie, ticks } from './charts';
@@ -41,11 +43,36 @@ import { RelationManagers } from './relations';
 import { RichEditor, sanitizeHtml } from './rich';
 import { RecordPage, Rows, Table } from './table';
 import { Shell } from './shell';
+import { Select } from './select';
+import { PageForm } from './pageform';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+it('shows the empty panel in the locale returned by the server', async () => {
+  const panel: Panel = {
+    protocol: 1,
+    name: 'Admin',
+    locale: 'tr',
+    messages: tr,
+    dates: 0,
+    theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {}, stylesheets: [] },
+    layout: { nav: 'side', width: 'full', form: 'dialog' },
+    dashboard: [],
+    pages: [],
+    plugins: [],
+    resources: [],
+  };
+  mockFetchJson(() => ({ body: panel }));
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const { App } = await import('./app');
+  render(createElement(App));
+  expect(await screen.findByRole('heading', { name: tr['page.nothingYet'] })).toBeTruthy();
+  expect(screen.getByText(tr['page.nothingYetHint'])).toBeTruthy();
 });
 
 describe('field value helpers', () => {
@@ -338,6 +365,21 @@ describe('TagsInput', () => {
   });
 });
 
+describe('Select chip ordering', () => {
+  it('reorders selected values by dragging one chip onto another', () => {
+    const onChange = vi.fn();
+    const transfer = { effectAllowed: 'none', dropEffect: 'none', setData: vi.fn(), getData: vi.fn(() => 'washed') };
+    render(createElement(I18nProvider, { locale: 'en', children: createElement(Select, {
+      value: ['single-origin', 'washed', 'micro-lot'], onChange, options: [], settings: { multiple: true }, chosen: (v: string) => v,
+    }) }));
+    const chips = document.querySelectorAll('[data-lk="chip"]');
+    fireEvent.dragStart(chips[0], { dataTransfer: transfer });
+    fireEvent.dragOver(chips[2], { dataTransfer: transfer });
+    fireEvent.drop(chips[2], { dataTransfer: transfer });
+    expect(onChange).toHaveBeenCalledWith(['washed', 'micro-lot', 'single-origin']);
+  });
+});
+
 describe('KeyValue', () => {
   it('supports adding, editing, reordering, deleting, and respects editableKeys/editableValues', () => {
     const onChange = vi.fn();
@@ -467,6 +509,25 @@ describe('Repeater', () => {
 });
 
 describe('Slider', () => {
+  it('keeps the active handle mounted as values change in a grouped page form', async () => {
+    mockFetchJson(() => ({ body: { values: { price: [20, 70] } } }));
+    render(createElement(PageForm, {
+      page: 'settings',
+      fields: [{ key: 'price', label: 'Price', type: 'slider', look: { min: 10, max: 100, step: 10, range: true } }],
+      items: [{ type: 'section', heading: 'Prices', items: [{ field: 'price' }] }],
+      canSave: true,
+    }));
+    const high = await screen.findByRole('slider', { name: 'Price (Maximum)' });
+    high.focus();
+
+    for (const value of ['80', '90', '100']) {
+      fireEvent.change(high, { target: { value } });
+      expect(screen.getByRole('slider', { name: 'Price (Maximum)' })).toBe(high);
+      expect(document.activeElement).toBe(high);
+      expect(screen.getByText(`20 – ${value}`)).toBeTruthy();
+    }
+  });
+
   it('supports single handle and dual-handle range mode with marks', () => {
     const onSingle = vi.fn();
     render(
@@ -2306,5 +2367,31 @@ describe('Phase A: Topbar links, topbar actions, and 22 render hooks', () => {
     const badFailed = await load(badPanel);
     expect(badFailed).toEqual(['Bad Hooks']);
     expect(errSpy).toHaveBeenCalled();
+  });
+});
+
+describe('the profile', () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+  it('shows who is signed in, saves a change and shows the errors of a password', async () => {
+    const sent: { url: string; body: unknown }[] = [];
+    mockFetchJson((url, init) => {
+      if (init?.method === 'POST') sent.push({ url, body: JSON.parse(String(init.body)) });
+      if (url.endsWith('/profile/password')) return { status: 422, body: { message: 'no', errors: { current_password: ['This is not your current password.'] } } };
+      if (init?.method === 'POST') return { body: { message: 'Your profile is saved.', name: 'Ada Lovelace', email: 'ada@example.org' } };
+      return { body: { name: 'Ada', email: 'ada@example.com' } };
+    });
+    const saved = vi.fn();
+    render(createElement(ProfilePage, { onSaved: saved }));
+    const name = await screen.findByLabelText('Name') as HTMLInputElement;
+    expect(name.value).toBe('Ada');
+    fireEvent.change(name, { target: { value: 'Ada Lovelace' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved).toHaveBeenCalledWith('Ada Lovelace', 'ada@example.org'));
+    expect(sent[0]).toEqual({ url: '/api/profile', body: { name: 'Ada Lovelace', email: 'ada@example.com' } });
+    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Change password' })[0]);
+    expect(await screen.findByText('This is not your current password.')).toBeTruthy();
+    expect(screen.getByLabelText('Current password').getAttribute('aria-invalid')).toBe('true');
   });
 });

@@ -55,6 +55,13 @@ It detects your project's language, sets up the panel at `/admin`, optionally ad
 menu, shows every file it will touch, and asks before writing. See the
 [installation guide](docs/getting-started/installation.md).
 
+Add who signs in, and check the setup:
+
+```bash
+npx larakit make user
+npx larakit doctor
+```
+
 ### 2. Scaffold resources, pages, and widgets
 
 ```bash
@@ -175,7 +182,7 @@ npx larakit skills install --target all
 | `larakit-actions-and-modals` | Row, bulk, header, page, topbar & hook actions, `Ask` forms, `SlideOver` drawers |
 | `larakit-infolists-and-relations` | Standalone `Infolist` views and `HasMany` relation managers |
 | `larakit-dashboards-and-widgets` | Dashboards, custom `Page` / `PageForm` / `RecordPage`, charts, and widget filters |
-| `larakit-auth-roles-and-tenancy` | `Access`, `User`/`Visitor`, `Can` vs `Roles`, `RolesScreen`, and multi-tenancy |
+| `larakit-auth-roles-and-tenancy` | `Access`, sign-in pages (`Auth`), `User`/`Visitor`, `Can` vs `Roles`, `RolesScreen`, and multi-tenancy |
 | `larakit-plugins-and-cli` | `npx larakit` CLI, `larakit.json` schema, plugin JS `api`, and browser testing |
 
 See [The command line](docs/cli.md) and [Plugins](docs/plugins.md) for details.

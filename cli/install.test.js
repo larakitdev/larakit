@@ -4,11 +4,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { VERSION } from './install.js';
 
 const work = mkdtempSync(join(tmpdir(), 'larakit-install-'));
 after(() => rmSync(work, { recursive: true }));
 const cli = (cwd, ...args) => {
+  if (args[0] === 'install') args.push('--scaffold-only');
   const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   return { code: r.status, out: r.stdout + r.stderr };
 };
@@ -46,9 +46,14 @@ test('Go: install with roles, then again', () => {
   assert.match(first.out, /create {2}admin\/admin\.go/);
   assert.match(first.out, /change {2}bootstrap\/app\.go/);
   const panel = read(dir, 'admin/admin.go');
+  assert.ok(panel.includes('Dashboard: ['));
+  assert.ok(panel.includes('"welcome", "Welcome to Larakit"'));
+  assert.ok(panel.includes('"documentation", "Documentation"'));
+  assert.ok(panel.includes('"Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"'));
   assert.match(panel, /Path: +"\/admin"/);
-  assert.match(panel, /user := auth\.User\[models\.User\]\(r\)/);
-  assert.match(panel, /Logout: auth\.Logout,/);
+  // Guests sign in on the panel's own page.
+  assert.match(panel, /Auth: larakit\.Auth\[models\.User\]\(\),/);
+  assert.match(panel, /Guests sign in at \/admin\/login\./);
   assert.match(panel, /"app\/models"/);
   assert.match(panel, /Roles: &larakit\.Roles\{User: auth\.ID, SuperAdmins: \[\]string\{"1", "ada@example\.com"\}\}/);
   const app = read(dir, 'bootstrap/app.go');
@@ -110,13 +115,17 @@ test('Rust: install with roles, then again', () => {
   const first = cli(dir, 'install', '--roles', '--super', '1', '--yes');
   assert.equal(first.code, 0, first.out);
   const panel = read(dir, 'src/admin.rs');
+  assert.ok(panel.includes('.dashboard(['));
+  assert.ok(panel.includes('"welcome", "Welcome to Larakit"'));
+  assert.ok(panel.includes('"documentation", "Documentation"'));
+  assert.ok(panel.includes('"Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"'));
   assert.match(panel, /Panel::new\("Admin", "\/admin", \|request\| larakit::user_id\(request\)\.is_some\(\)\)/);
-  assert.match(panel, /let user: Option<User> = request\.user\(\)\.await\?;/);
-  assert.match(panel, /\.logout::<User>\(\)/);
+  assert.match(panel, /^use larakit::{Panel, Stat, stats};$/m);
+  assert.match(panel, /\.auth\(larakit::auth::<User>\(\)\)/);
   assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\["1"\]\)\)/);
   assert.match(read(dir, 'src/app.rs'), /Application::configure\(\)\n {8}\.with_providers\(\|providers\| \{\n {12}providers\.add\(crate::admin::panel\(\)\);\n {8}\}\)\n {8}\.with_migrations/);
   assert.match(read(dir, 'src/lib.rs'), /^pub mod admin;$/m);
-  assert.ok(read(dir, 'Cargo.toml').includes(`[dependencies]\nlarakit = "${VERSION}"\nlaravel-rust`));
+  assert.equal(read(dir, 'Cargo.toml'), skeletons.rust['Cargo.toml']);
 
   const files = ['src/admin.rs', 'src/app.rs', 'src/lib.rs', 'Cargo.toml'].map((f) => read(dir, f));
   assert.match(cli(dir, 'install', '--yes').out, /installed already\. Nothing changed/);
@@ -166,6 +175,6 @@ test('Without the User model of a new application, the panel has no user menu', 
     const dir = project(lang, { [file]: lang === 'go' ? 'package models\n\ntype User struct{ ID int64 }\n' : 'pub struct User { pub id: u64 }\n' });
     const r = cli(dir, 'install', '--yes');
     assert.equal(r.code, 0, r.out);
-    assert.doesNotMatch(read(dir, panel), /Logout|logout|models/);
+    assert.doesNotMatch(read(dir, panel), /Auth|auth::<|models/);
   }
 });

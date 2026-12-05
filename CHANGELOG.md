@@ -2,6 +2,45 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.4.5 (2026-12-05)
+
+- A checkbox list whose choices have groups shows each group in its own box, with a box that ticks the whole group and
+  how many of it are ticked. The Roles screen's permissions are grouped this way, by screen, page and widget.
+- `ConfirmChanges()` (Rust: `.confirm_changes()`) on a checkbox list asks before an edit form saves a change to it, and
+  lists what was added and taken away, by group. The Roles screen uses it: saving a role first shows the permissions it
+  gets and loses, and how many people have it (`affects` in the role's answer).
+- The roles field shows what someone can do and why: under the roles, every permission the ticked roles give, with the
+  roles that give each, and whether the person is a super admin by id. Its `props` carry `grants`, `permissions` and
+  `supers`.
+- "See the panel as this role" on the Roles screen opens the panel as a role sees it, with a bar that ends the preview.
+  Nothing can be saved during it, and it works only for a role the visitor fully has. The UI sends `X-Larakit-As`, and
+  `/api/panel` answers with `preview`.
+- The panel can have its own sign-in page (LA-260): Go `Auth: larakit.Auth[models.User]()`, Rust
+  `.auth(larakit::auth::<User>())`. Guests who open the panel go to `{path}/login` instead of getting 403, and sign in
+  with their email and password through the application's session guard. "Forgot your password?" emails a reset link,
+  and "Profile" in the user menu changes the name, email and password. Each part can be moved or left out with
+  `Path`/`.path`, `NoPasswordReset`/`.no_password_reset`, `NoProfile`/`.no_profile` and `Columns`/`.columns`. A
+  signed-in user whom `Access` refuses gets 403 rather than the sign-in page again. Tries are limited to five a
+  minute. `larakit install` now writes it for the `User` model of a new application, in place of `User` and
+  `Logout`. Its texts are in all 64 languages, and `protocol/conformance/auth.json` keeps Go and Rust the same.
+- `npx larakit make user` adds someone who signs in to a panel with its own sign-in page. It asks for the name, the
+  email and the hidden password, or takes `--name`, `--email` and `--password`, and runs the panel's new
+  `larakit:user` command (`go run . larakit:user`, `cargo run -- larakit:user`).
+- `npx larakit doctor` and the panel's `larakit:doctor` command (LA-266) check `APP_KEY`, the database and the tables
+  the panel needs, whether anyone can sign in, the mailer and the session cookie in production, and whether the panel
+  limits what people may do. A problem exits with code 1.
+- `larakit install` sets up the whole project: it resolves the Go or Cargo dependency, registers the panel, compiles
+  the application and puts back what it wrote if the build fails. It then offers to run the pending migrations, which
+  `--migrate` and `--no-migrate` answer ahead; `--scaffold-only` only writes the files. New panels get a welcome and a
+  documentation widget, the roles question now defaults to no, and a Rust dependency on the unpublished 0.3.0 is
+  repaired. See [Installer compatibility](docs/getting-started/installer-compatibility.md).
+- `larakit make page` registers a new Rust page in a standard `src/admin.rs` by itself; running it again registers a
+  page that is there already.
+- Searches ignore Turkish accents as well as case: "carsi" finds "çarşı", in a table, in global search, in Go and Rust.
+- A multiple select's chips can be dragged into another order. A slider's value no longer changes the width of its
+  track, and a slider in a grouped page form keeps its drag while the value changes.
+- The panel's frame, such as the "Nothing here yet" card, is in the panel's language rather than English.
+
 ## 0.4.0 (2026-12-05)
 
 - The server's own messages are in the visitor's language: validation errors, the Roles screen's messages, the

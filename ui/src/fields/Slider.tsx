@@ -62,6 +62,8 @@ export function Slider({
 
   const formatVal = (n: number) => `${prefix ?? ''}${n}${suffix ?? ''}`;
 
+  const valueWidth = Math.max(formatVal(min).length, formatVal(safeMax).length);
+
   const ticks = useMemo(() => {
     if (!marks) return [];
     const steps = span / (step > 0 ? step : 1);
@@ -172,7 +174,8 @@ export function Slider({
         <output
           data-lk="slider-value"
           htmlFor={id}
-          className={`badge tone-${color} mt-0.5 shrink-0 px-2 py-0.5 font-mono text-xs tabular-nums`}
+          style={{ minWidth: `calc(${range ? valueWidth * 2 + 3 : valueWidth}ch + 1rem + 2px)` }}
+          className={`badge tone-${color} mt-0.5 shrink-0 px-2 py-0.5 text-center font-mono text-xs tabular-nums`}
         >
           {range ? `${formatVal(lo)} – ${formatVal(hi)}` : formatVal(singleVal)}
         </output>

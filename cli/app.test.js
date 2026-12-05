@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { appCommand } from './app.js';
+
+const work = mkdtempSync(join(tmpdir(), 'larakit-app-'));
+after(() => rmSync(work, { recursive: true }));
+
+test('make user runs larakit:user in a Go app', () => {
+  writeFileSync(join(work, 'go.mod'), 'module example.com/app\n\nrequire go.laravel.com v0.2.0\n');
+  assert.deepEqual(appCommand(work, 'larakit:user', { name: 'Ada', email: 'ada@example.com' }),
+    { program: 'go', args: ['run', '.', 'larakit:user', '--name', 'Ada', '--email', 'ada@example.com'] });
+});
+
+test('doctor runs larakit:doctor in a Rust app', () => {
+  assert.deepEqual(appCommand(work, 'larakit:doctor', { lang: 'rust' }),
+    { program: 'cargo', args: ['run', '--quiet', '--', 'larakit:doctor'] });
+});
+
+test('make user and doctor take only their options', () => {
+  const cli = (...args) => spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), ...args], { cwd: work, encoding: 'utf8' });
+  assert.equal(cli('make', 'user', '--force').status, 2);
+  assert.equal(cli('doctor', '--name', 'Ada').status, 2);
+  assert.match(cli('--help').stdout, /larakit make user/);
+  assert.match(cli('--help').stdout, /larakit doctor/);
+});

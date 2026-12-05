@@ -41,7 +41,8 @@ pub fn panel() -> Panel {
 | `Name` | The name in the browser's tab, and at the top of the menu when there is no logo |
 | `Path` | Where the panel lives, such as `/admin` |
 | `Access` | Who may enter. Required |
-| `Login` | Where people sign in. See [Signing in](#signing-in) |
+| `Auth` | The panel's own sign-in page, password reset and profile. See [Signing in](#signing-in) |
+| `Login` | Where people sign in, on a page of your own. See [Signing in](#signing-in) |
 | `Logout` | Puts "Log out" in the user menu |
 | `User` | Who is using the panel. Turns on the user menu |
 | `UserMenu` | More lines for the user menu |
@@ -70,7 +71,8 @@ pub fn panel() -> Panel {
 | `Panel::new`, first argument | The name in the browser's tab, and at the top of the menu when there is no logo |
 | `Panel::new`, second argument | Where the panel lives, such as `/admin` |
 | `Panel::new`, third argument | Who may enter. Required |
-| `.login(path)` | Where people sign in. See [Signing in](#signing-in) |
+| `.auth(larakit::auth::<User>())` | The panel's own sign-in page, password reset and profile. See [Signing in](#signing-in) |
+| `.login(path)` | Where people sign in, on a page of your own. See [Signing in](#signing-in) |
 | `.logout::<User>()` | Puts "Log out" in the user menu |
 | `.user(...)` | Who is using the panel. Turns on the user menu |
 | `.user_menu([...])` | More lines for the user menu |
@@ -146,9 +148,77 @@ The rule is not async, so it can't load the user from the database. Use `user_id
 
 ## Signing in
 
-Larakit uses your application's sign-in. Without `Login`, a visitor that `Access` refuses gets a 403 page. With it,
-they are sent to your sign-in page, and the panel's JSON requests answer 401. Then the UI keeps an open form as it
-is, and asks the visitor to sign in again in another tab, so nothing they typed is lost.
+The panel can have its own sign-in page. Name the model of your application's session guard:
+
+```go
+Auth: larakit.Auth[models.User](),
+```
+
+```rust
+.auth(larakit::auth::<User>())
+```
+
+<!-- rust -->
+`User` is a model that derives `Authenticatable`, with the session guard registered for it with
+`auth.session::<model::Users<User>>()`.
+<!-- /rust -->
+
+Then:
+
+- A guest who opens the panel goes to its sign-in page, at the panel's path and `/login`, such as `/admin/login`. It
+  has the panel's name, logo, colors and language. After signing in, they come back to the panel.
+- Someone who is signed in but whom `Access` refuses gets 403, rather than the sign-in page again.
+- "Forgot your password?" asks for an email and sends a link to choose a new password. The answer is the same
+  whether or not the email has an account. The link works once, for an hour.
+- The user menu shows who is signed in, with "Profile" and "Log out". "Profile" opens `#/profile`, where people change
+  their name and email, and their password after typing the current one.
+- Five wrong passwords in a minute, for an email from one address, make the next try wait.
+
+Each part is a setting:
+
+```go
+Auth: larakit.Auth[models.User]().
+	Path("/login").            // the sign-in page, in place of /admin/login
+	NoPasswordReset().         // no "Forgot your password?"
+	NoProfile().               // no "Profile" in the user menu
+	Columns("name", "email"), // the columns of the name and the email
+```
+
+```rust
+.auth(
+    larakit::auth::<User>()
+        .path("/login")            // the sign-in page, in place of /admin/login
+        .no_password_reset()       // no "Forgot your password?"
+        .no_profile()              // no "Profile" in the user menu
+        .columns("name", "email"), // the columns of the name and the email
+)
+```
+
+Add the first person who signs in from the command line. It asks for the name, the email and the password:
+
+```bash
+npx larakit make user
+```
+
+That runs the panel's own <!-- go -->`go run . larakit:user`<!-- /go --><!-- rust -->`cargo run -- larakit:user`<!-- /rust --> command. See
+[the command line](../cli.md#make-user).
+
+The reset link is an email on your application's queue, so the application needs a mailer and a queue worker. The
+link opens `{path}/reset-password/{token}`.
+<!-- go -->
+That page's route is named `password.reset`, the name Laravel Go builds reset links from. If your application has a
+route of that name already, use `NoPasswordReset()`.
+<!-- /go -->
+
+With <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust -->, the panel needs no <!-- go -->`User`, `Logout` or `Login`<!-- /go --><!-- rust -->`.user(...)`, `.logout::<User>()` or `.login(...)`<!-- /rust -->.
+A <!-- go -->`User`<!-- /go --><!-- rust -->`.user(...)`<!-- /rust --> of your own still decides what the user menu shows.
+
+### A sign-in page of your own
+
+To use your application's own sign-in page, leave <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust --> out and give the panel its address. Without
+either, a visitor that `Access` refuses gets a 403 page. With it, they are sent to your sign-in page, and the panel's
+JSON requests answer 401. Then the UI keeps an open form as it is, and asks the visitor to sign in again in another
+tab, so nothing they typed is lost. This is true with <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust --> too.
 
 ```go
 Login: "/login",
@@ -206,7 +276,7 @@ A `Visitor` has:
 <!-- /rust -->
 
 `Logout` puts "Log out" at the end of the user menu. It sends a POST to `{path}/logout`, which signs the person out
-and sends them to `Login`, or to `/` without it.
+and sends them to the sign-in page, or to `/` without one.
 <!-- go -->
 Pass a function that signs out, usually `auth.Logout`.
 <!-- /go -->
