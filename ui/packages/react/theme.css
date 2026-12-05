@@ -1,0 +1,30 @@
+/* Larakit's tokens (protocol/theme.json) as CSS variables. The app's Tailwind draws the components; change a
+   token here, or in your own CSS under .larakit, to change them. */
+.larakit {
+  --lk-bg: #f8fafc;
+  --lk-surface: #ffffff;
+  --lk-text: #0f172a;
+  --lk-muted: #64748b;
+  --lk-border: #e2e8f0;
+  --lk-primary: #4f46e5;
+  --lk-on-primary: #ffffff;
+  --lk-danger: #dc2626;
+  --lk-success: #16a34a;
+  --lk-warning: #d97706;
+  --lk-info: #0284c7;
+  --lk-radius: 0.5rem;
+  background: var(--lk-bg);
+  color: var(--lk-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .larakit {
+    --lk-bg: #0b1120;
+    --lk-surface: #111827;
+    --lk-text: #e5e7eb;
+    --lk-muted: #94a3b8;
+    --lk-border: #1f2937;
+    --lk-primary: #818cf8;
+    --lk-on-primary: #0b1120;
+  }
+}

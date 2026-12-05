@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react';
+import { disabled, holds, required, visible, type Field as FieldSpec, type FormMode, type Place } from '@larakit/core';
+import { Field } from './Field';
+
+export type FormProps = {
+  fields: FieldSpec[];
+  items?: Place[];
+  columns?: number;
+  mode: FormMode;
+  values: Record<string, unknown>;
+  set: (key: string, value: unknown) => void;
+  errors: Record<string, string>;
+  options?: string;
+};
+
+const grid = (columns = 1) => (columns >= 3 ? 'grid gap-4 sm:grid-cols-3' : columns === 2 ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4');
+
+/** The fields of a form, in the screen's layout: sections, grids and tabs, each with its columns. */
+export function Form({ fields, items, columns, ...rest }: FormProps) {
+  const byKey = new Map(fields.map((f) => [f.key, f]));
+  const places = items?.length ? items : fields.map((f) => ({ field: f.key }));
+  return <div className={grid(columns)}>{places.map((p, i) => <PlaceView key={i} place={p} byKey={byKey} {...rest} />)}</div>;
+}
+
+function PlaceView({ place, byKey, mode, values, set, errors, options }: Omit<FormProps, 'fields' | 'items' | 'columns'> & { place: Place; byKey: Map<string, FieldSpec> }): ReactNode {
+  if ('field' in place) {
+    const f = byKey.get(place.field);
+    if (!f || !visible(f, mode, values)) return null;
+    return <Field field={f} value={values[f.key]} set={(v) => set(f.key, v)} error={errors[f.key]} required={required(f, values)} disabled={disabled(f, mode, values)} options={options} />;
+  }
+  if (!holds(place.visibleWhen, values)) return null;
+  const children = place.items.map((p, i) => <PlaceView key={i} place={p} byKey={byKey} mode={mode} values={values} set={set} errors={errors} options={options} />);
+  if (place.type === 'section' || place.type === 'fieldset' || place.type === 'tab' || place.type === 'step') {
+    return (
+      <section data-lk="section" className="col-span-full rounded-(--lk-radius) ring-1 ring-(--lk-border)">
+        {place.heading && (
+          <header className="border-b border-(--lk-border) px-4 py-2.5">
+            <h3 className="text-sm font-semibold">{place.heading}</h3>
+            {place.description && <p className="text-xs text-(--lk-muted)">{place.description}</p>}
+          </header>
+        )}
+        <div className={'p-4 ' + grid(place.columns)}>{children}</div>
+      </section>
+    );
+  }
+  return <div className={'col-span-full ' + grid(place.columns)}>{children}</div>;
+}

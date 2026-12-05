@@ -1,0 +1,19 @@
+{
+  "name": "@larakit/react",
+  "version": "0.5.0-alpha.1",
+  "private": true,
+  "description": "Larakit's React components and pages for Inertia.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pages": "./src/pages/index.ts",
+    "./theme.css": "./theme.css"
+  },
+  "files": ["src", "theme.css"],
+  "peerDependencies": {
+    "@inertiajs/react": "^3",
+    "@larakit/core": "0.5.0-alpha.1",
+    "react": "^19"
+  },
+  "license": "MIT"
+}

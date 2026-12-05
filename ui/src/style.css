@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* ui/packages is drawn by the application's own frontend, not by the embedded panel. */
+@source not "../packages";
 @import "./styles/tokens.css";
 @import "./styles/tones.css";
 @import "./styles/buttons.css";
