@@ -11,7 +11,10 @@ export type FormProps = {
   values: Record<string, unknown>;
   set: (key: string, value: unknown) => void;
   errors: Record<string, string>;
-  options?: string;
+  /** The screen's JSON endpoints, `/admin/api/orders`: a select's options, a file's uploads. */
+  api?: string;
+  /** The record the form edits. */
+  record?: string;
 };
 
 const grid = (columns = 1) => (columns >= 3 ? 'grid gap-4 sm:grid-cols-3' : columns === 2 ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4');
@@ -23,14 +26,14 @@ export function Form({ fields, items, columns, ...rest }: FormProps) {
   return <div className={grid(columns)}>{places.map((p, i) => <PlaceView key={i} place={p} byKey={byKey} {...rest} />)}</div>;
 }
 
-function PlaceView({ place, byKey, mode, values, set, errors, options }: Omit<FormProps, 'fields' | 'items' | 'columns'> & { place: Place; byKey: Map<string, FieldSpec> }): ReactNode {
+function PlaceView({ place, byKey, mode, values, set, errors, api, record }: Omit<FormProps, 'fields' | 'items' | 'columns'> & { place: Place; byKey: Map<string, FieldSpec> }): ReactNode {
   if ('field' in place) {
     const f = byKey.get(place.field);
     if (!f || !visible(f, mode, values)) return null;
-    return <Field field={f} value={values[f.key]} set={(v) => set(f.key, v)} error={errors[f.key]} required={required(f, values)} disabled={disabled(f, mode, values)} options={options} />;
+    return <Field field={f} value={values[f.key]} set={(v) => set(f.key, v)} error={errors[f.key]} errors={errors} required={required(f, values)} disabled={disabled(f, mode, values)} api={api} record={record} />;
   }
   if (!holds(place.visibleWhen, values)) return null;
-  const children = place.items.map((p, i) => <PlaceView key={i} place={p} byKey={byKey} mode={mode} values={values} set={set} errors={errors} options={options} />);
+  const children = place.items.map((p, i) => <PlaceView key={i} place={p} byKey={byKey} mode={mode} values={values} set={set} errors={errors} api={api} record={record} />);
   const props = { heading: place.heading, description: place.description, place, children };
   return <Part name={place.component} data={place.props} partKey={place.partKey ?? place.heading ?? place.type} props={props} Default={GroupView} />;
 }

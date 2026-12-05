@@ -25,7 +25,16 @@ export type Look = {
 export type Column = Custom & { key: string; label: string; type: string; look?: Look; sortable: boolean; searchable: boolean };
 export type Choice = { value: string | number | boolean; label: string; group?: string; description?: string; disabled?: boolean; icon?: string };
 export type Condition = { field: string; values?: string[]; not?: boolean };
-export type FieldLook = { helper?: string; hint?: string; placeholder?: string; prefix?: string; suffix?: string; required?: boolean; readOnly?: boolean; input?: string; rows?: number; span?: number; min?: unknown; max?: unknown; step?: unknown; [key: string]: unknown };
+export type FieldLook = {
+  helper?: string; hint?: string; placeholder?: string; prefix?: string; suffix?: string; required?: boolean; readOnly?: boolean;
+  input?: string; rows?: number; span?: number; min?: unknown; max?: unknown; step?: unknown;
+  /** The fields of each row of a repeater. */
+  fields?: Field[];
+  minItems?: number; maxItems?: number; addLabel?: string; itemLabel?: string; columns?: number; table?: boolean;
+  [key: string]: unknown;
+};
+/** How a file field takes files: `file` on the field. A file goes to the screen's `uploads/{field}` endpoint first. */
+export type FileSettings = { accept?: string[]; maxSize: number; multiple?: boolean; maxFiles?: number; image?: boolean };
 export type Field = Custom & {
   key: string;
   label: string;
@@ -34,6 +43,7 @@ export type Field = Custom & {
   select?: { multiple?: boolean; searchable?: boolean; clearable?: boolean; remote?: boolean; placeholder?: string };
   default?: unknown;
   look?: FieldLook;
+  file?: FileSettings;
   visibleWhen?: Condition[];
   requiredWhen?: Condition[];
   disabledWhen?: Condition[];

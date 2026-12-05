@@ -8,6 +8,8 @@ export {
 export { useLarakit, LarakitProvider, type Larakit } from './context';
 export { Field, Control, type FieldProps, type ControlProps } from './Field';
 export { Form, Section, type FormProps } from './Form';
+export { Repeater } from './Repeater';
+export { FileInput } from './FileInput';
 export { PanelLayout, Brand, Nav, Topbar, Toast } from './Layout';
 export { ResourceIndex, ActionButton, PageHeader, EmptyText, Pages } from './ResourceIndex';
 export { Badge, Button, Dialog } from './ui';

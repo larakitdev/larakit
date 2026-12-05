@@ -219,7 +219,8 @@ function RecordModal({ screen, modal, base, search, close }: { screen: Screen; m
       </>}>
       <form id="lk-record" onSubmit={submit} noValidate>
         <Form fields={screen.fields} items={screen.form?.items} columns={screen.form?.columns} mode={mode} values={form.data}
-          set={(key, value) => form.setData(key, value)} errors={form.errors as Record<string, string>} options={`${path}/api/${screen.name}/options`} />
+          set={(key, value) => form.setData(key, value)} errors={form.errors as Record<string, string>} api={`${path}/api/${screen.name}`}
+          record={modal.mode === 'edit' ? modal.record.id : undefined} />
       </form>
     </Dialog>
   );

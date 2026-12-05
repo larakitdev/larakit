@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changed, formBody, holds, listSearch, nextSort, shown, starting, translator, type Field } from './index';
+import { changed, errorAt, formBody, holds, listSearch, nextSort, shown, starting, translator, type Field } from './index';
 
 describe('the list address', () => {
   it('writes what the JSON endpoint reads', () => {
@@ -45,6 +45,20 @@ describe('the form', () => {
       .toEqual({ status: 'paid', express: true, total: 12.5 });
     expect(formBody(fields, 'edit', { status: 'shipped', express: false, total: '', tracking: '1Z', number: 'N' }))
       .toEqual({ status: 'shipped', express: false, total: null, tracking: '1Z', number: 'N' });
+  });
+
+  it('sends the rows of a repeater with their own fields, and finds their errors by place', () => {
+    const items: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [
+      { key: 'sku', label: 'SKU', type: 'text' },
+      { key: 'quantity', label: 'Quantity', type: 'text', look: { input: 'number' } },
+      { key: 'gift', label: 'Gift', type: 'toggle' },
+    ] } };
+    const receipt: Field = { key: 'receipt', label: 'Receipt', type: 'file', file: { maxSize: 1024 } };
+    expect(starting([items, receipt])).toEqual({ items: [], receipt: '' });
+    expect(formBody([items, receipt], 'create', { items: [{ sku: 'A', quantity: '2', gift: 'true', stranger: 1 }, { sku: '' }], receipt: 'orders/a.pdf' }))
+      .toEqual({ items: [{ sku: 'A', quantity: 2, gift: true }, { sku: '', quantity: null, gift: false }], receipt: 'orders/a.pdf' });
+    expect(errorAt({ 'items.1.sku': 'Required.' }, 'items', 1, 'sku')).toBe('Required.');
+    expect(errorAt({ 'items.1.sku': 'Required.' }, 'items', 0, 'sku')).toBeUndefined();
   });
 
   it('reads conditions as the server does', () => {

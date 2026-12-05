@@ -27,14 +27,29 @@ export const disabled = (f: Field, mode: FormMode, values: Record<string, unknow
 
 /** The values a new record starts with: each field's default. */
 export function starting(fields: Field[]): Record<string, unknown> {
-  return Object.fromEntries(fields.map((f) => [f.key, f.default ?? (f.select?.multiple ? [] : checks(f) ? false : '')]));
+  return Object.fromEntries(fields.map((f) => [f.key, f.default ?? empty(f)]));
 }
+
+/** A field without a value: no rows for a repeater, no files, nothing chosen. */
+function empty(f: Field): unknown {
+  if (f.type === 'repeater' || f.type === 'tags' || f.select?.multiple || f.file?.multiple) return [];
+  return checks(f) ? false : '';
+}
+
+/** The rows of a repeater, as the form holds them. */
+export const rows = (v: unknown): Record<string, unknown>[] =>
+  Array.isArray(v) ? v.map((r) => (r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : {})) : [];
 
 const checks = (f: Field) => f.type === 'checkbox' || f.type === 'toggle';
 const picks = (f: Field) => f.type === 'date' || f.type === 'datetime' || f.type === 'time';
 
 /** Turns what a form holds into what the server reads: a toggle is true or false, a number a number. */
 export function toSend(f: Field, v: unknown): unknown {
+  if (f.type === 'repeater') {
+    // Each row as the server reads it, with the fields it shows. An error comes back as `items.0.sku`.
+    const subs = f.look?.fields ?? [];
+    return rows(v).map((row) => Object.fromEntries(subs.filter((s) => holds(s.visibleWhen, row)).map((s) => [s.key, toSend(s, row[s.key])])));
+  }
   if (checks(f)) return v === true || v === 'true';
   if (f.options?.length) {
     const of = (x: string) => f.options!.find((o) => String(o.value) === x)?.value ?? x;
@@ -53,6 +68,10 @@ export function toSend(f: Field, v: unknown): unknown {
   }
   return v;
 }
+
+/** The error of a field inside a repeater row, as Inertia gives it: `items.0.sku`. */
+export const errorAt = (errors: Record<string, string> | undefined, ...path: (string | number)[]): string | undefined =>
+  errors?.[path.join('.')];
 
 /** The values of the fields a form shows, as the server reads them. Hidden fields are not sent. */
 export function formBody(fields: Field[], mode: FormMode, values: Record<string, unknown>): Record<string, unknown> {

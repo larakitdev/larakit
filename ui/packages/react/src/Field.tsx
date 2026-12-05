@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { json, list, text, type Choice, type Field as FieldSpec } from '@larakit/core';
 import { Part } from './components';
+import { FileInput } from './FileInput';
+import { Repeater } from './Repeater';
 
 const input = 'block w-full rounded-(--lk-radius) border-0 bg-(--lk-surface) px-3 py-1.5 text-sm text-(--lk-text) ring-1 ring-inset ring-(--lk-border) focus:ring-2 focus:ring-(--lk-primary) aria-[invalid=true]:ring-(--lk-danger)';
 
@@ -11,20 +13,29 @@ export type FieldProps = {
   error?: string;
   required?: boolean;
   disabled?: boolean;
-  /** Where a select that asks the server gets its options: the screen's `/api/{screen}/options`. */
-  options?: string;
+  /** The screen's JSON endpoints, `/admin/api/orders`: a select's options, a file's uploads and files. */
+  api?: string;
+  /** The record the form edits, so a file it already has can be shown. */
+  record?: string;
+  /** Every error of the form, as Inertia gives them: a repeater finds its rows' errors here, as `items.0.sku`. */
+  errors?: Record<string, string>;
+  /** The input's id; a repeater gives each row's fields their own. */
+  id?: string;
+  /** The field's place in the form's errors: `items.0.sku` for a field of a repeater row. */
+  path?: string;
 };
 
 /** A field of a form: its label, input, helper and error. */
-export function Field({ field: f, value, set, error, required, disabled, options }: FieldProps) {
-  const id = 'lk-' + f.key, errorId = id + '-error';
+export function Field({ field: f, value, set, error, required, disabled, api, record, errors, id = 'lk-' + f.key, path = f.key }: FieldProps) {
+  const errorId = id + '-error';
   const look = f.look ?? {};
   const check = f.type === 'toggle' || f.type === 'checkbox';
-  const input = { id, field: f, value, set, invalid: !!error, describedBy: error ? errorId : undefined, required, disabled: disabled || look.readOnly, options };
+  const options = api ? api + '/options' : undefined;
+  const input = { id, field: f, value, set, invalid: !!error, describedBy: error ? errorId : undefined, required, disabled: disabled || look.readOnly, options, api, record, errors, path };
   const control = <Part name={f.component} data={f.props} partKey={f.partKey ?? f.key} props={input} Default={Control} />;
   if (f.type === 'hidden') return null;
   return (
-    <div data-lk="field" data-key={f.partKey ?? f.key} style={look.span === 12 ? { gridColumn: '1 / -1' } : undefined} className={f.type === 'textarea' ? 'sm:col-span-full' : ''}>
+    <div data-lk="field" data-key={f.partKey ?? f.key} data-path={path} style={look.span === 12 ? { gridColumn: '1 / -1' } : undefined} className={f.type === 'textarea' ? 'sm:col-span-full' : ''}>
       {check ? (
         <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium">{control}{f.label}</label>
       ) : (
@@ -39,10 +50,18 @@ export function Field({ field: f, value, set, error, required, disabled, options
   );
 }
 
-export type ControlProps = { id: string; field: FieldSpec; value: unknown; set: (value: unknown) => void; invalid: boolean; describedBy?: string; required?: boolean; disabled?: boolean; options?: string };
+export type ControlProps = {
+  id: string; field: FieldSpec; value: unknown; set: (value: unknown) => void; invalid: boolean; describedBy?: string; required?: boolean; disabled?: boolean;
+  /** Where a select that asks the server gets its options: the screen's `/api/{screen}/options`. */
+  options?: string;
+  api?: string; record?: string; errors?: Record<string, string>; path?: string;
+};
 
 /** Larakit's own input of a field, which an application's field component gets as `Default`. */
-export function Control({ id, field: f, value, set, invalid, describedBy, required, disabled, options }: ControlProps) {
+export function Control(props: ControlProps) {
+  const { id, field: f, value, set, invalid, describedBy, required, disabled, options } = props;
+  if (f.type === 'repeater') return <Repeater {...props} />;
+  if (f.type === 'file') return <FileInput {...props} />;
   const look = f.look ?? {};
   const common = { id, 'aria-invalid': invalid, 'aria-describedby': describedBy, required, disabled };
   if (f.type === 'toggle' || f.type === 'checkbox') {

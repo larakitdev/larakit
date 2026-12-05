@@ -51,6 +51,14 @@ export type FieldInputProps<D = Data, V = unknown> = Customizable<{
   disabled?: boolean;
   /** Where a select that asks the server gets its options. */
   options?: string;
+  /** The screen's JSON endpoints, `/admin/api/orders`: options, `uploads/{field}` and `files/{field}`. */
+  api?: string;
+  /** The record the form edits, if it edits one. */
+  record?: string;
+  /** Every error of the form, by its place: `items.0.sku` for a field of a repeater row. */
+  errors?: Record<string, string>;
+  /** The field's place in the form's errors: its key, or `items.0.sku` inside a repeater. */
+  path?: string;
 }, D>;
 
 /** The button of a row action: `.component(...)` on the action. */

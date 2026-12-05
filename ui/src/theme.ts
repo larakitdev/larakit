@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Theme } from './api';
 
 const key = 'larakit:mode';
-const saved = () => { try { return localStorage.getItem(key); } catch { return null; } };
-const system = matchMedia('(prefers-color-scheme: dark)');
+const saved = () => { try { return typeof localStorage === 'undefined' ? null : localStorage.getItem(key); } catch { return null; } };
+// Asked when the page draws, not when the module loads: a server that draws the page first has no matchMedia.
+const system = () => (typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-color-scheme: dark)'));
 
 /** Black or white, whichever reads better on a color. */
 function readable(color: string): string | undefined {
@@ -21,11 +22,13 @@ function readable(color: string): string | undefined {
 /** Applies the panel's theme and lets the visitor switch light and dark. */
 export function useTheme(theme?: Theme): ['light' | 'dark', (choice: 'light' | 'dark' | 'system') => void, 'light' | 'dark' | 'system'] {
   const [choice, setChoice] = useState(saved);
-  const [dark, setDark] = useState(system.matches);
+  const [dark, setDark] = useState(() => system()?.matches ?? false);
   useEffect(() => {
-    const change = () => setDark(system.matches);
-    system.addEventListener('change', change);
-    return () => system.removeEventListener('change', change);
+    const query = system();
+    if (!query) return;
+    const change = () => setDark(query.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
   }, []);
   const wanted = theme && theme.mode !== 'system' ? theme.mode : choice;
   const mode = wanted === 'light' || wanted === 'dark' ? wanted : dark ? 'dark' : 'light';

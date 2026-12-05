@@ -1,0 +1,70 @@
+// @vitest-environment node
+// With INERTIA_SSR=true the application's Node server imports @larakit/core and @larakit/react and draws the
+// first page to HTML. There is no browser there: a module that touches one of these when it loads, or while it
+// draws, breaks every page of the panel. Node has some of them (localStorage, navigator), so the test takes them
+// away: `typeof window` still works, as it does on the server, but `window.x` throws.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { IndexProps } from '@larakit/core';
+
+const browserOnly = ['window', 'document', 'localStorage', 'sessionStorage', 'matchMedia', 'navigator'] as const;
+const kept = new Map<string, PropertyDescriptor>();
+
+beforeAll(() => {
+  for (const name of browserOnly) {
+    const was = Object.getOwnPropertyDescriptor(globalThis, name);
+    if (was) kept.set(name, was);
+    delete (globalThis as Record<string, unknown>)[name];
+  }
+});
+
+afterAll(() => {
+  for (const [name, was] of kept) Object.defineProperty(globalThis, name, was);
+});
+
+const props: IndexProps & { path: string } = {
+  path: '/admin',
+  larakit: { protocol: 1, name: 'Shop', resources: [{ name: 'orders', label: 'Orders' }], parts: {} },
+  screen: {
+    name: 'orders', label: 'Orders', canCreate: true, actions: [],
+    columns: [{ key: 'number', label: 'Number', type: 'text', sortable: true, searchable: true }],
+    fields: [
+      { key: 'number', label: 'Number', type: 'text' },
+      { key: 'items', label: 'Items', type: 'repeater', look: { fields: [{ key: 'sku', label: 'SKU', type: 'text' }] } },
+      { key: 'receipt', label: 'Receipt', type: 'file', file: { maxSize: 1024, image: true } },
+    ],
+    form: { items: [{ field: 'number' }, { field: 'items' }, { field: 'receipt' }] },
+  },
+  table: { data: [{ id: '7', cells: { number: 'ORD-7' }, can: { update: true, actions: [] } }], total: 1, page: 1, lastPage: 1 },
+  query: { filters: {} },
+  modal: { mode: 'edit', record: { id: '7', version: 'v1', values: { number: 'ORD-7', items: [{ sku: 'A-1' }], receipt: 'orders/r.png' } } },
+};
+
+describe('on the server', () => {
+  it('imports both packages without a browser', async () => {
+    const core = await import('@larakit/core');
+    const react = await import('./index');
+    const pages = await import('./pages');
+    expect(typeof core.formBody).toBe('function');
+    expect(typeof react.ResourceIndex).toBe('function');
+    expect(pages.ResourceIndex).toBe(react.ResourceIndex);
+    for (const name of browserOnly) expect(typeof (globalThis as Record<string, unknown>)[name]).toBe('undefined');
+  });
+
+  it('draws a list page with its form to HTML, as the SSR server does', async () => {
+    const { renderToString } = await import('react-dom/server');
+    const { createInertiaApp } = await import('@inertiajs/react');
+    const { ResourceIndex } = await import('./pages');
+    const page = { component: 'larakit/Resource/Index', props: { ...props, errors: {} }, url: '/admin/orders/7/edit', version: '1', flash: {} };
+    // What the app's resources/js/ssr.tsx does, with the page the server sends.
+    const { body: html } = await createInertiaApp({
+      page: page as never,
+      render: renderToString,
+      resolve: () => ResourceIndex as never,
+      setup: ({ App, props }) => <App {...props} />,
+    });
+    expect(html).toContain('ORD-7');
+    expect(html).toContain('data-lk="repeater-row"');
+    expect(html).toContain('value="A-1"');
+    expect(html).toContain('/admin/api/orders/files/receipt?path=orders%2Fr.png&amp;record=7');
+  });
+});
