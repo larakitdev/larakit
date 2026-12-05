@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { disabled, holds, required, visible, type Field as FieldSpec, type FormMode, type Place } from '@larakit/core';
+import { Own, type SectionProps } from './components';
 import { Field } from './Field';
 
 export type FormProps = {
@@ -30,18 +31,27 @@ function PlaceView({ place, byKey, mode, values, set, errors, options }: Omit<Fo
   }
   if (!holds(place.visibleWhen, values)) return null;
   const children = place.items.map((p, i) => <PlaceView key={i} place={p} byKey={byKey} mode={mode} values={values} set={set} errors={errors} options={options} />);
+  if (place.component) {
+    const props: SectionProps = { heading: place.heading, description: place.description, data: place.props ?? {}, place, children };
+    return <Own name={place.component} props={props} />;
+  }
   if (place.type === 'section' || place.type === 'fieldset' || place.type === 'tab' || place.type === 'step') {
-    return (
-      <section data-lk="section" className="col-span-full rounded-(--lk-radius) ring-1 ring-(--lk-border)">
-        {place.heading && (
-          <header className="border-b border-(--lk-border) px-4 py-2.5">
-            <h3 className="text-sm font-semibold">{place.heading}</h3>
-            {place.description && <p className="text-xs text-(--lk-muted)">{place.description}</p>}
-          </header>
-        )}
-        <div className={'p-4 ' + grid(place.columns)}>{children}</div>
-      </section>
-    );
+    return <Section heading={place.heading} description={place.description} data={{}} place={place}>{children}</Section>;
   }
   return <div className={'col-span-full ' + grid(place.columns)}>{children}</div>;
+}
+
+/** Larakit's section: a card with a heading. An application's own section component can draw it with a heading of its own. */
+export function Section({ heading, description, place, children }: SectionProps<unknown>) {
+  return (
+    <section data-lk="section" className="col-span-full rounded-(--lk-radius) ring-1 ring-(--lk-border)">
+      {heading && (
+        <header className="border-b border-(--lk-border) px-4 py-2.5">
+          <h3 className="text-sm font-semibold">{heading}</h3>
+          {description && <p className="text-xs text-(--lk-muted)">{description}</p>}
+        </header>
+      )}
+      <div className={'p-4 ' + grid(place.columns)}>{children}</div>
+    </section>
+  );
 }

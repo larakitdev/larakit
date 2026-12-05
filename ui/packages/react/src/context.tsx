@@ -14,6 +14,6 @@ export function useLarakit(): Larakit {
   return kit;
 }
 
-export function larakit(panel: Panel, path: string): Larakit {
+export function kitFor(panel: Panel, path: string): Larakit {
   return { panel, path, t: translator(panel.messages), locale: panel.locale };
 }

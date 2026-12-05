@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import { changed, formBody, listSearch, nextSort, starting, type Action, type IndexProps, type ListQuery, type Modal, type Row, type Screen } from '@larakit/core';
 import { Cell } from './Cell';
-import { larakit, useLarakit } from './context';
+import { kitFor, useLarakit } from './context';
 import { Select } from './Field';
 import { Form } from './Form';
 import { PanelLayout } from './Layout';
@@ -17,7 +17,7 @@ const stay = { preserveState: true, preserveScroll: true } as const;
 
 /** The list of a screen: search, tabs, filters, sorting and pages, with its form as a modal over it. */
 export function ResourceIndex(props: IndexProps & { path: string }) {
-  const kit = useMemo(() => larakit(props.larakit, props.path), [props.larakit, props.path]);
+  const kit = useMemo(() => kitFor(props.larakit, props.path), [props.larakit, props.path]);
   return (
     <PanelLayout kit={kit} current={props.screen.name}>
       <Head title={props.screen.label} />

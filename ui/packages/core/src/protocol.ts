@@ -40,7 +40,7 @@ export type Field = {
   hiddenOn?: string[];
   disabledOn?: string[];
 };
-export type Group = { type: 'section' | 'fieldset' | 'grid' | 'tabs' | 'tab' | 'callout' | 'wizard' | 'step'; heading?: string; description?: string; columns?: number; span?: number; icon?: string; visibleWhen?: Condition[]; items: Place[] };
+export type Group = { type: 'section' | 'fieldset' | 'grid' | 'tabs' | 'tab' | 'callout' | 'wizard' | 'step'; heading?: string; description?: string; columns?: number; span?: number; icon?: string; visibleWhen?: Condition[]; component?: string; props?: Record<string, unknown>; items: Place[] };
 export type Place = { field: string } | Group;
 export type FormLayout = { columns?: number; width?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'; items: Place[] };
 export type Action = { name: string; label: string; confirm: string; danger: boolean; icon?: string; form?: Field[]; color?: string; place?: 'menu' | 'row'; submitLabel?: string; cancelLabel?: string };
