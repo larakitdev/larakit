@@ -35,6 +35,7 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
   const [found, setFound] = useState<Answer>();
   const [problem, setProblem] = useState('');
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), input = useRef<HTMLInputElement>(null), popup = useRef<HTMLDivElement>(null);
+  const dragging = useRef<string | undefined>(undefined);
   const typed = useRef({ text: '', time: 0 });
 
   useEffect(() => {
@@ -70,6 +71,15 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
     if (!multiple) { onChange([v]); return hide(); }
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
     setAt(v);
+  };
+  const reorder = (over: string) => {
+    const from = dragging.current;
+    if (!from || from === over) return;
+    const next = [...value], a = next.indexOf(from), b = next.indexOf(over);
+    if (a < 0 || b < 0) return;
+    next.splice(a, 1);
+    next.splice(b, 0, from);
+    onChange(next);
   };
 
   usePopoverPosition({
@@ -148,7 +158,7 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
   return (
     <div ref={box} data-lk="select" data-open={open || undefined} aria-invalid={invalid || undefined} className={'input flex items-center gap-1 !p-0 ' + className} onKeyDown={keys}>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 self-stretch">
-        {multiple && value.map((v) => <span key={v} data-lk="chip" className="badge ml-1 flex max-w-full items-center gap-1 py-0.5 pr-1 pl-2 text-sm first:ml-2"><span className="truncate">{chosen(v)}</span>
+        {multiple && value.map((v) => <span key={v} data-lk="chip" draggable={value.length > 1} onDragStart={(e) => { dragging.current = v; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', v); }} onDragOver={(e) => { if (dragging.current) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }} onDrop={(e) => { e.preventDefault(); reorder(v); }} onDragEnd={() => { dragging.current = undefined; }} className="badge ml-1 flex max-w-full cursor-grab items-center gap-1 py-0.5 pr-1 pl-2 text-sm first:ml-2 active:cursor-grabbing"><span className="truncate">{chosen(v)}</span>
           <button type="button" tabIndex={-1} aria-label={t('form.removeItem', { label: chosen(v) })} className="chip-remove" onClick={() => { onChange(value.filter((x) => x !== v)); button.current?.focus(); }}><Icon name="x" className="size-4" /></button></span>)}
         <button ref={button} type="button" id={id} {...(searchable ? { role: 'combobox', 'aria-haspopup': 'dialog' as const, 'aria-expanded': open, 'aria-controls': open ? own + 'pop' : undefined } : control)} aria-label={label} aria-invalid={invalid || undefined} aria-describedby={describedBy}
           className={'min-h-10 min-w-12 flex-1 truncate py-2 text-left focus-visible:outline-none ' + (multiple && !empty ? 'pl-1' : 'pl-3')} onClick={() => (open ? hide() : show())}>
