@@ -47,8 +47,9 @@ test('Go: install with roles, then again', () => {
   assert.match(first.out, /change {2}bootstrap\/app\.go/);
   const panel = read(dir, 'admin/admin.go');
   assert.match(panel, /Path: +"\/admin"/);
-  assert.match(panel, /user := auth\.User\[models\.User\]\(r\)/);
-  assert.match(panel, /Logout: auth\.Logout,/);
+  // Guests sign in on the panel's own page.
+  assert.match(panel, /Auth: larakit\.Auth\[models\.User\]\(\),/);
+  assert.match(panel, /Guests sign in at \/admin\/login\./);
   assert.match(panel, /"app\/models"/);
   assert.match(panel, /Roles: &larakit\.Roles\{User: auth\.ID, SuperAdmins: \[\]string\{"1", "ada@example\.com"\}\}/);
   const app = read(dir, 'bootstrap/app.go');
@@ -111,8 +112,8 @@ test('Rust: install with roles, then again', () => {
   assert.equal(first.code, 0, first.out);
   const panel = read(dir, 'src/admin.rs');
   assert.match(panel, /Panel::new\("Admin", "\/admin", \|request\| larakit::user_id\(request\)\.is_some\(\)\)/);
-  assert.match(panel, /let user: Option<User> = request\.user\(\)\.await\?;/);
-  assert.match(panel, /\.logout::<User>\(\)/);
+  assert.match(panel, /^use larakit::Panel;$/m);
+  assert.match(panel, /\.auth\(larakit::auth::<User>\(\)\)/);
   assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\["1"\]\)\)/);
   assert.match(read(dir, 'src/app.rs'), /Application::configure\(\)\n {8}\.with_providers\(\|providers\| \{\n {12}providers\.add\(crate::admin::panel\(\)\);\n {8}\}\)\n {8}\.with_migrations/);
   assert.match(read(dir, 'src/lib.rs'), /^pub mod admin;$/m);
@@ -166,6 +167,6 @@ test('Without the User model of a new application, the panel has no user menu', 
     const dir = project(lang, { [file]: lang === 'go' ? 'package models\n\ntype User struct{ ID int64 }\n' : 'pub struct User { pub id: u64 }\n' });
     const r = cli(dir, 'install', '--yes');
     assert.equal(r.code, 0, r.out);
-    assert.doesNotMatch(read(dir, panel), /Logout|logout|models/);
+    assert.doesNotMatch(read(dir, panel), /Auth|auth::<|models/);
   }
 });

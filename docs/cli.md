@@ -85,7 +85,8 @@ What it does:
 <!-- /rust -->
 
 The new panel lets in people who are logged in. When the project has a `User` model with a name and an email, the
-panel also gets a user menu with "Log out". Running the command again when the panel is there changes nothing.
+panel also gets its own sign-in page at `{path}/login`, password reset, and a user menu with "Profile" and "Log out".
+See [Signing in](panel/configuration.md#signing-in). Running the command again when the panel is there changes nothing.
 
 With roles on and no super admin, the panel is empty for everyone, and the command says so.
 

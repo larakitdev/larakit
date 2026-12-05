@@ -103,15 +103,8 @@ func Panel() *larakit.Panel {
 		// Only people who are logged in may enter.
 		Access:  func(r *web.Request) bool { return auth.Check(r) },
 		Screens: []larakit.Screen{},
-		// The user menu shows who is logged in, and lets them log out.
-		User: func(r *web.Request) *larakit.Visitor {
-			user := auth.User[models.User](r)
-			if user == nil {
-				return nil
-			}
-			return &larakit.Visitor{Name: user.Name, Detail: user.Email}
-		},
-		Logout: auth.Logout,
+		// Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
+		Auth: larakit.Auth[models.User](),
 		// larakit:roles
 		// larakit:roles end
 	}
@@ -120,7 +113,7 @@ func Panel() *larakit.Panel {
 
 ```rust
 //! The admin panel. Created by larakit install.
-use larakit::{Panel, Visitor};
+use larakit::Panel;
 
 use crate::models::User;
 
@@ -128,16 +121,8 @@ use crate::models::User;
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-        // The user menu shows who is logged in, and lets them log out.
-        .user(|request| async move {
-            let user: Option<User> = request.user().await?;
-            Ok(user.map(|u| Visitor {
-                name: u.name,
-                detail: u.email,
-                avatar: String::new(),
-            }))
-        })
-        .logout::<User>()
+        // Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
+        .auth(larakit::auth::<User>())
         // larakit:roles
         // larakit:roles end
 }
@@ -223,15 +208,18 @@ check in a test with <!-- go -->`Panel().Check()`<!-- /go --><!-- rust -->`panel
 
 ## Signing in
 
-Larakit has no sign-in page of its own. It uses your application's: whoever your application has logged in is the
-person in the panel, and `Access` decides whether they may enter.
+With <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust -->, which `larakit install` writes when the application has the `User` model
+of a new application, the panel has its own sign-in page. A guest who opens `/admin` goes to `/admin/login`, signs
+in with their email and password, and comes back. "Forgot your password?" emails a link to choose a new one, and
+"Profile" in the user menu changes the person's name, email and password.
 
-To try the panel, create a user the way your application does, such as on its sign-up page or in a seeder, and log
-in. Then open `/admin`. See the authentication guide of <!-- go -->[Laravel Go](https://laravel.com/go)<!-- /go --><!-- rust -->[Laravel Rust](https://laravel.com/rust)<!-- /rust -->
-for how logging in works.
+To try it, create a user the way your application does, such as on its sign-up page or in a seeder. Then open
+`/admin`. See [Signing in](../panel/configuration.md#signing-in) to move the page or leave parts out.
 
-By default a visitor that `Access` refuses gets a 403 page. To send them to your sign-in page instead, give the
-panel its address:
+The panel signs people in with your application's session guard, so it is the same sign-in as the rest of the
+application: whoever is logged in there is the person in the panel, and `Access` decides whether they may enter.
+
+To use a sign-in page of your own instead, leave <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust --> out and give the panel its address:
 
 ```go
 Login: "/login",
@@ -242,9 +230,7 @@ Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
     .login("/login")
 ```
 
-With a login page set, a visitor whose session ended while a form was open keeps the form. The panel asks them to
-sign in again in another tab, and they can save afterwards. See [Configuration](../panel/configuration.md) for the
-user menu and "Log out".
+Without either, a visitor that `Access` refuses gets a 403 page.
 
 ## Roles
 

@@ -17,6 +17,7 @@ import {
   type RelationResource,
   type Resource,
 } from './api';
+import { ProfilePage } from './profile';
 import { buttonAttrs } from './button';
 import { Cell } from './cell';
 import { Area, Pie, ticks } from './charts';
@@ -2306,5 +2307,31 @@ describe('Phase A: Topbar links, topbar actions, and 22 render hooks', () => {
     const badFailed = await load(badPanel);
     expect(badFailed).toEqual(['Bad Hooks']);
     expect(errSpy).toHaveBeenCalled();
+  });
+});
+
+describe('the profile', () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+  it('shows who is signed in, saves a change and shows the errors of a password', async () => {
+    const sent: { url: string; body: unknown }[] = [];
+    mockFetchJson((url, init) => {
+      if (init?.method === 'POST') sent.push({ url, body: JSON.parse(String(init.body)) });
+      if (url.endsWith('/profile/password')) return { status: 422, body: { message: 'no', errors: { current_password: ['This is not your current password.'] } } };
+      if (init?.method === 'POST') return { body: { message: 'Your profile is saved.', name: 'Ada Lovelace', email: 'ada@example.org' } };
+      return { body: { name: 'Ada', email: 'ada@example.com' } };
+    });
+    const saved = vi.fn();
+    render(createElement(ProfilePage, { onSaved: saved }));
+    const name = await screen.findByLabelText('Name') as HTMLInputElement;
+    expect(name.value).toBe('Ada');
+    fireEvent.change(name, { target: { value: 'Ada Lovelace' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved).toHaveBeenCalledWith('Ada Lovelace', 'ada@example.org'));
+    expect(sent[0]).toEqual({ url: '/api/profile', body: { name: 'Ada Lovelace', email: 'ada@example.com' } });
+    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Change password' })[0]);
+    expect(await screen.findByText('This is not your current password.')).toBeTruthy();
+    expect(screen.getByLabelText('Current password').getAttribute('aria-invalid')).toBe('true');
   });
 });

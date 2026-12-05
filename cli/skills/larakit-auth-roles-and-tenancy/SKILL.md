@@ -1,15 +1,22 @@
 ---
 name: larakit-auth-roles-and-tenancy
-description: Guide to Larakit Access guards, Login/Logout, User/Visitor, Can vs DB-backed Roles, SuperAdmins, opt-in RolesScreen, Multi-Tenancy (X-Larakit-Tenant, CurrentTenant/tenant), Notifications, and GloballySearchable.
+description: Guide to Larakit Access guards, built-in sign-in pages (Auth, password reset, profile), Login/Logout, User/Visitor, Can vs DB-backed Roles, SuperAdmins, opt-in RolesScreen, Multi-Tenancy (X-Larakit-Tenant, CurrentTenant/tenant), Notifications, and GloballySearchable.
 ---
 
 # Larakit Auth, Roles, Multi-Tenancy & Topbar Tools
 
-## 1. `Access`, `Login`, `User` & `Logout`
+## 1. `Access`, `Auth`, `Login`, `User` & `Logout`
 
 - **`Access` (required):** Runs on every HTML and `/api/*` request.
-  - Refused HTML request -> redirects to `Login` (or aborts `403` if `Login` is empty).
+  - Refused HTML request -> redirects to the sign-in page (`Auth`'s, else `Login`), or aborts `403` with neither.
+  - With `Auth`, a signed-in user whom `Access` refuses gets `403` (no redirect loop).
   - Refused `/api/*` request -> returns `401` JSON (`{"message":"Please sign in again.","login":"..."}`) so active forms stay open.
+- **`Auth` (built-in sign-in, password reset, profile):** the panel's own pages, signed in through the app's session guard.
+  - Go: `Auth: larakit.Auth[models.User]()` (`*larakit.AuthPages`); chain `.Path("/login")`, `.NoPasswordReset()`, `.NoProfile()`, `.Columns("name", "email")`. The app must append `auth.Session[models.User]{}` to the web middleware (new apps do). Takes the place of `Login`, `User` and `Logout` (`Auth` + `Login` fails `Check()`).
+  - Rust: `.auth(larakit::auth::<User>())` (`larakit::AuthPages`); chain `.path("/login")`, `.no_password_reset()`, `.no_profile()`, `.columns("name", "email")`. `User`: `#[model] #[derive(Authenticatable)]`, guard `auth.session::<model::Users<User>>()`. `.auth(..)` + `.login(..)` fails `check()`.
+  - Routes: `GET {path}/login` (default; `data-auth="login"` shell), `GET {path}/forgot-password`, `GET {path}/reset-password/{token}` (Go: route name `password.reset`), JSON `GET {path}/api/auth`, `POST {path}/api/auth/login|forgot|reset`, guarded `GET|POST {path}/api/profile`, `POST {path}/api/profile/password`, `POST {path}/logout`.
+  - User menu gets "Profile" (`#/profile`, panel JSON `profile: true`) and "Log out". Sign-in: 5 wrong tries/min per email+IP -> `429`. Reset email: `ResetPasswordEmail` queued; same answer for unknown emails.
+  - Texts are `auth.*` locale keys. Conformance: `protocol/conformance/auth.json`.
 - **`User` & `UserMenu` & `Logout`:**
   - Go: `User: func(r *web.Request) *larakit.Visitor`, `UserMenu: []larakit.Link{...}`, `Logout: auth.Logout`.
   - Rust: `.user(|req| async move { ... Ok(Some(Visitor { name, detail, avatar })) })`, `.user_menu([...])`, `.logout::<User>()`.

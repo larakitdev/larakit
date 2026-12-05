@@ -48,15 +48,8 @@ function hasUser(dir, lang) {
 
 function panelCode(lang, path, roles, module) {
   if (lang === 'go') {
-    const user = module === undefined ? '' : `\t\t// The user menu shows who is logged in, and lets them log out.
-\t\tUser: func(r *web.Request) *larakit.Visitor {
-\t\t\tuser := auth.User[models.User](r)
-\t\t\tif user == nil {
-\t\t\t\treturn nil
-\t\t\t}
-\t\t\treturn &larakit.Visitor{Name: user.Name, Detail: user.Email}
-\t\t},
-\t\tLogout: auth.Logout,
+    const user = module === undefined ? '' : `\t\t// Guests sign in at ${path}/login. The user menu has "Profile" and "Log out".
+\t\tAuth: larakit.Auth[models.User](),
 `;
     return `// Package admin is the admin panel. ${MADE}
 package admin
@@ -81,19 +74,11 @@ ${roles ?? ''}\t\t${END}
 }
 `;
   }
-  const user = module === undefined ? '' : `        // The user menu shows who is logged in, and lets them log out.
-        .user(|request| async move {
-            let user: Option<User> = request.user().await?;
-            Ok(user.map(|u| Visitor {
-                name: u.name,
-                detail: u.email,
-                avatar: String::new(),
-            }))
-        })
-        .logout::<User>()
+  const user = module === undefined ? '' : `        // Guests sign in at ${path}/login. The user menu has "Profile" and "Log out".
+        .auth(larakit::auth::<User>())
 `;
   return `//! The admin panel. ${MADE}
-use larakit::${module === undefined ? 'Panel' : '{Panel, Visitor}'};
+use larakit::Panel;
 ${module === undefined ? '' : '\nuse crate::models::User;\n'}
 /// The admin panel at ${path}. Add your screens with \`.screen(...)\`.
 pub fn panel() -> Panel {
