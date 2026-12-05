@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, changed, fail, root, setLoadingDelay, syncActiveTenant, type Panel } from './api';
 import { Dashboard, PanelPage } from './dashboard';
-import { I18nProvider, setI18n, useT } from './i18n';
+import { formatMessage, I18nProvider, setI18n, useT } from './i18n';
 import { Icon, IconContext } from './icons';
 import { PanelSkeleton, useDelayed } from './loading';
 import { Notices } from './notice';
@@ -13,7 +13,7 @@ import { RecordPage, Table } from './table';
 import { useTheme } from './theme';
 import './style.css';
 
-function App() {
+export function App() {
   const [panel, setPanel] = useState<Panel>();
   const [error, setError] = useState('');
   const [broken, setBroken] = useState<string[]>([]);
@@ -50,10 +50,11 @@ function App() {
     return () => { removeEventListener('hashchange', read); removeEventListener(changed, read); };
   }, [counted, tenantEpoch]);
   const theme = useTheme(panel?.theme);
-  const t = useT();
   const wait = useDelayed(!panel && !error);
   if (error) return <p role="alert" className="p-8">{error}</p>;
   if (!panel) return wait ? <PanelSkeleton /> : null;
+  const messages = panel.messages ?? {};
+  const t = (key: string, vars?: Record<string, string | number>) => formatMessage(messages, key, vars);
   // An address can choose a table's search, sort and filters: #/orders?filter.status=pending
   const q = name.indexOf('?'), path = q < 0 ? name : name.slice(0, q), given = q < 0 ? '' : name.slice(q + 1);
   const asked = panel.pages.find((p) => (p.type ? path === p.type || path.startsWith(p.type + '/') : path === p.name));

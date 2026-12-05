@@ -17,6 +17,7 @@ import {
   type RelationResource,
   type Resource,
 } from './api';
+import tr from '../locales/tr.json';
 import { buttonAttrs } from './button';
 import { Cell } from './cell';
 import { Area, Pie, ticks } from './charts';
@@ -45,7 +46,30 @@ import { Shell } from './shell';
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+it('shows the empty panel in the locale returned by the server', async () => {
+  const panel: Panel = {
+    protocol: 1,
+    name: 'Admin',
+    locale: 'tr',
+    messages: tr,
+    dates: 0,
+    theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {}, stylesheets: [] },
+    layout: { nav: 'side', width: 'full', form: 'dialog' },
+    dashboard: [],
+    pages: [],
+    plugins: [],
+    resources: [],
+  };
+  mockFetchJson(() => ({ body: panel }));
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const { App } = await import('./app');
+  render(createElement(App));
+  expect(await screen.findByRole('heading', { name: tr['page.nothingYet'] })).toBeTruthy();
+  expect(screen.getByText(tr['page.nothingYetHint'])).toBeTruthy();
 });
 
 describe('field value helpers', () => {
