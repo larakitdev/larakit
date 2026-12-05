@@ -152,6 +152,37 @@ function registrationHint(lang, kind, names) {
   return `Next: add \`mod ${names.snake};\` and register it in src/admin.rs:\n  .${method}(${names.snake}::${fn}())`;
 }
 
+// Only edit the direct panel builder used by the Rust installer. Preserve custom bootstraps.
+function registerRustPage(source, name) {
+  const code = source.replace(/"(?:\\[\s\S]|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
+    (match) => match.replace(/[^\r\n]/g, ' '));
+  const builder = /^\s*(?:pub\s+)?fn\s+panel\s*\(\s*\)\s*->\s*(?:larakit::)?Panel\s*\{\s*(?:larakit::)?Panel::new\s*\(/m.exec(code);
+  if (!builder) return;
+
+  let end = builder.index + builder[0].length;
+  let depth = 1;
+  while (end < code.length && depth) {
+    if (code[end] === '(') depth++;
+    if (code[end] === ')') depth--;
+    end++;
+  }
+  if (depth || !/^\s*[.}]/.test(code.slice(end))) return;
+
+  const declaration = new RegExp(`\\bmod\\s+${name}\\s*([;{])`).exec(code);
+  if (declaration?.[1] === '{' || (declaration && /#\[[^\]]*\]\s*(?:pub(?:\([^)]*\))?\s+)?$/.test(code.slice(0, declaration.index)))) return;
+  const registration = new RegExp(`\\.page\\s*\\(\\s*(?:self::|crate::admin::)?${name}\\s*::\\s*page\\s*\\(\\s*\\)\\s*,?\\s*\\)`);
+  const newline = source.includes('\r\n') ? '\r\n' : '\n';
+  if (!registration.test(code)) {
+    source = source.slice(0, end) + newline + `        .page(${name}::page())` + source.slice(end);
+  }
+  if (!declaration) {
+    // Keep any module documentation and inner attributes at the top of the file.
+    const header = /^(?:(?:[ \t]*\/\/(?!\/)[^\r\n]*|[ \t]*#!\[[^\r\n]*\]|[ \t]*)\r?\n)*/.exec(source)[0];
+    source = header + `mod ${name};` + newline + newline + source.slice(header.length);
+  }
+  return source;
+}
+
 /** Scaffolds a Go or Rust admin resource, page, or widget starter file. */
 export function make(cwd, kind, rawName, { lang, force } = {}) {
   if (!KINDS.includes(kind)) {
@@ -165,8 +196,19 @@ export function make(cwd, kind, rawName, { lang, force } = {}) {
   const relPath = resolvedLang === 'go' ? join('admin', `${names.snake}.go`) : join('src', 'admin', `${names.snake}.rs`);
   const fullPath = join(cwd, relPath);
 
+  const display = (relative(cwd, fullPath) || relPath).replaceAll('\\', '/');
+  const panelPath = join(cwd, 'src', 'admin.rs');
+  const panel = resolvedLang === 'rust' && kind === 'page' && existsSync(panelPath)
+    ? readFileSync(panelPath, 'utf8') : undefined;
+  const registered = panel === undefined ? undefined : registerRustPage(panel, names.snake);
+
   if (existsSync(fullPath) && !force) {
-    throw new Error(`${relative(cwd, fullPath) || relPath} already exists (pass --force to overwrite).`);
+    if (registered !== undefined && /^pub\s+fn\s+page\s*\(/m.test(readFileSync(fullPath, 'utf8'))) {
+      if (registered === panel) return `Already registered ${display} in src/admin.rs.`;
+      writeFileSync(panelPath, registered);
+      return `Registered existing ${display} in src/admin.rs.`;
+    }
+    throw new Error(`${display} already exists (pass --force to overwrite).`);
   }
 
   const content = resolvedLang === 'go'
@@ -176,6 +218,7 @@ export function make(cwd, kind, rawName, { lang, force } = {}) {
   mkdirSync(dirname(fullPath), { recursive: true });
   writeFileSync(fullPath, content);
 
-  const display = (relative(cwd, fullPath) || relPath).replaceAll('\\', '/');
-  return `Created ${display} (${resolvedLang} ${kind} "${names.kebab}").\n${registrationHint(resolvedLang, kind, names)}`;
+  if (registered !== undefined && registered !== panel) writeFileSync(panelPath, registered);
+
+  return `Created ${display} (${resolvedLang} ${kind} "${names.kebab}").\n${registered === undefined ? registrationHint(resolvedLang, kind, names) : 'Registered in src/admin.rs.'}`;
 }

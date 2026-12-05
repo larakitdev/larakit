@@ -23,6 +23,7 @@ larakit make resource <Name> [--lang go|rust] [--force]
 larakit make page <Name> [--lang go|rust] [--force]
 larakit make widget <Name> [--lang go|rust] [--force]
     Scaffolds a starter Go (admin/<snake>.go) or Rust (src/admin/<snake>.rs) resource, page, or widget.
+    Registers Rust pages automatically when src/admin.rs uses the standard panel builder.
 
 larakit lang list
 larakit lang publish [locale...] [--all] [--dir lang/vendor/larakit] [--force]
