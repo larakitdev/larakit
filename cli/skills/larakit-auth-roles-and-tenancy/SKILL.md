@@ -17,6 +17,8 @@ description: Guide to Larakit Access guards, built-in sign-in pages (Auth, passw
   - Routes: `GET {path}/login` (default; `data-auth="login"` shell), `GET {path}/forgot-password`, `GET {path}/reset-password/{token}` (Go: route name `password.reset`), JSON `GET {path}/api/auth`, `POST {path}/api/auth/login|forgot|reset`, guarded `GET|POST {path}/api/profile`, `POST {path}/api/profile/password`, `POST {path}/logout`.
   - User menu gets "Profile" (`#/profile`, panel JSON `profile: true`) and "Log out". Sign-in: 5 wrong tries/min per email+IP -> `429`. Reset email: `ResetPasswordEmail` queued; same answer for unknown emails.
   - Texts are `auth.*` locale keys. Conformance: `protocol/conformance/auth.json`.
+  - Add a user from the terminal: `npx larakit make user [--name --email --password]`, which runs the panel's own `larakit:user` command (Go `go run . larakit:user`, Rust `cargo run -- larakit:user`). It hashes the password with the app's hasher, refuses a taken email or a password under 8 characters, honours `Columns`/`.columns`, and prints the new id (add it to `SuperAdmins`/`.super_admins` with roles on). Without `Auth` it exits 1.
+  - `npx larakit doctor` / `larakit:doctor` checks `APP_KEY`, the database, the users'/roles'/`jobs` tables, that someone can sign in, production mail/session/`APP_DEBUG`, a panel without `Can`/`Roles`, and `CSP: "-"`. Problems exit 1, warnings don't.
 - **`User` & `UserMenu` & `Logout`:**
   - Go: `User: func(r *web.Request) *larakit.Visitor`, `UserMenu: []larakit.Link{...}`, `Logout: auth.Logout`.
   - Rust: `.user(|req| async move { ... Ok(Some(Visitor { name, detail, avatar })) })`, `.user_menu([...])`, `.logout::<User>()`.

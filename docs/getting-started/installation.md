@@ -53,6 +53,8 @@ It runs `gofmt` on the files it wrote. When it is done it prints what to run nex
 go mod tidy
 go run . migrate
 ```
+
+With its own sign-in page, add who signs in with `npx larakit make user`.
 <!-- /go -->
 <!-- rust -->
 | | |
@@ -67,6 +69,8 @@ When it is done it prints what to run next:
 ```bash
 cargo run -- migrate
 ```
+
+With its own sign-in page, add who signs in with `npx larakit make user`.
 <!-- /rust -->
 
 The changes show in git, so you can look at them and undo them there.

@@ -5,6 +5,7 @@ import { test } from './check.js';
 import { apply, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
 import { listLocales, publishLocales } from './lang.js';
 import { make } from './make.js';
+import { runApp } from './app.js';
 import { listHooks, publishHooks } from './hooks.js';
 import { installSkills, listSkills } from './skills.js';
 import { listThemes, publishTheme } from './theme.js';
@@ -23,6 +24,13 @@ larakit make resource <Name> [--lang go|rust] [--force]
 larakit make page <Name> [--lang go|rust] [--force]
 larakit make widget <Name> [--lang go|rust] [--force]
     Scaffolds a starter Go (admin/<snake>.go) or Rust (src/admin/<snake>.rs) resource, page, or widget.
+
+larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
+    Adds someone who signs in to a panel with its own sign-in page. It asks what you leave out, the
+    password hidden. It runs the app's larakit:user command, with go run or cargo run.
+
+larakit doctor [--lang go|rust]
+    Checks the panel's settings, tables and users for problems, with the app's larakit:doctor command.
 
 larakit lang list
 larakit lang publish [locale...] [--all] [--dir lang/vendor/larakit] [--force]
@@ -56,12 +64,14 @@ try {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     lang: { type: 'string' }, module: { type: 'string' }, local: { type: 'string' }, skip: { type: 'string' },
     path: { type: 'string' }, roles: { type: 'boolean' }, 'no-roles': { type: 'boolean' }, super: { type: 'string' },
+    name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' },
     dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' } } });
   const [group, command, target, ...rest] = positionals;
   const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'super', 'local', 'yes']
     : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes'] : ['lang', 'yes'])
-    : group === 'make' ? ['lang', 'force']
+    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force'])
+    : group === 'doctor' ? ['lang']
     : group === 'lang' ? (command === 'publish' ? ['dir', 'all', 'force'] : [])
     : group === 'theme' ? (command === 'publish' ? ['out', 'force'] : [])
     : group === 'ui' ? (command === 'publish' ? ['dir', 'all', 'lang', 'force'] : [])
@@ -79,6 +89,8 @@ try {
     const options = await questions(values, { install: false });
     process.exitCode = await apply(dir, withWarning(planRolesInstall(dir, options), { ...options, roles: true }), values);
   } else if (group === 'roles' && command === 'remove' && !target) process.exitCode = await apply(dir, planRolesRemove(dir, values), values);
+  else if (group === 'make' && command === 'user' && !target) process.exitCode = await runApp(dir, 'larakit:user', values);
+  else if (group === 'doctor' && !command) process.exitCode = await runApp(dir, 'larakit:doctor', values);
   else if (group === 'make' && !rest.length) console.log(make(dir, command, target, values));
   else if (group === 'lang' && command === 'list' && !target) listLocales();
   else if (group === 'lang' && command === 'publish') publishLocales(dir, positionals.slice(2), values);

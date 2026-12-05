@@ -17,6 +17,8 @@ Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work ide
 | `npx larakit make resource <Name>` | Scaffolds a Larakit `Resource` screen in Go or Rust |
 | `npx larakit make page <Name>` | Scaffolds a custom `Page` in Go or Rust |
 | `npx larakit make widget <Name>` | Scaffolds a dashboard `Widget` in Go or Rust |
+| `npx larakit make user [--name --email --password] [--lang go\|rust]` | Adds a user who signs in to a panel with `Auth`, through the app's `larakit:user` command (`go run .` / `cargo run --`) |
+| `npx larakit doctor [--lang go\|rust]` | Runs the app's `larakit:doctor`: APP_KEY, database, tables, users, mail, session, `Can`/`Roles`, CSP; exit 1 on a problem |
 | `npx larakit hooks list` | Lists all 22 canonical UI render hook slots |
 | `npx larakit hooks publish [hook...]` | Scaffolds a plugin hook module wired to `api.hook(...)` |
 | `npx larakit ui list` | Lists all 22 overridable UI component slots |

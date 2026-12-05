@@ -24,6 +24,13 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   minute. `larakit install` now writes it for the `User` model of a new application, in place of `User` and
   `Logout`. Its texts are in all 64 languages, and `protocol/conformance/auth.json` keeps Go and Rust the same.
 
+- `npx larakit make user` adds someone who signs in to a panel with its own sign-in page. It asks for the name, the
+  email and the hidden password, or takes `--name`, `--email` and `--password`, and runs the panel's new
+  `larakit:user` command (`go run . larakit:user`, `cargo run -- larakit:user`).
+- `npx larakit doctor` and the panel's `larakit:doctor` command (LA-266) check `APP_KEY`, the database and the tables
+  the panel needs, whether anyone can sign in, the mailer and the session cookie in production, and whether the panel
+  limits what people may do. A problem exits with code 1.
+
 ## 0.4.0 (2026-12-05)
 
 - The server's own messages are in the visitor's language: validation errors, the Roles screen's messages, the

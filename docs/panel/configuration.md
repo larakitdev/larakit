@@ -194,6 +194,15 @@ Auth: larakit.Auth[models.User]().
 )
 ```
 
+Add the first person who signs in from the command line. It asks for the name, the email and the password:
+
+```bash
+npx larakit make user
+```
+
+That runs the panel's own <!-- go -->`go run . larakit:user`<!-- /go --><!-- rust -->`cargo run -- larakit:user`<!-- /rust --> command. See
+[the command line](../cli.md#make-user).
+
 The reset link is an email on your application's queue, so the application needs a mailer and a queue worker. The
 link opens `{path}/reset-password/{token}`.
 <!-- go -->
