@@ -158,7 +158,8 @@ export function planInstall(dir, { lang, path = '/admin', roles = false, superAd
     if (!/^\s*(pub\s+)?mod\s+admin\s*;/m.test(lib)) changes.push({ file: 'src/lib.rs', why: 'the admin module', text: lib.replace(/\n*$/, '\n') + 'pub mod admin;\n' });
   }
   changes.push(...dependency(dir, lang, local));
-  const next = lang === 'go' ? 'Next: run go mod tidy, then go run . migrate.' : 'Next: run cargo run -- migrate.';
+  let next = lang === 'go' ? 'Next: run go mod tidy, then go run . migrate.' : 'Next: run cargo run -- migrate.';
+  if (hasUser(dir, lang)) next += ' Then add who signs in with npx larakit make user.';
   return { lang, changes, manual, next };
 }
 

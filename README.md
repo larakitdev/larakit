@@ -55,6 +55,13 @@ It detects your project's language, sets up the panel at `/admin`, optionally ad
 menu, shows every file it will touch, and asks before writing. See the
 [installation guide](docs/getting-started/installation.md).
 
+Add who signs in, and check the setup:
+
+```bash
+npx larakit make user
+npx larakit doctor
+```
+
 ### 2. Scaffold resources, pages, and widgets
 
 ```bash

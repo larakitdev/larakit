@@ -49,6 +49,8 @@ cargo run -- migrate
 npx larakit make resource Post
 npx larakit make page Settings
 npx larakit make widget RevenueChart
+npx larakit make user      # add who signs in, with Auth
+npx larakit doctor         # check settings, tables and users
 ```
 
 ### 3. Minimal `Panel` in Go

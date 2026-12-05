@@ -21,6 +21,8 @@ prints every command and option.
 | [`larakit roles install`](#roles-install) | Keeps roles and permissions in the database |
 | [`larakit roles remove`](#roles-remove) | Goes back to permissions in code |
 | [`larakit make`](#make) | Scaffolds a starter resource, page, or widget |
+| [`larakit make user`](#make-user) | Adds someone who signs in to the panel |
+| [`larakit doctor`](#doctor) | Checks the panel's settings, tables and users for problems |
 | [`larakit lang list`, `lang publish`](#lang) | Lists the 64 built-in languages or publishes editable `<locale>.json` files |
 | [`larakit theme list`, `theme publish`](#theme) | Lists presets/CSS tokens or generates an editable stylesheet |
 | [`larakit ui list`, `ui publish`](#ui) | Lists the 22 overridable UI components or scaffolds a local override plugin |
@@ -144,6 +146,64 @@ Scaffolds a starter resource, custom page, or dashboard stats widget in `admin/<
 <!-- /go -->
 <!-- rust -->
 Scaffolds a starter resource, custom page, or dashboard stats widget in `src/admin/<snake>.rs`, and prints the exact line to register it in `src/admin.rs`. Pass `--force` to overwrite an existing file, or `--lang rust` when the project also has a `go.mod`.
+<!-- /rust -->
+
+## make user
+
+```bash
+npx larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
+```
+
+Adds someone who signs in to a panel with its own [sign-in page](panel/configuration.md#signing-in). It asks for the
+name, the email and the password, the password hidden, unless you pass them. The email must be free, and the password
+at least 8 characters long. The password is hashed the way your application hashes passwords. Passing `--password`
+leaves it in your shell's history, so leave it out when you can.
+
+It runs the panel's own command in your application, which you can also run yourself:
+
+<!-- go -->
+```bash
+go run . larakit:user
+```
+<!-- /go -->
+<!-- rust -->
+```bash
+cargo run -- larakit:user
+```
+<!-- /rust -->
+
+It prints the new user's id. With roles on, add that id to the super admins to let them do everything.
+
+## doctor
+
+```bash
+npx larakit doctor [--lang go|rust]
+```
+
+Looks for what stops the panel from working, or leaves it more open than you meant:
+
+- `APP_KEY` is empty, or `APP_DEBUG` is on in production.
+- The database can't be reached, or a table is missing: the users', the roles', or the `jobs` table that the password
+  reset emails wait in on a database queue. `migrate` makes the roles' tables; the others come from your application's
+  own migrations.
+- Nobody can sign in yet. `larakit make user` adds someone.
+- In production, the session cookie may travel without HTTPS, `APP_URL` starts with `http://`, or `MAIL_MAILER` is `log`, so
+  the reset emails reach nobody.
+- The panel has no <!-- go -->`Can` or `Roles`<!-- /go --><!-- rust -->`.can(...)` or `.roles(...)`<!-- /rust -->, so
+  everyone whom `Access` lets in may do everything, or it sends no Content-Security-Policy.
+
+Each check prints a line. A problem makes it exit with code 1, so it can stop a deploy; a warning doesn't. It runs the
+panel's own command:
+
+<!-- go -->
+```bash
+go run . larakit:doctor
+```
+<!-- /go -->
+<!-- rust -->
+```bash
+cargo run -- larakit:doctor
+```
 <!-- /rust -->
 
 ## lang

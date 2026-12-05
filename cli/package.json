@@ -26,6 +26,7 @@
     "create.js",
     "install.js",
     "make.js",
+    "app.js",
     "lang.js",
     "locales",
     "theme.js",
