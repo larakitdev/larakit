@@ -149,7 +149,7 @@ You can also add Larakit yourself. First add the package:
 
 <!-- go -->
 ```bash
-go get github.com/larakitdev/larakit-go@v0.4.0
+go get github.com/larakitdev/larakit-go@v0.4.5
 ```
 
 Then write a panel. `Access` decides who may enter. It is required: a panel without `Access` refuses to start, so a
@@ -157,7 +157,7 @@ panel is never open by accident.
 <!-- /go -->
 <!-- rust -->
 ```bash
-cargo add larakit@=0.4.0
+cargo add larakit@=0.4.5
 ```
 
 Then write a panel. The access check decides who may enter. It is required: `Panel::new` takes it as its third

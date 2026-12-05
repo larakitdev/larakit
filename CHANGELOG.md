@@ -2,7 +2,7 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.4.5 (2026-12-05)
 
 - A checkbox list whose choices have groups shows each group in its own box, with a box that ticks the whole group and
   how many of it are ticked. The Roles screen's permissions are grouped this way, by screen, page and widget.
@@ -23,13 +23,23 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   signed-in user whom `Access` refuses gets 403 rather than the sign-in page again. Tries are limited to five a
   minute. `larakit install` now writes it for the `User` model of a new application, in place of `User` and
   `Logout`. Its texts are in all 64 languages, and `protocol/conformance/auth.json` keeps Go and Rust the same.
-
 - `npx larakit make user` adds someone who signs in to a panel with its own sign-in page. It asks for the name, the
   email and the hidden password, or takes `--name`, `--email` and `--password`, and runs the panel's new
   `larakit:user` command (`go run . larakit:user`, `cargo run -- larakit:user`).
 - `npx larakit doctor` and the panel's `larakit:doctor` command (LA-266) check `APP_KEY`, the database and the tables
   the panel needs, whether anyone can sign in, the mailer and the session cookie in production, and whether the panel
   limits what people may do. A problem exits with code 1.
+- `larakit install` sets up the whole project: it resolves the Go or Cargo dependency, registers the panel, compiles
+  the application and puts back what it wrote if the build fails. It then offers to run the pending migrations, which
+  `--migrate` and `--no-migrate` answer ahead; `--scaffold-only` only writes the files. New panels get a welcome and a
+  documentation widget, the roles question now defaults to no, and a Rust dependency on the unpublished 0.3.0 is
+  repaired. See [Installer compatibility](docs/getting-started/installer-compatibility.md).
+- `larakit make page` registers a new Rust page in a standard `src/admin.rs` by itself; running it again registers a
+  page that is there already.
+- Searches ignore Turkish accents as well as case: "carsi" finds "çarşı", in a table, in global search, in Go and Rust.
+- A multiple select's chips can be dragged into another order. A slider's value no longer changes the width of its
+  track, and a slider in a grouped page form keeps its drag while the value changes.
+- The panel's frame, such as the "Nothing here yet" card, is in the panel's language rather than English.
 
 ## 0.4.0 (2026-12-05)
 

@@ -120,7 +120,7 @@ test('Rust: install with roles, then again', () => {
   assert.ok(panel.includes('"documentation", "Documentation"'));
   assert.ok(panel.includes('"Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"'));
   assert.match(panel, /Panel::new\("Admin", "\/admin", \|request\| larakit::user_id\(request\)\.is_some\(\)\)/);
-  assert.match(panel, /^use larakit::Panel;$/m);
+  assert.match(panel, /^use larakit::{Panel, Stat, stats};$/m);
   assert.match(panel, /\.auth\(larakit::auth::<User>\(\)\)/);
   assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\["1"\]\)\)/);
   assert.match(read(dir, 'src/app.rs'), /Application::configure\(\)\n {8}\.with_providers\(\|providers\| \{\n {12}providers\.add\(crate::admin::panel\(\)\);\n {8}\}\)\n {8}\.with_migrations/);

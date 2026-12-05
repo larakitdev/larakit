@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline/promises';
 const MADE = 'Created by larakit install.';
 const START = '// larakit:roles', END = '// larakit:roles end';
 // Last coordinated release available from both package registries.
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.5';
 
 const files = {
   go: { panel: 'admin/admin.go', app: 'bootstrap/app.go' },
