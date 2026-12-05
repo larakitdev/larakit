@@ -145,7 +145,10 @@ npx larakit make widget <Name> [--lang go|rust] [--force]
 Scaffolds a starter resource, custom page, or dashboard stats widget in `admin/<snake>.go`, and prints the exact line to register it in `admin/admin.go`. Pass `--force` to overwrite an existing file, or `--lang go` when the project also has a `Cargo.toml`.
 <!-- /go -->
 <!-- rust -->
-Scaffolds a starter resource, custom page, or dashboard stats widget in `src/admin/<snake>.rs`, and prints the exact line to register it in `src/admin.rs`. Pass `--force` to overwrite an existing file, or `--lang rust` when the project also has a `go.mod`.
+Scaffolds a starter resource, custom page, or dashboard stats widget in `src/admin/<snake>.rs`. Pass `--force` to overwrite an existing file, or `--lang rust` when the project also has a `go.mod`.
+
+Rust pages are registered automatically in the standard `src/admin.rs` panel builder. Rerun the same command to
+register an existing page and preserve its source. For custom panel builders, the CLI prints the lines to add manually.
 <!-- /rust -->
 
 ## make user

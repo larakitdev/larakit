@@ -24,6 +24,7 @@ larakit make resource <Name> [--lang go|rust] [--force]
 larakit make page <Name> [--lang go|rust] [--force]
 larakit make widget <Name> [--lang go|rust] [--force]
     Scaffolds a starter Go (admin/<snake>.go) or Rust (src/admin/<snake>.rs) resource, page, or widget.
+    Registers Rust pages automatically when src/admin.rs uses the standard panel builder.
 
 larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
     Adds someone who signs in to a panel with its own sign-in page. It asks what you leave out, the
