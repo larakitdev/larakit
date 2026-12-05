@@ -9,9 +9,9 @@ Larakit supports multi-tenant admin panels out of the box. When tenancy is enabl
 
 ## Enabling tenancy
 
-### Go
-
+<!-- go -->
 Pass a resolver function to `Panel.Tenancy`:
+<!-- /go -->
 
 ```go
 panel := &larakit.Panel{
@@ -26,12 +26,14 @@ panel.Tenancy(func(ctx context.Context) ([]larakit.Tenant, error) {
 })
 ```
 
+<!-- go -->
 Each `larakit.Tenant` has `ID`, `Name`, and optional `Slug`, `Avatar`, and `Color`.
 
 Read the active tenant anywhere inside resource queries, actions, widgets, or pages with:
 
 - `larakit.CurrentTenant(ctx) (larakit.Tenant, bool)`
 - `larakit.TenantID(ctx) string`
+<!-- /go -->
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -40,9 +42,9 @@ larakit.For[models.Post]("posts", "Posts").
 	})
 ```
 
-### Rust
-
+<!-- rust -->
 Pass an async resolver closure (or `Tenancy::new` / `Tenancy::sync`) to `Panel::tenancy`:
+<!-- /rust -->
 
 ```rust
 Panel::new("App", "/admin", |request| larakit::user_id(request).is_some())
@@ -52,6 +54,7 @@ Panel::new("App", "/admin", |request| larakit::user_id(request).is_some())
     })
 ```
 
+<!-- rust -->
 Each `Tenant` is built with `Tenant::new(id, name)` and optional `.slug(...)`, `.avatar(...)`, and `.color(...)`.
 
 Read the active tenant from `&Request`:
@@ -59,7 +62,8 @@ Read the active tenant from `&Request`:
 - `larakit::tenant(request) -> Option<&Tenant>`
 - `larakit::tenant_id(request) -> Option<&str>`
 
-Use request-aware builders in Rust when scoping by tenant:
+Use request-aware builders when scoping by tenant:
+<!-- /rust -->
 
 ```rust
 Resource::new("posts", "Posts", Post::query)
@@ -76,16 +80,23 @@ Resource::new("posts", "Posts", Post::query)
 ## How tenant resolution works
 
 1. On every authenticated panel API request, Larakit calls your tenant resolver for the current visitor.
-2. It reads `X-Larakit-Tenant` (in Go, also falling back to the `?tenant=` query parameter).
+2. It reads `X-Larakit-Tenant`<!-- go --> (falling back to the `?tenant=` query parameter)<!-- /go -->.
 3. If no tenant is specified and the visitor has at least one tenant, the **first** tenant in the list becomes active.
 4. If the requested tenant ID is not in the visitor's allowed list, Larakit responds with `403 Forbidden` before any resource, widget, or page handler runs.
 
 ## Tenant-scoped roles
 
-When both `Tenancy` and `Roles` are enabled:
-
-- In **Go**, `SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, `RolesOf`, and the built-in [roles screen](../permissions.md#built-in-roles-screen) automatically scope roles and memberships to `TenantID(ctx)`.
-- In **Rust**, the built-in `RolesScreen` scopes roles to `tenant_id(request)` automatically, and you can manage tenant-scoped roles programmatically with `save_role_for_tenant`, `delete_role_for_tenant`, `give_role_for_tenant`, `take_role_for_tenant`, and `roles_of_for_tenant`.
+<!-- go -->
+When both `Tenancy` and `Roles` are enabled, `SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, `RolesOf`, and the
+built-in [roles screen](../permissions.md#built-in-roles-screen) automatically scope roles and memberships to
+`TenantID(ctx)`.
+<!-- /go -->
+<!-- rust -->
+When both `.tenancy(...)` and `.roles(...)` are enabled, the built-in
+[roles screen](../permissions.md#built-in-roles-screen) scopes roles to `tenant_id(request)` automatically, and you can
+manage tenant-scoped roles programmatically with `save_role_for_tenant`, `delete_role_for_tenant`,
+`give_role_for_tenant`, `take_role_for_tenant`, and `roles_of_for_tenant`.
+<!-- /rust -->
 
 ## Customizing the switcher UI
 

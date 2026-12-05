@@ -21,18 +21,18 @@ package. Today it works with [Laravel Go](https://laravel.com/go) and [Laravel R
 ## How it works
 
 - **Code describes screens.** A screen is one model, such as `Post`. You list its columns, filters, form fields and
-  actions in Go or Rust. There are no templates to write.
+  actions in <!-- go -->Go<!-- /go --><!-- rust -->Rust<!-- /rust -->. There are no templates to write.
 - **One JSON protocol.** The panel tells the browser what to show as JSON, and the browser sends the changes back.
   The [protocol](../../protocol/README.md) is the same for every language, and shared tests check that Go and Rust
   answer the same way.
-- **The UI is built in.** The React UI comes inside the Go module and the Rust crate. Your project needs no Node, no
+- **The UI is built in.** The React UI comes inside the <!-- go -->Go module<!-- /go --><!-- rust -->Rust crate<!-- /rust -->. Your project needs no Node, no
   `npm install` and no build step. The browser loads the panel from your own server.
 - **The same UI in every language.** Because Go and Rust speak the same protocol, they get the same tables, forms,
   themes and plugins. A plugin written once works in both.
 - **The server decides.** Every rule runs on the server, for every request. The UI only hides what the server would
   refuse anyway.
 
-A panel is a Laravel package in Go and a service provider in Rust. It adds its routes under its own path, such as
+A panel is a <!-- go -->Laravel package<!-- /go --><!-- rust -->service provider<!-- /rust -->. It adds its routes under its own path, such as
 `/admin`, and uses your application's database, models, validation and sign-in.
 
 ## What's in the box
@@ -54,12 +54,20 @@ You can try all of it in the [live demo](https://demo.larakit.com).
 
 ## What it needs
 
+<!-- go -->
 | | Version |
 |---|---|
 | Go | 1.27.4 or later (it fixes a crash in `net/http`, GO-2026-6859), with go.laravel.com v0.2 |
+| Databases | SQLite, PostgreSQL and MySQL, all tested |
+| The `larakit` command | Node.js 20.11 or later, only on your machine, never in the project |
+<!-- /go -->
+<!-- rust -->
+| | Version |
+|---|---|
 | Rust | 1.99 or later, with laravel-rust 0.2 |
 | Databases | SQLite, PostgreSQL and MySQL, all tested |
 | The `larakit` command | Node.js 20.11 or later, only on your machine, never in the project |
+<!-- /rust -->
 
 Node is only needed to run `npx larakit` on your own computer. Your server never runs it.
 

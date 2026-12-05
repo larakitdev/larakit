@@ -45,6 +45,8 @@ jobs:
           node-version: 22
       - run: npm test
         working-directory: cli
+      - name: The docs mark what is only for Go or only for Rust
+        run: node docs/languages.mjs check
 
   go:
     name: Go on ${{ matrix.db }}

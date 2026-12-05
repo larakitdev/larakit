@@ -52,7 +52,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 }
 ```
 
-The `DefaultSort` of a screen (Rust: `default_sort`) is the order of every first visit, so its index matters most.
+The <!-- go -->`DefaultSort`<!-- /go --><!-- rust -->`default_sort`<!-- /rust --> of a screen is the order of every first visit, so its index matters most.
 
 ## Search
 
@@ -79,15 +79,15 @@ pub async fn search_index(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 }
 ```
 
-Make one index for each searched column, on the column itself, as above. Go and Rust both search with `ilike` on the
-column, so the same index serves both.
+Make one index for each searched column, on the column itself, as above. The search uses `ilike` on the column, so
+this index serves it.
 
 Search also treats `I`, `ı`, `İ` and `i` as one letter, and ignores the case of `Ç Ğ Ö Ş Ü`. When the search text has
 one of these letters, the index finds the rows that match the other letters, and only those rows are checked for the
 Turkish ones. The index helps as long as the text has three letters in a row that aren't among them: `stanbul` in
 `istanbul`, but nothing in `fiil`. Check your own searches with `explain analyze` on a copy of the real data.
 
-Only columns marked `Searchable` (Rust: `searchable`) are searched, so mark the ones people look for and leave out
+Only columns marked <!-- go -->`Searchable`<!-- /go --><!-- rust -->`searchable`<!-- /rust --> are searched, so mark the ones people look for and leave out
 the rest. The panel's global search runs the search of every globally searchable screen, so the same advice holds
 there. It searches only once at least two letters are typed.
 
@@ -98,21 +98,35 @@ the whole page.
 
 Sorting or searching by it is not. The database has to look up the author of every post, which takes up to a few
 seconds at a million rows, even with indexes. Make such a column sortable or searchable only when people need it.
-In Go, that is `Sortable()` and `Searchable()` on a related key. In Rust, it is `sortable_by` and `searchable_by`.
+That is <!-- go -->`Sortable()` and `Searchable()` on a related key<!-- /go --><!-- rust -->`sortable_by` and `searchable_by`<!-- /rust -->.
 See [Columns](resources/columns.md).
 
 ## Pages
 
-A table never loads more than one page. `PerPage(25, 50, 100)` (Rust: `per_page([25, 50, 100])`) sets the sizes a
-visitor may choose, and `DefaultPerPage` (Rust: `default_per_page`) the first one. Keep the largest size modest: every
-row is sent and drawn. See [Tables](resources/tables.md).
+<!-- go -->
+A table never loads more than one page. `PerPage(25, 50, 100)` sets the sizes a visitor may choose, and
+`DefaultPerPage` the first one. Keep the largest size modest: every row is sent and drawn. See
+[Tables](resources/tables.md).
+<!-- /go -->
+<!-- rust -->
+A table never loads more than one page. `per_page([25, 50, 100])` sets the sizes a visitor may choose, and
+`default_per_page` the first one. Keep the largest size modest: every row is sent and drawn. See
+[Tables](resources/tables.md).
+<!-- /rust -->
 
 Each page also counts the records that the search and filters find, for the number of pages. With indexes on the
 filtered columns, that count stays fast.
 
-`AllowViewRecord` (Rust: `allow_view_record`) runs on the rows of a page after they are read. To leave out many
-records, narrow the query instead, so the database does it. `Query` (Rust: `.query(...)`) can do that for each visitor; see
+<!-- go -->
+`AllowViewRecord` runs on the rows of a page after they are read. To leave out many records, narrow the query
+instead, so the database does it. `Query` can do that for each visitor; see
 [Permissions](permissions.md#records-a-visitor-may-not-see).
+<!-- /go -->
+<!-- rust -->
+`allow_view_record` runs on the rows of a page after they are read. To leave out many records, narrow the query
+instead, so the database does it. `.query(...)` can do that for each visitor; see
+[Permissions](permissions.md#records-a-visitor-may-not-see).
+<!-- /rust -->
 
 A bulk action takes at most 500 chosen records, or, with "all", at most 5000 of those the search and filters find.
 
@@ -130,9 +144,9 @@ drafts, err := model.Query[models.Post]().WhereEq("status", "draft").Count(ctx)
 let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
 ```
 
-Don't load every post to count them in code. The same goes for sums and averages, such as `Sum` in Go: let
-the database add up. When you need rows, such as for a value per day, select only the columns you use and only the dates the
-dashboard shows. A `List` widget loads at most its limit, which is at most 100.
+Don't load every post to count them in code. The same goes for sums and averages, such as <!-- go -->`Sum`<!-- /go --><!-- rust -->`sum`<!-- /rust -->:
+let the database add up. When you need rows, such as for a value per day, select only the columns you use and only
+the dates the dashboard shows. A <!-- go -->`List`<!-- /go --><!-- rust -->`list`<!-- /rust --> widget loads at most its limit, which is at most 100.
 
 See [Dashboards](dashboards.md#keep-it-fast).
 
@@ -140,10 +154,18 @@ See [Dashboards](dashboards.md#keep-it-fast).
 
 A table or a widget can load itself again and again:
 
-| | Go | Rust | Shortest time |
-|---|---|---|---|
-| Table | `Poll(10 * time.Second)` | `.poll(Duration::from_secs(10))` | 1 second |
-| Widget | `Poll(30 * time.Second)` | `.poll(30)`, in seconds | 5 seconds |
+<!-- go -->
+| | Method | Shortest time |
+|---|---|---|
+| Table | `Poll(10 * time.Second)` | 1 second |
+| Widget | `Poll(30 * time.Second)` | 5 seconds |
+<!-- /go -->
+<!-- rust -->
+| | Method | Shortest time |
+|---|---|---|
+| Table | `.poll(Duration::from_secs(10))` | 1 second |
+| Widget | `.poll(30)`, in seconds | 5 seconds |
+<!-- /rust -->
 
 Every time is a new request with all its queries, for every person who has the page open. Ten people on a dashboard
 with four widgets that poll every 5 seconds make eight requests a second. Choose the longest time that still feels

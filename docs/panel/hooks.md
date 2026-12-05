@@ -61,19 +61,36 @@ let panel = Panel::new("Admin", "/admin", |request| larakit::user_id(request).is
     ]);
 ```
 
-| Go field | Rust method | Values & behavior |
-|---|---|---|
-| `Label` | `Link::new(label, _)` | Required button text (used as tooltip when `IconOnly` is true) |
-| `Href` | `Link::new(_, href)` | Path on this site (`/path`), panel hash route (`#/posts`), or `https://...` |
-| `Icon` | `.icon(name)` | Built-in or custom panel icon |
-| `Color` | `.color(tone)` | `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal`, `cyan` |
-| `Variant` | `.variant(v)` / `.solid()`, `.soft()`, `.outline()`, `.ghost()`, `.link()` | Button visual style |
-| `Size` | `.size(size)` | `xs`, `sm`, `md`, `lg` |
-| `Badge` | `.badge(text)` | Small badge rendered next to the link label |
-| `BadgeColor` | `.badge_color(tone)` | Semantic tone for the badge |
-| `IconOnly` | `.icon_only()` | Hides the label and renders only the icon with tooltip (requires `Icon`) |
-| `Post` | `.post()` | Sends a CSRF-protected `POST` to a path on your site (`/`) instead of navigating |
-| `Allow` | `.allow(fn)` | Per-request visibility callback |
+<!-- go -->
+| Field | Values & behavior |
+|---|---|
+| `Label` | Required button text (used as tooltip when `IconOnly` is true) |
+| `Href` | Path on this site (`/path`), panel hash route (`#/posts`), or `https://...` |
+| `Icon` | Built-in or custom panel icon |
+| `Color` | `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal`, `cyan` |
+| `Variant` | Button visual style |
+| `Size` | `xs`, `sm`, `md`, `lg` |
+| `Badge` | Small badge rendered next to the link label |
+| `BadgeColor` | Semantic tone for the badge |
+| `IconOnly` | Hides the label and renders only the icon with tooltip (requires `Icon`) |
+| `Post` | Sends a CSRF-protected `POST` to a path on your site (`/`) instead of navigating |
+| `Allow` | Per-request visibility callback |
+<!-- /go -->
+<!-- rust -->
+| Method | Values & behavior |
+|---|---|
+| `Link::new(label, _)` | Required button text (used as tooltip with `.icon_only()`) |
+| `Link::new(_, href)` | Path on this site (`/path`), panel hash route (`#/posts`), or `https://...` |
+| `.icon(name)` | Built-in or custom panel icon |
+| `.color(tone)` | `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal`, `cyan` |
+| `.variant(v)` / `.solid()`, `.soft()`, `.outline()`, `.ghost()`, `.link()` | Button visual style |
+| `.size(size)` | `xs`, `sm`, `md`, `lg` |
+| `.badge(text)` | Small badge rendered next to the link label |
+| `.badge_color(tone)` | Semantic tone for the badge |
+| `.icon_only()` | Hides the label and renders only the icon with tooltip (requires `.icon(...)`) |
+| `.post()` | Sends a CSRF-protected `POST` to a path on your site (`/`) instead of navigating |
+| `.allow(fn)` | Per-request visibility callback |
+<!-- /rust -->
 
 ## Native `TopbarActions`
 
@@ -82,7 +99,7 @@ mounted directly in the topbar. It supports confirmation dialogs, `Ask` modal fo
 styling, server-side `Authorize` callbacks, and automatic role permissions.
 
 - **Endpoint:** `POST {p}/api/topbar/actions/{action}` (with `X-XSRF-TOKEN`)
-- **Permission:** `topbar.action.{name}` (included in `Panel.Permissions()` / `Panel::permissions()`)
+- **Permission:** `topbar.action.{name}` (included in <!-- go -->`Panel.Permissions()`<!-- /go --><!-- rust -->`Panel::permissions()`<!-- /rust -->)
 
 ```go
 panel := &larakit.Panel{
@@ -127,14 +144,17 @@ let panel = Panel::new("Admin", "/admin", |request| larakit::user_id(request).is
     .topbar_actions([announce]);
 ```
 
-In Go, you can also set `TopbarActions: []action.Action[larakit.None]{...}` directly on the `Panel` struct.
+<!-- go -->
+You can also set `TopbarActions: []action.Action[larakit.None]{...}` directly on the `Panel` struct.
+<!-- /go -->
+
 Topbar actions that the visitor lacks permission for—or whose `Authorize` callback returns false—are omitted from
 `/api/panel` and rejected with `403` if called directly.
 
 ## All 22 render hook locations
 
-Larakit exposes 22 canonical render hook slots (`larakit.Hooks` in Go, `larakit::HOOKS` in Rust) across the shell and
-every resource view. Unknown hook names fail `Panel.Check()` / `Panel::check()` at startup.
+Larakit exposes 22 canonical render hook slots (<!-- go -->`larakit.Hooks`<!-- /go --><!-- rust -->`larakit::HOOKS`<!-- /rust -->) across the shell and
+every resource view. Unknown hook names fail <!-- go -->`Panel.Check()`<!-- /go --><!-- rust -->`Panel::check()`<!-- /rust --> at startup.
 
 | Area | Hook name | Mount location | `place` context |
 |---|---|---|---|
@@ -163,16 +183,27 @@ every resource view. Unknown hook names fail `Panel.Check()` / `Panel::check()` 
 
 ## Server-side `RenderHook` items (Zero JS)
 
-You can populate any of the 22 hook slots directly from Go or Rust with five native item types. Everything renders
+You can populate any of the 22 hook slots directly from your panel's code with five native item types. Everything renders
 with Larakit's own accessible React components and theme tokens—no JavaScript or plugin manifest required.
 
-| Item type | Go constructor | Rust constructor | Extra options |
-|---|---|---|---|
-| **Button** | `larakit.HookButton(label, href)` | `HookItem::button(label, href)` | `Icon`, `Color`, `Variant`/`Solid`/`Soft`/`Outline`/`Ghost`/`Link`, `Size`, `Badge`, `BadgeColor`, `IconOnly`, `Post`, `Allow` |
-| **Action** | `larakit.HookAction(a)` | `HookItem::action(action)` | Configured on the `Action`; `Allow` / `Authorize` + permission `hook.action.{name}` |
-| **Badge** | `larakit.HookBadge(label)` | `HookItem::badge(label)` | `Icon`, `Color`, `Href`, `Allow` |
-| **Banner** | `larakit.HookBanner(title)` | `HookItem::banner(title)` | `Description`, `Icon`, `Color`, `Allow` |
-| **Text** | `larakit.HookText(text)` | `HookItem::text(text)` | `Icon`, `Color`, `Allow` |
+<!-- go -->
+| Item type | Constructor | Extra options |
+|---|---|---|
+| **Button** | `larakit.HookButton(label, href)` | `Icon`, `Color`, `Variant`/`Solid`/`Soft`/`Outline`/`Ghost`/`Link`, `Size`, `Badge`, `BadgeColor`, `IconOnly`, `Post`, `Allow` |
+| **Action** | `larakit.HookAction(a)` | Configured on the `Action`; `Allow` / `Authorize` + permission `hook.action.{name}` |
+| **Badge** | `larakit.HookBadge(label)` | `Icon`, `Color`, `Href`, `Allow` |
+| **Banner** | `larakit.HookBanner(title)` | `Description`, `Icon`, `Color`, `Allow` |
+| **Text** | `larakit.HookText(text)` | `Icon`, `Color`, `Allow` |
+<!-- /go -->
+<!-- rust -->
+| Item type | Constructor | Extra options |
+|---|---|---|
+| **Button** | `HookItem::button(label, href)` | `.icon`, `.color`, `.variant`/`.solid`/`.soft`/`.outline`/`.ghost`/`.link`, `.size`, `.badge`, `.badge_color`, `.icon_only`, `.post`, `.allow` |
+| **Action** | `HookItem::action(action)` | Configured on the `Action`; `.allow` / `.authorize` + permission `hook.action.{name}` |
+| **Badge** | `HookItem::badge(label)` | `.icon`, `.color`, `.href`, `.allow` |
+| **Banner** | `HookItem::banner(title)` | `.description`, `.icon`, `.color`, `.allow` |
+| **Text** | `HookItem::text(text)` | `.icon`, `.color`, `.allow` |
+<!-- /rust -->
 
 ```go
 deploy := larakit.HeaderAction("deploy", "Deploy", func(ctx context.Context) (string, error) {
@@ -227,7 +258,7 @@ let panel = panel
     );
 ```
 
-Server-side `HookAction` items execute via `POST {p}/api/hooks/actions/{action}` with `X-XSRF-TOKEN`, require the
+Server-side action items execute via `POST {p}/api/hooks/actions/{action}` with `X-XSRF-TOKEN`, require the
 `hook.action.{name}` permission, and validate action names for uniqueness across all render hooks at startup.
 
 ## Plugin client hooks (`api.hook`)
@@ -245,23 +276,43 @@ npx larakit hooks list
 npx larakit hooks publish topbar.after-search table.toolbar.end
 ```
 
-`larakit hooks publish` generates `larakit.json`, `assets/panel.js`, and Go/Rust package bindings (`hooks.go` / `src/lib.rs`).
+<!-- go -->
+`larakit hooks publish` generates `larakit.json`, `assets/panel.js`, and the Go package binding (`hooks.go`).
+<!-- /go -->
+<!-- rust -->
+`larakit hooks publish` generates `larakit.json`, `assets/panel.js`, and the crate binding (`src/lib.rs`).
+<!-- /rust -->
 
 ### 2. Declare `"hooks"` in `larakit.json`
 
 Every hook name a plugin registers must be listed in `"hooks"` (validated against [`protocol/plugin.schema.json`](../../protocol/plugin.schema.json)):
 
+<!-- go -->
 ```json
 {
   "id": "panel-hooks",
   "name": "Panel Hooks",
   "version": "0.1.0",
   "protocol": 1,
-  "languages": ["go", "rust"],
+  "languages": ["go"],
   "script": "panel.js",
   "hooks": ["topbar.after-search", "table.toolbar.end"]
 }
 ```
+<!-- /go -->
+<!-- rust -->
+```json
+{
+  "id": "panel-hooks",
+  "name": "Panel Hooks",
+  "version": "0.1.0",
+  "protocol": 1,
+  "languages": ["rust"],
+  "script": "panel.js",
+  "hooks": ["topbar.after-search", "table.toolbar.end"]
+}
+```
+<!-- /rust -->
 
 ### 3. Register with `api.hook(name, component)`
 
@@ -281,7 +332,7 @@ export default ({ React, hook }) => {
 };
 ```
 
-- Multiple plugins and server-side `RenderHook` items can target the same hook slot and render in order.
+- Multiple plugins and server-side render hook items can target the same hook slot and render in order.
 - Each plugin hook component is wrapped in a React error boundary, so a broken hook never crashes the panel.
 - Calling `hook(name, ...)` for a name not listed in `larakit.json` fails plugin loading and reports the plugin name.
 
@@ -289,7 +340,7 @@ export default ({ React, hook }) => {
 
 Prefer the lightest layer that solves your requirement:
 
-1. **Native `Link` & `TopbarActions`:** Use when you want styled links, POST shortcuts, or server-backed actions in the topbar. Zero JS, built-in permissions (`topbar.action.{name}`), and `Ask`/modal support.
-2. **Server-side `RenderHook` (`HookButton` / `HookAction` / `HookBadge` / `HookBanner` / `HookText`):** Use when you want declarative buttons, actions, status badges, callout banners, or text in any of the 22 hook slots with zero JS.
+1. **Native `Link` & topbar actions:** Use when you want styled links, POST shortcuts, or server-backed actions in the topbar. Zero JS, built-in permissions (`topbar.action.{name}`), and `Ask`/modal support.
+2. **Server-side render hooks (<!-- go -->`HookButton` / `HookAction` / `HookBadge` / `HookBanner` / `HookText`<!-- /go --><!-- rust -->`HookItem::button` / `action` / `badge` / `banner` / `text`<!-- /rust -->):** Use when you want declarative buttons, actions, status badges, callout banners, or text in any of the 22 hook slots with zero JS.
 3. **Plugin `api.hook(...)` (`npx larakit hooks publish`):** Use when you need custom interactive React state inside one of the 22 hook slots without touching core components.
 4. **UI Slot Overrides (`npx larakit ui publish`):** Use only when you want to wrap or replace one of Larakit's 22 core UI components (`table`, `form`, `topbar`, `nav`, `button`, `modal`, etc.). Only one plugin may replace a given slot. See [Themes and layout](themes-and-layout.md#shadcn-style-theming--component-overrides) and [Plugins](../plugins.md).

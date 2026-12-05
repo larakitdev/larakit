@@ -41,16 +41,30 @@ A field that has no file sends an empty value.
 
 ## Options
 
-| Go | Rust | What it does |
-| --- | --- | --- |
-| `Image()` | `image()` | Accepts JPEG, PNG, GIF and WebP pictures, and shows them. |
-| `Accept(kinds...)` | `accept([kinds])` | Accepts only these kinds of files: `"pdf"`, `"application/pdf"` or `"image/*"`. HTML, SVG, XML and JavaScript are taken only when named exactly, such as `"image/svg+xml"`. |
-| `MaxSize(kb)` | `max_size(kb)` | The largest file, in kilobytes. The default is 10240, which is 10 MB. |
-| `Directory(dir)` | `directory(dir)` | The directory the files go to, such as `"covers"`. The default is the screen's name, such as `posts`. |
-| `Disk(name)` | `disk(name)` | The storage disk of the files, such as `"public"`. The default is your application's default disk. |
-| `Multiple()` | `multiple()` | Accepts several files. The value is a list of paths. |
-| `MaxItems(n)` | `max_items(n)` | How many files, with `Multiple`. |
-| `KeepFiles()` | `keep_files()` | Keeps old files on the disk. See below. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `Image()` | Accepts JPEG, PNG, GIF and WebP pictures, and shows them. |
+| `Accept(kinds...)` | Accepts only these kinds of files: `"pdf"`, `"application/pdf"` or `"image/*"`. HTML, SVG, XML and JavaScript are taken only when named exactly, such as `"image/svg+xml"`. |
+| `MaxSize(kb)` | The largest file, in kilobytes. The default is 10240, which is 10 MB. |
+| `Directory(dir)` | The directory the files go to, such as `"covers"`. The default is the screen's name, such as `posts`. |
+| `Disk(name)` | The storage disk of the files, such as `"public"`. The default is your application's default disk. |
+| `Multiple()` | Accepts several files. The value is a list of paths. |
+| `MaxItems(n)` | How many files, with `Multiple`. |
+| `KeepFiles()` | Keeps old files on the disk. See below. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `image()` | Accepts JPEG, PNG, GIF and WebP pictures, and shows them. |
+| `accept([kinds])` | Accepts only these kinds of files: `"pdf"`, `"application/pdf"` or `"image/*"`. HTML, SVG, XML and JavaScript are taken only when named exactly, such as `"image/svg+xml"`. |
+| `max_size(kb)` | The largest file, in kilobytes. The default is 10240, which is 10 MB. |
+| `directory(dir)` | The directory the files go to, such as `"covers"`. The default is the screen's name, such as `posts`. |
+| `disk(name)` | The storage disk of the files, such as `"public"`. The default is your application's default disk. |
+| `multiple()` | Accepts several files. The value is a list of paths. |
+| `max_items(n)` | How many files, with `Multiple`. |
+| `keep_files()` | Keeps old files on the disk. See below. |
+<!-- /rust -->
 
 ```go
 larakit.FileUpload("attachments", "Attachments").Accept("pdf", "image/*").Multiple().MaxItems(3)
@@ -74,11 +88,17 @@ file is still refused.
 Each file is stored under a random name, in the field's directory, on the field's disk. A cover uploaded to the posts
 screen is kept at a path like `posts/9f2c...e1.png`, and that path is what the record holds.
 
-Disks are part of your application's storage configuration, not of Larakit. In Laravel Go and Laravel Rust alike,
-the default disk is `local`, which is `storage/app/private`, and the `FILESYSTEM_DISK` environment variable chooses
-another one. The `public` disk is `storage/app/public`. The filesystem documentation of
-[Laravel Go](https://laravel.com/go/docs/filesystem) and [Laravel Rust](https://laravel.com/rust/docs/filesystem)
-explains the disks, S3 and Laravel Cloud Object Storage.
+Disks are part of your application's storage configuration, not of Larakit. The default disk is `local`, which is
+`storage/app/private`, and the `FILESYSTEM_DISK` environment variable chooses another one. The `public` disk is
+`storage/app/public`.
+<!-- go -->
+The [filesystem documentation of Laravel Go](https://laravel.com/go/docs/filesystem) explains the disks, S3 and
+Laravel Cloud Object Storage.
+<!-- /go -->
+<!-- rust -->
+The [filesystem documentation of Laravel Rust](https://laravel.com/rust/docs/filesystem) explains the disks, S3 and
+Laravel Cloud Object Storage.
+<!-- /rust -->
 
 The panel serves the files itself, so they don't have to be on a public disk. The default private disk is a good
 place for them.
@@ -88,8 +108,8 @@ on an S3-compatible disk or in Laravel Cloud Object Storage, and choose it with 
 
 When someone removes a file from a field, replaces it, or deletes the record, Larakit deletes the old file once the
 change is saved. If the change fails, the file stays. Only files in the field's own directory are deleted, so a path
-that points elsewhere is left alone. Add `KeepFiles()` (Rust: `keep_files()`) to keep old files, for example when
-other records share them.
+that points elsewhere is left alone. Add <!-- go -->`KeepFiles()`<!-- /go --><!-- rust -->`keep_files()`<!-- /rust --> to keep old files, for example
+when other records share them.
 
 A file that is uploaded but never saved with a form stays on the disk. Clear those with your own code if they matter,
 such as in a scheduled task.

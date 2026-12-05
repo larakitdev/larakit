@@ -8,8 +8,8 @@ description: Add a page of your own to the panel's menu, with data from your ser
 A custom page is an entry in the menu with a page of your own: a report, an overview of one part of the app, a set of
 tools. There are two kinds:
 
-- **A page of the panel** has a heading, a line of text, buttons and [widgets](../dashboards.md). You write it in Go or
-  Rust only, like a screen.
+- **A page of the panel** has a heading, a line of text, buttons and [widgets](../dashboards.md). You write it
+  in <!-- go -->Go<!-- /go --><!-- rust -->Rust<!-- /rust --> only, like a screen.
 - **A plugin's page** shows whatever you draw. Your server code loads its data, and a small React component in plain
   JavaScript draws it. Use it when widgets and buttons are not enough.
 
@@ -116,29 +116,52 @@ Pages: []*larakit.Page{Reports()},
 The page lives at `#/reports`. Its name shares one list with the screens, so a screen and a page can't have the same
 name, and `panel`, `dashboard`, `plugins` and `notifications` are taken.
 
-| Go | Rust | What it does |
-|---|---|---|
-| `NewPage(name, label)` | `Page::new(name, label)` | The page, with its label in the menu and as its heading |
-| `.Description(text)` | `.description(text)` | A line of text under the heading |
-| `.Widgets(...)` | `.widgets([...])` | Widgets, as on the [dashboard](../dashboards.md). Each name is used once on the page |
-| `.Actions(...)` | `.actions([...])` | Buttons next to the heading |
-| `.Form(...)` | `.form([...], load, save)` | A form with a Save button, such as settings. See below |
-| `.Icon(name)` | `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
-| `.Group(heading)` | `.group(heading)` | Puts it below a heading in the menu |
-| `.Allow(check)` | `.allow(check)` | Who may open it. The default is everyone in the panel |
+<!-- go -->
+| Method | What it does |
+|---|---|
+| `NewPage(name, label)` | The page, with its label in the menu and as its heading |
+| `.Description(text)` | A line of text under the heading |
+| `.Widgets(...)` | Widgets, as on the [dashboard](../dashboards.md). Each name is used once on the page |
+| `.Actions(...)` | Buttons next to the heading |
+| `.Form(...)` | A form with a Save button, such as settings. See below |
+| `.Icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
+| `.Group(heading)` | Puts it below a heading in the menu |
+| `.Allow(check)` | Who may open it. The default is everyone in the panel |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `Page::new(name, label)` | The page, with its label in the menu and as its heading |
+| `.description(text)` | A line of text under the heading |
+| `.widgets([...])` | Widgets, as on the [dashboard](../dashboards.md). Each name is used once on the page |
+| `.actions([...])` | Buttons next to the heading |
+| `.form([...], load, save)` | A form with a Save button, such as settings. See below |
+| `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
+| `.group(heading)` | Puts it below a heading in the menu |
+| `.allow(check)` | Who may open it. The default is everyone in the panel |
+<!-- /rust -->
 
 ### Widgets
 
-A page takes every widget the dashboard does: stats, charts, lists and plugin widgets, with `Wide`, `Link`, `Poll`
-and `Allow`. Each loads on its own, from `{path}/api/{page}/widgets/{widget}`. The dashboard's date filter is not on a
-page, so `larakit.Dates(ctx)` (Rust: `larakit::dates()`) gives a widget there the last 7 days.
+A page takes every widget the dashboard does: stats, charts, lists and plugin widgets, with their
+settings <!-- go -->`Wide`, `Link`, `Poll` and `Allow`<!-- /go --><!-- rust -->`.wide()`, `.link(...)`, `.poll(...)` and `.allow(...)`<!-- /rust -->. Each loads on its own, from
+`{path}/api/{page}/widgets/{widget}`. The dashboard's date filter is not on a page, so the date range a widget there
+gets from <!-- go -->`larakit.Dates(ctx)`<!-- /go --><!-- rust -->`larakit::dates()`<!-- /rust --> is the last 7 days.
 
 ### Buttons
 
-The buttons are the same as [above a table](../resources/actions.md#actions-above-the-table): `HeaderAction` and `HeaderAsk`
-in Go, `Action::new` and `Action::ask` on `()` in Rust. One with a form opens it in a dialog first, and `Confirm`,
-`Danger`, `Color`, `IconOnly` and `Authorize` work as they do there. The message the function returns is shown to the
-user, and the page's widgets load again, as the button may have changed what they show.
+<!-- go -->
+The buttons are the same as [above a table](../resources/actions.md#actions-above-the-table): `HeaderAction` and
+`HeaderAsk`. One with a form opens it in a dialog first, and `Confirm`, `Danger`, `Color`, `IconOnly` and `Authorize`
+work as they do there.
+<!-- /go -->
+<!-- rust -->
+The buttons are the same as [above a table](../resources/actions.md#actions-above-the-table): `Action::new` and
+`Action::ask` on `()`. One with a form opens it in a dialog first, and `confirm`, `danger`, `color`, `icon_only` and
+`authorize` work as they do there.
+<!-- /rust -->
+The message the function returns is shown to the user, and the page's widgets load again, as the button may have
+changed what they show.
 
 ### A form
 
@@ -202,16 +225,18 @@ fn settings() -> Page {
 }
 ```
 
-In Rust, `load` returns anything that turns into a JSON object, such as `json!` or a struct that derives `Serialize`.
+<!-- rust -->
+`load` returns anything that turns into a JSON object, such as `json!` or a struct that derives `Serialize`.
+<!-- /rust -->
 The fields are those of an action's form, so a field can't upload files, be hidden or load its options from the server.
-A password field starts empty. `AllowSee` and `AllowChange` (Rust: `allow_see`, `allow_change`) work as in a screen's
+A password field starts empty. <!-- go -->`AllowSee` and `AllowChange`<!-- /go --><!-- rust -->`allow_see` and `allow_change`<!-- /rust --> work as in a screen's
 form: a field someone may not see isn't sent to them, and one they may not change keeps the value `load` gives. A page
 can have a form, widgets and buttons together; the form comes first.
 
 #### Arrange the form
 
 A page's form takes the same groups as a resource's form: `Section`, `Fieldset`, `Tabs` and `Grid`, which [forms
-and layout](../resources/forms.md#layout) explains. `Columns(n)` in Go and `form_columns(n)` in Rust put that many
+and layout](../resources/forms.md#layout) explains. <!-- go -->`Columns(n)`<!-- /go --><!-- rust -->`form_columns(n)`<!-- /rust --> puts that many
 fields or groups side by side at the top of the form; the default is 1.
 
 ```go
@@ -247,13 +272,15 @@ Page::new("settings", "Settings")
     .form_columns(2)
 ```
 
-In Rust, call `form_columns` after `form`.
+<!-- rust -->
+Call `form_columns` after `form`.
+<!-- /rust -->
 
 ### Who may open it
 
 A page the visitor may not open is left out of the menu, and its widgets and buttons answer 403. Two things decide:
 
-- `Allow` on the page.
+- <!-- go -->`Allow`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust --> on the page.
 - The permission `page.{name}`, here `page.reports`, when the panel uses `Can` or roles. Each button has one too:
   `page.reports.action.send`. A form needs `page.{name}.save` to save; without it, the form is shown read only. See
   [Permissions](../permissions.md).
@@ -262,7 +289,7 @@ A page the visitor may not open is left out of the menu, and its widgets and but
 
 A screen can give each record pages of its own, built the same way: a heading, a line of text, buttons and widgets.
 They live below the record, such as `#/posts/7/history`, and are in the ⋮ menu of each row. Their widgets and buttons
-read the record with `larakit.Record` (Rust: `larakit::record`).
+read the record with <!-- go -->`larakit.Record`<!-- /go --><!-- rust -->`larakit::record`<!-- /rust -->.
 
 ```go
 func history() *larakit.Page {
@@ -298,8 +325,9 @@ Resource::new("posts", "Posts", Post::query).record_pages([history()])
 ```
 
 The record is the one the address names, read as the screen reads it, so a visitor who can't see the record gets a 404.
-Outside a page of a record, `Record` is nil, and in Rust `record` is a 404. That includes `Authorize` on a button, which
-runs without a record when the panel lists the buttons. A page of a record has no form; its name can't be `edit` or `new`.
+Outside a page of a record, <!-- go -->`Record` is nil<!-- /go --><!-- rust -->`record` is a 404<!-- /rust -->. That
+includes the <!-- go -->`Authorize`<!-- /go --><!-- rust -->`authorize`<!-- /rust --> check on a button, which runs without a record when the panel lists
+the buttons. A page of a record has no form; its name can't be `edit` or `new`.
 
 The visitor needs to see the screen, and the permission `{screen}.page.{name}`, here `posts.page.history`. Each button
 has one too: `posts.page.history.action.remind`.
@@ -314,9 +342,16 @@ the loading state and errors around it, and checks who may open it.
 
 The quickest way is to let the command make a plugin with an example page, and change it:
 
+<!-- go -->
 ```bash
 npx larakit plugin new reports --lang go
 ```
+<!-- /go -->
+<!-- rust -->
+```bash
+npx larakit plugin new reports --lang rust
+```
+<!-- /rust -->
 
 That creates `larakit-reports` with a column, a field, a widget and a page; delete what you don't need.
 [The command line](../cli.md#plugin-new) has the options. The rest of this page builds a page by hand, inside the
@@ -332,17 +367,32 @@ the blog's posts, in a `reports` folder of the application.
 The manifest names the plugin and lists its pages. Every name in `pages` needs a page in the server code and a
 component in the script.
 
+<!-- go -->
 ```json
 {
   "id": "reports",
   "name": "Reports",
   "version": "1.0.0",
   "protocol": 1,
-  "languages": ["go", "rust"],
+  "languages": ["go"],
   "script": "plugin.js",
   "pages": ["posts"]
 }
 ```
+<!-- /go -->
+<!-- rust -->
+```json
+{
+  "id": "reports",
+  "name": "Reports",
+  "version": "1.0.0",
+  "protocol": 1,
+  "languages": ["rust"],
+  "script": "plugin.js",
+  "pages": ["posts"]
+}
+```
+<!-- /rust -->
 
 #### `assets/plugin.js`
 
@@ -372,8 +422,14 @@ The page lives at `#/{plugin}/{page}`, here `#/reports/posts`. The component sta
 
 #### The server code
 
-`NewPage` in Go and `Page::new` in Rust take the page's name from `larakit.json` and a label for the menu. `Load`
-(Rust: `.load(...)`) is the function that loads its data. It runs each time the page is opened, and on `reload()`.
+<!-- go -->
+`NewPage` takes the page's name from `larakit.json` and a label for the menu. `Load` is the function that loads its
+data. It runs each time the page is opened, and on `reload()`.
+<!-- /go -->
+<!-- rust -->
+`Page::new` takes the page's name from `larakit.json` and a label for the menu. `.load(...)` is the function that
+loads its data. It runs each time the page is opened, and on `reload()`.
+<!-- /rust -->
 
 ```go
 // Package reports adds a page about posts to the panel.
@@ -443,19 +499,36 @@ pub fn plugin() -> Plugin {
 }
 ```
 
-The Rust code is in `src/reports/mod.rs`, next to `larakit.json` and `assets`. `include_str!` reads a path from the
-source file's folder, and `laravel::embed!` a path from the crate's root. In Go, `Files` is the folder that holds the
-files the manifest names. `languages` in `larakit.json` must list the language of your application.
+<!-- go -->
+`Files` is the folder that holds the files the manifest names. `languages` in `larakit.json` must list the language
+of your application.
 
-| Go | Rust | What it does |
-|---|---|---|
-| `NewPage(name, label)` | `Page::new(name, label)` | The page. `name` is in `pages` of `larakit.json` |
-| `.Load(load)` | `.load(load)` | Loads the data that the component gets |
-| `.Icon(name)` | `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
-| `.Group(heading)` | `.group(heading)` | Puts it below a heading in the menu |
-| `.Allow(check)` | `.allow(check)` | Who may open it. The default is everyone in the panel |
+| Method | What it does |
+|---|---|
+| `NewPage(name, label)` | The page. `name` is in `pages` of `larakit.json` |
+| `.Load(load)` | Loads the data that the component gets |
+| `.Icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
+| `.Group(heading)` | Puts it below a heading in the menu |
+| `.Allow(check)` | Who may open it. The default is everyone in the panel |
 
-In Go, `load` gets the request's context, so it can ask who is signed in or read the active tenant. In Rust, `load` takes no arguments; use `.load_with_request(|request| async move { ... })` when your loader needs `&Request`.
+`load` gets the request's context, so it can ask who is signed in or read the active tenant.
+<!-- /go -->
+<!-- rust -->
+The code is in `src/reports/mod.rs`, next to `larakit.json` and `assets`. `include_str!` reads a path from the source
+file's folder, and `laravel::embed!` a path from the crate's root. `languages` in `larakit.json` must list the
+language of your application.
+
+| Method | What it does |
+|---|---|
+| `Page::new(name, label)` | The page. `name` is in `pages` of `larakit.json` |
+| `.load(load)` | Loads the data that the component gets |
+| `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
+| `.group(heading)` | Puts it below a heading in the menu |
+| `.allow(check)` | Who may open it. The default is everyone in the panel |
+
+`load` takes no arguments; use `.load_with_request(|request| async move { ... })` when your loader needs `&Request`,
+such as to ask who is signed in or read the active tenant.
+<!-- /rust -->
 
 #### Add it to the panel
 
@@ -467,14 +540,14 @@ Plugins: []*larakit.Plugin{reports.Plugin()},
 .plugin(crate::reports::plugin())
 ```
 
-The page is in the menu after the screens and the pages of the panel. With `.Group("Blog")` it sits under the same heading as the blog's
+The page is in the menu after the screens and the pages of the panel. With <!-- go -->`.Group("Blog")`<!-- /go --><!-- rust -->`.group("Blog")`<!-- /rust --> it sits under the same heading as the blog's
 screens. See [Navigation](navigation.md#order) for the order of the menu.
 
 ### Who may open a plugin's page
 
 As with a page of the panel, it is left out of the menu, and its data answers 403. Two things decide:
 
-- `Allow` on the page.
+- <!-- go -->`Allow`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust --> on the page.
 - The permission `page.{plugin}/{page}`, here `page.reports/posts`, when the panel uses `Can` or roles. See
   [Permissions](../permissions.md).
 
@@ -495,10 +568,16 @@ npx larakit plugin test reports
 ```
 
 The command checks the manifest and that the script adds the page it lists, then draws the page in a real browser,
-light and dark. Then it runs the Go or Rust tests: a plugin inside your application has no `go.mod` or `Cargo.toml` of
-its own, so the command uses the application's, and tests the plugin's folder in Go or the whole crate in Rust. Give
-the command data to draw in
-`larakit.test.json`, next to `larakit.json`:
+light and dark.
+<!-- go -->
+Then it runs the tests: a plugin inside your application has no `go.mod` of its own, so the command uses the
+application's, and tests the plugin's folder.
+<!-- /go -->
+<!-- rust -->
+Then it runs the tests: a plugin inside your application has no `Cargo.toml` of its own, so the command uses the
+application's, and tests the whole crate.
+<!-- /rust -->
+Give the command data to draw in `larakit.test.json`, next to `larakit.json`:
 
 ```json
 {
@@ -508,5 +587,5 @@ the command data to draw in
 }
 ```
 
-Call `Plugin().Check()` in a Go test, or `plugin().check()` in a Rust test, so the panel's own checks run on the plugin
-too. [The command line](../cli.md#plugin-test) has the options.
+Call <!-- go -->`Plugin().Check()`<!-- /go --><!-- rust -->`plugin().check()`<!-- /rust --> in a test, so the panel's own checks
+run on the plugin too. [The command line](../cli.md#plugin-test) has the options.

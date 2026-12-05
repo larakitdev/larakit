@@ -71,7 +71,12 @@ Dashboard: []*larakit.Widget{
 ])
 ```
 
-In Go, widgets go in `Panel.Dashboard`. In Rust, `.dashboard(...)` takes them. The order is the order on the page.
+<!-- go -->
+Widgets go in `Panel.Dashboard`. The order is the order on the page.
+<!-- /go -->
+<!-- rust -->
+`.dashboard(...)` takes the widgets. The order is the order on the page.
+<!-- /rust -->
 
 Every widget has a name and a label. The name is part of the widget's address and of its permission,
 `widget.{name}`, so it must be unique and use lowercase letters, digits and dashes. The label is its title.
@@ -81,38 +86,78 @@ returns an error, only that widget shows a message.
 
 ## Kinds of widgets
 
-| Go | Rust | Shows |
-|---|---|---|
-| `Stats` | `stats` | One or more numbers, with an icon, a note and a small trend line |
-| `LineChart` | `line_chart` | How a value changes, oldest point first |
-| `BarChart` | `bar_chart` | Values side by side |
-| `ColumnChart` | `column_chart` | Values in upright bars, often one for each day or month |
-| `DoughnutChart` | `doughnut_chart` | How a whole is split |
-| `PieChart` | `pie_chart` | How a whole is split into pie slices |
-| `AreaChart` | `area_chart` | Filled area chart over points |
-| `LineSeries` | `line_series` | Up to 4 lines over the same labels |
-| `BarSeries` | `bar_series` | Up to 4 values for each label |
-| `ColumnSeries` | `column_series` | Up to 4 upright bars for each label |
-| `AreaSeries` | `area_series` | Up to 4 filled/stacked area series over the same labels |
-| `List` | `list` | Up to 100 records of a model, in columns |
-| `CustomWidget` | `custom_widget` | Data of yours, drawn by a plugin's component |
+<!-- go -->
+| Function | Shows |
+|---|---|
+| `Stats` | One or more numbers, with an icon, a note and a small trend line |
+| `LineChart` | How a value changes, oldest point first |
+| `BarChart` | Values side by side |
+| `ColumnChart` | Values in upright bars, often one for each day or month |
+| `DoughnutChart` | How a whole is split |
+| `PieChart` | How a whole is split into pie slices |
+| `AreaChart` | Filled area chart over points |
+| `LineSeries` | Up to 4 lines over the same labels |
+| `BarSeries` | Up to 4 values for each label |
+| `ColumnSeries` | Up to 4 upright bars for each label |
+| `AreaSeries` | Up to 4 filled/stacked area series over the same labels |
+| `List` | Up to 100 records of a model, in columns |
+| `CustomWidget` | Data of yours, drawn by a plugin's component |
+<!-- /go -->
+<!-- rust -->
+| Function | Shows |
+|---|---|
+| `stats` | One or more numbers, with an icon, a note and a small trend line |
+| `line_chart` | How a value changes, oldest point first |
+| `bar_chart` | Values side by side |
+| `column_chart` | Values in upright bars, often one for each day or month |
+| `doughnut_chart` | How a whole is split |
+| `pie_chart` | How a whole is split into pie slices |
+| `area_chart` | Filled area chart over points |
+| `line_series` | Up to 4 lines over the same labels |
+| `bar_series` | Up to 4 values for each label |
+| `column_series` | Up to 4 upright bars for each label |
+| `area_series` | Up to 4 filled/stacked area series over the same labels |
+| `list` | Up to 100 records of a model, in columns |
+| `custom_widget` | Data of yours, drawn by a plugin's component |
+<!-- /rust -->
 
-In Rust, every widget constructor also has a `*_with_request` variant (`stats_with_request`, `bar_chart_with_request`, `line_chart_with_request`, `column_chart_with_request`, `doughnut_chart_with_request`, `pie_chart_with_request`, `area_chart_with_request`, `line_series_with_request`, `bar_series_with_request`, `column_series_with_request`, `area_series_with_request`, `list_with_request`, `custom_widget_with_request`) that passes `&Request` to the loader closure so you can read widget filters, the signed-in user, or the active tenant.
+<!-- rust -->
+Every widget constructor also has a `*_with_request` variant (`stats_with_request`, `bar_chart_with_request`, `line_chart_with_request`, `column_chart_with_request`, `doughnut_chart_with_request`, `pie_chart_with_request`, `area_chart_with_request`, `line_series_with_request`, `bar_series_with_request`, `column_series_with_request`, `area_series_with_request`, `list_with_request`, `custom_widget_with_request`) that passes `&Request` to the loader closure so you can read widget filters, the signed-in user, or the active tenant.
+<!-- /rust -->
 
 ## Stats
 
+<!-- go -->
 `Stats` shows a row of numbers. Each `Stat` is one of them.
+<!-- /go -->
+<!-- rust -->
+`stats` shows a row of numbers. Each `Stat` is one of them.
+<!-- /rust -->
 
-| Go field | Rust | What it does |
-|---|---|---|
-| `Label` | first argument of `Stat::new` | The text above the number |
-| `Value` | second argument of `Stat::new` | A number, which the browser formats in the visitor's language, or text |
-| `Icon` | `.icon(name)` | An icon beside the label, such as `file` or `users` |
-| `Note` | `.note(text)` | Small text under the value |
-| `Color` | `.color(tone)` | Colors the note and the trend line: `gray`, `primary`, `info`, `success`, `warning` or `danger` |
-| `Chart` | `.chart(values)` | A small line under the number, oldest value first |
-| `Screen` | `.screen(name)` | The screen the number links to |
-| `Href` | `.href(address)` | Where the number links to instead of `Screen`, such as `posts?filter.status=draft` |
+<!-- go -->
+| Field | What it does |
+|---|---|
+| `Label` | The text above the number |
+| `Value` | A number, which the browser formats in the visitor's language, or text |
+| `Icon` | An icon beside the label, such as `file` or `users` |
+| `Note` | Small text under the value |
+| `Color` | Colors the note and the trend line: `gray`, `primary`, `info`, `success`, `warning` or `danger` |
+| `Chart` | A small line under the number, oldest value first |
+| `Screen` | The screen the number links to |
+| `Href` | Where the number links to instead of `Screen`, such as `posts?filter.status=draft` |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| first argument of `Stat::new` | The text above the number |
+| second argument of `Stat::new` | A number, which the browser formats in the visitor's language, or text |
+| `.icon(name)` | An icon beside the label, such as `file` or `users` |
+| `.note(text)` | Small text under the value |
+| `.color(tone)` | Colors the note and the trend line: `gray`, `primary`, `info`, `success`, `warning` or `danger` |
+| `.chart(values)` | A small line under the number, oldest value first |
+| `.screen(name)` | The screen the number links to |
+| `.href(address)` | Where the number links to instead of `.screen`, such as `posts?filter.status=draft` |
+<!-- /rust -->
 
 ```go
 larakit.Stats("overview", "Overview", func(ctx context.Context) ([]larakit.Stat, error) {
@@ -147,19 +192,39 @@ stats("overview", "Overview", || async {
 A color that is not one of the six tones, or a chart value that is not a finite number, makes the widget fail with
 a message that names the stat.
 
-There is no field for the change since the previous period. Work it out with
-[`Previous`](#the-date-filter) and put it in `Note`, with `Color` for up or down. The example under
-[the date filter](#the-date-filter) does that.
+<!-- go -->
+There is no field for the change since the previous period. Work it out with [`Previous`](#the-date-filter) and put it
+in `Note`, with `Color` for up or down. The example under [the date filter](#the-date-filter) does that.
+<!-- /go -->
+<!-- rust -->
+There is no field for the change since the previous period. Work it out with [`previous`](#the-date-filter) and put it
+in `.note`, with `.color` for up or down. The example under [the date filter](#the-date-filter) does that.
+<!-- /rust -->
 
 ## Charts
 
-`LineChart`, `BarChart`, `ColumnChart`, `DoughnutChart`, `PieChart` and `AreaChart` take a list of points. A `Point` is one point of a line or area, one bar or one slice.
+<!-- go -->
+`LineChart`, `BarChart`, `ColumnChart`, `DoughnutChart`, `PieChart` and `AreaChart` take a list of points.
+<!-- /go -->
+<!-- rust -->
+`line_chart`, `bar_chart`, `column_chart`, `doughnut_chart`, `pie_chart` and `area_chart` take a list of points.
+<!-- /rust -->
+A `Point` is one point of a line or area, one bar or one slice.
 
-| Go field | Rust | What it does |
-|---|---|---|
-| `Label` | first argument of `Point::new` | The label on the axis or in the legend |
-| `Value` | second argument of `Point::new` | A finite number. In Rust, any number, such as a `u64` or an `f64` |
-| `Href` | `.href(address)` | Where a click on the bar, point or slice goes |
+<!-- go -->
+| Field | What it does |
+|---|---|
+| `Label` | The label on the axis or in the legend |
+| `Value` | A finite number |
+| `Href` | Where a click on the bar, point or slice goes |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| first argument of `Point::new` | The label on the axis or in the legend |
+| second argument of `Point::new` | A finite number, of any type, such as a `u64` or an `f64` |
+| `.href(address)` | Where a click on the bar, point or slice goes |
+<!-- /rust -->
 
 A doughnut or pie chart's values can't be below zero. Past 4 slices, the smallest are shown together as "Other", and the
 chart's table shows each one. A value that is not a finite number (NaN or infinity) makes the widget fail.
@@ -192,9 +257,16 @@ doughnut_chart("by-status-share", "Posts by status", || async {
 
 ### Series
 
+<!-- go -->
 `LineSeries`, `BarSeries`, `ColumnSeries` and `AreaSeries` show up to four values for each label, such as drafts and published
 posts on each day. The function returns the labels and the series. A `Series` has a label and one value for each
-label, in the same order. In Go, `Series` also supports `Color`, `Fill`, `Smooth`, and `Stack`; in Rust, `.stacked(true)` stacks multi-series charts on the widget. More than 4 series, or a series with the wrong number of values, makes the widget fail.
+label, in the same order. `Series` also supports `Color`, `Fill`, `Smooth`, and `Stack`. More than 4 series, or a series with the wrong number of values, makes the widget fail.
+<!-- /go -->
+<!-- rust -->
+`line_series`, `bar_series`, `column_series` and `area_series` show up to four values for each label, such as drafts and published
+posts on each day. The function returns the labels and the series. A `Series` has a label and one value for each
+label, in the same order. `.stacked(true)` on the widget stacks the series. More than 4 series, or a series with the wrong number of values, makes the widget fail.
+<!-- /rust -->
 
 ```go
 larakit.LineSeries("by-status-per-day", "Drafts and published per day", func(ctx context.Context) ([]string, []larakit.Series, error) {
@@ -233,21 +305,45 @@ line_series("by-status-per-day", "Drafts and published per day", || async {
 }),
 ```
 
-`inRange` and `dates()` are explained under [the date filter](#the-date-filter).
+<!-- go -->
+`inRange` and `Dates` are explained under [the date filter](#the-date-filter).
+<!-- /go -->
+<!-- rust -->
+`dates()` is explained under [the date filter](#the-date-filter).
+<!-- /rust -->
 
 ## Lists
 
+<!-- go -->
 `List` shows up to `limit` records of one model, from 1 to 100. The query function chooses and orders them, and the
-columns are the same as a table's (see [Columns](resources/columns.md)). In Go, relationships in column keys, such as
-`user.name`, are loaded up front. In Rust, load them in the query, such as `Post::query().with(Post::user)`.
+columns are the same as a table's (see [Columns](resources/columns.md)). Relationships in column keys, such as
+`user.name`, are loaded up front.
+<!-- /go -->
+<!-- rust -->
+`list` shows up to `limit` records of one model, from 1 to 100. The query function chooses and orders them, and the
+columns are the same as a table's (see [Columns](resources/columns.md)). Load relationships in the query, such as
+`Post::query().with(Post::user)`.
+<!-- /rust -->
 
-`.Screen("posts")` (Rust: `.screen("posts")`) makes each row open its record on that screen, for visitors who may see
-it. Only a list can open records this way.
+<!-- go -->
+`.Screen("posts")` makes each row open its record on that screen, for visitors who may see it. Only a list can open
+records this way.
+<!-- /go -->
+<!-- rust -->
+`.screen("posts")` makes each row open its record on that screen, for visitors who may see it. Only a list can open
+records this way.
+<!-- /rust -->
 
 ## Widgets of your own
 
-`CustomWidget` (Rust: `custom_widget`) sends any data you like to a component that a plugin draws. Its first argument
-is the component, `plugin/name`, such as `stars/average`. See [Plugins](plugins.md).
+<!-- go -->
+`CustomWidget` sends any data you like to a component that a plugin draws. Its first argument is the component,
+`plugin/name`, such as `stars/average`. See [Plugins](plugins.md).
+<!-- /go -->
+<!-- rust -->
+`custom_widget` sends any data you like to a component that a plugin draws. Its first argument is the component,
+`plugin/name`, such as `stars/average`. See [Plugins](plugins.md).
+<!-- /rust -->
 
 ```go
 larakit.CustomWidget("stars/average", "rating", "Average rating", func(ctx context.Context) (map[string]any, error) {
@@ -263,22 +359,42 @@ custom_widget("stars/average", "rating", "Average rating", || async {
 
 ## Options of every widget
 
-| Go | Rust | What it does |
-|---|---|---|
-| `.Wide()` | `.wide()` | Makes the widget as wide as the page |
-| `.Link(label, href)` | `.link(label, href)` | Adds a link to the widget's top corner, such as "View all". Call it again for more |
-| `.Screen(name)` | `.screen(name)` | Makes a list's rows open their records on that screen. Lists only |
-| `.Poll(30 * time.Second)` | `.poll(30)` | Loads the widget again and again while the page is visible. Rust takes seconds. The shortest time is 5 seconds |
-| `.Empty(msg)` | `.empty(msg)` | Custom message shown when the widget has no data |
-| `.Filters(...)` | `.filters([...])` | Attaches filter controls directly to the widget |
-| `.DeferFilters()` | `.defer_filters(true)` | Waits to refresh the widget until the visitor clicks Apply |
-| `.Assistive(text)` | `.assistive(text)` | Accessible / screen-reader description text for the widget |
-| `.Stacked(...)` (via `Series.Stack`) | `.stacked(true)` | Stacks multi-series charts (Rust widget method / Go `Series.Stack`) |
-| `.Allow(func(ctx) bool)` | `.allow(\|request\| bool)` | Decides who may see the widget. The default is everyone in the panel |
+<!-- go -->
+| Method | What it does |
+|---|---|
+| `.Wide()` | Makes the widget as wide as the page |
+| `.Link(label, href)` | Adds a link to the widget's top corner, such as "View all". Call it again for more |
+| `.Screen(name)` | Makes a list's rows open their records on that screen. Lists only |
+| `.Poll(30 * time.Second)` | Loads the widget again and again while the page is visible. The shortest time is 5 seconds |
+| `.Empty(msg)` | Custom message shown when the widget has no data |
+| `.Filters(...)` | Attaches filter controls directly to the widget |
+| `.DeferFilters()` | Waits to refresh the widget until the visitor clicks Apply |
+| `.Assistive(text)` | Accessible / screen-reader description text for the widget |
+| `.Allow(func(ctx) bool)` | Decides who may see the widget. The default is everyone in the panel |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `.wide()` | Makes the widget as wide as the page |
+| `.link(label, href)` | Adds a link to the widget's top corner, such as "View all". Call it again for more |
+| `.screen(name)` | Makes a list's rows open their records on that screen. Lists only |
+| `.poll(30)` | Loads the widget again and again while the page is visible, every so many seconds. The shortest time is 5 seconds |
+| `.empty(msg)` | Custom message shown when the widget has no data |
+| `.filters([...])` | Attaches filter controls directly to the widget |
+| `.defer_filters(true)` | Waits to refresh the widget until the visitor clicks Apply |
+| `.assistive(text)` | Accessible / screen-reader description text for the widget |
+| `.stacked(true)` | Stacks multi-series charts |
+| `.allow(\|request\| bool)` | Decides who may see the widget. The default is everyone in the panel |
+<!-- /rust -->
 
 ### Widget filters
 
-Attach per-widget filter controls with `Filters` and read active values inside the loader via `larakit.WidgetFilter(ctx, key)` in Go or `larakit::widget_filter(request, key)` in Rust:
+<!-- go -->
+Attach per-widget filter controls with `Filters` and read active values inside the loader via `larakit.WidgetFilter(ctx, key)`:
+<!-- /go -->
+<!-- rust -->
+Attach per-widget filter controls with `.filters(...)` and read active values inside the loader via `larakit::widget_filter(request, key)`:
+<!-- /rust -->
 
 ```go
 larakit.Stats("orders-summary", "Orders", func(ctx context.Context) ([]larakit.Stat, error) {
@@ -341,13 +457,19 @@ stats("queue", "Drafts", || async {
 .allow(|request| larakit::user_id(request) == Some("1")),
 ```
 
-A widget that a visitor may not see is left out of their dashboard, and its address answers 403. Besides `Allow`,
+A widget that a visitor may not see is left out of their dashboard, and its address answers 403. <!-- go -->Besides `Allow`,<!-- /go --><!-- rust -->Besides `.allow`,<!-- /rust -->
 the permission `widget.{name}` is asked too; see [Permissions](permissions.md).
 
 ## Links into tables
 
+<!-- go -->
 `Href` of a stat or a point, and `Link`, take an address in the panel, such as `posts/12`, or one that starts with
 `http:`, `https:`, `mailto:`, `/` or `#`. A screen's address can choose what its table starts with:
+<!-- /go -->
+<!-- rust -->
+`.href` of a stat or a point, and `.link`, take an address in the panel, such as `posts/12`, or one that starts with
+`http:`, `https:`, `mailto:`, `/` or `#`. A screen's address can choose what its table starts with:
+<!-- /rust -->
 
 ```text
 posts?search=release&sort=-created_at&filter.status=draft
@@ -360,18 +482,40 @@ See [Filters](resources/filters.md).
 
 ## The date filter
 
-`Dates: 30` (Rust: `.dates(30)`) puts a date filter at the top of the dashboard. It starts with the last 30 days, and
-the visitor can choose others. The number can be from 1 to 366; 0 is no filter.
+<!-- go -->
+`Dates: 30` puts a date filter at the top of the dashboard. It starts with the last 30 days, and the visitor can
+choose others. The number can be from 1 to 366; 0 is no filter.
+<!-- /go -->
+<!-- rust -->
+`.dates(30)` puts a date filter at the top of the dashboard. It starts with the last 30 days, and the visitor can
+choose others. The number can be from 1 to 366; 0 is no filter.
+<!-- /rust -->
 
-Each widget decides whether it uses the dates. It reads them with `larakit.Dates(ctx)` in Go and `larakit::dates()`
-in Rust. Without a date filter, both give the last 7 days.
+<!-- go -->
+Each widget decides whether it uses the dates. It reads them with `larakit.Dates(ctx)`. Without a date filter, it
+gives the last 7 days.
+<!-- /go -->
+<!-- rust -->
+Each widget decides whether it uses the dates. It reads them with `larakit::dates()`. Without a date filter, it gives
+the last 7 days.
+<!-- /rust -->
 
-| Go | Rust | What it is |
-|---|---|---|
-| `d.From` | `d.from()` | The start of the first day |
-| `d.Until` | `d.until()` | The start of the day after the last one, so compare with `<` (Rust: `lt`) |
-| `d.Days()` | `d.days()` | Each day, oldest first. Go: `[]time.Time` at midnight. Rust: `Vec<Date>` |
-| `d.Previous()` | `d.previous()` | The range of the same length right before this one, to compare with |
+<!-- go -->
+| Method | What it is |
+|---|---|
+| `d.From` | The start of the first day |
+| `d.Until` | The start of the day after the last one, so compare with `<` |
+| `d.Days()` | Each day, oldest first, as `[]time.Time` at midnight |
+| `d.Previous()` | The range of the same length right before this one, to compare with |
+<!-- /go -->
+<!-- rust -->
+| Method | What it is |
+|---|---|
+| `d.from()` | The start of the first day |
+| `d.until()` | The start of the day after the last one, so compare with `lt` |
+| `d.days()` | Each day, oldest first, as a `Vec<Date>` |
+| `d.previous()` | The range of the same length right before this one, to compare with |
+<!-- /rust -->
 
 Days start at midnight UTC. The first and the last day both count.
 
@@ -424,8 +568,10 @@ stats("new-posts", "New posts", || async {
 }),
 ```
 
-In Rust, `dates()` works in the widget's own task. A task that the widget spawns gets the last 7 days, so read the
-range first and pass it along.
+<!-- rust -->
+`dates()` works in the widget's own task. A task that the widget spawns gets the last 7 days, so read the range first
+and pass it along.
+<!-- /rust -->
 
 The browser asks each widget with `?from=2026-01-01&to=2026-01-31`. A wrong date, a first day after the last, or more
 than 10 years answers 422, before your function runs.
@@ -435,7 +581,7 @@ than 10 years answers 422, before your function runs.
 A widget's function runs every time someone opens the dashboard, and again on every poll. Let the database do the
 counting:
 
-- Count and sum in the database, with `Count` and `Sum` (Rust: `count()`, `sum`), rather than loading every record
+- Count and sum in the database, <!-- go -->with `Count` and `Sum`,<!-- /go --><!-- rust -->with `count()` and `sum`,<!-- /rust --> rather than loading every record
   and adding up in code.
 - When you do need rows, such as for a value per day, select only the columns you use and only the chosen dates.
 - Give the columns you filter on, such as `status` and `created_at`, an index.

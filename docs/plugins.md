@@ -22,19 +22,36 @@ limit it.
 
 ## What a plugin can bring
 
+<!-- go -->
 | Part | In the manifest | On the server | In the browser |
 |---|---|---|---|
-| Columns | `columns` | Your screens use them with `Custom` (Rust: `custom`) | `column(name, component)` |
-| Fields | `fields` | Your forms use them with `CustomField` (Rust: `custom_field`) | `field(name, component)` |
-| Widgets | `widgets` | `CustomWidget` (Rust: `custom_widget`), in the plugin or the panel | `widget(name, component)` |
-| Pages | `pages` | `NewPage` (Rust: `Page::new`), in the plugin | `page(name, component)` |
+| Columns | `columns` | Your screens use them with `Custom` | `column(name, component)` |
+| Fields | `fields` | Your forms use them with `CustomField` | `field(name, component)` |
+| Widgets | `widgets` | `CustomWidget`, in the plugin or the panel | `widget(name, component)` |
+| Pages | `pages` | `NewPage`, in the plugin | `page(name, component)` |
 | Topbar buttons | `bars` | | `bar(name, component)` |
 | Render hooks | `hooks` | | `hook(name, component)` |
 | Parts of the UI | `replaces` | | `replace(part, component)` |
-| Looks | | `Presets` (Rust: `.preset`) | |
-| Screens | | `Screens` (Rust: `.screen`) | |
-| Requests | | `Routes` (Rust: `.routes`) | `api(path, options)` |
-| Anything else | | `Boot` (Rust: `.boot`), such as migrations or jobs | |
+| Looks | | `Presets` | |
+| Screens | | `Screens` | |
+| Requests | | `Routes` | `api(path, options)` |
+| Anything else | | `Boot`, such as migrations or jobs | |
+<!-- /go -->
+<!-- rust -->
+| Part | In the manifest | On the server | In the browser |
+|---|---|---|---|
+| Columns | `columns` | Your screens use them with `custom` | `column(name, component)` |
+| Fields | `fields` | Your forms use them with `custom_field` | `field(name, component)` |
+| Widgets | `widgets` | `custom_widget`, in the plugin or the panel | `widget(name, component)` |
+| Pages | `pages` | `Page::new`, in the plugin | `page(name, component)` |
+| Topbar buttons | `bars` | | `bar(name, component)` |
+| Render hooks | `hooks` | | `hook(name, component)` |
+| Parts of the UI | `replaces` | | `replace(part, component)` |
+| Looks | | `.preset` | |
+| Screens | | `.screen` | |
+| Requests | | `.routes` | `api(path, options)` |
+| Anything else | | `.boot`, such as migrations or jobs | |
+<!-- /rust -->
 
 Names that a plugin brings start with its id: the column `stars/stars`, the widget `stars/average`, the look
 `stars/night`.
@@ -48,30 +65,56 @@ npx larakit plugin new acme-rating
 This creates the directory `larakit-acme-rating` with an example of each part: a column and a field `acme-rating/color`,
 a widget, a page and a route. The id is lowercase letters, digits and single dashes, and starts with a letter.
 
+<!-- go -->
 | Option | What it does |
 |---|---|
 | `--lang go,rust` | The languages, `go`, `rust` or both (the default) |
-| `--module github.com/you/larakit-acme-rating` | The Go module path. The default is `example.com/larakit-<id>` |
+| `--module github.com/you/larakit-acme-rating` | The module path. The default is `example.com/larakit-<id>` |
 | `--local path` | Uses a Larakit checkout on this computer in place of the published packages |
+<!-- /go -->
+<!-- rust -->
+| Option | What it does |
+|---|---|
+| `--lang go,rust` | The languages, `go`, `rust` or both (the default) |
+| `--local path` | Uses a Larakit checkout on this computer in place of the published packages |
+<!-- /rust -->
 
 It holds:
 
+<!-- go -->
 | File | What it is |
 |---|---|
 | `larakit.json` | The manifest |
 | `assets/plugin.js`, `assets/plugin.css` | The browser code and its style |
 | `larakit.test.json` | Examples that `plugin test` draws the components with |
 | `larakit.browser.mjs` | Tests of your own, in a real browser |
-| `plugin.go`, `plugin_test.go`, `go.mod` | The Go package. Its name is `lk` and the id without dashes, such as `lkacmerating` |
-| `src/lib.rs`, `Cargo.toml` | The Rust crate, `larakit_` and the id, such as `larakit_acme_rating` |
+| `plugin.go`, `plugin_test.go`, `go.mod` | The package. Its name is `lk` and the id without dashes, such as `lkacmerating` |
 | `README.md` | How to add the plugin to a panel |
+<!-- /go -->
+<!-- rust -->
+| File | What it is |
+|---|---|
+| `larakit.json` | The manifest |
+| `assets/plugin.js`, `assets/plugin.css` | The browser code and its style |
+| `larakit.test.json` | Examples that `plugin test` draws the components with |
+| `larakit.browser.mjs` | Tests of your own, in a real browser |
+| `src/lib.rs`, `Cargo.toml` | The crate, `larakit_` and the id, such as `larakit_acme_rating` |
+| `README.md` | How to add the plugin to a panel |
+<!-- /rust -->
 
 Then, in the new directory:
 
+<!-- go -->
 ```bash
 go mod tidy
 npx larakit plugin test
 ```
+<!-- /go -->
+<!-- rust -->
+```bash
+npx larakit plugin test
+```
+<!-- /rust -->
 
 ## The manifest
 
@@ -114,7 +157,7 @@ message that says what is wrong.
 
 ## Server code
 
-This is the Go and Rust code that `plugin new` writes, for a plugin with the id `hello`:
+This is the code that `plugin new` writes, for a plugin with the id `hello`:
 
 ```go
 //go:embed larakit.json
@@ -163,28 +206,53 @@ pub fn plugin() -> Plugin {
 }
 ```
 
-In Go, `Plugin` is a struct: name the fields you set, since new ones may be added. In Rust, `Plugin::new` takes the
-manifest and the rest are methods.
+<!-- go -->
+`Plugin` is a struct: name the fields you set, since new ones may be added.
+<!-- /go -->
+<!-- rust -->
+`Plugin::new` takes the manifest, and the rest are methods.
+<!-- /rust -->
 
-| Go field | Rust | What it holds |
-|---|---|---|
-| `Manifest` | `Plugin::new(manifest)` | The text of `larakit.json` |
-| `Files` | `.files(laravel::embed!("assets"))` | The directory with the script and the style |
-| `Screens` | `.screen(resource)` | Screens, after the panel's own |
-| `Dashboard` | `.widget(widget)` | Widgets, after the panel's own |
-| `Pages` | `.page(page)` | Pages, in the menu after the screens |
-| `Presets` | `.preset(name, preset)` | Looks, used as `id/name` |
-| `Routes` | `.routes(\|route, prefix\| ...)` | Requests of the plugin's own, below `prefix` |
-| `Boot` | `.boot(\|app\| ...)` | Anything else for the application, such as migrations or jobs |
+<!-- go -->
+| Field | What it holds |
+|---|---|
+| `Manifest` | The text of `larakit.json` |
+| `Files` | The directory with the script and the style |
+| `Screens` | Screens, after the panel's own |
+| `Dashboard` | Widgets, after the panel's own |
+| `Pages` | Pages, in the menu after the screens |
+| `Presets` | Looks, used as `id/name` |
+| `Routes` | Requests of the plugin's own, below `prefix` |
+| `Boot` | Anything else for the application, such as migrations or jobs |
+<!-- /go -->
+<!-- rust -->
+| Method | What it holds |
+|---|---|
+| `Plugin::new(manifest)` | The text of `larakit.json` |
+| `.files(laravel::embed!("assets"))` | The directory with the script and the style |
+| `.screen(resource)` | Screens, after the panel's own |
+| `.widget(widget)` | Widgets, after the panel's own |
+| `.page(page)` | Pages, in the menu after the screens |
+| `.preset(name, preset)` | Looks, used as `id/name` |
+| `.routes(\|route, prefix\| ...)` | Requests of the plugin's own, below `prefix` |
+| `.boot(\|app\| ...)` | Anything else for the application, such as migrations or jobs |
+<!-- /rust -->
 
 The plugin's files are served with the panel. Text files such as `.js` and `.css` are sent with gzip when the browser
 accepts it.
 
 ### Pages
 
-A page has a name from `pages` in the manifest, a label, and a function, `Load` (Rust: `.load(...)`), whose answer
-the browser component gets as `data`. It lives at `#/{plugin}/{page}`, such as `#/stars/ratings`. A page with widgets
-and buttons only needs no plugin: see [Custom pages](panel/pages.md).
+<!-- go -->
+A page has a name from `pages` in the manifest, a label, and a function, `Load`, whose answer the browser component
+gets as `data`. It lives at `#/{plugin}/{page}`, such as `#/stars/ratings`. A page with widgets and buttons only needs
+no plugin: see [Custom pages](panel/pages.md).
+<!-- /go -->
+<!-- rust -->
+A page has a name from `pages` in the manifest, a label, and a function, `.load(...)`, whose answer the browser
+component gets as `data`. It lives at `#/{plugin}/{page}`, such as `#/stars/ratings`. A page with widgets and buttons
+only needs no plugin: see [Custom pages](panel/pages.md).
+<!-- /rust -->
 
 ```go
 larakit.NewPage("ratings", "Ratings").Load(func(ctx context.Context) (map[string]any, error) {
@@ -200,12 +268,18 @@ Page::new("ratings", "Ratings")
     .allow(|request| larakit::user_id(request) == Some("1"))
 ```
 
+<!-- go -->
 `Icon` is its picture in the menu and `Group` the heading it is under. `Allow` decides who may open it, and its
 permission is `page.{plugin}/{page}`; see [Permissions](permissions.md).
+<!-- /go -->
+<!-- rust -->
+`.icon` is its picture in the menu and `.group` the heading it is under. `.allow` decides who may open it, and its
+permission is `page.{plugin}/{page}`; see [Permissions](permissions.md).
+<!-- /rust -->
 
 ### Looks
 
-A `Preset` has `Tokens`, `Light` and `Dark` (Rust: `tokens`, `light`, `dark`), as a theme has. The panel chooses it
+A `Preset` has <!-- go -->`Tokens`, `Light` and `Dark`<!-- /go --><!-- rust -->`tokens`, `light` and `dark`<!-- /rust -->, as a theme has. The panel chooses it
 by its full name:
 
 ```go
@@ -220,9 +294,16 @@ See [Themes and layout](panel/themes-and-layout.md) for the token names.
 
 ### Routes
 
+<!-- go -->
 `Routes` adds requests below `prefix`, which is `{panel}/api/plugins/{id}`, such as `/admin/api/plugins/stars`.
 Only people that the panel's `Access` lets in can reach them, and writes need the CSRF token as every request of the
 panel does. Paths below `{prefix}/pages` are Larakit's.
+<!-- /go -->
+<!-- rust -->
+`.routes` adds requests below `prefix`, which is `{panel}/api/plugins/{id}`, such as `/admin/api/plugins/stars`.
+Only people that the panel's access check lets in can reach them, and writes need the CSRF token as every request of
+the panel does. Paths below `{prefix}/pages` are Larakit's.
+<!-- /rust -->
 
 A route is not covered by any permission of the panel. It checks for itself:
 
@@ -259,7 +340,7 @@ Plugins: []*larakit.Plugin{lkstars.Plugin()},
 ```
 
 The plugin's screens, widgets and pages join the panel's. Its columns and fields are used in your own screens, by
-their full name. `Props` (Rust: `.props`) sends settings of your own to the component:
+their full name. <!-- go -->`Props`<!-- /go --><!-- rust -->`.props`<!-- /rust --> sends settings of your own to the component:
 
 ```go
 larakit.Custom("stars/stars", "rating", "Rating").Props(map[string]any{"max": 5}),
@@ -271,7 +352,7 @@ custom("stars/stars", "rating", "Rating", |p: &Post| p.rating.clone()).props(jso
 custom_field("stars/stars", "rating", "Rating", |p: &Post| p.rating.clone()).props(json!({ "max": 5 })),
 ```
 
-A widget of a plugin can also be made by the panel, with `CustomWidget("stars/average", ...)`, as in
+A widget of a plugin can also be made by the panel, <!-- go -->with `CustomWidget("stars/average", ...)`,<!-- /go --><!-- rust -->with `custom_widget("stars/average", ...)`,<!-- /rust --> as in
 [Dashboards](dashboards.md#widgets-of-your-own).
 
 ## Browser code
@@ -330,8 +411,14 @@ It runs in the plugin's directory, or takes one: `npx larakit plugin test ../lar
 
 - the manifest, and that the script adds exactly what the manifest lists,
 - that the components survive odd values,
-- `go vet` and `go test` for Go, `cargo test` for Rust,
-- that a test calls `Check()` (Go) or `check()` (Rust), which runs the panel's own checks on the plugin.
+<!-- go -->
+- `go vet` and `go test`,
+- that a test calls `Check()`, which runs the panel's own checks on the plugin.
+<!-- /go -->
+<!-- rust -->
+- `cargo test`,
+- that a test calls `check()`, which runs the panel's own checks on the plugin.
+<!-- /rust -->
 
 The template has such a test:
 
@@ -390,7 +477,15 @@ The test runs the plugin's code, so test only code you trust.
 
 ## The example plugin
 
-[`plugins/stars`](../plugins/stars) shows ratings as stars: a column, a field, a dashboard widget, a page with a
-path, a topbar button, a dark look and two routes. Its browser code is in `assets/plugin.js`, and its server code is
-in the test applications, [`go/internal/testapp/stars`](../go/internal/testapp/stars/stars.go) and
-[`rust/tests/testapp/stars.rs`](../rust/tests/testapp/stars.rs), which use it the way an application would.
+<!-- go -->
+[`plugins/stars`](../plugins/stars) shows ratings as stars: a column, a field, a dashboard widget, a page with a path,
+a topbar button, a dark look and two routes. Its browser code is in `assets/plugin.js`, and its server code is in the
+test application, [`go/internal/testapp/stars`](../go/internal/testapp/stars/stars.go), which uses it the way an
+application would.
+<!-- /go -->
+<!-- rust -->
+[`plugins/stars`](../plugins/stars) shows ratings as stars: a column, a field, a dashboard widget, a page with a path,
+a topbar button, a dark look and two routes. Its browser code is in `assets/plugin.js`, and its server code is in the
+test application, [`rust/tests/testapp/stars.rs`](../rust/tests/testapp/stars.rs), which uses it the way an
+application would.
+<!-- /rust -->

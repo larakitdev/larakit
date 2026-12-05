@@ -28,19 +28,32 @@ Layout: larakit.Layout{Nav: "top", Form: "drawer", Groups: "collapsible"},
 })
 ```
 
-In Rust, `Theme` and `Layout` are structs with public fields and a `Default`, and `Tokens` is a
-`BTreeMap<String, String>`.
+<!-- rust -->
+`Theme` and `Layout` are structs with public fields and a `Default`, and `Tokens` is a `BTreeMap<String, String>`.
+<!-- /rust -->
 
 ## The theme
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Preset` | `preset` | The starting look. The default is `ink` |
-| `Mode` | `mode` | `system` (the default), `light` or `dark` |
-| `Tokens` | `tokens` | Override the preset in both modes |
-| `Light` | `light` | Override the preset and `Tokens` in light mode |
-| `Dark` | `dark` | Override the preset and `Tokens` in dark mode |
-| `Stylesheets` | `stylesheets` | Your own CSS files, loaded after Larakit's |
+<!-- go -->
+| Field | What it does |
+|---|---|
+| `Preset` | The starting look. The default is `ink` |
+| `Mode` | `system` (the default), `light` or `dark` |
+| `Tokens` | Override the preset in both modes |
+| `Light` | Override the preset and `Tokens` in light mode |
+| `Dark` | Override the preset and `Tokens` in dark mode |
+| `Stylesheets` | Your own CSS files, loaded after Larakit's |
+<!-- /go -->
+<!-- rust -->
+| Field | What it does |
+|---|---|
+| `preset` | The starting look. The default is `ink` |
+| `mode` | `system` (the default), `light` or `dark` |
+| `tokens` | Override the preset in both modes |
+| `light` | Override the preset and `tokens` in light mode |
+| `dark` | Override the preset and `tokens` in dark mode |
+| `stylesheets` | Your own CSS files, loaded after Larakit's |
+<!-- /rust -->
 
 An unknown preset, mode or token name stops the application, so a typo shows at once.
 
@@ -60,11 +73,11 @@ There are eight presets. Each one has a light and a dark version.
 | `contrast` | High contrast: black on white with blue buttons; white on black with yellow buttons in dark mode |
 
 Try them in the [live demo](https://demo.larakit.com). A [plugin](../plugins.md) can bring presets of its own, which
-you choose by the plugin's id and the preset's name, such as `Preset: "acme/night"`.
+you choose by the plugin's id and the preset's name, such as <!-- go -->`Preset: "acme/night"`<!-- /go --><!-- rust -->`preset: "acme/night"`<!-- /rust -->.
 
 ### Dark mode
 
-With `Mode: "system"`, the panel follows the visitor's computer, and the visitor can choose light, dark or system in
+With <!-- go -->`Mode: "system"`<!-- /go --><!-- rust -->`mode: "system"`<!-- /rust -->, the panel follows the visitor's computer, and the visitor can choose light, dark or system in
 the user menu (or with a button in the topbar when the panel has no user menu). The browser remembers the choice.
 
 `light` or `dark` fixes the mode: everyone sees it, and there is no choice to make.
@@ -82,8 +95,15 @@ Theme: larakit.Theme{Mode: "dark"},
 
 ### Tokens
 
-Tokens are the named values that the whole UI is drawn with. `Tokens` sets them for both modes; `Light` and `Dark`
-set them for one mode. The order is the preset, then `Tokens`, then `Light` or `Dark`: the last one wins.
+Tokens are the named values that the whole UI is drawn with.
+<!-- go -->
+`Tokens` sets them for both modes; `Light` and `Dark` set them for one mode. The order is the preset, then `Tokens`,
+then `Light` or `Dark`: the last one wins.
+<!-- /go -->
+<!-- rust -->
+`tokens` sets them for both modes; `light` and `dark` set them for one mode. The order is the preset, then `tokens`,
+then `light` or `dark`: the last one wins.
+<!-- /rust -->
 
 ```go
 Theme: larakit.Theme{
@@ -128,7 +148,7 @@ the UI picks black or white text, whichever reads better on it. When you set `pr
 A value may not contain `;`, `{`, `}`, `<`, `>` or `url(`. Such a value stops the application, so a token can't carry
 more CSS than one value.
 
-The list of tokens is part of the protocol: `larakit.TokenNames` in Go, `larakit::TOKENS` in Rust, and
+The list of tokens is part of the protocol: <!-- go -->`larakit.TokenNames`<!-- /go --><!-- rust -->`larakit::TOKENS`<!-- /rust --> and
 [`protocol/theme.json`](../../protocol/theme.json).
 
 ### Fonts and radius
@@ -169,12 +189,12 @@ npx larakit ui list
 npx larakit ui publish button badge modal
 ```
 
-This creates a local `panel-ui/` override plugin that hooks straight into `Panel.Plugins`.
+This creates a local `panel-ui/` override plugin that you add to <!-- go -->`Panel.Plugins`<!-- /go --><!-- rust -->the panel with `.plugin(...)`<!-- /rust -->.
 
 ### Your own CSS
 
-`Stylesheets` loads CSS files of your own after Larakit's, for anything tokens can't reach. Each is a path on your
-own site, starting with `/`; another site's address stops the application.
+The theme's <!-- go -->`Stylesheets`<!-- /go --><!-- rust -->`stylesheets`<!-- /rust --> loads CSS files of your own after Larakit's, for anything tokens
+can't reach. Each is a path on your own site, starting with `/`; another site's address stops the application.
 
 ```go
 Theme: larakit.Theme{Stylesheets: []string{"/css/panel.css"}},
@@ -204,13 +224,24 @@ Other parts include `nav`, `topbar`, `brand`, `table`, `row`, `form`, `section`,
 
 ## Layout
 
-| Go | Rust | Values | What it does |
-|---|---|---|---|
-| `Nav` | `nav` | `side` (default), `top` | The menu at the side or as a row at the top |
-| `Topbar` | `topbar` | `on` (default), `off` | Without the topbar, the user menu, the bell and the other buttons are at the bottom of the side menu |
-| `Width` | `width` | `full` (default), `narrow` | Pages as wide as the window, or narrower and centered |
-| `Form` | `form` | `dialog` (default), `drawer`, `page` | Where forms open |
-| `Groups` | `groups` | `fixed` (default), `collapsible` | Whether the menu's groups fold away. See [Navigation](navigation.md#groups-that-fold-away) |
+<!-- go -->
+| Field | Values | What it does |
+|---|---|---|
+| `Nav` | `side` (default), `top` | The menu at the side or as a row at the top |
+| `Topbar` | `on` (default), `off` | Without the topbar, the user menu, the bell and the other buttons are at the bottom of the side menu |
+| `Width` | `full` (default), `narrow` | Pages as wide as the window, or narrower and centered |
+| `Form` | `dialog` (default), `drawer`, `page` | Where forms open |
+| `Groups` | `fixed` (default), `collapsible` | Whether the menu's groups fold away. See [Navigation](navigation.md#groups-that-fold-away) |
+<!-- /go -->
+<!-- rust -->
+| Field | Values | What it does |
+|---|---|---|
+| `nav` | `side` (default), `top` | The menu at the side or as a row at the top |
+| `topbar` | `on` (default), `off` | Without the topbar, the user menu, the bell and the other buttons are at the bottom of the side menu |
+| `width` | `full` (default), `narrow` | Pages as wide as the window, or narrower and centered |
+| `form` | `dialog` (default), `drawer`, `page` | Where forms open |
+| `groups` | `fixed` (default), `collapsible` | Whether the menu's groups fold away. See [Navigation](navigation.md#groups-that-fold-away) |
+<!-- /rust -->
 
 An unknown value stops the application.
 

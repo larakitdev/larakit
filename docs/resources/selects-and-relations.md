@@ -11,7 +11,7 @@ there yet without leaving the form.
 
 ## A short list
 
-`Select` takes the options as texts. Each text is both the value and the label.
+A select made with <!-- go -->`Select`<!-- /go --><!-- rust -->`select`<!-- /rust --> takes the options as texts. Each text is both the value and the label.
 
 ```go
 larakit.Select("status", "Status", "draft", "published").Default("draft")
@@ -44,34 +44,59 @@ select("status", "Status", &[], |p: &Post| p.status.clone())
     .default_value("draft")
 ```
 
-| Go field | Rust method | What it is |
-| --- | --- | --- |
-| `Value` | `Choice::new(value, label)` | What the form sends: text, a whole number, true or false. |
-| `Label` | `Choice::new(value, label)` | What people read. |
-| `Icon` | `icon(name)` | An icon shown beside the option. |
-| `Group` | `group(text)` | The heading above the option. Options with the same group are together. |
-| `Description` | `description(text)` | Small text below the label. |
-| `Disabled` | `disabled()` | Shows the option, but nobody can choose it. |
+<!-- go -->
+| Field | What it is |
+| --- | --- |
+| `Value` | What the form sends: text, a whole number, true or false. |
+| `Label` | What people read. |
+| `Icon` | An icon shown beside the option. |
+| `Group` | The heading above the option. Options with the same group are together. |
+| `Description` | Small text below the label. |
+| `Disabled` | Shows the option, but nobody can choose it. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it is |
+| --- | --- |
+| `Choice::new(value, label)` | The value is what the form sends: text, a whole number, true or false. The label is what people read. |
+| `icon(name)` | An icon shown beside the option. |
+| `group(text)` | The heading above the option. Options with the same group are together. |
+| `description(text)` | Small text below the label. |
+| `disabled()` | Shows the option, but nobody can choose it. |
+<!-- /rust -->
 
 Every choice needs a label and a value of its own. Choices work the same way for a [radio, toggle buttons and a
 checkbox list](fields.md#radio-toggle-buttons-and-checkbox-list).
 
 The form sends the value as it is, so a whole number arrives as a number and `true` as a boolean. Your rules must
-still check it, such as with `rule.In("draft", "published")` in Go or `#[validate(one_of("draft", "published"))]` in
-Rust. The list in the form is not a rule.
+still check it, such as with <!-- go -->`rule.In("draft", "published")`<!-- /go --><!-- rust -->`#[validate(one_of("draft", "published"))]`<!-- /rust -->. The list in the
+form is not a rule.
 
 ## Options
 
-| Go | Rust | What it does |
-| --- | --- | --- |
-| `Multiple()` | `multiple()` | Lets people choose several options. The value is a list. |
-| `MaxItems(n)` | `max_items(n)` | How many options people can choose. Needs `Multiple`. Your rules must still check it. |
-| `Searchable()` | `searchable()` | Puts a search box in the select. |
-| `Clearable()` | `clearable()` | Lets people choose nothing again. |
-| `Native()` | `native()` | Uses the browser's own select, which suits a short list on a phone. It can't search or choose several. |
-| `Placeholder(text)` | `placeholder(text)` | The text when nothing is chosen. |
-| `AsCheckboxes()` | `as_checkboxes()` | Shows the options of a select with several values as checkboxes. |
-| `Default(v)` | `default_value(v)` | What a new record starts with: a list with `Multiple`. |
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `Multiple()` | Lets people choose several options. The value is a list. |
+| `MaxItems(n)` | How many options people can choose. Needs `Multiple`. Your rules must still check it. |
+| `Searchable()` | Puts a search box in the select. |
+| `Clearable()` | Lets people choose nothing again. |
+| `Native()` | Uses the browser's own select, which suits a short list on a phone. It can't search or choose several. |
+| `Placeholder(text)` | The text when nothing is chosen. |
+| `AsCheckboxes()` | Shows the options of a select with several values as checkboxes. |
+| `Default(v)` | What a new record starts with: a list with `Multiple`. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `multiple()` | Lets people choose several options. The value is a list. |
+| `max_items(n)` | How many options people can choose. Needs `Multiple`. Your rules must still check it. |
+| `searchable()` | Puts a search box in the select. |
+| `clearable()` | Lets people choose nothing again. |
+| `native()` | Uses the browser's own select, which suits a short list on a phone. It can't search or choose several. |
+| `placeholder(text)` | The text when nothing is chosen. |
+| `as_checkboxes()` | Shows the options of a select with several values as checkboxes. |
+| `default_value(v)` | What a new record starts with: a list with `Multiple`. |
+<!-- /rust -->
 
 ```go
 larakit.Select("category", "Category").Choices(
@@ -97,14 +122,14 @@ select("labels", "Labels", &["go", "rust", "php"], |p: &Post| p.labels.clone())
     .max_items(2),
 ```
 
-Larakit checks these when the panel starts and refuses a select that can't work, such as `MaxItems` without
-`Multiple`, or a native select that searches.
+Larakit checks these when the panel starts and refuses a select that can't work, such as <!-- go -->`MaxItems`<!-- /go --><!-- rust -->`max_items`<!-- /rust --> without <!-- go -->`Multiple`<!-- /go --><!-- rust -->`multiple`<!-- /rust -->, or a
+native select that searches.
 
 ## Belongs to
 
-`SelectFrom` chooses a record of another model, such as the author of a post. The value is the record's key, and the
-label is one of its text columns. People search that column as they type. The select shows 50 records at a time,
-sorted by the column, and asks the server for more as they type.
+A select made with <!-- go -->`SelectFrom`<!-- /go --><!-- rust -->`select_from`<!-- /rust --> chooses a record of another model, such as the author of a post. The
+value is the record's key, and the label is one of its text columns. People search that column as they type. The
+select shows 50 records at a time, sorted by the column, and asks the server for more as they type.
 
 ```go
 larakit.SelectFrom[models.User]("user_id", "Author", "name", nil)
@@ -114,8 +139,13 @@ larakit.SelectFrom[models.User]("user_id", "Author", "name", nil)
 select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
 ```
 
-In Go, the type parameter is the other model, `"name"` is its column, and the last argument can narrow the records,
-with `nil` for all of them. In Rust, the third argument is the query to start from, and the fourth is the column.
+<!-- go -->
+The type parameter is the other model, `"name"` is its column, and the last argument can narrow the records, with
+`nil` for all of them.
+<!-- /go -->
+<!-- rust -->
+The third argument is the query to start from, and the fourth is the column.
+<!-- /rust -->
 
 The query decides which records people can choose. Only topics that are not archived:
 
@@ -137,20 +167,23 @@ select_from(
 .clearable()
 ```
 
-The query limits what the select offers, but someone could still send any key. Your rules must check it, such as with
-`rule.Exists("topics", "id")` in Go or `#[validate(exists("topics", "id"))]` in Rust. If only some topics are allowed,
-check that in your rules too.
+The query limits what the select offers, but someone could still send any key. Your rules must check it, such as
+with <!-- go -->`rule.Exists("topics", "id")`<!-- /go --><!-- rust -->`#[validate(exists("topics", "id"))]`<!-- /rust -->. If only some topics are allowed, check that in your rules too.
 
-In Go, the column must be a text column of the other model itself, not of one of its relationships.
+<!-- go -->
+The column must be a text column of the other model itself, not of one of its relationships.
+<!-- /go -->
 
 ## Many to many
 
-`SelectMany` chooses records of a many-to-many relationship, such as the tags of a post. Larakit links the record to
-exactly the chosen records when it is saved.
+A select made with <!-- go -->`SelectMany`<!-- /go --><!-- rust -->`select_many`<!-- /rust --> chooses records of a many-to-many relationship, such as the tags of a
+post. Larakit links the record to exactly the chosen records when it is saved.
 
-In Go, the key is the name of the relationship, a field with the `model:"belongs_to_many"` tag. The input holds the
-keys, and `fill` turns them into models with `larakit.Related`. Larakit then syncs the relationship in the same
-transaction as the record.
+<!-- go -->
+The key is the name of the relationship, a field with the `model:"belongs_to_many"` tag. The input holds the keys,
+and `fill` turns them into models with `larakit.Related`. Larakit then syncs the relationship in the same transaction
+as the record.
+<!-- /go -->
 
 ```go
 type Post struct {
@@ -177,8 +210,10 @@ func fill(in PostInput, p *models.Post) {
 larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).MaxItems(5)
 ```
 
-In Rust, the read closure gives the keys of the linked records, so the resource's query must load the relationship
-with `.with(...)`. Your `create` and `update` link the records with `sync`. Both run in a transaction.
+<!-- rust -->
+The read closure gives the keys of the linked records, so the resource's query must load the relationship with
+`.with(...)`. Your `create` and `update` link the records with `sync`. Both run in a transaction.
+<!-- /rust -->
 
 ```rust
 Resource::new("posts", "Posts", || Post::query().with(Post::tags))
@@ -201,7 +236,9 @@ Resource::new("posts", "Posts", || Post::query().with(Post::tags))
     )
 ```
 
+<!-- rust -->
 With `#[validate(max_items(5), each(exists("tags", "id")))] pub tags: Option<Vec<i64>>` in the input.
+<!-- /rust -->
 
 For a short list, show the records as checkboxes:
 
@@ -216,14 +253,19 @@ select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
 .as_checkboxes()
 ```
 
-When a record is deleted, its links must go too. In Go, the built-in [delete action](actions.md#delete) removes the
-links of every `SelectMany` field by itself. In Rust, the function you give `deletable` removes them, as shown there.
+When a record is deleted, its links must go too.
+<!-- go -->
+The built-in [delete action](actions.md#delete) removes the links of every `SelectMany` field by itself.
+<!-- /go -->
+<!-- rust -->
+The function you give `deletable` removes them, as shown in the [delete action](actions.md#delete).
+<!-- /rust -->
 
 ## Your own search
 
-`SelectSearch` asks your code for the options while people type. `search` gets the text, which is empty at first, and
-gives the options to show. `find` gets values and gives their options, so that a form can show the labels of the
-values a record already has. Both decide what this visitor may see.
+A select made with <!-- go -->`SelectSearch`<!-- /go --><!-- rust -->`select_search`<!-- /rust --> asks your code for the options while people type.
+`search` gets the text, which is empty at first, and gives the options to show. `find` gets values and gives their
+options, so that a form can show the labels of the values a record already has. Both decide what this visitor may see.
 
 ```go
 larakit.SelectSearch("country", "Country",
@@ -246,7 +288,7 @@ select_search(
 ```
 
 Here `countries` stands for your own code. Larakit shows the first 50 options that `search` gives, and asks again as
-the text changes. `SelectFrom` is a `SelectSearch` that Larakit writes for you.
+the text changes. <!-- go -->`SelectFrom`<!-- /go --><!-- rust -->`select_from`<!-- /rust --> is a <!-- go -->`SelectSearch`<!-- /go --><!-- rust -->`select_search`<!-- /rust --> that Larakit writes for you.
 
 Only people who may fill in the form get these options: they may create records and change the field there, or update
 them and change it there. Someone who may only look at a record gets the labels of the values it already has, and
@@ -254,13 +296,13 @@ nothing more. See [Security](../security.md).
 
 ## Create a new option
 
-A select that gets its options from the server, `SelectFrom`, `SelectMany` or `SelectSearch`, can let people add an
+A select that gets its options from the server, <!-- go -->`SelectFrom`, `SelectMany` or `SelectSearch`<!-- /go --><!-- rust -->`select_from`, `select_many` or `select_search`<!-- /rust -->, can let people add an
 option that is not there yet. The select offers a "New" option with what they typed. It opens a small form above the
 form they are filling in, with its first field already filled in. When it is added, the new option is chosen, and
 nothing else in the form changes.
 
-`Creating` (`creating` in Rust) takes the fields of the small form and a function that saves the new option. Its input
-is validated by its own rules, and the function gives back the new option as a `Choice`.
+The small form comes from <!-- go -->`Creating`<!-- /go --><!-- rust -->`creating`<!-- /rust -->, which takes its fields and a function that saves the new option. Its
+input is validated by its own rules, and the function gives back the new option as a `Choice`.
 
 ```go
 type TopicInput struct {
@@ -301,10 +343,11 @@ select_from("topic_id", "Topic", Topic::query, Topic::name, |p: &Post| p.topic_i
     )
 ```
 
-In Rust, the fields of the small form read `nothing`, because there is no record yet.
+<!-- rust -->
+The fields of the small form read `nothing`, because there is no record yet.
+<!-- /rust -->
 
-By default, everyone who may create or update records of the screen may add an option. `AllowCreating`
-(`allow_creating` in Rust) decides who may:
+By default, everyone who may create or update records of the screen may add an option. Use <!-- go -->`AllowCreating`<!-- /go --><!-- rust -->`allow_creating`<!-- /rust --> to decide who may:
 
 ```go
 .AllowCreating(func(ctx context.Context) bool { return isEditor(ctx) })
@@ -315,4 +358,4 @@ By default, everyone who may create or update records of the screen may add an o
 ```
 
 The fields of the small form are always shown: they can't be hidden, disabled or limited to some people, and they
-can't be a select that asks the server. A select with a list of its own, made with `Select`, can't add options.
+can't be a select that asks the server. A select with a list of its own, made with <!-- go -->`Select`<!-- /go --><!-- rust -->`select`<!-- /rust -->, can't add options.

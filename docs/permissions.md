@@ -9,16 +9,20 @@ Larakit asks three kinds of questions, and every one of them is answered on the 
 
 1. **Access**: may this visitor enter the panel at all?
 2. **Rules in code**: may they see this screen, this record, this field, this widget, or run this action?
-3. **Permissions by name**: is `posts.update` one of theirs? You answer with one function, `Can`, or keep roles in
-   the database.
+3. **Permissions by name**: is `posts.update` one of theirs? You answer with one function, <!-- go -->`Can`<!-- /go --><!-- rust -->`.can(...)`<!-- /rust -->,
+   or keep roles in the database.
 
 Inside the panel, the rules in code and the permissions by name must both agree. The UI hides buttons and menu entries
 that the server would refuse, but hiding is never the check: every address of the panel asks again.
 
 ## Who may enter
 
-`Access` is required. In Go, a panel without it stops the application from starting. In Rust, it is the third argument
-of `Panel::new`, so a panel can't be made without it.
+<!-- go -->
+`Access` is required: a panel without it stops the application from starting.
+<!-- /go -->
+<!-- rust -->
+The access check is required: it is the third argument of `Panel::new`, so a panel can't be made without it.
+<!-- /rust -->
 
 ```go
 Access: func(r *web.Request) bool { return auth.Check(r) },
@@ -28,29 +32,49 @@ Access: func(r *web.Request) bool { return auth.Check(r) },
 Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
 ```
 
-A visitor that `Access` refuses gets 403. With `Login: "/login"` (Rust: `.login("/login")`) they are sent to that
-page instead, and the panel's requests answer 401, so an open form keeps what was typed while they sign in again in
+A visitor that the access check refuses gets 403. With <!-- go -->`Login: "/login"`<!-- /go --><!-- rust -->`.login("/login")`<!-- /rust -->
+they are sent to that page instead, and the panel's requests answer 401, so an open form keeps what was typed while they sign in again in
 another tab. See [Configuration](panel/configuration.md).
 
 ## Rules in code
 
 Each rule is a function. Without it, everyone in the panel is allowed.
 
-| Go | Rust | Decides | When it says no |
-|---|---|---|---|
-| `AllowView(func(ctx) bool)` | `.allow_view(\|request\| ...)` | Who may see the screen at all | No menu entry, and every address of the screen answers 403 |
-| `AllowViewRecord(func(ctx, m) bool)` | `.allow_view_record(\|request, m\| ...)` | Who may see a record | The record is left out of the table, and opening it answers 404 |
-| `AllowCreate(func(ctx) bool)` | `.allow_create(\|request\| ...)` | Who may create | No "New" button, and creating answers 403 |
-| `AllowUpdate(func(ctx, m) bool)` | `.allow_update(\|request, m\| ...)` | Who may change a record | No Edit button for it, and saving answers 403 |
-| `AllowDelete(func(ctx, m) bool)` | `.allow_delete(\|request, m\| ...)` | Which records may be deleted, with `Deletable` | The record has no Delete button and is skipped by the bulk Delete |
-| `Authorize(func(ctx, m) bool)` on an action | `.authorize(\|request, m\| ...)` | Whether an action may run on a record | The button is hidden for that record. A bulk action skips it and counts it |
-| `AllowSee(func(ctx) bool)` on a field | `.allow_see(\|request\| ...)` | Who sees a field | The field is left out: its value is neither sent nor written |
-| `AllowChange(func(ctx) bool)` on a field | `.allow_change(\|request\| ...)` | Who may change a field | The field is disabled, and the server keeps its value, whatever is sent |
-| `Allow(func(ctx) bool)` on a widget | `.allow(\|request\| ...)` | Who sees a dashboard widget | It is left out, and its address answers 403 |
-| `Allow(func(ctx) bool)` on a [custom page](panel/pages.md) | `.allow(\|request\| ...)` | Who may open the page | It is not in the menu, and its addresses answer 403 |
+<!-- go -->
+| Function | Decides | When it says no |
+|---|---|---|
+| `AllowView(func(ctx) bool)` | Who may see the screen at all | No menu entry, and every address of the screen answers 403 |
+| `AllowViewRecord(func(ctx, m) bool)` | Who may see a record | The record is left out of the table, and opening it answers 404 |
+| `AllowCreate(func(ctx) bool)` | Who may create | No "New" button, and creating answers 403 |
+| `AllowUpdate(func(ctx, m) bool)` | Who may change a record | No Edit button for it, and saving answers 403 |
+| `AllowDelete(func(ctx, m) bool)` | Which records may be deleted, with `Deletable` | The record has no Delete button and is skipped by the bulk Delete |
+| `Authorize(func(ctx, m) bool)` on an action | Whether an action may run on a record | The button is hidden for that record. A bulk action skips it and counts it |
+| `AllowSee(func(ctx) bool)` on a field | Who sees a field | The field is left out: its value is neither sent nor written |
+| `AllowChange(func(ctx) bool)` on a field | Who may change a field | The field is disabled, and the server keeps its value, whatever is sent |
+| `Allow(func(ctx) bool)` on a widget | Who sees a dashboard widget | It is left out, and its address answers 403 |
+| `Allow(func(ctx) bool)` on a [custom page](panel/pages.md) | Who may open the page | It is not in the menu, and its addresses answer 403 |
+<!-- /go -->
+<!-- rust -->
+| Method | Decides | When it says no |
+|---|---|---|
+| `.allow_view(\|request\| ...)` | Who may see the screen at all | No menu entry, and every address of the screen answers 403 |
+| `.allow_view_record(\|request, m\| ...)` | Who may see a record | The record is left out of the table, and opening it answers 404 |
+| `.allow_create(\|request\| ...)` | Who may create | No "New" button, and creating answers 403 |
+| `.allow_update(\|request, m\| ...)` | Who may change a record | No Edit button for it, and saving answers 403 |
+| `.allow_delete(\|request, m\| ...)` | Which records may be deleted, with `.deletable()` | The record has no Delete button and is skipped by the bulk Delete |
+| `.authorize(\|request, m\| ...)` | Whether an action may run on a record | The button is hidden for that record. A bulk action skips it and counts it |
+| `.allow_see(\|request\| ...)` | Who sees a field | The field is left out: its value is neither sent nor written |
+| `.allow_change(\|request\| ...)` | Who may change a field | The field is disabled, and the server keeps its value, whatever is sent |
+| `.allow(\|request\| ...)` | Who sees a dashboard widget | It is left out, and its address answers 403 |
+| `.allow(\|request\| ...)` | Who may open the page | It is not in the menu, and its addresses answer 403 |
+<!-- /rust -->
 
-In Go, the functions get the request's `context.Context`, so `auth.ID(ctx)` and `auth.User[models.User](ctx)` work in
-them. In Rust they get the `&Request`, and `larakit::user_id(request)` gives the id of the user who is logged in.
+<!-- go -->
+The functions get the request's `context.Context`, so `auth.ID(ctx)` and `auth.User[models.User](ctx)` work in them.
+<!-- /go -->
+<!-- rust -->
+The functions get the `&Request`, and `larakit::user_id(request)` gives the id of the user who is logged in.
+<!-- /rust -->
 
 ```go
 isOwner := func(ctx context.Context) bool { return auth.ID(ctx) == "1" }
@@ -114,9 +138,16 @@ Resource::new("posts", "Posts", Post::query)
 
 ### Records a visitor may not see
 
+<!-- go -->
 `AllowViewRecord` runs on each page of the table after it is loaded. The records it hides still count in the total
-and the number of pages. To keep records out entirely, narrow the query instead. `Query` (Rust: `.query(...)`) gets
-the request, so it can narrow by visitor:
+and the number of pages. To keep records out entirely, narrow the query instead. `Query` gets the request, so it can
+narrow by visitor:
+<!-- /go -->
+<!-- rust -->
+`.allow_view_record` runs on each page of the table after it is loaded. The records it hides still count in the total
+and the number of pages. To keep records out entirely, narrow the query instead. `.query(...)` gets the request, so it
+can narrow by visitor:
+<!-- /rust -->
 
 ```go
 Query(func(ctx context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
@@ -134,18 +165,24 @@ Resource::new("my-posts", "My posts", Post::query).query(|request, q| {
 })
 ```
 
+<!-- go -->
 `Query` limits what the screen can reach at all: the table, the forms, the actions and global search.
+<!-- /go -->
+<!-- rust -->
+`.query(...)` limits what the screen can reach at all: the table, the forms, the actions and global search.
+<!-- /rust -->
 
 ## Permissions by name
 
-Every screen, action, widget and page also has a permission with a name. `Can` (Rust: `.can(...)`) answers them all
-in one place. It is asked before the rules in code, and both must agree. Without `Can`, every permission is given.
+Every screen, action, widget and page also has a permission with a name. One function answers them all in one
+place. It is asked before the rules in code, and both must agree. Without <!-- go -->`Can`<!-- /go --><!-- rust -->`.can(...)`<!-- /rust -->, every
+permission is given.
 
 | Name | Opens |
 |---|---|
 | `{screen}.view` | The screen in the menu and every address of it |
 | `{screen}.create`, `{screen}.update` | The form, and adding an option to a select. Only screens with a form have them |
-| `{screen}.action.{name}` | One action, and the bulk action of the same name. `Deletable` adds `{screen}.action.delete` |
+| `{screen}.action.{name}` | One action, and the bulk action of the same name. <!-- go -->`Deletable`<!-- /go --><!-- rust -->`.deletable()`<!-- /rust --> adds `{screen}.action.delete` |
 | `{screen}.bulk.{name}` | A bulk action without an action of the same name |
 | `widget.{name}` | A dashboard widget |
 | `page.{page}` | A page of the panel, its widgets and its buttons, such as `page.reports` |
@@ -173,13 +210,20 @@ Can: func(ctx context.Context, permission string) bool {
 })
 ```
 
-`Permissions()` on the panel (Rust: `.permissions()`) lists every permission, in the order of the menu, each with a
-`Name`, a `Label` and a `Group` such as the screen's label. The list comes from the code, so it always matches it.
-In Go, it is ready once the panel is checked. Use it to build a screen or a seeder that hands out permissions.
+<!-- go -->
+`Permissions()` on the panel lists every permission, in the order of the menu, each with a `Name`, a `Label` and a
+`Group` such as the screen's label. The list comes from the code, so it always matches it. It is ready once the panel
+is checked. Use it to build a screen or a seeder that hands out permissions.
+<!-- /go -->
+<!-- rust -->
+`.permissions()` on the panel lists every permission, in the order of the menu, each with a name, a label and a group
+such as the screen's label. The list comes from the code, so it always matches it. Use it to build a screen or a
+seeder that hands out permissions.
+<!-- /rust -->
 
 ## Roles in the database
 
-Instead of `Can`, the panel can keep roles in the database. A role is a name, a label and a list of permission
+Instead of <!-- go -->`Can`<!-- /go --><!-- rust -->`.can(...)`<!-- /rust -->, the panel can keep roles in the database. A role is a name, a label and a list of permission
 names. A visitor may do what one of their roles gives, and the rules in code still apply. A visitor without a role
 sees an empty panel.
 
@@ -190,7 +234,7 @@ npx larakit roles install --super 1
 ```
 
 `--super` lists the ids of super admins, who may do everything. `larakit install --roles` does the same for a new
-panel. The command writes one line into `admin/admin.go` (Go) or `src/admin.rs` (Rust):
+panel. The command writes one line into <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust -->:
 
 ```go
 Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
@@ -202,26 +246,36 @@ Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
 
 To change roles without code, add the [Roles screen](#the-roles-screen) too.
 
-Then run the migrations (`go run . migrate`, `cargo run -- migrate`). The panel brings the migration itself, and only
+Then run the migrations (<!-- go -->`go run . migrate`<!-- /go --><!-- rust -->`cargo run -- migrate`<!-- /rust -->). The panel brings the migration itself, and only
 when roles are on. It creates three tables: `larakit_roles`, `larakit_role_permissions` and `larakit_role_users`.
 `npx larakit roles remove` turns roles off again and keeps the tables and their rows. See [The command line](cli.md).
 
-A panel takes roles or `Can`, not both. In Go, `Roles` also needs `User`.
+A panel takes roles or <!-- go -->`Can`<!-- /go --><!-- rust -->`.can(...)`<!-- /rust -->, not both.<!-- go --> `Roles` also needs `User`.<!-- /go -->
 
-| Go | Rust | What it does |
-|---|---|---|
-| `Roles.User` | `Roles::new(\|request\| async { ... })` | Gives the visitor's id, as kept with their roles. `""` (Rust: `None`) is nobody, who gets nothing |
-| `auth.ID` as `User` | `Roles::logged_in()` | Uses the id of the user who is logged in |
-| `Roles.SuperAdmins` | `.super_admins(["1"])` | Users who may do everything, by id |
-| `Roles.Super` | `.super_admin(\|request\| async { ... })` | Decides in code who may do everything |
+<!-- go -->
+| Field | What it does |
+|---|---|
+| `Roles.User` | Gives the visitor's id, as kept with their roles. `""` is nobody, who gets nothing |
+| `auth.ID` as `User` | Uses the id of the user who is logged in |
+| `Roles.SuperAdmins` | Users who may do everything, by id |
+| `Roles.Super` | Decides in code who may do everything |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `Roles::new(\|request\| async { ... })` | Gives the visitor's id, as kept with their roles. `None` is nobody, who gets nothing |
+| `Roles::logged_in()` | Uses the id of the user who is logged in |
+| `.super_admins(["1"])` | Users who may do everything, by id |
+| `.super_admin(\|request\| async { ... })` | Decides in code who may do everything |
+<!-- /rust -->
 
 Super admins come from code, never from the database. They have every permission, and the rules in code still apply
 to them. Without a super admin, nobody can do anything until a role is given.
 
 ### The Roles screen
 
-`RolesScreen` adds "Roles" to the menu. It lists the roles with how many permissions and people each has, and opens a
-form to create or change one: its key, its name and its permissions, grouped and searchable, with buttons that tick
+The Roles screen adds "Roles" to the menu: <!-- go -->`RolesScreen`<!-- /go --><!-- rust -->`.roles_screen_with(...)`<!-- /rust --> turns it on. It lists the
+roles with how many permissions and people each has, and opens a form to create or change one: its key, its name and its permissions, grouped and searchable, with buttons that tick
 all or none. Roles can be deleted there, one at a time or several at once.
 
 ```go
@@ -241,15 +295,28 @@ Panel::new("Admin", "/admin", access)
     .roles_screen_with(RolesScreen::new().label("Roles").group("Access"))
 ```
 
-`.roles_screen()` in Rust adds it with its defaults: the address `#/roles`, the label "Roles" and the icon `shield`.
+<!-- rust -->
+`.roles_screen()` adds it with its defaults: the address `#/roles`, the label "Roles" and the icon `shield`.
+<!-- /rust -->
 
-| Go | Rust | What it does |
-|---|---|---|
-| `RolesScreenSlug(slug)` | `.slug(slug)` | The address, `roles` by default |
-| `RolesScreenLabel(label)` | `.label(label)` | The name in the menu |
-| `RolesScreenIcon(icon)` | `.icon(icon)` | The icon in the menu |
-| `RolesScreenGroup(group)` | `.group(group)` | The group in the menu |
-| `RolesScreenAllow(fn)` | `.allow(fn)` | Who may use it, on top of its permissions |
+<!-- go -->
+| Option | What it does |
+|---|---|
+| `RolesScreenSlug(slug)` | The address, `roles` by default |
+| `RolesScreenLabel(label)` | The name in the menu |
+| `RolesScreenIcon(icon)` | The icon in the menu |
+| `RolesScreenGroup(group)` | The group in the menu |
+| `RolesScreenAllow(fn)` | Who may use it, on top of its permissions |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `.slug(slug)` | The address, `roles` by default |
+| `.label(label)` | The name in the menu |
+| `.icon(icon)` | The icon in the menu |
+| `.group(group)` | The group in the menu |
+| `.allow(fn)` | Who may use it, on top of its permissions |
+<!-- /rust -->
 
 It has four permissions, which are in the list with the others: `roles.view`, `roles.create`, `roles.update` and
 `roles.action.delete`. A super admin always has them. With [multi-tenancy](panel/tenancy.md), each tenant has roles
@@ -279,9 +346,9 @@ Resource::new("users", "Users", User::query)
     .form([text_input("name", "Name", |u: &User| u.name.clone()), larakit::roles_field("Roles")], create, update)
 ```
 
-It lists the roles as checkboxes and keeps them for the record's id, which must be the id that `User` gives. The
-form's input needs no field for it, and `fill` (Rust: `create` and `update`) leaves it alone: the panel saves the
-roles in the same transaction as the record.
+It lists the roles as checkboxes and keeps them for the record's id, which must be the id that <!-- go -->`User`<!-- /go --><!-- rust -->`Roles`<!-- /rust -->
+gives. The form's input needs no field for it, and <!-- go -->`fill` leaves<!-- /go --><!-- rust -->`create` and `update` leave<!-- /rust -->
+it alone: the panel saves the roles in the same transaction as the record.
 
 It needs the Roles screen, and keeps its rules: only someone who may update roles sees the field, a role that can do
 something the visitor can't is shown but can't be ticked or unticked, and nobody can change their own roles. A form
@@ -291,13 +358,24 @@ that doesn't send the field leaves the roles as they are.
 
 Roles can also be created and given in code, such as in a seeder.
 
-| Go | Rust | What it does |
-|---|---|---|
-| `SaveRole(ctx, role)` | `save_role(&role)` | Creates a role, or replaces its label and permissions |
-| `DeleteRole(ctx, name)` | `delete_role(name)` | Deletes a role. The people who had it lose what it gave |
-| `GiveRole(ctx, user, role)` | `give_role(user, role)` | Gives a role to a user |
-| `TakeRole(ctx, user, role)` | `take_role(user, role)` | Takes a role from a user |
-| `RolesOf(ctx, user)` | `roles_of(user)` | The names of a user's roles, sorted by name |
+<!-- go -->
+| Function | What it does |
+|---|---|
+| `SaveRole(ctx, role)` | Creates a role, or replaces its label and permissions |
+| `DeleteRole(ctx, name)` | Deletes a role. The people who had it lose what it gave |
+| `GiveRole(ctx, user, role)` | Gives a role to a user |
+| `TakeRole(ctx, user, role)` | Takes a role from a user |
+| `RolesOf(ctx, user)` | The names of a user's roles, sorted by name |
+<!-- /go -->
+<!-- rust -->
+| Function | What it does |
+|---|---|
+| `save_role(&role)` | Creates a role, or replaces its label and permissions |
+| `delete_role(name)` | Deletes a role. The people who had it lose what it gave |
+| `give_role(user, role)` | Gives a role to a user |
+| `take_role(user, role)` | Takes a role from a user |
+| `roles_of(user)` | The names of a user's roles, sorted by name |
+<!-- /rust -->
 
 ```go
 err := larakit.SaveRole(ctx, larakit.Role{Name: "editor", Label: "Editor",
@@ -323,17 +401,24 @@ larakit::save_role(&Role {
 larakit::give_role("7", "editor").await?;
 ```
 
-A user is identified by the same text that `User` gives, such as `"7"`. The permissions of a visitor are read once
+A user is identified by the same text that <!-- go -->`User`<!-- /go --><!-- rust -->`Roles`<!-- /rust --> gives, such as `"7"`. The permissions of a visitor are read once
 for each request, with one query. A role that is given or taken counts from their next request. If the permissions
 can't be read, nothing is given.
 
-When [multi-tenancy](panel/tenancy.md) is enabled, Go scopes `SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, and `RolesOf` to `TenantID(ctx)` automatically. In Rust, use `save_role_for_tenant`, `delete_role_for_tenant`, `give_role_for_tenant`, `take_role_for_tenant`, and `roles_of_for_tenant`.
+<!-- go -->
+When [multi-tenancy](panel/tenancy.md) is enabled, `SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, and `RolesOf`
+are scoped to `TenantID(ctx)` automatically.
+<!-- /go -->
+<!-- rust -->
+When [multi-tenancy](panel/tenancy.md) is enabled, use `save_role_for_tenant`, `delete_role_for_tenant`,
+`give_role_for_tenant`, `take_role_for_tenant`, and `roles_of_for_tenant`.
+<!-- /rust -->
 
 ## Every check runs on the server
 
 Each address of the panel checks for itself: the table, a record, the form, every action, the options of a select,
 uploads, files, widgets and pages. A request that the UI would never send, such as saving a field that is disabled
 or running an action whose button is hidden, gets the same answer as the UI would: 403, 404, or the old value kept.
-Both test suites fail when a new address answers without asking `Can`.
+The tests fail when a new address answers without asking <!-- go -->`Can`<!-- /go --><!-- rust -->`.can(...)`<!-- /rust -->.
 
 A plugin's own routes are the exception: they check for themselves. See [Plugins](plugins.md#routes).

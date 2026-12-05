@@ -9,8 +9,7 @@ A relation manager attaches a child [resource](overview.md) to a parent resource
 
 ## Defining a relation manager
 
-### Go
-
+<!-- go -->
 Use `larakit.HasMany[Parent, Child]` (or `larakit.Relation[Parent, Child]`) with a unique relation slug, display label, foreign key column on the child model, and the child `*larakit.Resource[Child]`:
 
 ```go
@@ -44,9 +43,8 @@ larakit.HasMany[models.User, models.Post]("posts", "Published Posts", "user_id",
 		p.UserID = id
 	})
 ```
-
-### Rust
-
+<!-- /go -->
+<!-- rust -->
 Use `larakit::has_many::<Parent, Child, _>` (or `larakit::relation_manager`) with a slug, label, foreign key column, child `Resource<Child>`, and a closure that attaches the parent key to incoming write requests:
 
 ```rust
@@ -71,3 +69,4 @@ Resource::new("users", "Users", User::query)
 ```
 
 For custom parent scoping beyond a single foreign key equality check, use `relation_manager(name, label, child, scope_query, attach_parent)`. Inside child handlers, `larakit::parent_record::<Parent>()` returns the resolved parent model for the current relation manager request.
+<!-- /rust -->

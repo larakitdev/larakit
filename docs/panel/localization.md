@@ -45,7 +45,7 @@ Panel::new("Admin", "/admin", access)
     .locale_by(|request| user_locale(request))
 ```
 
-Region/hyphen variants such as `pt-br`, `zh-cn`, `tr-TR`, and `en-US` are normalized automatically. Unknown locale codes fail `Panel.Check()` / `Panel::check()` at startup.
+Region/hyphen variants such as `pt-br`, `zh-cn`, `tr-TR`, and `en-US` are normalized automatically. Unknown locale codes fail <!-- go -->`Panel.Check()`<!-- /go --><!-- rust -->`Panel::check()`<!-- /rust --> at startup.
 
 ## Laravel-style vendor overrides & custom languages
 
@@ -83,7 +83,7 @@ Drop a file such as `lang/vendor/larakit/eo.json` (and optionally set `"_dir": "
 }
 ```
 
-Any keys you omit fall back cleanly to English, and `Locale: "eo"` passes startup validation.
+Any keys you omit fall back cleanly to English, and <!-- go -->`Locale: "eo"`<!-- /go --><!-- rust -->`.locale("eo")`<!-- /rust --> passes startup validation.
 
 ### Programmatic overrides & embedded FS
 
@@ -91,10 +91,18 @@ Resolution order (last wins):
 
 1. Built-in English (`en`)
 2. Built-in selected locale (`tr`, `ar`, etc.)
-3. `LangFS` (`<locale>.json` or `vendor/larakit/<locale>.json`, Go `fs.FS`)
-4. `LangDir` (disk directory, auto-reloads when file mtime changes; set `"-"` in Go or `.no_lang_dir()` in Rust to disable)
-5. `Translations` (Go `map[string]map[string]string`, Rust `.translations(...)`)
-6. `TranslationsOf` / `.translations_by(...)` (per-request map)
+<!-- go -->
+3. `LangFS` (`<locale>.json` or `vendor/larakit/<locale>.json`, an `fs.FS`)
+4. `LangDir` (disk directory, auto-reloads when file mtime changes; set `"-"` to disable)
+5. `Translations` (a `map[string]map[string]string`)
+6. `TranslationsOf` (per-request map)
+<!-- /go -->
+<!-- rust -->
+3. `.lang_fs(...)` (`<locale>.json` or `vendor/larakit/<locale>.json`, an embedded folder)
+4. `.lang_dir(dir)` (disk directory, auto-reloads when file mtime changes; call `.no_lang_dir()` to disable)
+5. `.translations(locale, entries)`
+6. `.translations_by(...)` (per-request map)
+<!-- /rust -->
 
 ## Supported languages (64)
 
