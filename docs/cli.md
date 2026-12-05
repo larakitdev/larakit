@@ -185,7 +185,7 @@ Looks for what stops the panel from working, or leaves it more open than you mea
 - `APP_KEY` is empty, or `APP_DEBUG` is on in production.
 - The database can't be reached, or a table is missing: the users', the roles', or the `jobs` table that the password
   reset emails wait in on a database queue. `migrate` makes the roles' tables; the others come from your application's
-  own migrations.
+  own migrations. The `jobs` table's migration runs <!-- go -->`queue.CreateTables`<!-- /go --><!-- rust -->`queue::tables!`<!-- /rust -->.
 - Nobody can sign in yet. `larakit make user` adds someone.
 - In production, the session cookie may travel without HTTPS, `APP_URL` starts with `http://`, or `MAIL_MAILER` is `log`, so
   the reset emails reach nobody.
