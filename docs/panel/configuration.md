@@ -58,7 +58,7 @@ pub fn panel() -> Panel {
 | `Layout` | Menu placement, form mode and loading skeleton delay. See [Themes and layout](themes-and-layout.md#layout) |
 | `Locale`, `LocaleOf` | UI language and automatic RTL. See [Localization](localization.md) |
 | `LangDir`, `LangFS`, `Translations` | Vendor/custom language overrides and extra locales. See [Localization](localization.md) |
-| `CSP` | The Content Security Policy of the panel's page |
+| `CSP` | A Content Security Policy for the panel's answers; none unless you set it |
 | `Can` | Permissions by name. See [Permissions](../permissions.md) |
 | `Roles` | Roles kept in the database. See [Permissions](../permissions.md) |
 | `RolesScreen(...)` | Built-in `#/roles` management screen. See [Permissions](../permissions.md#built-in-roles-screen) |
@@ -88,7 +88,7 @@ pub fn panel() -> Panel {
 | `.layout(...)` | Menu placement, form mode and loading skeleton delay. See [Themes and layout](themes-and-layout.md#layout) |
 | `.locale(code)`, `.locale_by(fn)` | UI language and automatic RTL. See [Localization](localization.md) |
 | `.lang_dir(dir)`, `.translations(...)` | Vendor/custom language overrides and extra locales. See [Localization](localization.md) |
-| `.csp(policy)` | The Content Security Policy of the panel's page |
+| `.csp(policy)` | A Content Security Policy for the panel's answers; none unless you set it |
 | `.can(...)` | Permissions by name. See [Permissions](../permissions.md) |
 | `.roles(...)` | Roles kept in the database. See [Permissions](../permissions.md) |
 | `.roles_screen()`, `.roles_screen_with(...)` | Built-in `#/roles` management screen. See [Permissions](../permissions.md#built-in-roles-screen) |
@@ -420,20 +420,20 @@ The bell has a permission of its own, `notifications`. See [Permissions](../perm
 
 ## Content Security Policy
 
-The panel's page is sent with a strict Content Security Policy: only its own scripts, and nothing may frame it. The
-policy is <!-- go -->`larakit.DefaultCSP`<!-- /go --><!-- rust -->`larakit::CSP`<!-- /rust -->. To load images from another site, widen it rather
-than drop it:
+Larakit sends no Content Security Policy of its own. The panel's pages are drawn by your root view and your Vite
+bundle, so only your application knows what they load. Give the panel a policy with <!-- go -->`CSP`<!-- /go --><!-- rust -->`.csp(...)`<!-- /rust -->, and every
+answer of the panel carries it:
 
 ```go
-CSP: larakit.DefaultCSP + "; img-src 'self' data: blob: https://images.example.com",
+CSP: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 ```
 
 ```rust
-.csp(format!("{}; img-src 'self' data: blob: https://images.example.com", larakit::CSP))
+.csp("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 ```
 
-To send no policy at all, set <!-- go -->`CSP: "-"`<!-- /go --><!-- rust -->`.csp("")`<!-- /rust -->. [Security](../security.md) explains what else
-the panel sends.
+A policy that your own middleware sets wins over this one. [Security](../security.md#content-security-policy)
+explains which policy fits a Vite and Inertia app, in development and in production, and what else the panel sends.
 
 ## Checking a panel
 

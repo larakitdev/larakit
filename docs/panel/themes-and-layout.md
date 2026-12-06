@@ -168,8 +168,8 @@ tokens: Tokens::from([
 ```
 
 To use a web font, serve its files from your own site and declare it with `@font-face` in a
-[stylesheet](#your-own-css). Then name it in `font`. The panel's Content Security Policy only loads fonts from your own
-site, so a font from another site needs a [wider policy](configuration.md#content-security-policy).
+[stylesheet](#your-own-css). Then name it in `font`. If you give the panel a Content Security Policy, a font from another
+site needs room in it (`font-src` and `style-src`): see [Content Security Policy](configuration.md#content-security-policy).
 
 ### Shadcn-style theming & component overrides
 

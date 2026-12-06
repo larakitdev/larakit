@@ -18,7 +18,7 @@ Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work ide
 | `npx larakit make page <Name>` | Scaffolds a custom `Page` and registers it in the standard Rust `src/admin.rs` panel builder |
 | `npx larakit make widget <Name>` | Scaffolds a dashboard `Widget` in Go or Rust |
 | `npx larakit make user [--name --email --password] [--lang go\|rust]` | Adds a user who signs in to a panel with `Auth`, through the app's `larakit:user` command (`go run .` / `cargo run --`) |
-| `npx larakit doctor [--lang go\|rust]` | Runs the app's `larakit:doctor`: APP_KEY, database, tables, users, mail, session, `Can`/`Roles`, CSP; exit 1 on a problem |
+| `npx larakit doctor [--lang go\|rust]` | Runs the app's `larakit:doctor`: APP_KEY, database, tables, users, mail, session, `Can`/`Roles`, CSP in production; exit 1 on a problem |
 | `npx larakit hooks list` | Lists all 22 canonical UI render hook slots |
 | `npx larakit hooks publish [hook...]` | Scaffolds a plugin hook module wired to `api.hook(...)` |
 | `npx larakit ui list` | Lists all 22 overridable UI component slots |
@@ -164,8 +164,7 @@ Always test with `plugin().check().unwrap()`.
 
 ## 5. Content Security Policy (CSP) Rules
 
-- **Default CSP (`DefaultCSP` / `CSP`):**
-  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
-- **Plugin assets:** Served locally from `/vendor/larakit-{id}/...` with gzip/brotli support, satisfying `'self'`.
-- **Stylesheet warning:** `npx larakit plugin test` warns if `style` loads external URLs (e.g. `https://...` fonts/imports), because CSP blocks external scripts/fonts unless the panel widens `Panel.CSP` / `Panel::csp(...)`.
-- Never disable CSP (`"-"`) in production; widen only the specific directive you need (e.g., `font-src 'self' data: https://fonts.gstatic.com`).
+- **No default CSP (0.5):** Larakit sends no Content-Security-Policy unless the panel sets `Panel.CSP` (Go) / `.csp(policy)` (Rust); then every answer of the panel carries it. A policy the app's own middleware sets wins. The recommended policy for a built Vite + Inertia + SSR app (and a nonce policy that also works with Vite's dev server) is in `docs/security.md`.
+- **Plugin assets:** Served locally from `/vendor/larakit-{id}/...` with gzip/brotli support, so a `'self'` policy allows them.
+- **Stylesheet warning:** `npx larakit plugin test` warns if `style` loads external URLs (e.g. `https://...` fonts/imports), because a policy the app sets may block them; widen `font-src`/`style-src` for the host you need.
+- `larakit:doctor` warns in production when the panel has no CSP of its own; it can't see one set by middleware or a proxy.

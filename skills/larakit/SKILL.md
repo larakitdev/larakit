@@ -106,10 +106,10 @@ Larakit enforces defense-in-depth on the server — UI hiding (`VisibleWhen`, `A
    - In Go, `Panel.Check()` fails at startup if `Panel.Access == nil`.
    - In Rust, `Panel::new(name, path, access)` requires an `access` closure.
    - Refused HTML page requests from guests redirect to the sign-in page (`Auth`'s, else `Login`), or abort `403` with neither. Refused `/api/*` requests return `401` JSON (`{"message":"Please sign in again.","login":"..."}`) so open forms stay intact.
-2. **Strict Default CSP & Security Headers:**
-   - `DefaultCSP` (Go) / `CSP` (Rust): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`.
-   - Every response sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`.
-   - Every `/api/*` response sets `Cache-Control: no-store`.
+2. **Security Headers; CSP is the app's (0.5):**
+   - Every answer of the panel (its path, everything under it, and its own sign-in page; pages, JSON, redirects, error pages, whoever drew them) gets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `X-Robots-Tag: noindex`, unless the answer already has the header. Every `{p}/api/*` answer gets `Cache-Control: no-store`. Global middleware (Go `securityHeaders`, Rust `headers::SecurityHeaders`), checked by `protocol/conformance/headers.json`.
+   - No default Content-Security-Policy: `DefaultCSP` (Go) / `larakit::CSP` (Rust) are gone. The pages are drawn by the app's root view + Vite bundle, so the policy is the app's. Opt in with `Panel.CSP` (Go) / `.csp(policy)` (Rust): then every panel answer carries it. A policy set by the app's own middleware (e.g. a Vite nonce policy via `vite.WithCSPNonce` / `view::use_csp_nonce`) wins. `"-"` has no special meaning any more.
+   - `larakit:doctor` warns in production when `Panel.CSP` / `.csp(...)` is empty; it can't see a policy set by middleware or a proxy. See `docs/security.md` for the recommended policy for a built Vite + Inertia + SSR app.
 3. **Layered Server Authorization:**
    - Panel gate (`Panel.Can` / `Panel.Roles`) checks named permissions (`posts.view`, `posts.create`, `posts.update`, `posts.action.publish`, `topbar.action.sync`, `hook.action.purge`, `widget.overview`, `page.settings`, `notifications`) **before** resource/action/field callbacks (`AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate`, `AllowDelete`, `Action.Authorize`, `Field.AllowSee`, `Field.AllowChange`). Both must agree.
 4. **Server-Side Field Guarding & File Ownership:**

@@ -169,7 +169,10 @@ Looks for what stops the panel from working, or leaves it more open than you mea
 - In production, the session cookie may travel without HTTPS, `APP_URL` starts with `http://`, or `MAIL_MAILER` is `log`, so
   the reset emails reach nobody.
 - The panel has no <!-- go -->`Can` or `Roles`<!-- /go --><!-- rust -->`.can(...)` or `.roles(...)`<!-- /rust -->, so
-  everyone whom `Access` lets in may do everything, or it sends no Content-Security-Policy.
+  everyone whom `Access` lets in may do everything.
+- In production, the panel has no Content-Security-Policy of its own (<!-- go -->`CSP`<!-- /go --><!-- rust -->`.csp(...)`<!-- /rust -->). The command can't see a
+  policy that your middleware or a proxy adds, so if you send one there, this warning is yours to ignore. See
+  [Security](security.md#content-security-policy).
 
 Each check prints a line. A problem makes it exit with code 1, so it can stop a deploy; a warning doesn't. It runs the
 panel's own command:
