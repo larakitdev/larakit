@@ -47,7 +47,6 @@ pub fn panel() -> Panel {
 | `Links` | Buttons in the topbar |
 | `Notifications` | A bell in the topbar |
 | `Logo`, `LogoDark` | A picture in place of the name, and the one for dark mode |
-| `Favicon` | The picture in the browser's tab |
 | `Icons` | Icons of your own. See [Navigation](navigation.md#icons-of-your-own) |
 | `Screens` | The [resources](../resources/overview.md), in the order of the menu |
 | `Dashboard` | The widgets of the first page. See [Dashboards](../dashboards.md) |
@@ -75,7 +74,6 @@ pub fn panel() -> Panel {
 | `.links([...])` | Buttons in the topbar |
 | `.notifications(...)` | A bell in the topbar |
 | `.logo(path)`, `.logo_dark(path)` | A picture in place of the name, and the one for dark mode |
-| `.favicon(path)` | The picture in the browser's tab |
 | `.icon(name, path)` | Icons of your own. See [Navigation](navigation.md#icons-of-your-own) |
 | `.screen(screen)` | The [resources](../resources/overview.md), in the order of the menu |
 | `.dashboard([...])` | The widgets of the first page. See [Dashboards](../dashboards.md) |
@@ -339,25 +337,26 @@ A link without a label, or with any other kind of address, stops the application
 
 `Allow` only hides the link. The page it points to must check for itself.
 
-## Logo and favicon
+## Logo
 
 Without a logo, the panel shows its name at the top of the menu. `Logo` puts a picture there instead, and `LogoDark`
-is the one used in dark mode. `Favicon` is the picture in the browser's tab.
+is the one used in dark mode.
 
 ```go
 Logo:     "/img/logo.svg",
 LogoDark: "/img/logo-dark.svg",
-Favicon:  "/img/icon.svg",
 ```
 
 ```rust
 .logo("/img/logo.svg")
 .logo_dark("/img/logo-dark.svg")
-.favicon("/img/icon.svg")
 ```
 
 Each is a path on your own site, starting with `/`, such as a file in your application's public folder. Another site's
 address stops the application. When the menu is narrowed to icons, the first letter of the name shows instead.
+
+The picture in the browser's tab is your application's: a `<link rel="icon">` in the root view that Inertia draws
+the pages in.
 
 ## Notifications
 

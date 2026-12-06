@@ -116,7 +116,7 @@ let panel = Panel::new("Admin", "/admin", |request| larakit::user_id(request).is
 - **テーブル & データスクリーン:** 検索・ソート、リアルタイム `tabCounts` 付き[テーブルタブ](../../docs/resources/tables.md)、列サマリー（`sum` / `avg` / `min` / `max` / `count`）、インラインセル編集、行グルーピング、ドラッグ＆ドロップ並び替え、CSV エクスポート／インポート、遅延／上部／モーダルフィルター、そして Go スライスや Rust 構造体で動くモデル不要の[データスクリーン](../../docs/resources/data-screens.md)。
 - **インフォリスト & リレーションマネージャー:** 11 種類のエントリ型を持つ読み取り専用レコード詳細ビュー（[インフォリスト](../../docs/resources/infolists.md)）と、完全な子 CRUD を備えたネスト `HasMany` [リレーションマネージャー](../../docs/resources/relation-managers.md)。
 - **ダッシュボード & チャート:** Stats、List ウィジェット、Bar / Line / Column / Doughnut / Pie / Area チャート（単一・複数シリーズ）、グローバル日付フィルター、`DeferFilters` 対応ウィジェット個別フィルター。詳細は[ダッシュボード](../../docs/dashboards.md)へ。
-- **マルチテナント & RBAC:** ワークスペース切替と `X-Larakit-Tenant` 分離を備えたリクエスト単位の[マルチテナント](../../docs/panel/tenancy.md)、サーバー強制の `Can` コールバックまたは DB ベースの `Roles`、オプトインの[ロール管理画面](../../docs/permissions.md#built-in-roles-screen)（`#/roles`）。
+- **マルチテナント & RBAC:** ワークスペース切替と セッションで保持するテナント分離を備えたリクエスト単位の[マルチテナント](../../docs/panel/tenancy.md)、サーバー強制の `Can` コールバックまたは DB ベースの `Roles`、オプトインの[ロール管理画面](../../docs/permissions.md#built-in-roles-screen)（`#/roles`）。
 - **段階的なカスタマイズ:**
   - **22 種類のレンダーフック:** JS 不要のサーバー側 `RenderHook`（`HookButton`、`HookAction`、`HookBadge`、`HookBanner`、`HookText`）または `npx larakit hooks publish` による `api.hook(...)` プラグイン。
   - **22 種類の UI スロット差し替え:** `npx larakit ui publish` により Larakit をフォークせずローカルの React ラッパーを生成。

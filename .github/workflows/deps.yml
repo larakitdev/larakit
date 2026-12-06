@@ -44,9 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      # Only what ends up in the bundle. The CLI has no dependencies.
-      - run: npm audit --omit=dev --audit-level=high
+      - uses: oven-sh/setup-bun@v2
+      # Only what the packages ship with. The CLI has no dependencies.
+      - run: bun install --frozen-lockfile && bun audit --prod --audit-level=high
         working-directory: ui

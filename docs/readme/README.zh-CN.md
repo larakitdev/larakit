@@ -130,7 +130,7 @@ let panel = Panel::new("Admin", "/admin", |request| larakit::user_id(request).is
   支持完整子记录 CRUD 的嵌套 `HasMany` [关联管理器](../../docs/resources/relation-managers.md)。
 - **仪表盘与图表：** 统计卡片、列表小部件、条形图、折线图、柱状图、环形图、饼图与面积图（单系列及多系列）、全局
   日期筛选器以及支持 `DeferFilters` 的小部件筛选器。详见[仪表盘](../../docs/dashboards.md)。
-- **多租户与 RBAC：** 基于请求的多租户工作区切换与 `X-Larakit-Tenant` 隔离（[多租户](../../docs/panel/tenancy.md)）、
+- **多租户与 RBAC：** 基于请求的多租户工作区切换与 会话保存的租户隔离（[多租户](../../docs/panel/tenancy.md)）、
   服务端 `Can` 回调或数据库驱动的 `Roles`，以及可选内置的[角色管理界面](../../docs/permissions.md#built-in-roles-screen)（`#/roles`）。
 - **渐进式定制能力：**
   - **22 个渲染钩子：** 零 JS 服务端 `RenderHook`（`HookButton`、`HookAction`、`HookBadge`、`HookBanner`、

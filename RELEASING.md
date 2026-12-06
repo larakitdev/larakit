@@ -22,7 +22,7 @@ the last (`0.1.1`). Earlier versions were `0.1.0-beta.1` and `0.1.0-beta.2`, whi
 ## Before
 
 1. Every release version above is the same, `VERSION` in `cli/install.js` names the coordinated Go and Rust packages to install, and `CHANGELOG.md` has a section for it with today's date.
-2. `npm run build` in `ui` leaves no change: the bundles in `go`, `rust` and `cli` match the source.
+2. `bun run test && bun run build` in `ui` passes: the packages' tests and types, and the locale copies in `go`, `rust` and `cli` match `ui/locales`.
 3. CI is green on `main`, on SQLite, PostgreSQL and MySQL. Run the real starter lifecycle against the checkout with `LARAKIT_INSTALL_MATRIX=all LARAKIT_INSTALL_LOCAL=1 bun run test install-lifecycle.test.js` from `cli/`.
 
 ## Publish

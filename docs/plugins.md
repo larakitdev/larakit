@@ -63,9 +63,8 @@ Names that a plugin brings start with its id: the column `stars/stars`, the widg
 
 ## Start a plugin
 
-`plugin new` and `plugin test` still write and test the browser code of the panel's embedded UI, `assets/plugin.js`.
-Until they make a `ui` folder, start from [`plugins/stars`](../plugins/stars) (see [The example plugin](#the-example-plugin)):
-it is a Go module, a Rust crate and a `ui` folder in one directory.
+`plugin new` makes a plugin with a `ui` folder. [`plugins/stars`](../plugins/stars) (see
+[The example plugin](#the-example-plugin)) is a larger one: a Go module, a Rust crate and a `ui` folder in one directory.
 
 ```bash
 npx larakit plugin new acme-rating
@@ -94,9 +93,8 @@ It holds:
 | File | What it is |
 |---|---|
 | `larakit.json` | The manifest |
-| `assets/plugin.js`, `assets/plugin.css` | The browser code and its style |
-| `larakit.test.json` | Examples that `plugin test` draws the components with |
-| `larakit.browser.mjs` | Tests of your own, in a real browser |
+| `ui/index.tsx`, `ui/<id>.css` | The browser code and its style, which the application's Vite builds |
+| `package.json`, `tsconfig.json` | TypeScript and `@larakit/react`, so `plugin test` can check the types of `ui` |
 | `plugin.go`, `plugin_test.go`, `go.mod` | The package. Its name is `lk` and the id without dashes, such as `lkacmerating` |
 | `README.md` | How to add the plugin to a panel |
 <!-- /go -->
@@ -104,9 +102,8 @@ It holds:
 | File | What it is |
 |---|---|
 | `larakit.json` | The manifest |
-| `assets/plugin.js`, `assets/plugin.css` | The browser code and its style |
-| `larakit.test.json` | Examples that `plugin test` draws the components with |
-| `larakit.browser.mjs` | Tests of your own, in a real browser |
+| `ui/index.tsx`, `ui/<id>.css` | The browser code and its style, which the application's Vite builds |
+| `package.json`, `tsconfig.json` | TypeScript and `@larakit/react`, so `plugin test` can check the types of `ui` |
 | `src/lib.rs`, `Cargo.toml` | The crate, `larakit_` and the id, such as `larakit_acme_rating` |
 | `README.md` | How to add the plugin to a panel |
 <!-- /rust -->
@@ -163,8 +160,8 @@ The panel checks every plugin when the application starts. A manifest it can't r
 another protocol version, a component type that no plugin brings, or a hook or part that it lists twice stop the
 application with a message that says what is wrong. Several plugins may replace the same part.
 
-An older manifest with `script` and `style` still works in the panel's embedded UI, which loads them from the plugin's
-`Files`, but draws nothing on the panel's pages.
+A manifest of Larakit 0.4 with `script` or `style` stops the application too: those were for the embedded UI, which
+Larakit 0.5 no longer has. Draw with a `ui` folder instead.
 
 ## Server code
 
@@ -302,12 +299,12 @@ See [Themes and layout](panel/themes-and-layout.md) for the token names.
 <!-- go -->
 `Routes` adds requests below `prefix`, which is `{panel}/api/plugins/{id}`, such as `/admin/api/plugins/stars`.
 Only people that the panel's `Access` lets in can reach them, and writes need the CSRF token as every request of the
-panel does. Paths below `{prefix}/pages` are Larakit's.
+panel does.
 <!-- /go -->
 <!-- rust -->
 `.routes` adds requests below `prefix`, which is `{panel}/api/plugins/{id}`, such as `/admin/api/plugins/stars`.
 Only people that the panel's access check lets in can reach them, and writes need the CSRF token as every request of
-the panel does. Paths below `{prefix}/pages` are Larakit's.
+the panel does.
 <!-- /rust -->
 
 While someone previews the panel as a role, the routes answer only `GET`. A route is not covered by any permission of
@@ -459,8 +456,8 @@ The [protocol](../protocol/README.md#plugins-on-the-pages) has every detail, inc
 
 ## Test a plugin
 
-`plugin test` tests the embedded UI's `assets/plugin.js` (see [Start a plugin](#start-a-plugin)). The `ui` folder is
-tested as any React code is, for example with Vitest; the Go module and the Rust crate with `go test` and `cargo test`.
+`plugin test` checks the manifest and the `ui` folder, then runs the plugin's own tests. Test what the `ui` folder
+draws as any React code is tested, for example with Vitest.
 
 ```bash
 npx larakit plugin test
@@ -468,8 +465,9 @@ npx larakit plugin test
 
 It runs in the plugin's directory, or takes one: `npx larakit plugin test ../larakit-stars`. It checks:
 
-- the manifest, and that the script adds exactly what the manifest lists,
-- that the components survive odd values,
+- the manifest,
+- that `ui` imports only what an application has, has a default export, draws what the manifest lists, and has no type
+  errors (after `npm install` in the plugin),
 <!-- go -->
 - `go vet` and `go test`,
 - that a test calls `Check()`, which runs the panel's own checks on the plugin.
@@ -496,41 +494,9 @@ fn panel_accepts_plugin() {
 }
 ```
 
-Then it opens the plugin in a Chrome, Chromium or Edge on this computer, in Larakit's real UI with a pretend server.
-It draws every component with the examples of `larakit.test.json`, light on a computer and dark on a phone. Errors,
-fields the keyboard can't reach and requests without the CSRF token fail. Text that is hard to read, controls without
-a name and requests to other sites are named.
-
-```json
-{
-  "columns": { "color": [{ "value": "#7c3aed" }] },
-  "fields": { "color": [{ "value": "#7c3aed" }] },
-  "widgets": { "hello": [{ "text": "Hello" }] },
-  "pages": { "hello": [{ "data": { "text": "Hello" } }] }
-}
-```
-
-Without an example, a widget or page is not drawn. `api` in `larakit.test.json` says what the plugin's routes answer,
-such as `{"GET /hello": {"text": "Hello"}}`.
-
-`larakit.browser.mjs` holds tests of your own:
-
-```js
-import assert from 'node:assert/strict';
-
-export default (test) => {
-  test('the color is saved', async ({ field, fill, save }) => {
-    await field('color', { value: '#000000' });
-    await fill('#f-color', '#7c3aed');
-    assert.equal((await save()).color, '#7c3aed');
-  });
-};
-```
-
 | Option | What it does |
 |---|---|
-| `--skip go,rust,browser` | Leaves those parts out |
-| `LARAKIT_BROWSER=/path/to/chrome` | The browser to use, when none is found |
+| `--skip go,rust` | Leaves those languages out |
 
 The test runs the plugin's code, so test only code you trust.
 

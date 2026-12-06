@@ -141,7 +141,7 @@ hooks de plugins.
   tarta y área (serie simple y múltiple), filtro de fechas global y filtros por widget con `DeferFilters`. Ver
   [Paneles de control](../../docs/dashboards.md).
 - **Multitenancy y RBAC:** [Multitenancy](../../docs/panel/tenancy.md) por petición con selector de espacio de trabajo y
-  aislamiento `X-Larakit-Tenant`, callbacks `Can` en el servidor o `Roles` en base de datos, y una
+  aislamiento por tenant guardado en la sesión, callbacks `Can` en el servidor o `Roles` en base de datos, y una
   [pantalla de roles](../../docs/permissions.md#built-in-roles-screen) opcional (`#/roles`).
 - **Personalización progresiva:**
   - **22 Render Hooks:** Elementos de servidor `RenderHook` sin JS (`HookButton`, `HookAction`, `HookBadge`,

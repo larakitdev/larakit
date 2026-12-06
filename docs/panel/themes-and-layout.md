@@ -42,7 +42,6 @@ Layout: larakit.Layout{Nav: "top", Form: "drawer", Groups: "collapsible"},
 | `Tokens` | Override the preset in both modes |
 | `Light` | Override the preset and `Tokens` in light mode |
 | `Dark` | Override the preset and `Tokens` in dark mode |
-| `Stylesheets` | Your own CSS files, loaded after Larakit's |
 <!-- /go -->
 <!-- rust -->
 | Field | What it does |
@@ -52,7 +51,6 @@ Layout: larakit.Layout{Nav: "top", Form: "drawer", Groups: "collapsible"},
 | `tokens` | Override the preset in both modes |
 | `light` | Override the preset and `tokens` in light mode |
 | `dark` | Override the preset and `tokens` in dark mode |
-| `stylesheets` | Your own CSS files, loaded after Larakit's |
 <!-- /rust -->
 
 An unknown preset, mode or token name stops the application, so a typo shows at once.
@@ -195,18 +193,11 @@ This writes `Button.tsx`, `Badge.tsx` and `Modal.tsx` in `resources/js/larakit/c
 
 ### Your own CSS
 
-The theme's <!-- go -->`Stylesheets`<!-- /go --><!-- rust -->`stylesheets`<!-- /rust --> loads CSS files of your own after Larakit's, for anything tokens
-can't reach. Each is a path on your own site, starting with `/`; another site's address stops the application.
+For anything tokens can't reach, import a CSS file of your own in `resources/css/app.css`, after Larakit's, so your
+application's Vite builds it with the rest and the page drawn on the server has it too:
 
-```go
-Theme: larakit.Theme{Stylesheets: []string{"/css/panel.css"}},
-```
-
-```rust
-.theme(Theme {
-    stylesheets: vec!["/css/panel.css".into()],
-    ..Default::default()
-})
+```css
+@import './panel.css';
 ```
 
 Each token is a CSS variable named `--lk-` and the token, such as `--lk-primary`. The parts of the UI have a stable

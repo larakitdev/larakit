@@ -28,8 +28,8 @@
 
 </p>
 
-Describe your screens in your project's language: tables, forms, actions, infolists, and dashboards. Larakit serves them
-with a polished React UI built into the package, so your project needs no Node and no build step.
+Describe your screens in your project's language: tables, forms, actions, infolists, and dashboards. Larakit draws them
+with `@larakit/react` as Inertia pages in your application's own React frontend, drawn on the server too.
 Every language speaks one JSON protocol, so each gets the same UI, the same themes, and the same plugins.
 Today that is [Laravel Go](https://laravel.com/go) and [Laravel Rust](https://laravel.com/rust).
 
@@ -142,7 +142,7 @@ See [Topbar & Render Hooks](docs/panel/hooks.md) for all 22 hook slots, permissi
 - **Dashboards & Charts:** Stats, List widgets, Bar, Line, Column, Doughnut, Pie, and Area charts (single &
   multi-series), global date filter, and per-widget filters with `DeferFilters`. See [Dashboards](docs/dashboards.md).
 - **Multi-Tenancy & RBAC:** Request-scoped [multi-tenancy](docs/panel/tenancy.md) with workspace switcher and
-  `X-Larakit-Tenant` isolation, server-enforced `Can` callbacks or DB-backed `Roles`, and an opt-in
+  session-kept tenant isolation, server-enforced `Can` callbacks or DB-backed `Roles`, and an opt-in
   [Roles screen](docs/permissions.md#built-in-roles-screen) (`#/roles`).
 - **Progressive Customization:**
   - **22 Render Hooks:** Zero-JS server `RenderHook` items (`HookButton`, `HookAction`, `HookBadge`, `HookBanner`,
@@ -198,7 +198,7 @@ See [The command line](docs/cli.md) and [Plugins](docs/plugins.md) for details.
 
 ## Contributing
 
-Larakit is made in this repository: `go` and `rust` hold the packages, `ui` the React UI, `cli` the `larakit`
+Larakit is made in this repository: `go` and `rust` hold the packages, `ui` the `@larakit/core` and `@larakit/react` packages, `cli` the `larakit`
 command, `skills` the bundled agent skills, and `protocol` the JSON protocol with the tests every language must pass.
 [larakit-go](https://github.com/larakitdev/larakit-go) and [larakit-rust](https://github.com/larakitdev/larakit-rust)
 are read-only copies. Issues and pull requests are welcome; for a larger change, please open an issue first.

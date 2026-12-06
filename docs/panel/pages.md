@@ -113,7 +113,7 @@ Pages: []*larakit.Page{Reports()},
 .page(reports())
 ```
 
-The page lives at `#/reports`. Its name shares one list with the screens, so a screen and a page can't have the same
+The page lives at `{path}/reports`, such as `/admin/reports`. Its name shares one list with the screens, so a screen and a page can't have the same
 name, and `panel`, `dashboard`, `plugins` and `notifications` are taken.
 
 <!-- go -->
@@ -288,7 +288,7 @@ A page the visitor may not open is left out of the menu, and its widgets and but
 ## Pages of a record
 
 A screen can give each record pages of its own, built the same way: a heading, a line of text, buttons and widgets.
-They live below the record, such as `#/posts/7/history`, and are in the ⋮ menu of each row. Their widgets and buttons
+They live below the record, such as `/admin/posts/7/history`, and are in the ⋮ menu of each row. Their widgets and buttons
 read the record with <!-- go -->`larakit.Record`<!-- /go --><!-- rust -->`larakit::record`<!-- /rust -->.
 
 ```go
@@ -359,13 +359,13 @@ application.
 
 ### A page by hand
 
-A plugin with one page has three parts: its `larakit.json`, a script, and the server code. Here is a page that counts
-the blog's posts, in a `reports` folder of the application.
+A plugin with one page has three parts: its `larakit.json`, a `ui` folder, and the server code. Here is a page that
+counts the blog's posts, in a `reports` folder of the application.
 
 #### `larakit.json`
 
 The manifest names the plugin and lists its pages. Every name in `pages` needs a page in the server code and a
-component in the script.
+component in the `ui` folder.
 
 <!-- go -->
 ```json
@@ -375,7 +375,7 @@ component in the script.
   "version": "1.0.0",
   "protocol": 1,
   "languages": ["go"],
-  "script": "plugin.js",
+  "ui": "ui",
   "pages": ["posts"]
 }
 ```
@@ -388,23 +388,30 @@ component in the script.
   "version": "1.0.0",
   "protocol": 1,
   "languages": ["rust"],
-  "script": "plugin.js",
+  "ui": "ui",
   "pages": ["posts"]
 }
 ```
 <!-- /rust -->
 
-#### `assets/plugin.js`
+#### `ui/index.tsx`
 
-The script is a JavaScript module with no build step. Its default export is called once, with the panel's `React`
-and a `page` function that adds a page component.
+The folder's `index.tsx` gives `definePlugin(...)` from `@larakit/react`, with a component for each page.
 
-```js
-export default function ({ React, page }) {
-  const h = React.createElement;
-  page('posts', ({ data, reload }) => h('div', null,
-    h('p', null, `${data.drafts} drafts, ${data.published} published.`),
-    h('button', { className: 'btn', onClick: reload }, 'Count again')));
+```tsx
+import { definePlugin, type PluginPageProps } from '@larakit/react';
+
+function Posts({ data, reload }: PluginPageProps) {
+  return (
+    <div>
+      <p>{`${data.drafts} drafts, ${data.published} published.`}</p>
+      <button className="btn" onClick={reload}>Count again</button>
+    </div>
+  );
+}
+
+export default function reports() {
+  return definePlugin({ id: 'reports', pages: { posts: Posts } });
 }
 ```
 
@@ -414,11 +421,11 @@ The component gets:
 |---|---|
 | `data` | What the server code answered, a JSON object |
 | `reload()` | Loads `data` again |
-| `path` | The rest of the address after the page, such as `42` in `#/reports/posts/42`. Empty without one |
+| `path` | The rest of the address after the page, such as `42` in `/admin/reports/posts/42`. Empty without one |
 | `href(path)` | A link to the page with that path, such as `href('42')`. `href()` is the page's own address |
 
-The page lives at `#/{plugin}/{page}`, here `#/reports/posts`. The component starts anew when the path changes.
-`path` is as it is in the address, so encode what you put in.
+The page lives at `{path}/{plugin}/{page}`, here `/admin/reports/posts`, and is drawn on the server too. The component
+starts anew when the path changes. `path` is as it is in the address, so encode what you put in.
 
 #### The server code
 
@@ -437,8 +444,7 @@ package reports
 
 import (
 	"context"
-	"embed"
-	"io/fs"
+	_ "embed"
 
 	larakit "github.com/larakitdev/larakit-go"
 	"go.laravel.com/auth"
@@ -450,17 +456,9 @@ import (
 //go:embed larakit.json
 var manifest []byte
 
-//go:embed assets
-var assets embed.FS
-
 func Plugin() *larakit.Plugin {
-	files, err := fs.Sub(assets, "assets")
-	if err != nil {
-		panic(err)
-	}
 	return &larakit.Plugin{
 		Manifest: manifest,
-		Files:    files,
 		Pages: []*larakit.Page{
 			larakit.NewPage("posts", "Post report").Load(func(ctx context.Context) (map[string]any, error) {
 				drafts, err := model.Query[models.Post]().WhereEq("status", "draft").Count(ctx)
@@ -485,7 +483,6 @@ use crate::models::Post;
 
 pub fn plugin() -> Plugin {
     Plugin::new(include_str!("larakit.json"))
-        .files(laravel::embed!("src/reports/assets"))
         .page(
             Page::new("posts", "Post report").load(|| async {
                 let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
@@ -500,8 +497,7 @@ pub fn plugin() -> Plugin {
 ```
 
 <!-- go -->
-`Files` is the folder that holds the files the manifest names. `languages` in `larakit.json` must list the language
-of your application.
+`languages` in `larakit.json` must list the language of your application.
 
 | Method | What it does |
 |---|---|
@@ -514,9 +510,8 @@ of your application.
 `load` gets the request's context, so it can ask who is signed in or read the active tenant.
 <!-- /go -->
 <!-- rust -->
-The code is in `src/reports/mod.rs`, next to `larakit.json` and `assets`. `include_str!` reads a path from the source
-file's folder, and `laravel::embed!` a path from the crate's root. `languages` in `larakit.json` must list the
-language of your application.
+The code is in `src/reports/mod.rs`, next to `larakit.json` and `ui`. `include_str!` reads a path from the source
+file's folder. `languages` in `larakit.json` must list the language of your application.
 
 | Method | What it does |
 |---|---|
@@ -540,6 +535,15 @@ Plugins: []*larakit.Plugin{reports.Plugin()},
 .plugin(crate::reports::plugin())
 ```
 
+The application's Vite builds the `ui` folder: copy it to `resources/js/larakit/plugins/reports`, with its
+`larakit.json` beside it, and pass it to `larakit()` in `resources/js/app.tsx`:
+
+```tsx
+import reports from './larakit/plugins/reports';
+
+larakit({ components: import.meta.glob('./larakit/components/**/*.tsx'), plugins: [reports()] });
+```
+
 The page is in the menu after the screens and the pages of the panel. With <!-- go -->`.Group("Blog")`<!-- /go --><!-- rust -->`.group("Blog")`<!-- /rust --> it sits under the same heading as the blog's
 screens. See [Navigation](navigation.md#order) for the order of the menu.
 
@@ -557,7 +561,7 @@ button that saves something, those routes must check for themselves.
 ### Asking the server more
 
 A page often needs more than the data it opens with, such as a button that does something. The plugin can add routes
-below `{path}/api/plugins/{id}`, and the script calls them with `api`, which sends the CSRF token. Only people allowed
+below `{path}/api/plugins/{id}`, and the component calls them with `pluginApi(id)`, which sends the CSRF token. Only people allowed
 into the panel can reach these routes. [Plugins](../plugins.md) explains routes, `api` and the rest of what a plugin
 can bring.
 
@@ -567,8 +571,7 @@ can bring.
 npx larakit plugin test reports
 ```
 
-The command checks the manifest and that the script adds the page it lists, then draws the page in a real browser,
-light and dark.
+The command checks the manifest and that the `ui` folder draws the page it lists.
 <!-- go -->
 Then it runs the tests: a plugin inside your application has no `go.mod` of its own, so the command uses the
 application's, and tests the plugin's folder.
@@ -577,15 +580,5 @@ application's, and tests the plugin's folder.
 Then it runs the tests: a plugin inside your application has no `Cargo.toml` of its own, so the command uses the
 application's, and tests the whole crate.
 <!-- /rust -->
-Give the command data to draw in `larakit.test.json`, next to `larakit.json`:
-
-```json
-{
-  "pages": {
-    "posts": [{ "data": { "drafts": 3, "published": 12 }, "path": "" }]
-  }
-}
-```
-
 Call <!-- go -->`Plugin().Check()`<!-- /go --><!-- rust -->`plugin().check()`<!-- /rust --> in a test, so the panel's own checks
 run on the plugin too. [The command line](../cli.md#plugin-test) has the options.

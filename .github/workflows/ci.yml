@@ -14,25 +14,15 @@ permissions:
 
 jobs:
   ui:
-    name: UI is built
+    name: UI packages
     if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[ci]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-      - run: npm ci && npm run build
+      - uses: oven-sh/setup-bun@v2
+      # The tests of @larakit/core and @larakit/react, their types, and the locale copies of Go, Rust and the CLI.
+      - run: bun install --frozen-lockfile && bun run test && bun run build
         working-directory: ui
-      - name: The committed bundles match the source
-        # Node versions gzip the same file to different bytes, so a .gz file only has to unpack to its source.
-        run: |
-          git diff --exit-code -- . ':!*.gz'
-          for f in go/packed/*.gz rust/packed/*.gz; do
-            git show "HEAD:$f" | gunzip | cmp - "go/assets/$(basename "$f" .gz)"
-          done
 
   cli:
     name: CLI

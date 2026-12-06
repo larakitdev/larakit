@@ -360,7 +360,7 @@ It prints what to run next: `cd larakit-<id>`, <!-- go -->`go mod tidy`, <!-- /g
 ## plugin test
 
 ```bash
-npx larakit plugin test [directory] [--skip go,rust,browser]
+npx larakit plugin test [directory] [--skip go,rust]
 ```
 
 Tests the plugin in a directory, the current one by default. It prints `ok`, `FAIL`, `warn` or `skip` for each step,
@@ -371,20 +371,19 @@ and exits with code 1 when a step failed.
    since an application copies only the folder; `index.tsx` has a default export; it draws the names `larakit.json`
    lists; and its CSS loads nothing from another site.
 3. Checks its types with `tsc --noEmit`, after `npm install` in the plugin. Without TypeScript the step is skipped.
-4. A plugin with a plain `script` of Larakit 0.4 gets a warning, and the old checks of the script, also in a browser.
 <!-- go -->
-5. Runs `go vet ./...` and `go test ./...`. It warns when no test calls the plugin's `Check()`. A plugin inside your
+4. Runs `go vet ./...` and `go test ./...`. It warns when no test calls the plugin's `Check()`. A plugin inside your
    application has no `go.mod` of its own: then the command finds the application's, in a folder above, and runs
    `go vet` and `go test` on the plugin's folder.
 <!-- /go -->
 <!-- rust -->
-5. Runs `cargo test`. It warns when no test calls the plugin's `check()`. A plugin inside your application has no
+4. Runs `cargo test`. It warns when no test calls the plugin's `check()`. A plugin inside your application has no
    `Cargo.toml` of its own: then the command finds the application's, in a folder above, and runs `cargo test` on the
    whole application.
 <!-- /rust -->
 
 | Option | What it does |
 |---|---|
-| `--skip go,rust,browser` | Leaves out the steps for these languages, or the browser of a 0.4 script, or both |
+| `--skip go,rust` | Leaves out the steps for these languages |
 
 This runs the plugin's code, so test only code you trust.

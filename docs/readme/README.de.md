@@ -140,7 +140,7 @@ Alle 22 Hook-Positionen, Berechtigungen und Plugin-Hooks finden Sie unter
   (Einzel- & Mehrfachserien), globaler Datumsfilter und Widget-Filter mit `DeferFilters`. Siehe
   [Dashboards](../../docs/dashboards.md).
 - **Mandantenfähigkeit & RBAC:** Request-basierte [Multi-Tenancy](../../docs/panel/tenancy.md) mit Workspace-Wechsler
-  und `X-Larakit-Tenant`-Isolierung, serverseitige `Can`-Callbacks oder datenbankgestützte `Roles` sowie ein
+  und in der Session gehaltener Mandanten-Isolierung, serverseitige `Can`-Callbacks oder datenbankgestützte `Roles` sowie ein
   optionaler [Rollen-Screen](../../docs/permissions.md#built-in-roles-screen) (`#/roles`).
 - **Stufenweise Anpassung:**
   - **22 Render Hooks:** Serverseitige `RenderHook`-Elemente ohne JS (`HookButton`, `HookAction`, `HookBadge`,

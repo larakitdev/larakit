@@ -5,7 +5,7 @@ description: Workspace switching, request-scoped tenants, and tenant-scoped quer
 
 # Multi-tenancy
 
-Larakit supports multi-tenant admin panels out of the box. When tenancy is enabled, Larakit adds a workspace switcher to the navigation shell, sends the active tenant ID on every API request via the `X-Larakit-Tenant` header, validates that the visitor actually belongs to the requested tenant, and exposes the resolved tenant to your queries, widgets, pages, and roles.
+Larakit supports multi-tenant admin panels out of the box. When tenancy is enabled, Larakit adds a workspace switcher to the navigation shell, keeps the tenant the visitor chooses in the session (`POST {path}/tenant`), validates that the visitor actually belongs to it, and exposes the resolved tenant to your queries, widgets, pages, and roles.
 
 ## Enabling tenancy
 
@@ -79,10 +79,10 @@ Resource::new("posts", "Posts", Post::query)
 
 ## How tenant resolution works
 
-1. On every authenticated panel API request, Larakit calls your tenant resolver for the current visitor.
-2. It reads `X-Larakit-Tenant`<!-- go --> (falling back to the `?tenant=` query parameter)<!-- /go -->.
-3. If no tenant is specified and the visitor has at least one tenant, the **first** tenant in the list becomes active.
-4. If the requested tenant ID is not in the visitor's allowed list, Larakit responds with `403 Forbidden` before any resource, widget, or page handler runs.
+1. On every authenticated panel request, pages and JSON alike, Larakit calls your tenant resolver for the current visitor.
+2. It takes the tenant kept in the session, which the switcher chooses with `POST {path}/tenant`.
+3. If none was chosen, or the visitor may no longer see the chosen one, the **first** tenant in the list becomes active.
+4. Choosing a tenant that is not in the visitor's allowed list answers `403 Forbidden`, and nothing changes.
 
 ## Tenant-scoped roles
 

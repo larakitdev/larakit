@@ -141,7 +141,7 @@ permissions et les hooks de plugins.
   anneau, camembert et aires (série simple et multi-séries), filtre de dates global et filtres par widget avec
   `DeferFilters`. Voir [Tableaux de bord](../../docs/dashboards.md).
 - **Multi-tenancy et RBAC :** [Multi-tenancy](../../docs/panel/tenancy.md) par requête avec sélecteur d'espace de
-  travail et isolation `X-Larakit-Tenant`, callbacks `Can` côté serveur ou `Roles` en base de données, et un
+  travail et isolation par tenant gardé en session, callbacks `Can` côté serveur ou `Roles` en base de données, et un
   [écran de rôles](../../docs/permissions.md#built-in-roles-screen) optionnel (`#/roles`).
 - **Personnalisation progressive :**
   - **22 Render Hooks :** Éléments serveur `RenderHook` sans JS (`HookButton`, `HookAction`, `HookBadge`,

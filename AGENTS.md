@@ -5,9 +5,9 @@
 | Directory | Purpose |
 |---|---|
 | `protocol/` | Single source of truth for the JSON protocol (`panel.schema.json`, `plugin.schema.json`, `theme.json`, `locales.json`, `conformance/`). |
-| `go/` | Go package (`github.com/larakitdev/larakit-go`). Embeds packed UI assets in `go/assets/` and `go/packed/`. |
-| `rust/` | Rust crate (`larakit`). Embeds packed UI assets in `rust/assets/` and `rust/packed/`. |
-| `ui/` | React + TypeScript + Vite frontend (`ui/src/`). Built and packed into `go/` and `rust/` and copied to `cli/ui/`. |
+| `go/` | Go package (`github.com/larakitdev/larakit-go`). Serves the panel as Inertia pages and JSON; embeds only its locales. |
+| `rust/` | Rust crate (`larakit`). Serves the panel as Inertia pages and JSON; embeds only its locales. |
+| `ui/` | The `@larakit/core` and `@larakit/react` packages (`ui/packages/`), drawn in the app's own Inertia frontend, and the locales (`ui/locales/`). |
 | `cli/` | Standalone Node.js CLI (`npx larakit`). Zero imports outside `cli/`. |
 | `skills/` | Complete AI Skills Suite (`skills/larakit*/SKILL.md`). |
 | `docs/` | User-facing documentation. Note: `go/internal/readmecheck` and `rust/tests/readme.rs` validate doc snippets! |
@@ -18,8 +18,8 @@
 ## Package Manager & Build Rules
 
 - **Always use `bun`** (never `npm` or `npx` for running workspace scripts/tests inside `ui/` or `cli/`).
-- **UI -> Go/Rust/CLI Asset Sync:** Whenever `ui/` changes, rebuild `ui/` and repack/sync assets into `go/assets/`, `go/packed/`, `rust/assets/`, `rust/packed/`, and `cli/ui/` before running Go/Rust/CLI tests.
-- **Locale Sync:** Whenever `ui/locales/` changes, keep `go/locales/`, `rust/locales/`, `cli/locales/`, and `protocol/locales.json` in sync.
+- **Locale Sync:** Whenever `ui/locales/` changes, run `bun run locales` in `ui/` (it copies them to `go/locales/`, `rust/locales/` and `cli/locales/`; `bun run build` fails while they differ), and keep `protocol/locales.json` in sync.
+- **Protocol types:** Whenever a schema in `protocol/` changes, run `bun run types` in `ui/` to regenerate `ui/packages/core/src/protocol.gen.ts`.
 
 ---
 

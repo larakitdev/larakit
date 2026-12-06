@@ -140,7 +140,7 @@ sayfasına bakın.
 - **Gösterge Panelleri ve Grafikler:** İstatistikler, Liste bileşenleri, Çubuk, Çizgi, Sütun, Halka, Pasta ve Alan
   grafikleri (tekli ve çoklu seri), genel tarih filtresi ve `DeferFilters` ile bileşene özel filtreler. Bkz.
   [Gösterge Panelleri](../../docs/dashboards.md).
-- **Çoklu Kiracılık ve RBAC:** Çalışma alanı değiştirici ve `X-Larakit-Tenant` izolasyonuyla istek bazlı
+- **Çoklu Kiracılık ve RBAC:** Çalışma alanı değiştirici ve oturumda tutulan kiracı izolasyonuyla istek bazlı
   [çoklu kiracılık](../../docs/panel/tenancy.md), sunucu zorunlu `Can` geri çağırmaları veya veritabanı tabanlı
   `Roles` ve isteğe bağlı [Roller ekranı](../../docs/permissions.md#built-in-roles-screen) (`#/roles`).
 - **Aşamalı Özelleştirme:**
