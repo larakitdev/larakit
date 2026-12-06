@@ -38,7 +38,8 @@ Attach widgets to `Panel.Dashboard` (Go) or `Panel::dashboard([...])` (Rust). Wi
 ### Widget Options, Filters & `WidgetFilter`
 - `.Wide()` / `.wide()` — spans full dashboard grid width.
 - `.Poll(10 * time.Second)` / `.poll(10)` — auto-refreshes (minimum 5 seconds).
-- `.Link("View all", "orders")` / `.link("View all", "orders")` — header corner links.
+- `.Link("View all", "orders")` / `.link("View all", "orders")` — header corner links; `https://` links open in a new tab.
+- `larakit.Version()` / `larakit::version()` — the Larakit version the app is built with (Go: `dev` for a local replace), e.g. for a welcome stat.
 - `.Screen("posts")` / `.screen("posts")` — makes `List` rows navigate to that screen's record.
 - `.Empty("No orders in period")` / `.empty(...)` — custom empty-state text.
 - `.Assistive("Monthly revenue breakdown")` / `.assistive(...)` — screen-reader / assistive helper text.

@@ -1741,6 +1741,25 @@ describe('Phase 4 multi-tenancy and dashboard widget upgrades', () => {
     expect(document.querySelector('[data-lk="empty"]')?.textContent).toBe('No traffic data for range.');
   });
 
+  it('opens a widget\'s and a stat\'s link to another site in a new tab', async () => {
+    mockFetchJson(() => ({ body: { stats: [{ label: 'Guide', value: 'Start', href: 'https://larakit.com/docs' }, { label: 'Open', value: 3, href: '/admin/orders' }] } }));
+    const panel = {
+      protocol: 1, name: 'Admin', dates: 0,
+      theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {} },
+      layout: { nav: 'side', width: 'full', form: 'dialog' },
+      pages: [], plugins: [], resources: [],
+      dashboard: [{ name: 'docs', label: 'Docs', type: 'stats', wide: false, poll: 0,
+        links: [{ label: 'Read the docs', href: 'https://larakit.com/docs' }, { label: 'Orders', href: 'orders' }] }],
+    } as unknown as Panel;
+    render(createElement(I18nProvider, { locale: 'en', children: createElement(Dashboard, { panel }) }));
+    const link = (text: string) => [...document.querySelectorAll('a')].find((a) => a.textContent?.includes(text));
+    await waitFor(() => expect(link('Start')).toBeTruthy());
+    expect([link('Read the docs')!.target, link('Read the docs')!.rel]).toEqual(['_blank', 'noreferrer']);
+    expect(link('Orders')!.target).toBe('');
+    expect(link('Start')!.target).toBe('_blank');
+    expect(link('3')!.target).toBe('');
+  });
+
   it('supports widget-level filter bar in instant and deferred (Apply/Reset) modes', async () => {
     const requestedUrls: string[] = [];
     mockFetchJson((url) => {

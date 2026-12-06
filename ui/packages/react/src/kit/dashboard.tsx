@@ -18,6 +18,8 @@ export { ticks };
 
 /** Where a widget links to: a full web address as it is, or an address in the panel. */
 export const to = (href: string) => (/^(https?:|mailto:|\/|#)/i.test(href) ? href : currentPanelPath() + '/' + href);
+/** A link to another site opens in a new tab, as the menu's do. */
+const away = (href: string) => (href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {});
 
 const PanelContext = createContext<Panel | null>(null);
 const QueryContext = createContext('');
@@ -211,7 +213,7 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
                   }}
                 />
               )}
-              {widget.links?.map((l, i) => <a key={i} data-lk="widget-link" href={to(l.href)} className="widget-link inline-flex items-center gap-1 text-sm font-medium">{l.label}<Icon name="right" className="size-4 rtl:rotate-180" /></a>)}
+              {widget.links?.map((l, i) => <a key={i} data-lk="widget-link" href={to(l.href)} {...away(l.href)} className="widget-link inline-flex items-center gap-1 text-sm font-medium">{l.label}<Icon name="right" className="size-4 rtl:rotate-180" /></a>)}
             </div>
           )}
         </div>
@@ -276,7 +278,7 @@ function DefaultStat({ stat: s, href }: Parts['stat']) {
   const value = typeof s.value === 'number' ? <span title={full(s.value)}>{short(s.value)}</span> : text(s.value);
   return <div data-lk="stat" className="min-w-0">
     <dt className="muted flex items-center gap-1.5 text-[13px] font-medium">{s.icon && <Icon name={s.icon} className="size-4 shrink-0" />}<span className="truncate">{s.label}</span></dt>
-    <dd className="mt-1.5 text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] tabular-nums">{href ? <a className="hover:underline" href={href}>{value}</a> : value}</dd>
+    <dd className="mt-1.5 text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] tabular-nums">{href ? <a className="hover:underline" href={href} {...away(href)}>{value}</a> : value}</dd>
     {s.note && <dd className={'mt-1 text-xs font-medium ' + (s.color ? 'tone-text-' + s.color : 'muted')}>{s.note}</dd>}
     {(s.chart?.length ?? 0) > 1 && <dd><Spark values={s.chart!} color={s.color} /></dd>}
   </div>;

@@ -96,11 +96,11 @@ func Panel() *larakit.Panel {
 		Access: func(r *web.Request) bool { return auth.Check(r) },
 		Dashboard: []*larakit.Widget{
 			larakit.Stats("welcome", "Welcome to Larakit", func(_ context.Context) ([]larakit.Stat, error) {
-				return []larakit.Stat{{Label: "Panel status", Value: "Ready to build", Icon: "check", Note: "Add your first resource to start managing records."}}, nil
+				return []larakit.Stat{{Label: "Version", Value: larakit.Version()}}, nil
 			}),
 			larakit.Stats("documentation", "Documentation", func(_ context.Context) ([]larakit.Stat, error) {
 				return []larakit.Stat{{Label: "Getting started", Value: "Build your first screen", Icon: "book", Note: "Follow the guide to scaffold and register a resource."}}, nil
-			}).Link("Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"),
+			}).Link("Read the docs", "https://larakit.com/docs"),
 		},
 		// Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
 		Auth: larakit.Auth[models.User](),
@@ -122,16 +122,14 @@ pub fn panel() -> Panel {
     Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
         .dashboard([
             stats("welcome", "Welcome to Larakit", || async {
-                Ok(vec![Stat::new("Panel status", "Ready to build")
-                    .icon("check")
-                    .note("Add your first resource to start managing records.")])
+                Ok(vec![Stat::new("Version", larakit::version())])
             }),
             stats("documentation", "Documentation", || async {
                 Ok(vec![Stat::new("Getting started", "Build your first screen")
                     .icon("book")
                     .note("Follow the guide to scaffold and register a resource.")])
             })
-            .link("Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"),
+            .link("Read the docs", "https://larakit.com/docs"),
         ])
         // Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
         .auth(larakit::auth::<User>())

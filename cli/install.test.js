@@ -59,7 +59,8 @@ test('Go: install with roles, then again', () => {
   assert.ok(panel.includes('Dashboard: ['));
   assert.ok(panel.includes('"welcome", "Welcome to Larakit"'));
   assert.ok(panel.includes('"documentation", "Documentation"'));
-  assert.ok(panel.includes('"Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"'));
+  assert.ok(panel.includes('"Read the docs", "https://larakit.com/docs"'));
+  assert.ok(panel.includes('{Label: "Version", Value: larakit.Version()}'));
   assert.match(panel, /Path: +"\/admin"/);
   // Guests sign in on the panel's own page.
   assert.match(panel, /Auth: larakit\.Auth\[models\.User\]\(\),/);
@@ -129,7 +130,8 @@ test('Rust: install with roles, then again', () => {
   assert.ok(panel.includes('.dashboard(['));
   assert.ok(panel.includes('"welcome", "Welcome to Larakit"'));
   assert.ok(panel.includes('"documentation", "Documentation"'));
-  assert.ok(panel.includes('"Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"'));
+  assert.ok(panel.includes('"Read the docs", "https://larakit.com/docs"'));
+  assert.ok(panel.includes('Stat::new("Version", larakit::version())'));
   assert.match(panel, /Panel::new\("Admin", "\/admin", \|request\| larakit::user_id\(request\)\.is_some\(\)\)/);
   assert.match(panel, /^use larakit::{Panel, Stat, stats};$/m);
   assert.match(panel, /\.auth\(larakit::auth::<User>\(\)\)/);

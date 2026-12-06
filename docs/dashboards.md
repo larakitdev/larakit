@@ -201,6 +201,12 @@ There is no field for the change since the previous period. Work it out with [`p
 in `.note`, with `.color` for up or down. The example under [the date filter](#the-date-filter) does that.
 <!-- /rust -->
 
+To show which Larakit the application runs, give a stat <!-- go -->`larakit.Version()`<!-- /go --><!-- rust -->`larakit::version()`<!-- /rust -->,
+such as `0.5.0`.
+<!-- go -->
+It is `dev` when Go doesn't know the version, as with a Larakit replaced by a local copy in `go.mod`.
+<!-- /go -->
+
 ## Charts
 
 <!-- go -->
@@ -363,7 +369,7 @@ custom_widget("stars/average", "rating", "Average rating", || async {
 | Method | What it does |
 |---|---|
 | `.Wide()` | Makes the widget as wide as the page |
-| `.Link(label, href)` | Adds a link to the widget's top corner, such as "View all". Call it again for more |
+| `.Link(label, href)` | Adds a link to the widget's top corner, such as "View all". Call it again for more. A link to another site (`https://...`) opens in a new tab |
 | `.Screen(name)` | Makes a list's rows open their records on that screen. Lists only |
 | `.Poll(30 * time.Second)` | Loads the widget again and again while the page is visible. The shortest time is 5 seconds |
 | `.Empty(msg)` | Custom message shown when the widget has no data |
@@ -376,7 +382,7 @@ custom_widget("stars/average", "rating", "Average rating", || async {
 | Method | What it does |
 |---|---|
 | `.wide()` | Makes the widget as wide as the page |
-| `.link(label, href)` | Adds a link to the widget's top corner, such as "View all". Call it again for more |
+| `.link(label, href)` | Adds a link to the widget's top corner, such as "View all". Call it again for more. A link to another site (`https://...`) opens in a new tab |
 | `.screen(name)` | Makes a list's rows open their records on that screen. Lists only |
 | `.poll(30)` | Loads the widget again and again while the page is visible, every so many seconds. The shortest time is 5 seconds |
 | `.empty(msg)` | Custom message shown when the widget has no data |

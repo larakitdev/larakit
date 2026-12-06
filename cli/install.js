@@ -86,11 +86,11 @@ func Panel() *larakit.Panel {
 \t\tAccess:  func(r *web.Request) bool { return auth.Check(r) },
 \t\tDashboard: []*larakit.Widget{
 \t\t\tlarakit.Stats("welcome", "Welcome to Larakit", func(_ context.Context) ([]larakit.Stat, error) {
-\t\t\t\treturn []larakit.Stat{{Label: "Panel status", Value: "Ready to build", Icon: "check", Note: "Add your first resource to start managing records."}}, nil
+\t\t\t\treturn []larakit.Stat{{Label: "Version", Value: larakit.Version()}}, nil
 \t\t\t}),
 \t\t\tlarakit.Stats("documentation", "Documentation", func(_ context.Context) ([]larakit.Stat, error) {
 \t\t\t\treturn []larakit.Stat{{Label: "Getting started", Value: "Build your first screen", Icon: "book", Note: "Follow the guide to scaffold and register a resource."}}, nil
-\t\t\t}).Link("Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"),
+\t\t\t}).Link("Read the docs", "https://larakit.com/docs"),
 \t\t},
 ${user}\t\t${START}
 ${roles ?? ''}\t\t${END}
@@ -110,16 +110,14 @@ pub fn panel() -> Panel {
     Panel::new("Admin", ${JSON.stringify(path)}, |request| larakit::user_id(request).is_some())
         .dashboard([
             stats("welcome", "Welcome to Larakit", || async {
-                Ok(vec![Stat::new("Panel status", "Ready to build")
-                    .icon("check")
-                    .note("Add your first resource to start managing records.")])
+                Ok(vec![Stat::new("Version", larakit::version())])
             }),
             stats("documentation", "Documentation", || async {
                 Ok(vec![Stat::new("Getting started", "Build your first screen")
                     .icon("book")
                     .note("Follow the guide to scaffold and register a resource.")])
             })
-            .link("Read the docs", "https://github.com/larakitdev/larakit/blob/main/docs/getting-started/first-screen.md"),
+            .link("Read the docs", "https://larakit.com/docs"),
         ])
 ${user}        ${START}
 ${roles ?? ''}        ${END}
