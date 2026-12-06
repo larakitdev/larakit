@@ -225,7 +225,7 @@ An entry has the formats and looks of a [column](columns.md), and a few of its o
 | `Colors(map)`, `Labels(map)` | A color and a text for each value of a badge, an icon or a true-or-false entry. |
 | `Icon(name)`, `IconColor(tone)` | An icon before the value, and its color. |
 | `Tone(tone)` | The color of a badge or an icon entry. |
-| `TrueIcon(name)`, `FalseIcon(name)` | Other icons for true and false, on a true-or-false entry. |
+| `TrueIcon(name)`, `FalseIcon(name)` | Other icons for true and false, on a true-or-false or icon entry. |
 | `Size(pixels)`, `Round()` | The height of a picture, and a round picture. |
 | `Columns(n)` | How many of a list item's entries sit next to each other. |
 | `Span(n)`, `SpanFull()` | How many of the infolist's columns the entry takes, or all of them. |
@@ -246,7 +246,7 @@ An entry has the formats and looks of a [column](columns.md), and a few of its o
 | `colors([(value, tone)])`, `labels([(value, text)])` | A color and a text for each value of a badge, an icon or a true-or-false entry. |
 | `icon(name)`, `icon_color(tone)` | An icon before the value, and its color. |
 | `tone(tone)` | The color of a badge or an icon entry. |
-| `true_icon(name)`, `false_icon(name)` | Other icons for true and false, on a true-or-false entry. |
+| `true_icon(name)`, `false_icon(name)` | Other icons for true and false, on a true-or-false or icon entry. |
 | `size(pixels)`, `round()` | The height of a picture, and a round picture. |
 | `columns(n)` | How many of a list item's entries sit next to each other. |
 | `span(n)`, `span_full()` | How many of the infolist's columns the entry takes, or all of them. |

@@ -226,7 +226,7 @@ Bir girdi, bir [sütunun](columns.md) biçimlerine ve görünüm seçeneklerine 
 | `Colors(map)`, `Labels(map)` | Bir badge, ikon ya da doğru-yanlış girdisinin her değeri için bir renk ve bir metin. |
 | `Icon(name)`, `IconColor(tone)` | Değerden önce bir ikon ve rengi. |
 | `Tone(tone)` | Bir badge ya da ikon girdisinin rengi. |
-| `TrueIcon(name)`, `FalseIcon(name)` | Bir doğru-yanlış girdisinde, doğru ve yanlış için başka ikonlar. |
+| `TrueIcon(name)`, `FalseIcon(name)` | Bir doğru-yanlış ya da ikon girdisinde, doğru ve yanlış için başka ikonlar. |
 | `Size(pixels)`, `Round()` | Bir resmin yüksekliği ve yuvarlak bir resim. |
 | `Columns(n)` | Bir liste öğesinin girdilerinden kaçının yan yana durduğu. |
 | `Span(n)`, `SpanFull()` | Girdinin bilgi listesinin sütunlarından kaçını ya da hepsini kapladığı. |
@@ -247,7 +247,7 @@ Bir girdi, bir [sütunun](columns.md) biçimlerine ve görünüm seçeneklerine 
 | `colors([(value, tone)])`, `labels([(value, text)])` | Bir badge, ikon ya da doğru-yanlış girdisinin her değeri için bir renk ve bir metin. |
 | `icon(name)`, `icon_color(tone)` | Değerden önce bir ikon ve rengi. |
 | `tone(tone)` | Bir badge ya da ikon girdisinin rengi. |
-| `true_icon(name)`, `false_icon(name)` | Bir doğru-yanlış girdisinde, doğru ve yanlış için başka ikonlar. |
+| `true_icon(name)`, `false_icon(name)` | Bir doğru-yanlış ya da ikon girdisinde, doğru ve yanlış için başka ikonlar. |
 | `size(pixels)`, `round()` | Bir resmin yüksekliği ve yuvarlak bir resim. |
 | `columns(n)` | Bir liste öğesinin girdilerinden kaçının yan yana durduğu. |
 | `span(n)`, `span_full()` | Girdinin bilgi listesinin sütunlarından kaçını ya da hepsini kapladığı. |

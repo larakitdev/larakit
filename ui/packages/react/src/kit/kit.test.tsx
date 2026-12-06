@@ -1662,6 +1662,16 @@ describe('Phase 3 standalone infolists, relation managers, and action modals', (
     expect(parentModal.hasAttribute('open')).toBe(true);
     stackHolder.remove();
   });
+
+  it('draws a confirm inside .larakit, where its styles apply', async () => {
+    render(createElement(I18nProvider, { locale: 'en', children: createElement('div', { className: 'larakit' }, createElement(Notices)) }));
+    const answer = sure('Save these changes?', 'Save', false);
+    await waitFor(() => expect(document.querySelector('dialog[data-lk="confirm"][open]')).toBeTruthy());
+    const dialog = document.querySelector('dialog[data-lk="confirm"][open]')!;
+    expect(dialog.closest('.larakit')).toBeTruthy();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await expect(answer).resolves.toBe(false);
+  });
 });
 
 describe('Phase 4 multi-tenancy and dashboard widget upgrades', () => {

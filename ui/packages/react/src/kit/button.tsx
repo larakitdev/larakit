@@ -386,7 +386,9 @@ function DefaultModal({
       {children}
     </dialog>
   );
-  return portal && typeof document !== 'undefined' ? createPortal(el, document.body) : el;
+  // Larakit's styles apply inside .larakit only, so a modal drawn elsewhere goes there, not to the bare body.
+  if (!portal || typeof document === 'undefined') return el;
+  return createPortal(el, document.querySelector('.larakit') ?? document.body);
 }
 
 export function Modal(props: ModalInternalProps) {
