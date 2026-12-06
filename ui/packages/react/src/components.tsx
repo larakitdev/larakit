@@ -272,9 +272,10 @@ export function larakit(setup: Setup): void {
   for (const [path, module] of Object.entries(setup.components ?? {})) found.set(componentName(path), module);
   takePlugins(setup.plugins, setup.parts);
   drawn.clear();
-  // The server draws a page in one go and can't wait for a component that is still loading: it would draw Larakit's
-  // part, and the browser the application's ("Switched to client rendering"). So it starts loading them all now.
-  if (typeof window === 'undefined') void larakitReady();
+  // Start loading them all now. The server draws a page in one go and can't wait for a component that is still
+  // loading ("Switched to client rendering"); the browser would otherwise load one only when it is first drawn, such
+  // as a modal on the first click.
+  void larakitReady();
 }
 
 /**
@@ -384,7 +385,9 @@ export function Part<P extends object>({ name, layers, data, partKey, props, Def
   }
   if (Drawn === Default) return <Default {...props} partKey={partKey} />;
   return (
-    <Suspense fallback={<Default {...props} partKey={partKey} />}>
+    // While the application's component is still loading, draw nothing rather than Larakit's own part: the visitor
+    // would see Larakit's drawing turn into the application's (a centered dialog becoming a drawer).
+    <Suspense fallback={null}>
       <Drawn {...props} data={data ?? {}} partKey={partKey} />
     </Suspense>
   );
