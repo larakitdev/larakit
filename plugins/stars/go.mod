@@ -3,7 +3,7 @@ module github.com/larakitdev/larakit/plugins/stars
 go 1.27.3
 
 require (
-	github.com/larakitdev/larakit-go v0.5.0
+	github.com/larakitdev/larakit-go v0.5.1
 	go.laravel.com v0.2.0
 )
 

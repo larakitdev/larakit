@@ -38,7 +38,7 @@ Then it shows each step as it runs:
 
 <!-- go -->
 ```text
-┌  Larakit 0.5.0 · Laravel Go
+┌  Larakit 0.5.1 · Laravel Go
 │
 ◆  Larakit added          go.mod · @larakit/core · @larakit/react
 ◆  Panel created          admin/admin.go
@@ -52,7 +52,7 @@ Then it shows each step as it runs:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.5.0 · Laravel Rust
+┌  Larakit 0.5.1 · Laravel Rust
 │
 ◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
 ◆  Panel created          src/admin.rs
@@ -68,7 +68,7 @@ Then it shows each step as it runs:
 The steps are:
 
 <!-- go -->
-1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.5.0`, and `@larakit/core` and `@larakit/react` in
+1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.5.1`, and `@larakit/core` and `@larakit/react` in
    `package.json`, installed with the package manager the project uses (found from its lock file).
 2. **Panel created**: the panel file `admin/admin.go`, and `admin.Panel()` in `bootstrap/app.go`.
 3. **Frontend ready**: the panel's pages in `resources/js/pages/larakit/`, and a few lines in `resources/js/app.tsx`
@@ -78,7 +78,7 @@ The steps are:
 6. **Admin created**: `go run . larakit:user` with the first admin's name, email and password.
 <!-- /go -->
 <!-- rust -->
-1. **Larakit added**: `cargo add larakit@=0.5.0`, and `@larakit/core` and `@larakit/react` in `package.json`,
+1. **Larakit added**: `cargo add larakit@=0.5.1`, and `@larakit/core` and `@larakit/react` in `package.json`,
    installed with the package manager the project uses (found from its lock file).
 2. **Panel created**: the panel file `src/admin.rs`, `pub mod admin;` in `src/lib.rs`, and the panel in
    `with_providers` in `src/app.rs`.
@@ -363,19 +363,19 @@ bootstrap of its own.
 
 <!-- go -->
 ```bash
-go get github.com/larakitdev/larakit-go@v0.5.0
+go get github.com/larakitdev/larakit-go@v0.5.1
 ```
 <!-- /go -->
 <!-- rust -->
 ```bash
-cargo add larakit@=0.5.0
+cargo add larakit@=0.5.1
 ```
 <!-- /rust -->
 
 **2. Add the npm packages**, at the same version:
 
 ```bash
-npm install @larakit/core@^0.5.0 @larakit/react@^0.5.0
+npm install @larakit/core@^0.5.1 @larakit/react@^0.5.1
 ```
 
 <!-- go -->
