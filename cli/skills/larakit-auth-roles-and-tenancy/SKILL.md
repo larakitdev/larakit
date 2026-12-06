@@ -49,7 +49,7 @@ panel.can(|req, perm| user_has_permission(req, perm))
 ```
 
 ### Option B: Database-Backed `Roles`
-Enable with `npx larakit install --roles` (the first admin it creates becomes the super admin), `npx larakit roles install --super 1` on an installed panel, or directly in code:
+Enable with `npx larakit install --roles` (the first admin it creates becomes the super admin), `npx larakit roles install --super 1` on an installed panel, or directly in code. Both commands also turn the Roles screen on (Go: `return &larakit.Panel{...}` becomes `p := &larakit.Panel{...}` + `return p.RolesScreen()`; Rust: `.roles_screen()` inside the `// larakit:roles` lines); `roles install` on a panel with roles but no screen adds only the screen, and `roles remove` takes both away:
 
 ```go
 // Go
@@ -68,8 +68,8 @@ panel.roles(larakit::Roles::logged_in().super_admins(["1"]))
 ```
 
 #### Programmatic Role Helpers (Tenant-Aware)
-- **Go:** `SaveRole(ctx, Role{Name, Label, Permissions, Tenant})`, `DeleteRole(ctx, name)`, `GiveRole(ctx, userID, roleName)`, `TakeRole(ctx, userID, roleName)`, `RolesOf(ctx, userID)`, `ListRoles(ctx)`. (Empty `Tenant` uses active `TenantID(ctx)` automatically.)
-- **Rust:** `save_role(&role)`, `save_role_for_tenant(tenant, &role)`, `delete_role(name)`, `delete_role_for_tenant(tenant, name)`, `give_role(user, role)`, `give_role_for_tenant(tenant, user, role)`, `take_role(user, role)`, `take_role_for_tenant(tenant, user, role)`, `roles_of(user)`, `roles_of_for_tenant(tenant, user)`, `list_roles(tenant)`, `get_role_for_tenant(tenant, name)`.
+- **Go:** `SaveRole(ctx, Role{Name, Label, Permissions, Tenant})`, `DeleteRole(ctx, name)`, `GiveRole(ctx, userID, roleName)`, `TakeRole(ctx, userID, roleName)`, `RolesOf(ctx, userID)`, `ListRoles(ctx)`, `GetRole(ctx, name)` (nil when missing). (Empty `Tenant` uses active `TenantID(ctx)` automatically.)
+- **Rust:** `save_role(&role)`, `save_role_for_tenant(tenant, &role)`, `delete_role(name)`, `delete_role_for_tenant(tenant, name)`, `give_role(user, role)`, `give_role_for_tenant(tenant, user, role)`, `take_role(user, role)`, `take_role_for_tenant(tenant, user, role)`, `roles_of(user)`, `roles_of_for_tenant(tenant, user)`, `list_roles()`, `list_roles_for_tenant(tenant)`, `get_role(name)`, `get_role_for_tenant(tenant, name)`.
 
 ---
 

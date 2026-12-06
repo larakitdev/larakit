@@ -252,7 +252,7 @@ screen lists, creates and changes the roles of the active tenant, and people's r
 can be an editor in one team and only look in another.
 
 <!-- go -->
-`SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, `RolesOf` and `ListRoles` work in the tenant of the context they
+`SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, `RolesOf`, `ListRoles` and `GetRole` work in the tenant of the context they
 get. Inside the panel that is the active one. Outside it, such as in a seeder, give the context a tenant first:
 
 ```go
@@ -303,7 +303,7 @@ pub async fn editors() -> laravel::Result<()> {
 }
 ```
 
-`list_roles(tenant)` and `get_role_for_tenant(tenant, name)` read them back.
+`list_roles_for_tenant(tenant)` and `get_role_for_tenant(tenant, name)` read them back.
 <!-- /rust -->
 
 Super admins come from code, so they may do everything in every tenant.

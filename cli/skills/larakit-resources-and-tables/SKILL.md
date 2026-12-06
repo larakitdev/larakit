@@ -114,6 +114,10 @@ posts.tabs([
 ## 4. Column Summaries (`Summarize`)
 
 Aggregate calculations (`Sum`, `Avg`, `Min`, `Max`, `Count`) render in the table footer across all matching rows.
+`Count` / `Summary::count()` counts the rows whose value is not null (both languages, resources and data screens).
+On a resource the database computes them, so the key must be a model column; both check this at startup (Rust: a
+non-dotted key must be in `M::META.columns`). Duplicate summary kinds on one column are refused. Go also refuses
+`Sum`/`Avg` on a non-numeric field at startup; Rust data screens skip values that are not numbers.
 
 ```go
 // Go
@@ -305,6 +309,20 @@ let audit = DataResource::new("audit", "Audit Log", || async { load_audit_rows()
     .tabs([Tab::new("errors", "Errors").filter(|r: &AuditRow| r.level == "error")])
     .exportable();
 ```
+
+Both sides have the same features (names follow each language):
+
+| Feature | Go (`*DataScreen[Row]`) | Rust (`DataResource<R>`) |
+| --- | --- | --- |
+| Row actions (get the row load returns for the key; perm `{screen}.action.{name}`) | `Actions(action.New(...))` | `actions([Action::new(...)])`, `Action::ask` |
+| Header actions (no row; names differ from row actions) | `HeaderActions(larakit.HeaderAction(...))` | `header_actions([Action::new(.., \|_: ()\| ..)])` |
+| Grouping (in memory; server orders by group then sort) | `Groups(larakit.GroupBy{Key, Label})`, `DefaultGroup(key, "desc")` | `groups([GroupBy::new(key, label)])`, `default_group(key, "desc")` |
+| Looks | `Striped()`, `IconActions()`, `TextButtons()`, `Poll(d)`, `Empty(h, t)` | `striped()`, `icon_actions()`, `text_buttons()`, `poll(d)`, `empty(h, t)` |
+| Global search (needs a searchable column) | `GloballySearchable()` | `globally_searchable()` |
+| JSON rows | `larakit.Data[map[string]any](...)`: column keys are map keys, dots go into nested maps | `json_column(key, label)`, `.json_columns([(key, label)])` on `Serialize` rows |
+| Row key | `Key(fn)`, else an `ID` field / `id` map key, else place from 1 | `row_key(fn)`, else an `id` column, else place from 1 |
+
+Rows answer `can: {update: false, actions: [...], bulk: []}`; the list answer includes `group: {key, dir}` when grouped.
 
 ---
 

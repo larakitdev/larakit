@@ -166,7 +166,7 @@ Each part has a props type in `@larakit/react`, named after it: `BrandProps`, `T
 | `filters` | The filters above a table | `FiltersProps` | `filters`, `values`, `set(filter, value)`, `Filter` |
 | `form` | A record's form, with every field in its layout | `FormProps` | `fields`, `mode`, `values`, `errors`, `children`, `Field` |
 | `field` | Every field of a form: label, helper and error around the input | `FieldProps` | `field`, `id`, `path`, `error?`, `required?`, `disabled?`, `children` (the input); `data` is the field's props |
-| `button` | Every button Larakit draws | `ButtonProps` | The attributes of a `<button>`, and `tone?`: `primary`, `plain` or `danger` |
+| `button` | Every button Larakit draws | `ButtonProps` | The attributes of a `<button>`; `tone?`: `primary`, `plain` or `danger`; the button's `color?`, `variant?`, `size?`, `icon?` and `iconOnly?`; and `data-lk`, which button it is, such as `save` or `new` |
 | `section` | A section, fieldset or step of a form, drawn as a card | `SectionProps` | `heading?`, `description?`, `place`, `children`; `data` is the group's props |
 | `tabs` | A row of tabs: a list's tabs, and a form's tabs | `TabsProps` | `tabs`: `{name, label, badge?, color?, wrong?}[]`, `active`, `select(name)`, `children?` |
 | `modal` | Every dialog: a record's form, an action's question | `ModalProps` | `title`, `width`, `close()`, `footer?`, `children` |

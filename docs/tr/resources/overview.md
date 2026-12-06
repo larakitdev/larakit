@@ -543,6 +543,28 @@ dışa aktarır: `ResourceTable` liste, `RecordForm` bir kaydın formu ya da gö
 [bilgi listesidir](infolists.md). `PageHeader`, `Breadcrumb`, `Table`, `Filters`, `Form`, `Section` ve `ActionButton`
 de oradadır. Böyle bir sayfada ilişkili kayıtların tablosu `ResourceTable` ile çizilebilir.
 
+```tsx
+// resources/js/larakit/components/orders/View.tsx
+import { InfolistView, PageHeader, RecordForm, type ResourcePageProps } from '@larakit/react';
+
+/** Bir siparişin görüntüleme sayfası: solda bilgi listesi, sağda salt okunur formu. */
+export default function View({ id, screen, record, href }: ResourcePageProps) {
+    if (id === null) return null;
+    return (
+        <div className="space-y-4">
+            <PageHeader title={`Order ${id}`} />
+            <div className="grid gap-4 lg:grid-cols-2">
+                {screen.infolist && <InfolistView resource={screen} infolist={screen.infolist} data={record?.values ?? {}} />}
+                <RecordForm resource={screen} layout="page" id={id} view close={() => { location.href = href(); }} />
+            </div>
+        </div>
+    );
+}
+```
+
+Sayfanın kendi `screen`'ini alırlar. `ResourceTable`, `resource={screen}` ile birlikte `form` olarak bir kaydın
+nasıl açılacağını alır: `dialog` (varsayılan), `drawer` ya da `page`.
+
 ### Uygulama başlarken denetlenenler
 
 Panel adları uygulama başlarken denetler ve bir şey yanlışsa bir mesajla durur:

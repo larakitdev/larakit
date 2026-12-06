@@ -320,16 +320,24 @@ npx larakit roles install --super 1
 ```
 
 `--super` lists the ids of super admins, who may do everything, separated by commas. The command adds one setting
-to <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust -->:
+to <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust -->, and turns the
+[Roles screen](#the-roles-screen) on, which manages the roles from the menu:
 
 ```go fragment
-// Roles keep who may do what in the database. Super admins may do everything, by their user id.
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+p := &larakit.Panel{
+	// ...
+	// Roles keep who may do what in the database. Super admins may do everything, by their user id.
+	Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+}
+// The Roles screen manages the roles and what each may do, from the menu.
+return p.RolesScreen()
 ```
 
 ```rust fragment
 // Roles keep who may do what in the database. Super admins may do everything, by their user id.
 .roles(larakit::Roles::logged_in().super_admins(["1"]))
+// The Roles screen manages the roles and what each may do, from the menu.
+.roles_screen()
 ```
 
 Then run the migrations:
@@ -349,7 +357,7 @@ The panel brings the migration itself, only when roles are on. It creates three 
 `larakit_role_permissions` and `larakit_role_users`. `npx larakit roles remove` turns roles off again, and keeps the
 tables and their rows. See [The command line](cli.md).
 
-To manage roles without code, add the [Roles screen](#the-roles-screen) too.
+In a panel you wrote yourself, add the [Roles screen](#the-roles-screen) to manage roles without code.
 
 <!-- go -->
 A panel takes `Roles` or `Can`, not both, and `Roles` needs `User`.
@@ -574,6 +582,7 @@ pub async fn editors() -> laravel::Result<()> {
 | `TakeRole(ctx, user, role)` | Takes a role from a user |
 | `RolesOf(ctx, user)` | The names of a user's roles, sorted by name |
 | `ListRoles(ctx)` | Every role, with its permissions |
+| `GetRole(ctx, name)` | One role with its permissions, or nil |
 
 With [multi-tenancy](panel/tenancy.md#roles-per-tenant), they work in the tenant of the context. Outside the panel,
 give the context a tenant with `WithTenant` first.
@@ -586,7 +595,8 @@ give the context a tenant with `WithTenant` first.
 | `give_role(user, role)` | Gives a role to a user |
 | `take_role(user, role)` | Takes a role from a user |
 | `roles_of(user)` | The names of a user's roles, sorted by name |
-| `list_roles(tenant)` | Every role of a tenant, or `None` without tenancy, with its permissions |
+| `list_roles()` | Every role, with its permissions |
+| `get_role(name)` | One role with its permissions, or `None` |
 
 With [multi-tenancy](panel/tenancy.md#roles-per-tenant), they work in the active tenant of the request they run in.
 Outside the panel, name the tenant with the `_for_tenant` functions, such as `give_role_for_tenant`.

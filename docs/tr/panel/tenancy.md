@@ -256,7 +256,7 @@ aktif tenant'ın rollerini listeler, oluşturur ve değiştirir; kişilerin roll
 takımda editör, diğerinde yalnızca izleyici olabilir.
 
 <!-- go -->
-`SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, `RolesOf` ve `ListRoles` aldıkları context'in tenant'ında çalışır.
+`SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, `RolesOf`, `ListRoles` ve `GetRole` aldıkları context'in tenant'ında çalışır.
 Panelin içinde bu, aktif tenant'tır. Dışında, örneğin bir seeder'da, önce context'e bir tenant verin:
 
 ```go
@@ -307,7 +307,7 @@ pub async fn editors() -> laravel::Result<()> {
 }
 ```
 
-`list_roles(tenant)` ve `get_role_for_tenant(tenant, name)` onları geri okur.
+`list_roles_for_tenant(tenant)` ve `get_role_for_tenant(tenant, name)` onları geri okur.
 <!-- /rust -->
 
 Süper yöneticiler koddan gelir; bu yüzden her tenant'ta her şeyi yapabilirler.

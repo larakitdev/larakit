@@ -186,7 +186,8 @@ Sunucu her dosyayı yüklendiğinde, saklamadan önce kontrol eder:
 
 - Alanın en büyük boyutundan büyük bir dosya "The file may be at most 2048 KB." ile reddedilir.
 - Alanın kabul etmediği türde bir dosya reddedilir. Tür, dosyanın adından değil içeriğinden anlaşılır; bu yüzden adı
-  değiştirilmiş bir dosya yine reddedilir.
+  değiştirilmiş bir dosya yine reddedilir. Düz metin bir dosya `txt` (`text/plain`), ya da `json`, `csv` veya `tsv`
+  sayılır.
 - HTML, SVG, XML ve JavaScript gibi tarayıcının çalıştırdığı türler, alan tam olarak o türü, örneğin
   `"image/svg+xml"`'i belirtmedikçe reddedilir. `"image/*"` bir SVG'yi asla içeri almaz.
 

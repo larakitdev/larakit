@@ -26,6 +26,4 @@ export {
 export { Dashboard, DefaultDashboard, DefaultWidget, DefaultStat, type WidgetData } from './Dashboard';
 export { Badge, DefaultBadge, Button, DefaultButton, Dialog, DefaultModal, Tabs, Loading } from './ui';
 // Larakit's building blocks, for a component that draws one of a resource's own pages (ResourcePageProps).
-export { Table as ResourceTable } from './kit/table';
-export { Form as RecordForm } from './kit/form';
-export { InfolistView } from './kit/infolist';
+export { ResourceTable, RecordForm, InfolistView } from './blocks';

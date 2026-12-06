@@ -167,7 +167,7 @@ Her parçanın `@larakit/react` içinde kendi adını taşıyan bir props tipi v
 | `filters` | Tablonun üstündeki filtreler | `FiltersProps` | `filters`, `values`, `set(filter, value)`, `Filter` |
 | `form` | Bir kaydın formu, her alan kendi layout'unda | `FormProps` | `fields`, `mode`, `values`, `errors`, `children`, `Field` |
 | `field` | Bir formun her alanı: input'un çevresindeki etiket, yardım metni ve hata | `FieldProps` | `field`, `id`, `path`, `error?`, `required?`, `disabled?`, `children` (input); `data` alanın props'larıdır |
-| `button` | Larakit'in çizdiği her buton | `ButtonProps` | Bir `<button>`'ın attribute'ları ve `tone?`: `primary`, `plain` ya da `danger` |
+| `button` | Larakit'in çizdiği her buton | `ButtonProps` | Bir `<button>`'ın attribute'ları; `tone?`: `primary`, `plain` ya da `danger`; butonun `color?`, `variant?`, `size?`, `icon?` ve `iconOnly?` değerleri; ve hangi buton olduğunu söyleyen `data-lk`, örneğin `save` ya da `new` |
 | `section` | Bir formun kart olarak çizilen bölümü, fieldset'i ya da adımı | `SectionProps` | `heading?`, `description?`, `place`, `children`; `data` grubun props'larıdır |
 | `tabs` | Bir sekme satırı: listenin sekmeleri ve formun sekmeleri | `TabsProps` | `tabs`: `{name, label, badge?, color?, wrong?}[]`, `active`, `select(name)`, `children?` |
 | `modal` | Her diyalog: bir kaydın formu, bir aksiyonun sorusu | `ModalProps` | `title`, `width`, `close()`, `footer?`, `children` |

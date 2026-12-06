@@ -217,6 +217,9 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
           {!view && <Btn type="submit" dataLk="save" variant="solid" color="primary" label={id === null ? t('form.create') : t('form.saveChanges')} disabled={busy || !values} />}
         </div>
       </form>
+      {id !== null && !problem && values && (resource.relations?.length ?? 0) > 0 && (
+        <RelationManagers parentResource={resource} parentId={id} />
+      )}
     </Modal>
   );
 }

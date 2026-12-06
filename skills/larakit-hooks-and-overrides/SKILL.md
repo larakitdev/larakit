@@ -156,7 +156,7 @@ larakit({ components: import.meta.glob('./larakit/components/**/*.tsx'), parts: 
 | `filters` | `FiltersProps` | `filters`, `values`, `set(filter, value)`, `Filter` |
 | `form` | `FormProps` | `fields`, `mode`, `values`, `errors`, `children` (the laid-out fields), `Field` |
 | `field` | `FieldProps` | `field`, `id`, `path`, `error?`, `required?`, `disabled?`, `children` (the input) |
-| `button` | `ButtonProps` | `<button>` attributes + `tone?` (`primary`, `plain`, `danger`) |
+| `button` | `ButtonProps` | `<button>` attributes + `tone?` (`primary`, `plain`, `danger`), `color?`, `variant?`, `size?`, `icon?`, `iconOnly?`, `data-lk` |
 | `section` | `SectionProps` | `heading?`, `description?`, `place`, `children` (section, fieldset, wizard step cards) |
 | `tabs` | `TabsProps` | `tabs` (`name`, `label`, `badge?`, `color?`, `wrong?`), `active`, `select(name)`, `children?` (list tabs and form tabs) |
 | `modal` | `ModalProps` | `title`, `width`, `close()`, `footer?`, `children` |

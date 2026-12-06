@@ -1531,6 +1531,18 @@ describe('Phase 3 standalone infolists, relation managers, and action modals', (
     fireEvent.click(tabs[1]);
     await waitFor(() => expect(screen.getByText('50.00')).toBeTruthy());
     expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+
+    // 3. A record opened in a dialog or drawer has its relation managers too, below the form, but a new one doesn't.
+    for (const layout of ['dialog', 'drawer'] as const) {
+      cleanup();
+      render(createElement(I18nProvider, { locale: 'en', children: createElement(Form, { resource: singleParent, layout, id: '42', view: true, close: () => {} }) }));
+      await waitFor(() => expect(screen.getByText('PEN-1')).toBeTruthy());
+      expect(document.querySelector('[data-lk="form"] [data-lk="relation-panel"][data-name="items"]')).toBeTruthy();
+    }
+    cleanup();
+    render(createElement(I18nProvider, { locale: 'en', children: createElement(Form, { resource: singleParent, layout: 'dialog', id: null, close: () => {} }) }));
+    await waitFor(() => expect(document.querySelector('[data-lk="form"] input')).toBeTruthy());
+    expect(document.querySelector('[data-lk="relation-panel"]')).toBeNull();
   });
 
   it('supports Ask modal upgrades (eyebrow, description, slideOver, modalWidth, submitLabel, cancelLabel) and stacked Escape handling', async () => {

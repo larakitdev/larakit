@@ -233,7 +233,8 @@ Screens: []larakit.Screen{Customers()},
 A click on a customer at `/admin/customers` opens `/admin/customers/7/edit`: the customer's form, and below it a
 card titled **Orders** with the customer's orders, newest first. The card has its own search box, its own **New**
 button and a Delete in each row's menu. A new order opens in a dialog over the customer's page and is saved for that
-customer. With more than one relation manager, the cards become tabs. When your own component draws the customer's
+customer. With more than one relation manager, the cards become tabs. When the panel's forms open in a dialog or a
+drawer, the cards are below the form there. When your own component draws the customer's
 page, the cards stay in Larakit's part of it; see [Drawing a resource's pages yourself](overview.md#drawing-a-resources-pages-yourself).
 
 The child resource is not a screen of the panel: it has no menu entry and no address of its own. It needs no
@@ -245,9 +246,11 @@ Every read and write of the child is kept to the parent's records: its table, se
 form, actions, bulk actions and reordering. An address that names an order of another customer is not found.
 
 <!-- go -->
-`HasMany` keeps the orders whose `customer_id` is the customer's key. A new order gets the customer's key in that
-column after the form's function has run, so the form doesn't send it, and the input type has no field for it.
-`Relation` does the same, under another name.
+`HasMany` keeps the orders whose `customer_id` is the customer's key. What the form sends gets the customer's key as
+`customer_id` before it is read, whatever the visitor sent, and a new or changed order gets it in that column after
+the form's function has run. So the form doesn't show the field, and the input type needs no field for it: an input
+type that has one, such as the order's own with a required `customer_id`, gets it from the page. `Relation` does the
+same, under another name.
 <!-- /go -->
 <!-- rust -->
 `has_many` keeps the orders whose `customer_id` is the customer's key. The last argument runs before every request
@@ -270,6 +273,9 @@ larakit.HasMany[models.Customer, models.Order]("open-orders", "Open orders", "cu
 		o.CustomerID, _ = strconv.ParseInt(customerID, 10, 64)
 	})
 ```
+
+Inside a request of the child, such as its form's options, rules or actions, `larakit.ParentRecord[models.Customer](ctx)`
+returns the parent record and true.
 <!-- /go -->
 <!-- rust -->
 `relation_manager` takes a function that narrows the child's query for a parent, instead of a column. It gets the
@@ -308,6 +314,7 @@ People who may not see the child don't get the card at all. [Permissions](../per
 | `Icon(name)` | The icon of its card or tab. |
 | `Scope(func(ctx, q, parent) q)` | Narrows the child's records further. |
 | `PrepareSetParent(func(parentID, child))` | Sets the parent on a new or changed child your own way. |
+| `ParentRecord[Parent](ctx)` | The parent record, inside a request of the child. |
 | `Relations(managers...)` on the parent resource | The parent's relation managers, in the order of their tabs. |
 <!-- /go -->
 <!-- rust -->

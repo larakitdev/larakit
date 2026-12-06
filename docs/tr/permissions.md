@@ -325,16 +325,24 @@ npx larakit roles install --super 1
 ```
 
 `--super`, her şeyi yapabilen süper yöneticilerin id'lerini virgülle ayırarak listeler.
-Komut <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust --> dosyasına tek bir ayar ekler:
+Komut <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust --> dosyasına tek bir ayar ekler
+ve rolleri menüden yöneten [Roller ekranını](#roller-ekran) açar:
 
 ```go fragment
-// Roller kimin neyi yapabileceğini veritabanında tutar. Süper yöneticiler, kullanıcı id'lerine göre, her şeyi yapabilir.
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+p := &larakit.Panel{
+	// ...
+	// Roller kimin neyi yapabileceğini veritabanında tutar. Süper yöneticiler, kullanıcı id'lerine göre, her şeyi yapabilir.
+	Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+}
+// Roller ekranı rolleri ve her birinin neler yapabileceğini menüden yönetir.
+return p.RolesScreen()
 ```
 
 ```rust fragment
 // Roller kimin neyi yapabileceğini veritabanında tutar. Süper yöneticiler, kullanıcı id'lerine göre, her şeyi yapabilir.
 .roles(larakit::Roles::logged_in().super_admins(["1"]))
+// Roller ekranı rolleri ve her birinin neler yapabileceğini menüden yönetir.
+.roles_screen()
 ```
 
 Sonra migration'ları çalıştırın:
@@ -354,7 +362,7 @@ Migration'ı panelin kendisi getirir, yalnızca roller açıkken. Üç tablo olu
 `larakit_role_permissions` ve `larakit_role_users`. `npx larakit roles remove` rolleri yeniden kapatır, tabloları ve
 satırlarını korur. [Komut satırı](cli.md) sayfasına bakın.
 
-Rolleri kod yazmadan yönetmek için [Roller ekranını](#roller-ekran) da ekleyin.
+Kendi yazdığınız bir panelde rolleri kod yazmadan yönetmek için [Roller ekranını](#roller-ekran) ekleyin.
 
 <!-- go -->
 Bir panel `Roles` ya da `Can` alır, ikisini birden almaz; `Roles` da `User` gerektirir.
@@ -578,6 +586,7 @@ pub async fn editors() -> laravel::Result<()> {
 | `TakeRole(ctx, user, role)` | Bir kullanıcıdan rol alır |
 | `RolesOf(ctx, user)` | Bir kullanıcının rollerinin adları, ada göre sıralı |
 | `ListRoles(ctx)` | İzinleriyle birlikte bütün roller |
+| `GetRole(ctx, name)` | İzinleriyle birlikte tek bir rol, ya da nil |
 
 [Multi-tenancy](panel/tenancy.md#tenant-bana-roller) ile bunlar context'in tenant'ında çalışır. Panelin dışında önce
 `WithTenant` ile context'e bir tenant verin.
@@ -590,7 +599,8 @@ pub async fn editors() -> laravel::Result<()> {
 | `give_role(user, role)` | Bir kullanıcıya rol verir |
 | `take_role(user, role)` | Bir kullanıcıdan rol alır |
 | `roles_of(user)` | Bir kullanıcının rollerinin adları, ada göre sıralı |
-| `list_roles(tenant)` | Bir tenant'ın (tenancy yoksa `None`) bütün rolleri, izinleriyle birlikte |
+| `list_roles()` | İzinleriyle birlikte bütün roller |
+| `get_role(name)` | İzinleriyle birlikte tek bir rol, ya da `None` |
 
 [Multi-tenancy](panel/tenancy.md#tenant-bana-roller) ile bunlar içinde çalıştıkları isteğin aktif tenant'ında çalışır.
 Panelin dışında tenant'ı `give_role_for_tenant` gibi `_for_tenant` fonksiyonlarıyla belirtin.

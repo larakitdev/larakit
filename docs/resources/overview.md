@@ -539,6 +539,28 @@ with: `ResourceTable` is the list, `RecordForm` the form or view of a record, an
 [infolist](infolists.md). `PageHeader`, `Breadcrumb`, `Table`, `Filters`, `Form`, `Section` and `ActionButton` are
 there too. A table of related records on such a page can be drawn with `ResourceTable`.
 
+```tsx
+// resources/js/larakit/components/orders/View.tsx
+import { InfolistView, PageHeader, RecordForm, type ResourcePageProps } from '@larakit/react';
+
+/** An order's view page: its infolist on the left, its form, read-only, on the right. */
+export default function View({ id, screen, record, href }: ResourcePageProps) {
+    if (id === null) return null;
+    return (
+        <div className="space-y-4">
+            <PageHeader title={`Order ${id}`} />
+            <div className="grid gap-4 lg:grid-cols-2">
+                {screen.infolist && <InfolistView resource={screen} infolist={screen.infolist} data={record?.values ?? {}} />}
+                <RecordForm resource={screen} layout="page" id={id} view close={() => { location.href = href(); }} />
+            </div>
+        </div>
+    );
+}
+```
+
+They take the page's own `screen`. `ResourceTable` takes `resource={screen}` and, as `form`, how a record opens:
+`dialog` (the default), `drawer` or `page`.
+
 ### Checked when the app starts
 
 The panel checks the names when the app starts and stops with a message when something is wrong:

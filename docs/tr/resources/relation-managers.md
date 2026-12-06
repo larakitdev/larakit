@@ -235,7 +235,7 @@ Screens: []larakit.Screen{Customers()},
 altında, müşterinin siparişlerini en yenisi başta olacak şekilde gösteren **Orders** başlıklı bir kart. Kartın kendi
 arama kutusu, kendi **New** butonu ve her satırın menüsünde bir Delete'i vardır. Yeni bir sipariş, müşterinin
 sayfasının üzerinde bir dialog içinde açılır ve o müşteri için kaydedilir. Birden fazla ilişki yöneticisi varsa
-kartlar sekmelere dönüşür. Müşterinin sayfasını kendi bileşeniniz çizdiğinde kartlar sayfanın Larakit'e ait kısmında
+kartlar sekmelere dönüşür. Panelin formları bir dialog ya da çekmecede açıldığında kartlar orada, formun altındadır. Müşterinin sayfasını kendi bileşeniniz çizdiğinde kartlar sayfanın Larakit'e ait kısmında
 kalır; bkz. [Bir kaynağın sayfalarını kendiniz çizmek](overview.md#bir-kaynan-sayfalarn-kendiniz-izmek).
 
 Alt kaynak panelin bir ekranı değildir: menüde girişi ve kendi adresi yoktur. Her satır zaten üst kaydın olduğu için
@@ -248,9 +248,11 @@ bir kaydın formu, aksiyonları, toplu aksiyonları ve yeniden sıralaması. Ba�
 adres bulunamaz.
 
 <!-- go -->
-`HasMany`, `customer_id` değeri müşterinin anahtarı olan siparişleri tutar. Yeni bir sipariş, formun fonksiyonu
-çalıştıktan sonra bu sütunda müşterinin anahtarını alır; bu yüzden form onu göndermez ve input tipinin onun için bir
-alanı yoktur. `Relation` da başka bir adla aynısını yapar.
+`HasMany`, `customer_id` değeri müşterinin anahtarı olan siparişleri tutar. Formun gönderdiği, okunmadan önce
+ziyaretçi ne gönderirse göndersin müşterinin anahtarını `customer_id` olarak alır; yeni ya da değişen bir sipariş de
+formun fonksiyonu çalıştıktan sonra bu sütunda onu alır. Bu yüzden form alanı göstermez ve input tipinin onun için
+bir alana ihtiyacı yoktur: alanı olan bir input tipi, örneğin `customer_id` alanı zorunlu olan siparişin kendi tipi,
+onu sayfadan alır. `Relation` da başka bir adla aynısını yapar.
 <!-- /go -->
 <!-- rust -->
 `has_many`, `customer_id` değeri müşterinin anahtarı olan siparişleri tutar. Son argüman, alt kaynağın her isteği
@@ -273,6 +275,9 @@ larakit.HasMany[models.Customer, models.Order]("open-orders", "Open orders", "cu
 		o.CustomerID, _ = strconv.ParseInt(customerID, 10, 64)
 	})
 ```
+
+Alt kaynağın bir isteği içinde, örneğin formunun seçeneklerinde, kurallarında ya da aksiyonlarında,
+`larakit.ParentRecord[models.Customer](ctx)` üst kaydı ve true döndürür.
 <!-- /go -->
 <!-- rust -->
 `relation_manager`, bir sütun yerine alt kaynağın sorgusunu bir üst kayıt için daraltan bir fonksiyon alır. Bu
@@ -312,6 +317,7 @@ hiç görmez. Adları [İzinler](../permissions.md) açıklar.
 | `Icon(name)` | Kartının ya da sekmesinin ikonu. |
 | `Scope(func(ctx, q, parent) q)` | Alt kaynağın kayıtlarını daha da daraltır. |
 | `PrepareSetParent(func(parentID, child))` | Yeni ya da değişen bir alt kayda üst kaydı kendi yönteminizle ayarlar. |
+| `ParentRecord[Parent](ctx)` | Alt kaynağın bir isteği içinde üst kayıt. |
 | Üst kaynakta `Relations(managers...)` | Üst kaynağın ilişki yöneticileri, sekmelerinin sırasıyla. |
 <!-- /go -->
 <!-- rust -->

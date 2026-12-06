@@ -101,7 +101,7 @@ export type TenantSwitcherProps = Customizable<{
 }, Data>;
 
 /** The heading of a screen with its buttons: `part("header", ...)`. */
-export type HeaderProps = Customizable<{ title: string; actions: ReactNode }, Data>;
+export type HeaderProps = Customizable<{ title: string; actions?: ReactNode }, Data>;
 
 /** Where the page is in the panel, above its heading: `part("breadcrumb", ...)`. The last item is the page itself. */
 export type BreadcrumbProps = Customizable<{ items: { label: string; href?: string }[] }, Data>;
@@ -171,7 +171,19 @@ export type FieldProps<D = Data> = Customizable<{
 }, D>;
 
 /** Every button Larakit draws: `part("button", ...)`. */
-export type ButtonProps = Customizable<ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'primary' | 'plain' | 'danger' }, Data>;
+export type ButtonProps = Customizable<ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** primary for a solid button, danger for one that destroys, plain for the rest. */
+  tone?: 'primary' | 'plain' | 'danger';
+  /** The color the server or Larakit gave it: gray, primary, info, success, warning, danger, indigo, ... */
+  color?: string;
+  variant?: 'solid' | 'soft' | 'outline' | 'ghost' | 'link';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  icon?: string;
+  /** Only the icon is shown, with the text as its tooltip. */
+  iconOnly?: boolean;
+  /** Which button it is, such as `save`, `cancel` or `action-publish`, as Larakit's own button has in data-lk. */
+  'data-lk'?: string;
+}, Data>;
 
 /** A row of tabs: the list's tabs, and the tabs of a form, `part("tabs", ...)`. */
 export type TabsProps = Customizable<{

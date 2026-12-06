@@ -263,7 +263,7 @@ posts
 ```bash
 npx larakit ui publish button
 ```
-Then change `resources/js/larakit/components/parts/Button.tsx`, which draws `<props.Default {...props} />` until you do. It gets `ButtonProps` (from `@larakit/react`): the `<button>` attributes (`type`, `disabled`, `onClick`, `title`, `aria-label`, `children`) plus `tone?` (`primary` for a solid button, `danger`, `plain`), and `data`, `partKey`, `Default`. The server's color/variant/size aren't passed: style by `tone`, or keep `Default` and add around it. The command also gives the part to the panel: Go `Parts: map[string]string{"button": "parts/Button"}`, Rust `.part("button", "parts/Button")`; or pass it for every panel with `larakit({ parts: { button: Button } })` in `resources/js/app.tsx`. Only the look changes: what a button does, and who may press it, stays on the server.
+Then change `resources/js/larakit/components/parts/Button.tsx`, which draws `<props.Default {...props} />` until you do. It gets `ButtonProps` (from `@larakit/react`): the `<button>` attributes (`type`, `disabled`, `onClick`, `title`, `aria-label`, `children`) plus `tone?` (`primary` for a solid button, `danger`, `plain`), the button's `color?`, `variant?`, `size?`, `icon?`, `iconOnly?`, `data-lk` (which button: `save`, `new`, `action-<name>`...), and `data`, `partKey`, `Default`. The command also gives the part to the panel: Go `Parts: map[string]string{"button": "parts/Button"}`, Rust `.part("button", "parts/Button")`; or pass it for every panel with `larakit({ parts: { button: Button } })` in `resources/js/app.tsx`. Only the look changes: what a button does, and who may press it, stays on the server.
 
 ```tsx
 // resources/js/larakit/components/parts/Button.tsx

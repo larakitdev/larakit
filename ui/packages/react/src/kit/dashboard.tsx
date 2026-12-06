@@ -158,7 +158,7 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
   const wait = useDelayed(data === undefined && !error);
   useEffect(() => {
     const stop = new AbortController();
-    let timer = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     // The next request is planned after the last one ends, so slow answers never pile up.
     const load = async () => {
       if (!document.hidden) {

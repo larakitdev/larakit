@@ -184,7 +184,7 @@ The server checks every file when it is uploaded, before it is stored:
 
 - A file bigger than the field's largest size is refused with "The file may be at most 2048 KB."
 - A file of a kind the field doesn't accept is refused. The kind is detected from the file's contents, not from its
-  name, so a renamed file is still refused.
+  name, so a renamed file is still refused. A file of plain text is `txt` (`text/plain`), or `json`, `csv` or `tsv`.
 - Kinds that a browser runs, such as HTML, SVG, XML and JavaScript, are refused unless the field names that exact
   kind, such as `"image/svg+xml"`. `"image/*"` never lets an SVG in.
 

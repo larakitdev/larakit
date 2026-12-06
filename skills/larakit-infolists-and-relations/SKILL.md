@@ -30,6 +30,8 @@ Attach a dedicated read-only view layout to any `Resource` with `.Infolist(...)`
 ### Entry Modifiers & Layout Groups
 - **Formatting:** `.Date()`, `.DateTime()` (`.date_time()`), `.Time()`, `.Since()`, `.Number(d)`, `.Money(curr)`, `.Cents()`, `.Prefix(...)`, `.Suffix(...)`, `.Limit(n)`, `.Copyable()`, `.Placeholder(...)`, `.Tooltip(...)`.
 - **Visuals:** `.Colors(...)`, `.Labels(...)`, `.Round()`, `.Size(px)`, `.Icon(...)`, `.IconColor(...)` (`.icon_color(...)`), `.Tone(...)`, `.Bulleted()`, `.TrueIcon(...)` (`.true_icon(...)`), `.FalseIcon(...)` (`.false_icon(...)`).
+- **Startup checks (identical in Go and Rust):** format only on text/badge; `Size`/`Round` only on image (size 0–1000); `Colors`/`Labels` only on badge, icon, boolean; `Tone` only on badge or icon; `Bulleted` only on text or badge; `TrueIcon`/`FalseIcon` only on boolean; every tone (colors, tone, icon color) must exist; currency is three capitals, `Cents` needs `Money`, decimals 0–20; span −1 or 1–12, columns 1–12; a repeatable entry needs ≥1 sub-entry with unique keys, no nested repeatable, and sub-entry conditions must name a sibling sub-entry.
+- **JSON (`look`):** tone → `color`, true/false icons → `icons: {"true", "false"}`, sub-entries → `fields`, icon color → `iconColor`.
 - **Layout:** `.Span(n)`, `.SpanFull()` (`.span_full()`), `.Columns(n)` (on `RepeatableEntry`), plus `InfolistColumns(n)` / `infolist_columns(n)` on the resource.
 - **Shared layout groups:** `Section`, `Fieldset`, `Grid`, `Tabs`/`Tab`, `Callout` (`section`, `fieldset`, `grid`, `tabs`/`tab`, `callout` in Rust).
 - **Visibility & Security:** `.VisibleWhen` / `.HiddenWhen` (browser condition) and `.AllowSee(fn)` / `.allow_see(fn)` (**server-enforced** — hidden entries are omitted from both the infolist schema and record JSON payload).
@@ -92,7 +94,7 @@ Relation managers embed a full child `Resource` (CRUD, search, filters, inline e
 3. **Server-Side Foreign Key Injection:** On create and update, the parent's foreign key is injected on the server (so visitors cannot reassign a child to another parent).
 4. **Permissions:** Child permissions use the child resource's prefix: `{child}.view` to see the card (no card otherwise), `{child}.create` for New, `{child}.update`, `{child}.action.delete`, `{child}.action.{name}`; the child's record rules apply too.
 
-Go: `HasMany[Parent, Child](name, label, foreignKey, child)` (or `Relation[...]`, the same) sets the foreign key on a new child after the form's function ran, so the input type has no field for it. `Scope(...)` narrows further; `PrepareSetParent(...)` sets the parent your own way (e.g. a key that isn't a whole number or text).
+Go: `HasMany[Parent, Child](name, label, foreignKey, child)` (or `Relation[...]`, the same) puts the parent's key into the form's input as `foreignKey` before it is read (an input type with a required foreign key field works; the visitor's value is overwritten), and sets it on the child after the form's function ran. `larakit.ParentRecord[Parent](ctx)` returns the parent (and true) inside a request of the child. Relation managers are drawn below the record's form whether forms open as pages, dialogs or drawers. `Scope(...)` narrows further; `PrepareSetParent(...)` sets the parent your own way (e.g. a key that isn't a whole number or text).
 
 ### Go (`HasMany` / `Relation`)
 ```go

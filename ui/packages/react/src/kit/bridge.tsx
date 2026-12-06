@@ -111,6 +111,7 @@ function map(part: Part, p: Record<string, any>, made: { Cell?: unknown; Actions
       return { props: {
         type: p.type ?? 'button', disabled: p.disabled, onClick: p.onClick, title: p.title, 'aria-label': p.ariaLabel,
         tone: p.danger ? 'danger' : p.variant === 'solid' ? 'primary' : 'plain', children: p.children ?? p.label,
+        color: p.danger ? 'danger' : p.color, variant: p.variant, size: p.size ?? 'md', icon: p.icon, iconOnly: p.iconOnly, 'data-lk': p.dataLk ?? 'button',
       } };
     case 'section': {
       const g = p.group ?? {};
