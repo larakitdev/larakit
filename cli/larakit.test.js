@@ -428,7 +428,7 @@ test("make page --resource writes the component of a resource's own page and nam
     [['page', 'X', '--resource', 'orders', '--type', 'index'], /--type list\|create\|edit\|view/],
     [['page', 'X', '--type', 'edit'], /--resource/],
     [['page', 'X', '--resource', 'nope', '--type', 'edit'], /admin\/nope\.go is missing/],
-    [['widget', 'X', '--resource', 'orders', '--type', 'edit'], /Unknown command or option/],
+    [['widget', 'X', '--resource', 'orders', '--type', 'edit'], /Unknown option --resource for larakit make/],
   ]) {
     const r = run(goApp, ...args);
     assert.equal(r.code, 2, r.out);

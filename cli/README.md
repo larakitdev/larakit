@@ -29,7 +29,7 @@ machine; the project itself never needs Node.
 | `larakit plugin new <id>` | Starts a plugin for Go and Rust, with a column, a field, a widget and a page |
 | `larakit plugin test` | Checks a plugin: its manifest, its `ui` folder and its code |
 
-`larakit --help` lists every command and option.
+`larakit --help` lists the commands; `larakit help <command>` shows a command's options.
 
 ## What `install` does
 

@@ -273,7 +273,7 @@ function restore(saved) {
   }
 }
 
-export async function doctor(view, dir, lang) {
+export async function doctor(view, dir, lang, packageProblems = 0) {
   const [program, args] = lang === 'go' ? ['go', ['run', '.', 'larakit:doctor']] : ['cargo', ['run', '--quiet', '--', 'larakit:doctor']];
   let out;
   try {
@@ -283,7 +283,8 @@ export async function doctor(view, dir, lang) {
   }
   const plugin = out.split('\n').filter((l) => /\bplugin\b/i.test(l)).map((l) => l.replace(/\x1b\[[0-9;]*m/g, '').trim());
   const summary = out.replace(/\x1b\[[0-9;]*m/g, '').match(/^\s*(No problems[^\n]*|\d+ problems?, [^\n]*)$/m)?.[1] ?? 'no answer';
-  if (/^No problems/.test(summary)) view.done('Doctor', summary.replace(/\.$/, '').toLowerCase());
+  if (packageProblems) view.warn('Doctor', `${packageProblems} with the packages, in the list below`);
+  else if (/^No problems/.test(summary)) view.done('Doctor', summary.replace(/\.$/, '').toLowerCase());
   else view.warn('Doctor', `${firstLine(summary)} Run npx larakit doctor.`);
   for (const l of plugin) view.note(l);
 }

@@ -203,10 +203,10 @@ test('only a Laravel project, and only good answers', () => {
   assert.match(cli(work, 'install', '--yes').out, /not a Laravel Go or Rust project/);
   assert.match(cli(project('go'), 'install', '--path', 'admin', '--yes').out, /can't be the panel's address/);
   // The first admin is the super admin: install has no --super, roles install still does.
-  assert.match(cli(project('go'), 'install', '--roles', '--super', '1', '--yes').out, /Unknown command or option/);
+  assert.match(cli(project('go'), 'install', '--roles', '--super', '1', '--yes').out, /Unknown option --super for larakit install/);
   assert.match(cli(project('go'), 'roles', 'install', '--super', 'a"b', '--yes').out, /can't be a user id/);
-  assert.match(cli(project('go'), 'install', '--roles', '--no-roles').out, /Unknown command or option/);
-  assert.match(cli(project('go'), 'install', '--module', 'x').out, /Unknown command or option/);
+  assert.match(cli(project('go'), 'install', '--roles', '--no-roles').out, /can't go together/);
+  assert.match(cli(project('go'), 'install', '--module', 'x').out, /Unknown option --module for larakit install/);
 });
 
 test('Without the User model of a new application, the panel has no user menu', () => {

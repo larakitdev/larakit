@@ -235,14 +235,13 @@ export function leaks(text, names = apiNames()) {
 // Commands: every `npx larakit <command>` in a shell block is one the CLI has.
 
 function cliCommands() {
-  const src = readFileSync(join(ROOT, 'cli/larakit.js'), 'utf8');
-  const help = src.slice(src.indexOf('const help = `'), src.indexOf('`;', src.indexOf('const help = `')));
-  const known = new Set();
-  for (const m of help.matchAll(/^larakit ([a-z][\w-]*)(?: ([a-z][\w-]*))?/gm)) {
+  const src = readFileSync(join(ROOT, 'cli/help.js'), 'utf8');
+  const known = new Set(['-v', '--version', '--help', '-h', 'help', 'version']);
+  for (const m of src.matchAll(/^\s*\['([a-z][\w-]*)',/gm)) known.add(m[1]);
+  for (const m of src.matchAll(/^(?:\s*\w+: `)?larakit ([a-z][\w-]*)(?: ([a-z][\w-]*))?/gm)) {
     known.add(m[1]);
     if (m[2]) known.add(`${m[1]} ${m[2]}`);
   }
-  for (const m of help.matchAll(/larakit (-v|--version|--help|-h|help|version)\b/g)) known.add(m[1]);
   return known;
 }
 

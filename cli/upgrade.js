@@ -46,6 +46,9 @@ export function currentVersions(dir, lang) {
     const pkg = JSON.parse(read('package.json') || '{}');
     const range = { ...pkg.devDependencies, ...pkg.dependencies }['@larakit/react'];
     npm = range?.match(/^[\^~=]?\s*([0-9][^\s]*)$/)?.[1];
+    // A range such as ^0.5.0 may have installed 0.5.1: the newer of the two is what the app has.
+    const installed = JSON.parse(read('node_modules/@larakit/react/package.json') || '{}').version;
+    if (installed && (!npm || compareVersions(installed, npm) > 0)) npm = installed;
   } catch { /* none */ }
   return { server: server?.replace(/^v/, ''), npm, local };
 }
@@ -415,8 +418,9 @@ export async function upgradeProject(dir, values) {
   const to = VERSION;
   const Lang = lang === 'go' ? 'Go' : 'Rust';
   view.intro(`Larakit ${from === to ? to : `${from} → ${to}`} · Laravel ${Lang}${local ? ' · local checkout' : ''}${dry ? ' · dry run' : ''}`);
-  if (compareVersions(from, to) > 0) {
-    view.outro(`This app uses Larakit ${from}, newer than this CLI (${to}). Run npx larakit@latest upgrade.`);
+  const newer = [[from, `Larakit ${from}`], [now.npm, `@larakit/react ${now.npm}`]].find(([v]) => v && compareVersions(v, to) > 0);
+  if (newer) {
+    view.outro(`This app has ${newer[1]}, newer than this larakit (${to}). Run npx larakit@latest upgrade, or update the larakit you installed.`);
     return 1;
   }
 
@@ -555,11 +559,14 @@ export async function upgradeProject(dir, values) {
     }
 
     if (!values['no-build']) {
+      let packageProblems = 0;
       try {
         const version = await serverVersion(dir, lang);
-        for (const [level, text] of frontendFindings(dir, { lang, version })) if (level === 2) project.manual('', 0, text);
+        for (const [level, text] of frontendFindings(dir, { lang, version })) {
+          if (level === 2) { project.manual('', 0, text); packageProblems++; }
+        }
       } catch { /* the app's doctor says more */ }
-      await appDoctor(view, dir, lang);
+      await appDoctor(view, dir, lang, packageProblems);
     }
     for (const k of refreshed?.kept ?? []) {
       project.manual(`${k.file}.new`, 0, `You changed ${posix.basename(k.file)}, so the new one is beside it (+${k.added} -${k.removed}): merge it, then delete the .new.`);

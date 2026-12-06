@@ -47,7 +47,7 @@ npx larakit@latest --version
 | [`larakit plugin update`](#plugin-update) | Plugin'leri ve kopyalarını günceller |
 | [`larakit plugin new`](#plugin-new) | Bir plugin başlatır |
 | [`larakit plugin test`](#plugin-test) | Bir plugin'i kontrol eder |
-| [`larakit help`, `larakit version`](#help-ve-version) | Her komutu ya da sürümü yazdırır |
+| [`larakit help`, `larakit version`](#help-ve-version) | Komutları, bir komutun seçeneklerini ya da sürümü yazdırır |
 
 Dosya değiştiren komutlar neyi değiştirdiklerini gösterir. `install` ve `upgrade` sorularını sorar, sonra her adımı
 çalışırken gösterir; bir adım başarısız olursa her dosyayı geri getirir. Cevap verilecek bir terminal yoksa, örneğin
@@ -255,6 +255,9 @@ olduğunu söyler.
 Sonda projeyi build eder ve [doctor](#doctor) komutunu çalıştırır. Bir adım ya da build başarısız olursa her dosyayı
 geri getirir: "All changes were rolled back." Yükseltilmiş bir projede yeniden çalıştırmak hiçbir şeyi değiştirmez.
 
+Proje yalnızca çalışan komutun sürümüne taşınır. Proje sunucu tarafında ya da `@larakit/react`'te zaten daha yeni
+bir Larakit'teyse komut durur ve `npx larakit@latest upgrade` çalıştırmanızı söyler.
+
 | Seçenek | Ne yapar |
 |---|---|
 | `--dry-run` | Kod değişikliklerini, dosyaları, komutları ve "Do this yourself" listesini gösterir, hiçbir şeyi değiştirmez |
@@ -442,7 +445,7 @@ npx larakit doctor [--lang go|rust]
 Panelin çalışmasını engelleyen ya da onu istediğinizden daha açık bırakan şeyleri arar. Önce yalnızca komut
 satırının görebildikleri:
 
-- `@larakit/core` ya da `@larakit/react` eksik ya da <!-- go -->`larakit-go`<!-- /go --><!-- rust -->`larakit` crate'inin<!-- /rust --> sürümünde değil. Aynı olmaları gerekir.
+- `@larakit/core` ya da `@larakit/react` eksik ya da <!-- go -->`larakit-go`<!-- /go --><!-- rust -->`larakit` crate'inin<!-- /rust --> sürümünde değil. Aynı olmaları gerekir: mesaj ikisini birlikte taşıyan `npx larakit@latest upgrade` ile biter.
 - Panelin bir sayfası `resources/js/pages/larakit/` içinde eksik ya da `resources/js/app.tsx` `larakit(...)` çağırmıyor.
 
 Ardından panelin kendi kontrolleri:
@@ -698,8 +701,11 @@ Bu, plugin'in kodunu çalıştırır; bu yüzden yalnızca güvendiğiniz kodu t
 
 ```bash
 npx larakit help
+npx larakit help install
 npx larakit --version
 ```
 
-`help`, `--help`, `-h` ya da hiç komut vermemek her komutu ve seçeneği yazdırır. `version`, `--version` ya da `-v`
+`help`, `--help`, `-h` ya da hiç komut vermemek komutları her biri bir satırda listeler. `help <komut>` ya da bir
+komuttan sonra `--help` o komutun seçeneklerini gösterir. Bilmediği bir komuta tek satırla, en yakın komutu söyleyerek
+cevap verir; örneğin `doct` için `doctor`. `version`, `--version` ya da `-v`
 bu komutun kurduğu ve yükselttiği Larakit sürümünü, örneğin `0.5.1`, yazdırır.

@@ -174,8 +174,8 @@ the same version.
 version with <!-- go -->`larakit.Version()`<!-- /go --><!-- rust -->`larakit::version()`<!-- /rust -->, which the
 starter dashboard of `npx larakit install` shows.
 
-`npx larakit doctor` compares them. When they differ, it says which version of each it found and which npm version
-to install. It also checks that the eight pages exist and that `app.tsx` calls `larakit(`, then runs your app's
+`npx larakit doctor` compares them. When they differ, it says which version of each it found, and to run
+`npx larakit@latest upgrade`, which moves both to the same version. It also checks that the eight pages exist and that `app.tsx` calls `larakit(`, then runs your app's
 own doctor.
 
 ```bash

@@ -43,9 +43,12 @@ export function frontendFindings(dir, server) {
     else if (!installed) out.push([2, `${p} is not installed. Run your package manager's install.`]);
     else versions.push([p, ranges[p].startsWith('file:') || ranges[p].startsWith('link:') ? 'local' : bare(installed.version)]);
   }
-  for (const [p, version] of versions) {
-    if (version === 'local' || server.version === 'local') continue;
-    if (version !== server.version) out.push([2, `${p} is ${version}, ${name} is ${server.version}: they must be the same version. Install ${p}@${server.version}.`]);
+  const off = versions.filter(([, v]) => v !== 'local' && server.version !== 'local' && v !== server.version);
+  if (off.length) {
+    // A project moves as one: larakit upgrade puts the server package and @larakit/* on the same version.
+    const same = off.length === 2 && off[0][1] === off[1][1];
+    const what = same ? `@larakit/core and @larakit/react are ${off[0][1]}` : off.map(([p, v]) => `${p} is ${v}`).join(', ');
+    out.push([2, `${what}, ${name} is ${server.version}: they must be the same version. Run npx larakit@latest upgrade.`]);
   }
   if (versions.length === 2 && !out.length) {
     out.push([0, versions.some(([, v]) => v === 'local') || server.version === 'local'

@@ -23,6 +23,7 @@
   },
   "files": [
     "larakit.js",
+    "help.js",
     "create.js",
     "install.js",
     "upgrade.js",

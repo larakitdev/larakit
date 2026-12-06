@@ -4,7 +4,18 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+### Changed
+
+- `larakit help` lists the commands, one line each, and `larakit help <command>` (or `--help` after a command) shows
+  that command's options. A command or option it doesn't know gets one line back, with the closest command, in place
+  of the whole help.
+
 ### Fixed
+
+- `npx larakit doctor` and `upgrade` say to run `npx larakit@latest upgrade` when `@larakit/*` and the server
+  package differ. They said to install the npm packages at the server's version, which could mean going back.
+- `npx larakit upgrade` stops when `@larakit/react` is newer than the command, as it did for the server package. It
+  said "Upgraded" and left the versions apart, and its doctor line said "no problems" above the problems it listed.
 
 - `npx larakit doctor` and `upgrade` take larakit-go from a `go.work` checkout as local. They reported "larakit-go
   is undefined" and asked to install `@larakit/core@undefined`.

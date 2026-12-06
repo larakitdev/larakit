@@ -47,7 +47,7 @@ npx larakit@latest --version
 | [`larakit plugin update`](#plugin-update) | Updates plugins and their copies |
 | [`larakit plugin new`](#plugin-new) | Starts a plugin |
 | [`larakit plugin test`](#plugin-test) | Checks a plugin |
-| [`larakit help`, `larakit version`](#help-and-version) | Prints every command, or the version |
+| [`larakit help`, `larakit version`](#help-and-version) | Lists the commands, a command's options, or the version |
 
 Commands that change files show what they change. `install` and `upgrade` ask their questions, then show each step
 as it runs; when a step fails, they put every file back. Without a terminal to answer in, such as in a script or in
@@ -252,6 +252,9 @@ changed is kept, with the new file beside it as `<name>.new`, and the summary sa
 At the end it builds the project and runs the [doctor](#doctor). When a step or the build fails, it puts every file
 back: "All changes were rolled back." Running it again on an upgraded project changes nothing.
 
+The project moves only to the version of the command that runs. When the project is already on a newer Larakit,
+on the server side or in `@larakit/react`, the command stops and says to run `npx larakit@latest upgrade`.
+
 | Option | What it does |
 |---|---|
 | `--dry-run` | Shows the code changes, the files, the commands and the "Do this yourself" list, and changes nothing |
@@ -436,7 +439,7 @@ npx larakit doctor [--lang go|rust]
 Looks for what stops the panel from working, or leaves it more open than you meant. First what only the command
 line sees:
 
-- `@larakit/core` or `@larakit/react` is missing, or not the version of <!-- go -->`larakit-go`<!-- /go --><!-- rust -->the `larakit` crate<!-- /rust -->. They must be the same.
+- `@larakit/core` or `@larakit/react` is missing, or not the version of <!-- go -->`larakit-go`<!-- /go --><!-- rust -->the `larakit` crate<!-- /rust -->. They must be the same: the message ends with `npx larakit@latest upgrade`, which moves both.
 - A page of the panel is missing from `resources/js/pages/larakit/`, or `resources/js/app.tsx` doesn't call `larakit(...)`.
 
 Then the panel's own checks:
@@ -690,8 +693,11 @@ This runs the plugin's code, so test only code you trust.
 
 ```bash
 npx larakit help
+npx larakit help install
 npx larakit --version
 ```
 
-`help`, `--help`, `-h`, or no command at all, prints every command and option. `version`, `--version` or `-v` prints
+`help`, `--help`, `-h`, or no command at all, lists the commands, one line each. `help <command>`, or `--help` after
+a command, shows that command's options. A command it doesn't know gets one line back, with the closest command, such
+as `doctor` for `doct`. `version`, `--version` or `-v` prints
 the version of Larakit that this command installs and upgrades to, such as `0.5.1`.

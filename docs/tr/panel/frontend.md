@@ -176,8 +176,8 @@ ikisi aynı sürümde olsun.
 `@larakit/core` ve `@larakit/react`, sunucu tarafıyla aynı sürümde olmalıdır. Sunucu kendi sürümünü <!-- go -->`larakit.Version()`<!-- /go --><!-- rust -->`larakit::version()`<!-- /rust --> ile
 bildirir; `npx larakit install`'ın başlangıç panosu bunu gösterir.
 
-`npx larakit doctor` bunları karşılaştırır. Farklıysalar her birinin hangi sürümünü bulduğunu ve hangi npm sürümünü
-kurmanız gerektiğini söyler. Ayrıca sekiz sayfanın var olduğunu ve `app.tsx`'in `larakit(` çağırdığını denetler,
+`npx larakit doctor` bunları karşılaştırır. Farklıysalar her birinin hangi sürümünü bulduğunu söyler ve ikisini aynı
+sürüme taşıyan `npx larakit@latest upgrade` komutunu çalıştırmanızı ister. Ayrıca sekiz sayfanın var olduğunu ve `app.tsx`'in `larakit(` çağırdığını denetler,
 ardından uygulamanızın kendi doctor'ını çalıştırır.
 
 ```bash

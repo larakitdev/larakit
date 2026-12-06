@@ -7,7 +7,7 @@ description: Complete npx larakit CLI reference (install, upgrade, roles, make, 
 
 ## 1. Complete CLI Reference (`npx larakit ...`)
 
-`npx larakit --version` / `-v` prints the CLI's Larakit version; `npx larakit help` / `--help` / `-h` prints every command. Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work identically). Production needs Node only to run the app's Inertia SSR server, like any Inertia app.
+`npx larakit --version` / `-v` prints the CLI's Larakit version; `npx larakit help` / `--help` / `-h` lists the commands, one line each; `npx larakit help <command>` (or `<command> --help`) prints that command's options; an unknown command gets one line naming the closest one. `doctor` and `upgrade` say `npx larakit@latest upgrade` when `@larakit/*` and the server package differ; `upgrade` stops when the project is on a newer Larakit than the CLI. Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work identically). Production needs Node only to run the app's Inertia SSR server, like any Inertia app.
 
 | Command | Purpose |
 |---|---|
