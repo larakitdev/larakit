@@ -12,6 +12,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - An icon entry takes `TrueIcon`/`FalseIcon` (`true_icon`/`false_icon`) again, to draw a true-or-false value as an
   icon. 0.5.0's check refused it and the panel didn't start.
 - The `larakit` crate no longer depends on `flate2`, which it didn't use.
+- `npx larakit install` with roles makes the first admin's account the super admin when that email has an account
+  already. It skipped the admin before, so nobody could see anything in the panel. `larakit:user` names the id of
+  the account that has the email.
 
 ## 0.5.0 (2026-12-06)
 

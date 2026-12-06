@@ -390,13 +390,16 @@ export async function installProject(dir, values) {
       }
       if (admin) {
         const made = await view.step('Admin created', async () => {
-          let out;
+          let out, existing = false;
           try {
             // The password goes in the environment: arguments show in the process list.
             out = await tools.app(['larakit:user', '--name', admin.name, '--email', admin.email], { env: { LARAKIT_USER_PASSWORD: admin.password } });
           } catch (error) {
-            if (/another account uses/i.test(error.message)) return { warn: 'Admin skipped', detail: `${admin.email} has an account already.` };
-            throw error;
+            if (!/another account uses/i.test(error.message)) throw error;
+            // The email has an account already: that account is the first admin, so with roles it becomes the
+            // super admin, or nobody could see anything in the panel.
+            out = error.message;
+            existing = true;
           }
           const id = out.match(/Their id is (\S+?)\.?\s*$/m)?.[1];
           if (id && hasRoles(dir, lang)) {
@@ -404,9 +407,10 @@ export async function installProject(dir, values) {
             if (text) {
               writeFileSync(join(dir, panelFile(lang)), text);
               if (lang === 'go') await run(dir, 'gofmt', ['-w', panelFile(lang)]);
-              return `${admin.email} · super admin`;
+              return existing ? { warn: 'Admin exists', detail: `${admin.email} had an account already; it is the super admin.` } : `${admin.email} · super admin`;
             }
           }
+          if (existing) return { warn: 'Admin skipped', detail: `${admin.email} has an account already.` };
           return admin.email;
         }).catch((error) => {
           code = 1;

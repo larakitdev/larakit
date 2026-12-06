@@ -62,7 +62,8 @@ Geçerli dizindeki projeye bir yönetim paneli ekler. Panelin sayfalarını proj
 1. Panelin yolu: `/admin`.
 2. Rollerin ve izinlerin veritabanında tutulup tutulmayacağı: No.
 3. İlk yönetici: bir e-posta, bir ad ve gizli yazılan bir şifre. Şifreyi boş bırakırsanız rastgele bir şifre üretilir
-   ve sonda bir kez gösterilir. Roller açıksa ilk yönetici, her şeyi yapabilen bir süper yöneticidir.
+   ve sonda bir kez gösterilir. Roller açıksa ilk yönetici, her şeyi yapabilen bir süper yöneticidir. E-postanın zaten
+   bir hesabı varsa süper yönetici o hesap olur ve şifresi değişmez.
 
 Ardından her adımı, çalışırken bir spinner ile gösterir:
 
@@ -425,6 +426,7 @@ cargo run -- larakit:user
 <!-- /rust -->
 
 Yeni kullanıcının id'sini yazdırır. Roller açıksa her şeyi yapabilmesi için bu id'yi süper yöneticilere ekleyin.
+E-postayı başka bir hesap kullanıyorsa durur ve o hesabın id'sini yazdırır.
 
 ## doctor
 

@@ -119,6 +119,13 @@ for (const [lang, config] of Object.entries(suites)) {
       assert.doesNotMatch(again, /Admin created/);
       assert.deepEqual([...files, config.panel, '.env'].map(read), state);
       assert.equal(existsSync(path('.larakit-install.lock')), false);
+
+      // The admin's email has an account that isn't a super admin, such as one from before roles: install makes
+      // that account the super admin, or nobody could see anything in the panel.
+      writeFileSync(path(config.panel), read(config.panel).replace(/(SuperAdmins: \[\]string\{|super_admins\(\[)[^}\]]*/, '$1'));
+      const existing = ok(install(dir, opts, env));
+      assert.match(existing, /▲ {2}Admin exists +ada@example\.com had an account already; it is the super admin\./);
+      assert.deepEqual([...files, config.panel, '.env'].map(read), state);
     } finally {
       rmSync(work, { recursive: true, force: true });
     }

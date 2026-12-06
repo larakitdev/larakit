@@ -62,7 +62,8 @@ Inertia and React frontend. The command asks three questions, each with a defaul
 1. The panel's path: `/admin`.
 2. Whether to keep roles and permissions in the database: No.
 3. The first admin: an email, a name and a password, which is hidden. Leave the password empty for a random one,
-   shown once at the end. With roles on, the first admin is a super admin, who may do everything.
+   shown once at the end. With roles on, the first admin is a super admin, who may do everything. When the email
+   has an account already, that account becomes the super admin and keeps its password.
 
 Then it shows each step, with a spinner while it runs:
 
@@ -418,7 +419,8 @@ cargo run -- larakit:user
 ```
 <!-- /rust -->
 
-It prints the new user's id. With roles on, add that id to the super admins to let them do everything.
+It prints the new user's id. With roles on, add that id to the super admins to let them do everything. When another
+account has the email, it stops and prints that account's id.
 
 ## doctor
 
