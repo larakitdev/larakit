@@ -224,13 +224,35 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   assert.match(goResCode, /func BlogPost\(\) \*larakit\.Resource\[models\.BlogPost\]/);
   assert.match(goResCode, /larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)/);
 
+  // A page is a server file and the Inertia component that draws it; --dry-run writes neither.
+  const dry = run(goApp, 'page', 'sales-report', '--dry-run');
+  assert.equal(dry.code, 0, dry.out);
+  assert.match(dry.out, /Would create admin\/sales_report\.go .* and resources\/js\/larakit\/components\/pages\/SalesReport\.tsx/);
+  assert.ok(!existsSync(join(goApp, 'admin/sales_report.go')));
   const goPage = run(goApp, 'page', 'sales-report');
   assert.equal(goPage.code, 0, goPage.out);
-  assert.match(readFileSync(join(goApp, 'admin/sales_report.go'), 'utf8'), /larakit\.NewPage\("sales-report", "Sales Report"\)/);
+  const goPageCode = readFileSync(join(goApp, 'admin/sales_report.go'), 'utf8');
+  assert.match(goPageCode, /larakit\.NewPage\("sales-report", "Sales Report"\)/);
+  assert.match(goPageCode, /Component\("pages\/SalesReport"\)/);
+  assert.match(goPageCode, /Calls\(larakit\.HeaderAction\("hello"/);
+  const goView = readFileSync(join(goApp, 'resources/js/larakit/components/pages/SalesReport.tsx'), 'utf8');
+  assert.match(goView, /export default function SalesReport\(\{ data, run \}: PageProps<Data>\)/);
+  assert.match(goView, /run\('hello'\)/);
+  // The component is never overwritten without --force, even when the server file is gone.
+  rmSync(join(goApp, 'admin/sales_report.go'));
+  const viewKept = run(goApp, 'page', 'sales-report');
+  assert.equal(viewKept.code, 2, viewKept.out);
+  assert.match(viewKept.out, /SalesReport\.tsx already exists/);
 
   const goWidget = run(goApp, 'widget', 'revenue_summary');
   assert.equal(goWidget.code, 0, goWidget.out);
-  assert.match(readFileSync(join(goApp, 'admin/revenue_summary.go'), 'utf8'), /larakit\.Stats\("revenue-summary", "Revenue Summary"/);
+  assert.match(readFileSync(join(goApp, 'admin/revenue_summary.go'), 'utf8'), /larakit\.ComponentWidget\("revenue-summary", "Revenue Summary", "widgets\/RevenueSummary"/);
+  assert.match(readFileSync(join(goApp, 'resources/js/larakit/components/widgets/RevenueSummary.tsx'), 'utf8'), /ComponentWidgetProps<Data>/);
+  const goStats = run(goApp, 'widget', 'orders_today', '--stats');
+  assert.equal(goStats.code, 0, goStats.out);
+  assert.match(readFileSync(join(goApp, 'admin/orders_today.go'), 'utf8'), /larakit\.Stats\("orders-today", "Orders Today"/);
+  assert.ok(!existsSync(join(goApp, 'resources/js/larakit/components/widgets/OrdersToday.tsx')));
+  assert.equal(run(goApp, 'page', 'Other', '--stats').code, 2);
 
   // Refuses overwrite without --force, overwrites with --force.
   writeFileSync(join(goApp, 'admin/blog_post.go'), '// custom\n');
@@ -295,6 +317,23 @@ pub fn panel() -> Panel {
   const rustWidget = run(rustApp, 'widget', 'DailyStats');
   assert.equal(rustWidget.code, 0, rustWidget.out);
   assert.match(readFileSync(join(rustApp, 'src/admin/daily_stats.rs'), 'utf8'), /pub fn widget\(\) -> Widget/);
+  assert.match(readFileSync(join(rustApp, 'src/admin/daily_stats.rs'), 'utf8'), /component_widget\("daily-stats", "Daily Stats", "widgets\/DailyStats"/);
+  assert.match(rustWidget.out, /\.dashboard\(\[daily_stats::widget\(\)\]\)/);
+
+  // A widget goes on the dashboard of the panel that larakit install made: into its list, or a new one.
+  writeFileSync(panelPath, `pub fn panel() -> Panel {
+    Panel::new("Admin", "/admin", |_| true)
+        .dashboard([sales::widget()])
+}
+`);
+  assert.equal(run(rustApp, 'widget', 'Visits').code, 0);
+  assert.match(readFileSync(panelPath, 'utf8'), /^mod visits;\n\npub fn panel/);
+  assert.match(readFileSync(panelPath, 'utf8'), /\.dashboard\(\[sales::widget\(\), visits::widget\(\)\]\)/);
+  writeFileSync(panelPath, 'pub fn panel() -> Panel {\n    Panel::new("Admin", "/admin", |_| true)\n}\n');
+  assert.equal(run(rustApp, 'widget', 'Visits', '--force').code, 0);
+  assert.match(readFileSync(panelPath, 'utf8'), /\| true\)\n {8}\.dashboard\(\[visits::widget\(\)\]\)\n\}/);
+  assert.match(readFileSync(join(rustApp, 'src/admin/analytics.rs'), 'utf8'), /\.component\("pages\/Analytics"\)/);
+  assert.ok(existsSync(join(rustApp, 'resources/js/larakit/components/pages/Analytics.tsx')));
 
   // Explicit --lang overrides auto-detection in a neutral directory.
   const neutral = join(work, 'make-neutral');
