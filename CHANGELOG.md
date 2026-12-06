@@ -43,6 +43,13 @@ what is left to do by hand with file and line. When the build breaks, every file
 - `npx larakit hooks publish` is gone: the server fills render hooks with `RenderHook` / `.render_hook(...)`, a
   plugin's ui with `hooks`. `npx larakit ui publish` writes `.tsx` components, and `theme publish` writes
   `resources/css/larakit-theme.css`. `install --super` is gone: the first admin install creates is the super admin.
+- Rust `list_roles()` takes no tenant and works in the active tenant, like the other role functions;
+  `list_roles_for_tenant(tenant)` names one.
+- A count summary counts the values that aren't empty, in Go and Rust alike: Rust resources counted rows. A Rust
+  resource's summary must name a model column, and two summaries of one kind on a column are refused, at start.
+- Infolist entries are checked the same way in Go and Rust when the app starts: a setting on a kind of entry that
+  doesn't draw it, such as a size on an icon, stops the app with a message.
+- The user menu's profile is at `{path}/profile`. Links that start with `#/` still work through a redirect.
 
 ### Added
 
@@ -83,6 +90,16 @@ what is left to do by hand with file and line. When the build breaks, every file
 
 - `npx larakit make resource` and `make page` add the new resource or page to a Go `admin/admin.go`, as Rust did.
 - The agent skills describe 0.5.
+- Go data screens group rows, poll, and take part in the global search, and `Data[map[string]any]` shows JSON
+  rows; Rust data screens have row and header actions, `icon_actions` and `text_buttons`.
+- A Go relation manager gives the child's form the parent's key before it is read, and `larakit.ParentRecord[P](ctx)`
+  returns the parent. Relation managers are drawn below a record's form in a dialog or a drawer too.
+- Go `GetRole(ctx, name)`, Rust `get_role(name)`.
+- Rust uploads take plain text files (`txt`, `json`, `csv`, `tsv`), as Go does.
+- The `button` part gets the button's `color`, `variant`, `size`, `icon`, `iconOnly` and `data-lk`.
+- `ResourceTable`, `RecordForm` and `InfolistView` take a resource page's own `screen`.
+- `npx larakit roles install`, and `install --roles`, turn on the Roles screen too. `plugin add` takes a git
+  repository URL with the plugin's folder after it.
 
 ## 0.4.5 (2026-12-05)
 
