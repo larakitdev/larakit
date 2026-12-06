@@ -318,6 +318,11 @@ export type TenantChosen = {
   tenant: string;
 };
 
+/** POST {p}/preview {role}: the role the panel is seen as from now on, kept in the session for pages and JSON endpoints alike. 403 when the visitor may not see the panel as that role, 404 for an unknown role. DELETE {p}/preview ends it (204). */
+export type PreviewStarted = {
+  role: string;
+};
+
 /** A part of the panel's layout that the application can draw with its own component: the brand and every part a plugin can replace. Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other. The component's props are drawn in the browser, not sent: @larakit/react types them, one type for each part (LayoutPartProps: BrandProps, NavProps, TableProps, ...), and gives each data, partKey and Default. */
 export type LayoutPart = "brand" | "nav" | "topbar" | "tenantSwitcher" | "header" | "breadcrumb" | "table" | "cell" | "badge" | "empty" | "pagination" | "filters" | "form" | "field" | "button" | "section" | "tabs" | "modal" | "dashboard" | "widget" | "stat" | "toast" | "loading";
 

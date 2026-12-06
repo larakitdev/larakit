@@ -24,6 +24,8 @@ frontend. The application's Inertia middleware must be in the `web` group. The J
 | `POST {p}/{screen}` | JSON body as for `POST {p}/api/{screen}`. 303 to the list (with the address's query) and `flash.larakit`, or back with `errors` |
 | `PUT {p}/{screen}/{id}` | JSON body and `X-Larakit-Version` as for `PUT {p}/api/{screen}/{id}`. 303 to the list, back with `errors`, or, when someone else saved the record since, back with a `danger` flash and nothing written |
 | `POST {p}/{screen}/{id}/actions/{action}` | 303 to the list with the action's message as `flash.larakit` |
+| `POST {p}/preview` | JSON `{role}`: sees the panel as that role from now on, kept in the session for every page and JSON endpoint after it. `{role}`; 403 when the visitor may not see the Roles screen or lacks a permission of the role, 404 for an unknown role, and nothing changes. The kit then visits the dashboard |
+| `DELETE {p}/preview` | Ends the preview: 204. The kit then visits the page again, with the visitor's own menu |
 | `POST {p}/tenant` | JSON `{tenant}`: keeps the tenant in the session, for every page and JSON endpoint after it, and ends a role's preview. `{tenant}`, or 403 `{message}` for a tenant the visitor may not see; 404 without tenancy. The switcher then visits the page again |
 
 The rules of the JSON endpoints hold on these too: 403 before anything else for what the visitor may not do, a field
@@ -683,11 +685,22 @@ the visitor doesn't have is left out when they save a role. A role with a permis
 403 to a change or a delete, a bulk delete skips it, and its `can` says so. With multi-tenancy, roles belong to the
 active tenant. See `conformance/roles.json` and `conformance/attacks.json`.
 
-The panel can be seen as a role. An `/api/` request with `X-Larakit-As: <role key>` is answered with that role's
-permissions instead of the visitor's: the rules in code still apply, and anything but `GET` and `HEAD` answers
-`403 {message}`. Only a visitor who sees the Roles screen and has every permission of the role may ask (403
-otherwise, 404 for an unknown role). `/api/panel` then has `preview: {role, label}`. A role the visitor may see as
-has `can.preview: <role key>` in the list, but not during a preview.
+The panel can be seen as a role. `POST {p}/preview {role}` keeps the role in the session, so pages, JSON endpoints,
+a reload and a new tab all answer with that role's permissions instead of the visitor's; `DELETE {p}/preview` ends
+it, and so does choosing a tenant. The rules in code still apply. Nothing is saved: every request in the panel but
+`GET` and `HEAD` is refused, `403 {message}` on `/api/` and a `danger` flash with 303 back on a page. That covers
+creates, updates, deletes, row, header, bulk, page, record page, topbar and render hook actions, inline cells,
+imports, reordering, uploads, new options, relation managers, page forms, the profile, notifications marked read and
+plugins' own routes. `{p}/preview`, `{p}/tenant` and `{p}/logout` are not refused. Only a visitor who sees the Roles
+screen and has every permission of the role may start one (403 otherwise, 404 for an unknown role), so a preview
+never gives more than the visitor has. When that stops being true (the role was deleted, or the visitor lost one of
+its permissions), the preview ends by itself on the next request instead of refusing it. `/api/panel` and the
+`larakit` prop then have `preview: {role, label}`, which the kit draws as a bar on the server's first render. A role
+the visitor may see as has `can.preview: <role key>` in the list, but not during a preview.
+
+An `/api/` request may also name the role with `X-Larakit-As: <role key>` (the embedded UI does, until it is
+removed); it is checked the same way but kept for that request only, and a role the visitor may not see as is 403
+or 404. Pages ignore the header, and `@larakit/react` never sends it.
 
 A `checkboxes` field with `RolesField` (Go) / `roles_field` (Rust) gives a person roles in their own form. Its
 `options` are the roles; one that has a permission the visitor lacks has `disabled: true` and is kept as it was. It is
@@ -763,6 +776,10 @@ the key in `X-Inertia-Except-Once-Props` keeps its own copy, and any change to w
 Each page there and each page a test asks for must follow `pages.schema.json`. Go puts the keys of every object of
 a table and a record in order, so the same page is the same bytes on every request; Rust writes them in the order
 it makes them. Go and Rust differ in key order, so a page is compared as JSON, not as bytes.
+
+`conformance/preview.json` runs against the role panel with a relation manager (users' posts), a topbar action and a
+render hook's action added, and sends the session's cookie back: every address that would save is refused while a
+role is previewed, and what was there before is still there afterwards.
 
 `conformance/tenant.json` runs against a panel with two tenants, Acme (the drafts) and Beta (the published posts);
 `X-User: bob` may see only Beta. Its cases send the session's cookie back, as a browser does.

@@ -231,6 +231,17 @@
           "type": "string"
         }
       }
+    },
+    "preview": {
+      "title": "PreviewStarted",
+      "description": "POST {p}/preview {role}: the role the panel is seen as from now on, kept in the session for pages and JSON endpoints alike. 403 when the visitor may not see the panel as that role, 404 for an unknown role. DELETE {p}/preview ends it (204).",
+      "type": "object",
+      "required": ["role"],
+      "properties": {
+        "role": {
+          "type": "string"
+        }
+      }
     }
   }
 }

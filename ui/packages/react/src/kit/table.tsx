@@ -132,7 +132,7 @@ export function Rows({ resource, columns, rows, loading, actions, sort, onSort, 
       map.set(row.id, [
         ...(onView ? [builtIn('view', t('table.view'), 'eye', viewButton, iconActions, () => onView(row.id))] : []),
         ...(row.can.update ? [builtIn('edit', t('table.edit'), 'edit', editButton, iconActions, () => onEdit(row.id))] : []),
-        ...(row.can.preview ? [builtIn('preview', t('roles.preview'), 'eye', { inMenu: true }, iconActions, () => setPreviewRole(row.can.preview!))] : []),
+        ...(row.can.preview ? [builtIn('preview', t('roles.preview'), 'eye', { inMenu: true }, iconActions, () => { setPreviewRole(row.can.preview!).catch((e) => complain(fail(e))); })] : []),
         ...(onPage ? pages.map((p) => ({ name: 'page-' + p.name, label: p.label, icon: p.icon, menu: true, run: () => onPage(row.id, p.name) })) : []),
         ...actions.filter((a) => row.can.actions.includes(a.name)).map((a) => ({
           name: 'action-' + a.name, label: a.label, icon: a.icon, color: a.color, variant: a.variant, size: a.size, danger: a.danger,

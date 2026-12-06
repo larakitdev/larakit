@@ -224,15 +224,20 @@ export function setLoadingDelay(ms?: number) {
 export const previewRole = () => '';
 /**
  * Starts or ends seeing the panel as a role. The server keeps it in the session, so a new tab, a reload or a plain
- * link sees the panel the same way; the page is visited again.
+ * link sees the panel the same way; the page is visited again. A role the visitor may not see the panel as is refused
+ * (403/404): then nothing changes and the server's message is thrown. No `X-Larakit-As` header is ever sent.
  */
 export async function setPreviewRole(role: string) {
   const token = xsrfToken();
-  await fetch(panelPath + '/preview', {
+  const res = await fetch(panelPath + '/preview', {
     method: role ? 'POST' : 'DELETE',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(token ? { 'X-XSRF-TOKEN': token } : {}) },
     body: role ? JSON.stringify({ role }) : undefined,
   });
+  if (role && !res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, data.message || t('form.requestFailed', { status: res.status }), data.errors, data);
+  }
   location.assign(role ? panelPath : location.href);
 }
 
