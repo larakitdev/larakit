@@ -1,5 +1,7 @@
 import { router } from '@inertiajs/react';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, Suspense, useContext, useEffect, useState, type ComponentType } from 'react';
+import { component as appComponent, Missing } from '../components';
+import type { ComponentWidgetProps } from '../plugins';
 import { Btn, PageHeader } from './button';
 import { Cell } from './cell';
 import { Area, Bars, Columns, DataTable, Doughnut, Key, Line, Pie, full, short, ticks } from './charts';
@@ -218,7 +220,7 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
           )}
         </div>
         {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={() => { setError(''); setAgain((n) => n + 1); }}>{t('page.tryAgain')}</button></p>}
-        {data === undefined ? !error && wait && <Loading kind="widget" widgetType={widget.type} /> : <div className={'transition-opacity duration-150 motion-reduce:transition-none ' + (old ? 'opacity-50' : '')}><Content widget={widget} data={data} panel={panel} /></div>}
+        {data === undefined ? !error && wait && <Loading kind="widget" widgetType={widget.type} /> : <div className={'transition-opacity duration-150 motion-reduce:transition-none ' + (old ? 'opacity-50' : '')}><Content widget={widget} data={data} panel={panel} reload={() => setAgain((n) => n + 1)} /></div>}
       </section>
     ) }} />
   );
@@ -226,8 +228,18 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
 
 const DefaultWidget = ({ children }: Parts['widget']) => <>{children}</>;
 
-function Content({ widget, data, panel }: { widget: Widget; data: unknown; panel: Panel }) {
+function Content({ widget, data, panel, reload }: { widget: Widget; data: unknown; panel: Panel; reload: () => void }) {
   const t = useT();
+  if (widget.type === 'component' && widget.component) {
+    // The application's own component, that the server's ComponentWidget (Go) or component_widget (Rust) names.
+    const Drawn = appComponent(widget.component) as ComponentType<ComponentWidgetProps> | null;
+    if (!Drawn) return <Missing name={widget.component} />;
+    return (
+      <Guard fallback={<p role="alert" className="danger text-sm">{t('page.wentWrong')}</p>}>
+        <Suspense fallback={null}><Drawn data={data as Record<string, unknown>} reload={reload} /></Suspense>
+      </Guard>
+    );
+  }
   if (widget.type === 'stats') return <Stats stats={(data as { stats: Stat[] }).stats} panel={panel} empty={widget.empty} assistive={widget.assistive} />;
   if (widget.type === 'list') return <List data={data as ListData} panel={panel} screen={widget.screen} empty={widget.empty} assistive={widget.assistive} />;
   if (widget.type.includes('/')) {

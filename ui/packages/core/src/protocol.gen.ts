@@ -201,9 +201,9 @@ export type PageProps = {
   /** Where the panel lives, such as /admin. */
   path?: string;
   errors: Errors;
-  /** The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: the plugin's ui draws it. */
+  /** The page, as an item of pages in GET {p}/api/panel. A page with a component is drawn by the application's component that it names. A plugin's page has only type, label, icon, group and actions (its buttons): the plugin's ui draws it. */
   page?: Record<string, unknown>;
-  /** Where the page's own JSON requests go, under {p}/api/pages/: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}. */
+  /** Where the page is: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}. Its own JSON requests go under {p}/api/{at}, or {p}/api/{plugin}/{page} for a plugin's page: its buttons and calls run at POST …/actions/{name}. */
   at?: string;
   /** For a page of a record: the list it belongs to. */
   back?: {
@@ -212,7 +212,7 @@ export type PageProps = {
   };
   /** For a page of a record: the record's key. */
   record?: string;
-  /** For a plugin's page: what its Load (Go) or load (Rust) answered, which the plugin's component draws. A partial reload of data loads it again. */
+  /** For a page with a component and a plugin's page: what its Load (Go) or load (Rust) answered, {} without one, which the component draws. A page of widgets has none. A partial reload of data loads it again. */
   data?: Record<string, unknown>;
   /** For a plugin's page: what follows the page in the address, 42 in /admin/stars/ratings/42, still encoded; empty without one. */
   rest?: string;
@@ -779,6 +779,8 @@ export type Widget = {
   name: string;
   label: string;
   type: string;
+  /** For a widget of type component (Go: ComponentWidget, Rust: component_widget): the application's component that draws its body, under resources/js/larakit/components/, such as widgets/Revenue. It gets the widget's data and reload; Larakit draws the card, title, links, filters, loading and errors. */
+  component?: Component;
   wide: boolean;
   poll: number;
   screen?: string;

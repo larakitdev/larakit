@@ -8,7 +8,7 @@ import type { MenuPage } from './kit/api';
 import { AuthApp, type AuthInfo } from './kit/auth';
 import { PageHeader } from './kit/button';
 import { Dashboard as KitDashboard, PanelPage as KitPanelPage } from './kit/dashboard';
-import { PluginPage } from './kit/page';
+import { AppPage, PluginPage } from './kit/page';
 import { ProfilePage } from './kit/profile';
 
 /** The panel's start: its widgets, with the dates they cover when the panel has them. `GET {p}`. */
@@ -24,12 +24,13 @@ export function DashboardPage({ larakit, path, dashboard }: DashboardPageProps) 
 }
 
 /**
- * One of the panel's own pages, with its widgets, form and actions; a page of a record, with the way back to its
- * list; or a plugin's page. `GET {p}/{page}`, `{p}/{screen}/{id}/{page}` and `{p}/{plugin}/{page}`.
+ * One of the panel's own pages, with its widgets, form and actions, or drawn by the application's component that
+ * the page names; a page of a record, with the way back to its list; or a plugin's page. `GET {p}/{page}`,
+ * `{p}/{screen}/{id}/{page}` and `{p}/{plugin}/{page}`.
  */
 export function PanelPage({ larakit, path, page, at, back, data, rest }: PanelPageProps) {
   const kit = useMemo(() => kitFor(larakit, path), [larakit, path]);
-  const shown = page as MenuPage & { type?: string };
+  const shown = page as MenuPage & { type?: string; component?: string };
   const panel = useMemo(() => kitPanel(larakit), [larakit]);
   const plugin = at.startsWith('plugins/');
   // A record's page is in the menu as its screen.
@@ -39,7 +40,9 @@ export function PanelPage({ larakit, path, page, at, back, data, rest }: PanelPa
       <Head title={shown.label} />
       {plugin
         ? <PluginPage page={shown as MenuPage & { type: string }} data={data} path={rest ?? ''} base={path} plugins={larakit.plugins} />
-        : <KitPanelPage key={at} page={shown} panel={panel} at={at} back={back} />}
+        : shown.component && !back
+          ? <AppPage key={at} page={shown as MenuPage & { component: string }} data={data} base={path} />
+          : <KitPanelPage key={at} page={shown} panel={panel} at={at} back={back} />}
     </PanelLayout>
   );
 }

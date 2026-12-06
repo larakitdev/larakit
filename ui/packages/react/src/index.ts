@@ -12,6 +12,7 @@ export { useLarakit, LarakitProvider, type Larakit } from './context';
 export {
   definePlugin, pluginApi,
   type LarakitPlugin, type PluginColumnProps, type PluginFieldProps, type PluginWidgetProps, type PluginPageProps,
+  type PageProps, type RunResult, type ComponentWidgetProps,
   type PluginBarProps, type PluginHookProps, type AppParts, type PluginParts,
 } from './plugins';
 export { Field, FieldFrame, Control, type FieldArgs, type ControlProps } from './Field';

@@ -367,7 +367,8 @@ function stack(Upper: ComponentType<any>, Lower: ComponentType<any>, plugin: boo
   return made;
 }
 
-function Missing({ name }: { name: string }) {
+/** Says that the application has no component by this name. */
+export function Missing({ name }: { name: string }) {
   return (
     <span data-lk="missing-component" role="alert" className="block rounded-(--lk-radius) p-2 text-xs ring-1 ring-(--lk-danger) text-(--lk-danger)">
       Larakit: there is no resources/js/larakit/components/{name}.tsx, or app.tsx doesn't pass it to larakit(&#123; components &#125;). Run larakit:doctor.

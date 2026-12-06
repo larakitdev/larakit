@@ -179,10 +179,10 @@ export type Panel = { profile?: boolean; logo?: string; logoDark?: string; icons
 export type PanelMeta = Panel;
 export type PanelInfo = Panel;
 /** A page in the menu: a plugin's, with a type, or the panel's own, with a name, widgets and actions. */
-export type MenuPage = { type?: string; name?: string; label: string; icon?: string; group?: string; description?: string; actions?: Action[]; widgets?: Widget[]; form?: { fields: Field[]; items?: Place[]; columns?: number; canSave: boolean } };
+export type MenuPage = { type?: string; name?: string; component?: string; label: string; icon?: string; group?: string; description?: string; actions?: Action[]; widgets?: Widget[]; form?: { fields: Field[]; items?: Place[]; columns?: number; canSave: boolean } };
 export type WidgetFilter = { name: string; label: string; options: Choice[]; default?: string | number | boolean; placeholder?: string };
-export type WidgetType = 'stats' | 'list' | 'bar' | 'column' | 'line' | 'area' | 'doughnut' | 'pie' | (string & {});
-export type Widget = { name: string; label: string; type: WidgetType; wide: boolean; poll: number; screen?: string; links?: { label: string; href: string }[]; empty?: string; filters?: WidgetFilter[]; deferFilters?: boolean; assistive?: string };
+export type WidgetType = 'stats' | 'list' | 'bar' | 'column' | 'line' | 'area' | 'doughnut' | 'pie' | 'component' | (string & {});
+export type Widget = { name: string; label: string; type: WidgetType; component?: string; wide: boolean; poll: number; screen?: string; links?: { label: string; href: string }[]; empty?: string; filters?: WidgetFilter[]; deferFilters?: boolean; assistive?: string };
 export type Stat = { label: string; value: unknown; note: string; screen: string; href?: string; icon?: string; color?: string; chart?: number[] };
 export type Point = { label: string; value: number; href?: string };
 export type Series = { label: string; values: number[] };
