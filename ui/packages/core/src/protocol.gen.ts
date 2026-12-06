@@ -209,7 +209,7 @@ export type ProfileProps = {
   errors: Errors;
 };
 
-/** The props of larakit/Error: a page in the panel that is forbidden (403), not found (404) or failed (500), drawn with the panel's menu. JSON requests and failures in debug mode answer as before. */
+/** The props of larakit/Error: a page in the panel that is forbidden (403), not found (404) or failed (500), drawn with the panel's menu and the layout part error. Every Inertia visit inside the panel, of any method, gets it; a whole page gets the application's own error page when it has one; JSON requests and failures in debug mode answer as before. See README, Error pages, and conformance/errors.json. */
 export type ErrorProps = {
   larakit?: Panel;
   /** Where the panel lives, such as /admin. */
@@ -323,8 +323,8 @@ export type PreviewStarted = {
   role: string;
 };
 
-/** A part of the panel's layout that the application can draw with its own component: the brand and every part a plugin can replace. Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other. The component's props are drawn in the browser, not sent: @larakit/react types them, one type for each part (LayoutPartProps: BrandProps, NavProps, TableProps, ...), and gives each data, partKey and Default. */
-export type LayoutPart = "brand" | "nav" | "topbar" | "tenantSwitcher" | "header" | "breadcrumb" | "table" | "cell" | "badge" | "empty" | "pagination" | "filters" | "form" | "field" | "button" | "section" | "tabs" | "modal" | "dashboard" | "widget" | "stat" | "toast" | "loading";
+/** A part of the panel's layout that the application can draw with its own component: the brand, every part a plugin can replace, and error (the body of larakit/Error, a page of the panel that is forbidden, not found or failed). Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other. The component's props are drawn in the browser, not sent: @larakit/react types them, one type for each part (LayoutPartProps: BrandProps, NavProps, TableProps, ...), and gives each data, partKey and Default. */
+export type LayoutPart = "brand" | "nav" | "topbar" | "tenantSwitcher" | "header" | "breadcrumb" | "table" | "cell" | "badge" | "empty" | "pagination" | "filters" | "form" | "field" | "button" | "section" | "tabs" | "modal" | "dashboard" | "widget" | "stat" | "toast" | "loading" | "error";
 
 /** A rule on another field's value, which the browser follows: the field's value is one of values, or not with not. */
 export type Condition = {

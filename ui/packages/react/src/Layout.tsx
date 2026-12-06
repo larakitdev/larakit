@@ -5,7 +5,7 @@ import { type BrandProps, type NavProps, type PartOwn, type TenantSwitcherProps,
 import { LarakitProvider, type Larakit } from './context';
 import { api, changed, fail, setLoadingDelay, setPanelPath, setPreviewRole, setTenant } from './kit/api';
 import { Icon } from './kit/icons';
-import { I18nProvider, setI18n, useT } from './kit/i18n';
+import { I18nProvider, setI18n, t, useT } from './kit/i18n';
 import { complain, Notices, say } from './kit/notice';
 import { Shell } from './kit/shell';
 import { useTheme } from './kit/theme';
@@ -29,6 +29,7 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
     icon: m.icon || undefined, group: m.group || undefined, badge: badges[m.name],
   }));
   const shell = useMemo(() => kitPanel(panel), [panel]);
+  useExpiredVisits(path);
   // A link or bookmark of the old panel opens the page at its real address, also a `#/...` link on this page.
   useEffect(() => {
     const go = () => { const to = hashAddress(location.hash, path); if (to) router.visit(to, { replace: true }); };
@@ -51,6 +52,35 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
       </I18nProvider>
     </LarakitProvider>
   );
+}
+
+/** A visit sent again after a 419, with a new token: a second 419 is a session that ended. */
+const again = 'X-Larakit-Again';
+
+/**
+ * An Inertia visit that a stale token turned away (419) is sent once more with a new one, as the kit's JSON requests
+ * are. When that is turned away too, the session has ended: the page stays and says so, instead of Inertia's modal
+ * with the framework's page. Every other answer that isn't a page is left to Inertia: the panel's own 403, 404 and
+ * 500 are pages (larakit/Error), and a failure in debug mode is the framework's page, which Inertia shows over this one.
+ */
+function useExpiredVisits(path: string) {
+  useEffect(() => {
+    let last: (NonNullable<Parameters<typeof router.visit>[1]> & { url: URL }) | undefined;
+    const offBefore = router.on('before', (e) => { last = e.detail.visit as never; });
+    const offException = router.on('httpException', (e) => {
+      const { status, headers } = e.detail.response;
+      if (status !== 419 || headers['x-inertia']) return;
+      e.preventDefault();
+      const visit = last;
+      if (!visit || visit.headers?.[again]) { complain(t('page.sessionExpired')); return; }
+      // Any answer of the panel brings a new token.
+      void fetch(path + '/api/panel', { headers: { Accept: 'application/json' } }).catch(() => undefined).then(() => {
+        const { url, ...options } = visit;
+        router.visit(url.pathname + url.search + url.hash, { ...options, headers: { ...visit.headers, [again]: '1' } });
+      });
+    });
+    return () => { offBefore(); offException(); };
+  }, [path]);
 }
 
 /**

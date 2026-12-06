@@ -10,6 +10,7 @@ import { larakit, type Customizable } from './components';
 import { kitFor, LarakitProvider } from './context';
 import { Dashboard } from './Dashboard';
 import { panel, screen } from './fixtures';
+import { ErrorView } from './PanelPages';
 import { ResourceIndex } from './pages';
 
 afterEach(cleanup);
@@ -88,7 +89,7 @@ async function visit(props: IndexProps) {
 
 describe('every part of the layout', () => {
   it('is listed by the protocol', () => {
-    expect(listed).toHaveLength(23);
+    expect(listed).toHaveLength(24);
   });
 
   it('has a props type that @larakit/react exports', () => {
@@ -116,6 +117,13 @@ describe('every part of the layout', () => {
         ]} data={{ sales: { stats: [{ label: 'Revenue', value: 12, screen: 'orders' }] } }} />
       </LarakitProvider>,
     );
+    cleanup();
+    await act(async () => {
+      await createInertiaApp({
+        page: { component: 'larakit/Error', props: { path: '/admin', errors: {}, larakit: { ...panel('Shop'), parts }, status: 500 }, url: '/admin/nope', version: '1' } as never,
+        resolve: () => ErrorView as never, setup: ({ App, props }) => { render(<App {...props} />); },
+      });
+    });
     expect(listed.filter((p) => !seen.has(p))).toEqual([]);
     expect(warned).toEqual([]);
     for (const [part, all] of seen) {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Head, router } from '@inertiajs/react';
 import type { AuthPageProps as AuthProps, DashboardPageProps, ErrorPageProps, PanelPageProps, ProfilePageProps } from '@larakit/core';
+import { LayoutPart, type ErrorProps, type PartOwn } from './components';
 import { kitFor, useLarakit } from './context';
 import { kitPanel, PanelLayout } from './Layout';
 import type { MenuPage } from './kit/api';
@@ -70,15 +71,26 @@ function ErrorBody({ status }: { status: number }) {
   // A forbidden page reads as one that isn't there, so nobody learns what they may not open.
   const failed = status >= 500;
   const title = failed ? t('page.wentWrong', 'Something went wrong.') : t('page.notFound', 'Page not found');
+  const message = failed ? '' : t('page.notFoundBody', 'This page does not exist, or you may not open it.');
+  return (
+    <>
+      <Head title={title} />
+      <LayoutPart part="error" Default={DefaultError} props={{ status, title, message, home: path, retry: failed ? () => router.reload() : undefined }} />
+    </>
+  );
+}
+
+/** Larakit's own body of an error page: `part("error", ...)` replaces it. */
+function DefaultError({ status, title, message, home, retry }: PartOwn<ErrorProps>) {
+  const { t } = useLarakit();
   return (
     <div data-lk="error-page" data-status={status} className="mx-auto max-w-md py-16 text-center">
-      <Head title={title} />
       <p className="muted text-sm font-semibold tabular-nums">{status}</p>
       <h1 className="mt-2 text-2xl font-bold">{title}</h1>
-      <p className="muted mt-2">{failed ? '' : t('page.notFoundBody', 'This page does not exist, or you may not open it.')}</p>
+      {message && <p className="muted mt-2">{message}</p>}
       <div className="mt-6 flex justify-center gap-2">
-        {failed && <button type="button" className="btn" onClick={() => router.reload()}>{t('page.tryAgain', 'Try again')}</button>}
-        <a className="btn" href={path}>{t('page.goHome', 'Go to the start')}</a>
+        {retry && <button type="button" className="btn" onClick={retry}>{t('page.tryAgain', 'Try again')}</button>}
+        <a className="btn" href={home}>{t('page.goHome', 'Go to the start')}</a>
       </div>
     </div>
   );

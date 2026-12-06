@@ -205,13 +205,20 @@ export type ToastProps = Customizable<{ type: 'success' | 'danger'; message: str
 /** What shows while a part waits for the server: `part("loading", ...)`. */
 export type LoadingProps = Customizable<{ kind: 'page' | 'table' | 'form' | 'widget' }, Data>;
 
+/**
+ * The body of `larakit/Error`, a page of the panel that is forbidden (403), not found (404) or failed (500), inside the
+ * panel's menu: `part("error", ...)`. A 403 reads as a 404, so nobody learns what they may not open. `retry` is there
+ * only when the page failed.
+ */
+export type ErrorProps = Customizable<{ status: number; title: string; message: string; home: string; retry?: () => void }, Data>;
+
 /** The props of each part of the layout that `part(...)` can give to the application: one for every `LayoutPart`. */
 export type LayoutPartProps = {
   brand: BrandProps; nav: NavProps; topbar: TopbarProps; tenantSwitcher: TenantSwitcherProps; header: HeaderProps;
   breadcrumb: BreadcrumbProps; table: TableProps; cell: CellProps; badge: BadgeProps; empty: EmptyProps;
   pagination: PaginationProps; filters: FiltersProps; form: FormProps; field: FieldProps; button: ButtonProps;
   section: SectionProps; tabs: TabsProps; modal: ModalProps; dashboard: DashboardProps; widget: WidgetProps;
-  stat: StatProps; toast: ToastProps; loading: LoadingProps;
+  stat: StatProps; toast: ToastProps; loading: LoadingProps; error: ErrorProps;
 };
 
 // Every part of the protocol has its props, and nothing else does.

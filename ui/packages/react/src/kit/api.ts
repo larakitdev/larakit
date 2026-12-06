@@ -236,7 +236,7 @@ export async function setPreviewRole(role: string) {
   });
   if (role && !res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.message || t('form.requestFailed', { status: res.status }), data.errors, data);
+    throw new ApiError(res.status, failure(res.status, data), data.errors, data);
   }
   location.assign(role ? panelPath : location.href);
 }
@@ -254,7 +254,7 @@ export async function setTenant(tenant: string) {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.message || t('form.requestFailed', { status: res.status }), data.errors, data);
+    throw new ApiError(res.status, failure(res.status, data), data.errors, data);
   }
 }
 
@@ -277,11 +277,23 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
   // A login page that the application sent us to is not an answer.
   if (res.redirected && !(res.headers.get('content-type') ?? '').includes('json')) throw new ApiError(401, t('page.signedOut'));
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 || res.status === 419) throw new ApiError(401, t('page.signedOut'), {}, data);
-  if (!res.ok) throw new ApiError(res.status, data.message || t('form.requestFailed', { status: res.status }), data.errors, data);
+  if (res.status === 401) throw new ApiError(401, t('page.signedOut'), {}, data);
+  if (!res.ok) throw new ApiError(res.status, failure(res.status, data), data.errors, data);
   // Something changed, so the numbers in the menu may have too.
   if (method !== 'GET') dispatchEvent(new Event(changed));
   return data as T;
+}
+
+/**
+ * What a failed answer tells the visitor. A 419 that a new token didn't cure is a session that ended; a 5xx says the
+ * server failed, with the failure's own words only in debug mode, where the answer names the error. Inertia visits
+ * that get a 419 say the same (see PanelLayout).
+ */
+export function failure(status: number, data: { message?: unknown; error?: unknown }): string {
+  const message = typeof data.message === 'string' ? data.message : '';
+  if (status === 419) return t('page.sessionExpired');
+  if (status >= 500) return t('page.serverError') + (typeof data.error === 'string' && message ? ` (${message})` : '');
+  return message || t('form.requestFailed', { status });
 }
 
 /** The event after a request that changed something. */

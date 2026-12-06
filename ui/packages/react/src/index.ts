@@ -5,7 +5,7 @@ export {
   type BrandProps, type NavProps, type NavItem, type TopbarProps, type TenantSwitcherProps, type HeaderProps, type BreadcrumbProps,
   type TableProps, type CellProps, type BadgeProps, type EmptyProps, type PaginationProps, type FiltersProps, type FormProps,
   type FieldProps, type ButtonProps, type TabsProps, type ModalProps, type DashboardProps, type WidgetProps, type StatProps,
-  type ToastProps, type LoadingProps,
+  type ToastProps, type LoadingProps, type ErrorProps,
   type LayoutPartProps, type Setup,
 } from './components';
 export { useLarakit, LarakitProvider, type Larakit } from './context';

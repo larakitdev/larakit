@@ -248,6 +248,8 @@
       "page.nothingYet": "Nothing here for you yet",
       "page.nothingYetHint": "You can sign in, but no screen is open to you. Ask an administrator for access.",
       "page.pluginError": "This plugin does not work right now.",
+      "page.serverError": "Something went wrong on the server. Please try again.",
+      "page.sessionExpired": "Your session has expired. Reload the page and try again.",
       "page.signIn": "Sign in",
       "page.signedOut": "Please sign in again.",
       "page.tooLong": "It took too long.",
