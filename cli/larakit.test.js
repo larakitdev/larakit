@@ -343,6 +343,60 @@ pub fn panel() -> Panel {
   assert.ok(existsSync(join(neutral, 'src/admin/about.rs')));
 });
 
+test("make page --resource writes the component of a resource's own page and names it in the resource", () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'make', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  const goApp = join(work, 'own-go');
+  mkdirSync(goApp);
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.2.0\n');
+  assert.equal(run(goApp, 'resource', 'Orders').code, 0);
+  const before = readFileSync(join(goApp, 'admin/orders.go'), 'utf8');
+  const dry = run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit', '--dry-run');
+  assert.equal(dry.code, 0, dry.out);
+  assert.match(dry.out, /Would create resources\/js\/larakit\/components\/orders\/Edit\.tsx\.\nWould name it in admin\/orders\.go\./);
+  assert.equal(readFileSync(join(goApp, 'admin/orders.go'), 'utf8'), before);
+  const made = run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit');
+  assert.equal(made.code, 0, made.out);
+  // Only the component is written; the server file gets one call, and no page of its own.
+  assert.ok(!existsSync(join(goApp, 'admin/edit.go')));
+  const go = readFileSync(join(goApp, 'admin/orders.go'), 'utf8');
+  assert.match(go, /larakit\.For\[models\.Orders\]\("orders", "Orders"\)\.\n\t\tPageComponent\("edit", "orders\/Edit"\)\.\n\t\tIcon\("file"\)/);
+  const tsx = readFileSync(join(goApp, 'resources/js/larakit/components/orders/Edit.tsx'), 'utf8');
+  assert.match(tsx, /export default function Edit\(\{ id, Default \}: ResourcePageProps\)/);
+  assert.match(tsx, /<Default \/>/);
+  // Again: nothing to do. Another component for the same page needs --force.
+  assert.match(run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit').out, /already names it/);
+  const other = run(goApp, 'page', 'Other', '--resource', 'orders', '--type', 'edit');
+  assert.equal(other.code, 2);
+  assert.match(other.out, /already draws its edit page with orders\/Edit \(pass --force/);
+  assert.equal(run(goApp, 'page', 'Other', '--resource', 'orders', '--type', 'edit', '--force').code, 0);
+  assert.match(readFileSync(join(goApp, 'admin/orders.go'), 'utf8'), /PageComponent\("edit", "orders\/Other"\)/);
+  assert.doesNotMatch(readFileSync(join(goApp, 'admin/orders.go'), 'utf8'), /orders\/Edit/);
+  assert.equal(run(goApp, 'page', 'List', '--resource', 'orders', '--type', 'list').code, 0);
+  assert.match(readFileSync(join(goApp, 'resources/js/larakit/components/orders/List.tsx'), 'utf8'), /table\.total/);
+  for (const [args, problem] of [
+    [['page', 'X', '--resource', 'orders', '--type', 'index'], /--type list\|create\|edit\|view/],
+    [['page', 'X', '--type', 'edit'], /--resource/],
+    [['page', 'X', '--resource', 'nope', '--type', 'edit'], /admin\/nope\.go is missing/],
+    [['widget', 'X', '--resource', 'orders', '--type', 'edit'], /Unknown command or option/],
+  ]) {
+    const r = run(goApp, ...args);
+    assert.equal(r.code, 2, r.out);
+    assert.match(r.out, problem);
+  }
+
+  const rustApp = join(work, 'own-rust');
+  mkdirSync(rustApp);
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.2"\n');
+  assert.equal(run(rustApp, 'resource', 'Orders').code, 0);
+  assert.equal(run(rustApp, 'page', 'Show', '--resource', 'orders', '--type', 'view').code, 0);
+  const rs = readFileSync(join(rustApp, 'src/admin/orders.rs'), 'utf8');
+  assert.match(rs, /Resource::new\("orders", "Orders", \|\| Orders::query\(\)\)\n        \.page_component\("view", "orders\/Show"\)\n        \.icon\("file"\)/);
+  assert.ok(existsSync(join(rustApp, 'resources/js/larakit/components/orders/Show.tsx')));
+});
+
 test('hooks list lists the render hooks, and hooks publish says what took its place', () => {
   const run = (cwd, ...args) => {
     const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'hooks', ...args], { cwd, encoding: 'utf8' });

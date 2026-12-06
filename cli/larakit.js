@@ -46,6 +46,10 @@ larakit roles remove [--yes]
 larakit make resource <Name> [--lang go|rust] [--force]
 larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
     Writes the page's server file and resources/js/larakit/components/pages/<Name>.tsx, which draws it.
+larakit make page <Name> --resource <resource> --type list|create|edit|view [--lang go|rust] [--force] [--dry-run]
+    Draws one of a resource's own pages with your component: writes only
+    resources/js/larakit/components/<resource>/<Name>.tsx, which wraps Larakit's page, and names it in the
+    resource's server file (admin/<resource>.go or src/admin/<resource>.rs).
 larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
     Writes the widget's server file and resources/js/larakit/components/widgets/<Name>.tsx, and puts it on the
     dashboard. --stats writes a stats widget that Larakit draws, with no component.
@@ -107,7 +111,7 @@ try {
     'admin-email': { type: 'string' }, 'admin-name': { type: 'string' }, 'admin-password': { type: 'string' },
     'dry-run': { type: 'boolean' }, version: { type: 'string' },
     name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' },
-    dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' }, stats: { type: 'boolean' },
+    dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' }, stats: { type: 'boolean' }, resource: { type: 'string' }, type: { type: 'string' },
     from: { type: 'string' }, 'no-build': { type: 'boolean' },
     migrate: { type: 'boolean' }, 'no-migrate': { type: 'boolean' }, 'scaffold-only': { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' } } });
@@ -115,7 +119,7 @@ try {
   const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'local', 'yes', 'migrate', 'no-migrate', 'scaffold-only', 'dry-run', 'admin-email', 'admin-name', 'admin-password']
     : group === 'upgrade' ? ['lang', 'local', 'yes', 'dry-run', 'from', 'no-build']
     : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes'] : ['lang', 'yes'])
-    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : [])])
+    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : command === 'page' ? ['resource', 'type'] : [])])
     : group === 'doctor' ? ['lang']
     : group === 'lang' ? (command === 'publish' ? ['dir', 'all', 'force'] : [])
     : group === 'theme' ? (command === 'publish' ? ['out', 'force'] : [])

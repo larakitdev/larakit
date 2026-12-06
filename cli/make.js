@@ -325,7 +325,11 @@ function registerGo(source, kind, pascal) {
  * resources/js/larakit/components/pages or widgets; `stats` keeps a widget that Larakit draws, with no component.
  * `dryRun` writes nothing and says what it would write.
  */
-export function make(cwd, kind, rawName, { lang, force, stats, dryRun } = {}) {
+export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource, type } = {}) {
+  if (resource !== undefined || type !== undefined) {
+    if (kind !== 'page') throw new Error('--resource and --type are for make page.');
+    return makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, type });
+  }
   if (!KINDS.includes(kind)) {
     throw new Error(`Unknown make target "${kind}". Use resource, page, or widget.`);
   }
@@ -385,4 +389,112 @@ export function make(cwd, kind, rawName, { lang, force, stats, dryRun } = {}) {
   }
 
   return `Created ${done.join(' and ')}.\n${next}`;
+}
+
+const RESOURCE_PAGES = ['list', 'create', 'edit', 'view'];
+
+/** The component of one of a resource's own pages: it gets Larakit's page as Default and wraps it. */
+function resourcePageTemplate(type, names, resource, server) {
+  const { pascal, title } = names;
+  if (type === 'list') {
+    return `import type { ResourcePageProps } from '@larakit/react';
+
+/** The ${resource.title} list, named in ${server}. Default is Larakit's list, with its table, search and filters. */
+export default function ${pascal}({ table, Default }: ResourcePageProps) {
+  return (
+    <div className="space-y-4">
+      <p data-test="total" className="muted text-sm">{table.total} records</p>
+      <Default />
+    </div>
+  );
+}
+`;
+  }
+  const what = { create: 'the form that makes a record', edit: "a record's form", view: "a record's view" }[type];
+  return `import type { ResourcePageProps } from '@larakit/react';
+
+/**
+ * The ${title} page of ${resource.title}, named in ${server}. Default is Larakit's page, ${what}, which saves,
+ * checks and allows as always; run(action, id) runs one of the resource's actions.
+ */
+export default function ${pascal}({ id, Default }: ResourcePageProps) {
+  return (
+    <div className="space-y-4">
+      <p data-test="record" className="muted text-sm">{id === null ? 'A new record' : \`Record \${id}\`}</p>
+      <Default />
+    </div>
+  );
+}
+`;
+}
+
+/** Where the resource's constructor call ends in its server file, so that the page component goes right after it. */
+function constructorEnd(source, lang) {
+  const code = source.replace(/"(?:\\[\s\S]|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\r\n]/g, ' '));
+  const call = (lang === 'go' ? /\blarakit\.For\[[^\]]+\]\(/ : /\bResource::new\s*\(/).exec(code);
+  if (!call) return -1;
+  let end = call.index + call[0].length, depth = 1;
+  while (end < code.length && depth) {
+    if (code[end] === '(') depth++;
+    if (code[end] === ')') depth--;
+    end++;
+  }
+  return depth ? -1 : end;
+}
+
+/**
+ * Writes the component of one of a resource's own pages, resources/js/larakit/components/<resource>/<Name>.tsx, and
+ * names it in the resource's server file with PageComponent (Go) or .page_component (Rust).
+ */
+export function makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, type } = {}) {
+  if (!rawName) throw new Error('Specify a name (such as "larakit make page Edit --resource orders --type edit").');
+  if (!resource) throw new Error('Name the resource with --resource, such as --resource orders.');
+  if (!RESOURCE_PAGES.includes(type)) throw new Error(`Name the page with --type ${RESOURCE_PAGES.join('|')}.`);
+  const names = normalizeName(rawName), owner = normalizeName(resource);
+  const resolvedLang = detectLang(cwd, lang);
+  const server = resolvedLang === 'go' ? `admin/${owner.snake}.go` : `src/admin/${owner.snake}.rs`;
+  const component = `${owner.snake}/${names.pascal}`;
+  const viewRel = `resources/js/larakit/components/${component}.tsx`;
+  const call = resolvedLang === 'go' ? `PageComponent(${JSON.stringify(type)}, ${JSON.stringify(component)})` : `.page_component(${JSON.stringify(type)}, ${JSON.stringify(component)})`;
+  if (!existsSync(join(cwd, server))) {
+    throw new Error(`${server} is missing. Make the resource first (larakit make resource ${owner.pascal}), or add ${resolvedLang === 'go' ? '.' : ''}${call} to it yourself.`);
+  }
+  // A component that is already there is kept: rerunning only names it in the resource.
+  const kept = existsSync(join(cwd, viewRel)) && !force;
+  const source = readFileSync(join(cwd, server), 'utf8');
+  const named = new RegExp(resolvedLang === 'go' ? `PageComponent\\(\\s*"${type}"\\s*,\\s*"([^"]*)"\\s*\\)` : `\\.page_component\\(\\s*"${type}"\\s*,\\s*"([^"]*)"\\s*,?\\s*\\)`);
+  const has = named.exec(source);
+  let wired = source, said;
+  if (has && has[1] === component) {
+    if (kept) return `${viewRel} is there and ${server} already names it.`;
+    said = `${server} already names it.`;
+  }
+  else if (has && !force) throw new Error(`${server} already draws its ${type} page with ${has[1]} (pass --force to name ${component} instead).`);
+  else if (has) {
+    wired = source.slice(0, has.index) + call + source.slice(has.index + has[0].length);
+    said = `Named it in ${server}, instead of ${has[1]}.`;
+  } else {
+    const end = constructorEnd(source, resolvedLang);
+    if (end < 0) {
+      if (kept) throw new Error(`${viewRel} already exists (pass --force to overwrite). Add ${resolvedLang === 'go' ? '.' : ''}${call} to the resource in ${server}.`);
+      return `${dryRun ? 'Would create' : 'Created'} ${viewRel}.\nNext: add ${resolvedLang === 'go' ? '.' : ''}${call} to the resource in ${server}.`
+        + (dryRun ? '' : write(cwd, viewRel, resourcePageTemplate(type, names, owner, server)));
+    }
+    const newline = source.includes('\r\n') ? '\r\n' : '\n';
+    wired = source.slice(0, end) + (resolvedLang === 'go' ? `.${newline}\t\t${call}` : `${newline}        ${call}`) + source.slice(end);
+    said = `Named it in ${server}.`;
+  }
+  if (dryRun) return `${kept ? `Would keep ${viewRel}` : `Would create ${viewRel}`}.\n${said.replace(/^Named/, 'Would name')}`;
+  if (!kept) write(cwd, viewRel, resourcePageTemplate(type, names, owner, server));
+  if (wired !== source) {
+    writeFileSync(join(cwd, server), wired);
+    if (resolvedLang === 'go') spawnSync('gofmt', ['-w', join(cwd, server)]);
+  }
+  return `${kept ? `Kept ${viewRel}` : `Created ${viewRel}`} (the ${type} page of ${owner.kebab}).\n${said}`;
+}
+
+function write(cwd, rel, content) {
+  mkdirSync(dirname(join(cwd, rel)), { recursive: true });
+  writeFileSync(join(cwd, rel), content);
+  return '';
 }
