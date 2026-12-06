@@ -191,6 +191,24 @@ npx larakit ui publish button badge modal
 
 This writes `Button.tsx`, `Badge.tsx` and `Modal.tsx` in `resources/js/larakit/components/parts/`, each drawing Larakit's own part (`props.Default`) until you change it, and gives the parts to them in the panel: <!-- go -->`Parts: map[string]string{"button": "parts/Button", ...}`<!-- /go --><!-- rust -->`.part("button", "parts/Button")`<!-- /rust -->.
 
+When the side menu is narrowed to its icons, the `brand` and `tenantSwitcher` parts get `rail: true`. A brand
+with a picture and the panel's name can show only the picture there:
+
+```tsx
+import type { BrandProps } from '@larakit/react';
+
+export default function Brand(props: BrandProps) {
+    return (
+        <a href={props.href} title={props.rail ? props.name : undefined} className="flex items-center gap-2">
+            <img src="/images/logo.svg" alt="" className="size-7" />
+            {!props.rail && <span className="truncate font-semibold">{props.name}</span>}
+        </a>
+    );
+}
+```
+
+A `nav` of your own has no narrow form, so the button that narrows the menu goes away with it.
+
 ### Your own CSS
 
 For anything tokens can't reach, import a CSS file of your own in `resources/css/app.css`, after Larakit's, so your

@@ -75,11 +75,15 @@ export type ActionButtonProps<D = Data> = Customizable<{
 }, D>;
 
 /** The panel's name or logo at the top of the menu: `part("brand", ...)`. */
-export type BrandProps = Customizable<{ name: string; logo?: string; href: string }, Data>;
+export type BrandProps = Customizable<{
+  name: string; logo?: string; href: string;
+  /** The side menu is narrowed to its icons: there is room for a small picture, not the name. */
+  rail?: boolean;
+}, Data>;
 
 /** One entry of the menu: a screen, a page or the dashboard. */
 export type NavItem = { name: string; label: string; href: string; current: boolean; icon?: string; group?: string };
-/** The menu of screens: `part("nav", ...)`. */
+/** The menu of screens: `part("nav", ...)`. A menu of the application's own has no narrow form. */
 export type NavProps = Customizable<{ items: NavItem[] }, Data>;
 
 /** The bar above the page: `part("topbar", ...)`. */
@@ -92,6 +96,8 @@ export type TenantSwitcherProps = Customizable<{
   active?: TenantInfo;
   /** Switches to a tenant. */
   choose: (tenant: TenantInfo) => void;
+  /** The side menu is narrowed to its icons. */
+  rail?: boolean;
 }, Data>;
 
 /** The heading of a screen with its buttons: `part("header", ...)`. */

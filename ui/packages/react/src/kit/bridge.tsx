@@ -68,7 +68,7 @@ function map(part: Part, p: Record<string, any>, made: { Cell?: unknown; Actions
     case 'nav':
       return { props: { items: p.items } };
     case 'tenantSwitcher':
-      return { props: { tenants: p.tenants, active: p.active, choose: p.onChange } };
+      return { props: { tenants: p.tenants, active: p.active, choose: p.onChange, rail: p.rail } };
     case 'topbar':
       return { props: { title: '', user: made.user ? { name: made.user.name, email: made.user.detail } : undefined } };
     case 'header':

@@ -115,6 +115,9 @@ export default function TenantSwitcher(props: TenantSwitcherProps) {
 `ui publish` also offers `brand` and `error` (24 parts in all). A plugin replaces a slot through `replaces` in
 `larakit.json` and its ui instead.
 
+When the side menu is narrowed to its icons, `brand` and `tenantSwitcher` get `rail: true` (`BrandProps.rail`,
+`TenantSwitcherProps.rail`): draw only the picture there. An app `nav` has no narrow form; the narrow button goes away.
+
 **All 22 Replaceable Slots (`larakit.Parts` / `larakit::PARTS`):**
 - **Layout & Chrome:** `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`
 - **Data Display:** `table`, `cell`, `badge`, `empty`, `pagination`, `filters`
