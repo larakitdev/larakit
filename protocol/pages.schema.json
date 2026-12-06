@@ -201,9 +201,9 @@
     },
     "plugin": {
       "title": "PanelPlugin",
-      "description": "A plugin of the panel. Its npm package draws its columns, fields, widgets, pages, bars and hooks, and the parts in replaces. The application passes the package to larakit({ plugins }) in app.tsx; when several replace one part, the one later there draws it.",
+      "description": "A plugin of the panel. Its ui, which the application copies to resources/js/larakit/plugins/{id} and passes to larakit({ plugins }) in app.tsx, draws its columns, fields, widgets, pages, bars and hooks, and the parts in replaces; when several replace one part, the one later in larakit({ plugins }) draws it.",
       "type": "object",
-      "required": ["id", "name", "version", "replaces", "bars", "hooks"],
+      "required": ["id", "name", "version", "ui", "replaces", "bars", "hooks"],
       "additionalProperties": false,
       "properties": {
         "id": {
@@ -215,9 +215,9 @@
         "version": {
           "type": "string"
         },
-        "npm": {
-          "description": "The npm package, as larakit.json names it. A plugin without one draws nothing in the browser.",
-          "type": "string"
+        "ui": {
+          "description": "Whether the plugin has browser code (ui in its larakit.json). One without draws nothing in the browser.",
+          "type": "boolean"
         },
         "replaces": {
           "type": "array",
@@ -513,7 +513,7 @@
           "$ref": "#/$defs/errors"
         },
         "page": {
-          "description": "The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: the plugin's npm package draws it.",
+          "description": "The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: the plugin's ui draws it.",
           "type": "object"
         },
         "at": {

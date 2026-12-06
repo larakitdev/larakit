@@ -1,6 +1,8 @@
-// The browser part of Larakit's example plugin. The application passes it to larakit() in resources/js/app.tsx:
+// The browser part of Larakit's example plugin. The application copies this folder to
+// resources/js/larakit/plugins/stars, with the plugin's larakit.json beside it, and passes it to larakit() in
+// resources/js/app.tsx:
 //
-//   import stars from '@larakit/plugin-stars';
+//   import stars from './larakit/plugins/stars';
 //   larakit({ components: import.meta.glob('./larakit/components/**/*.tsx'), plugins: [stars()] });
 //
 // The names are the ones in larakit.json: a column "stars" is used as stars/stars by the server.

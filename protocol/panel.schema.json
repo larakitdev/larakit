@@ -222,12 +222,12 @@
         "type": "object",
         "required": ["id", "name", "version", "script", "style", "replaces", "bars"],
         "properties": {
-          "npm": {
-            "description": "The plugin's npm package, as its larakit.json names it, when it has one.",
-            "type": "string"
+          "ui": {
+            "description": "Whether the plugin has browser code for the Inertia pages (ui in its larakit.json). The embedded UI doesn't load it.",
+            "type": "boolean"
           },
           "script": {
-            "description": "The plain script of a plugin for the embedded UI, or empty. A plugin's npm package draws it on Inertia pages instead.",
+            "description": "The plain script of a plugin for the embedded UI, or empty. On the Inertia pages the plugin's ui draws it instead.",
             "type": "string"
           },
           "style": {

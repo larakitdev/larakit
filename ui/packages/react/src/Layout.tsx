@@ -31,7 +31,7 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
   }));
   const shell = useMemo(() => kitPanel(panel), [panel]);
   useExpiredVisits(path);
-  // A plugin whose npm package app.tsx doesn't pass to larakit({ plugins }) is named once in the console.
+  // A plugin whose ui app.tsx doesn't pass to larakit({ plugins }) is named once in the console.
   useEffect(() => { missingPlugins(panel.plugins); }, [panel.plugins]);
   // A link or bookmark of the old panel opens the page at its real address, also a `#/...` link on this page.
   useEffect(() => {

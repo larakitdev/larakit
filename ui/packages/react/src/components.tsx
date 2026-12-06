@@ -245,7 +245,8 @@ export type Setup = {
    */
   components?: Record<string, Found>;
   /**
-   * The npm packages of the panel's plugins: `plugins: [stars()]`. A part that several replace is drawn by the one
+   * The panel's plugins, from their ui that the application copies to `resources/js/larakit/plugins/{id}`:
+   * `plugins: [stars()]`. A part that several replace is drawn by the one
    * later in the list; its `Default` draws the one before it.
    */
   plugins?: LarakitPlugin[];

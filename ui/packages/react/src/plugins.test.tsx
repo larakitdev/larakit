@@ -1,7 +1,7 @@
-// Plugins 2 (LA-322): a plugin's npm package draws its page, columns, fields, widgets, bars, hooks and the parts it
-// replaces, after the application passes it to larakit({ plugins }) in app.tsx. The server lists the panel's plugins
-// in the larakit prop; a plugin the panel doesn't have draws nothing, and the order of larakit({ plugins }) says
-// which one draws a part that several replace.
+// Plugins 2 (LA-322): a plugin's ui, which the application copies to resources/js/larakit/plugins/{id}, draws its
+// page, columns, fields, widgets, bars, hooks and the parts it replaces, after the application passes it to
+// larakit({ plugins }) in app.tsx. The server lists the panel's plugins in the larakit prop; a plugin the panel
+// doesn't have draws nothing, and the order of larakit({ plugins }) says which one draws a part that several replace.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { hydrateRoot, type Root } from 'react-dom/client';
@@ -16,7 +16,7 @@ import { Page, ResourceIndex } from './pages';
 afterEach(() => { cleanup(); larakit({}); vi.unstubAllGlobals(); });
 
 const listed = (id: string, more: Partial<PanelPlugin> = {}): PanelPlugin =>
-  ({ id, name: id[0].toUpperCase() + id.slice(1), version: '1.0.0', npm: '@acme/' + id, replaces: [], bars: [], hooks: [], ...more });
+  ({ id, name: id[0].toUpperCase() + id.slice(1), version: '1.0.0', ui: true, replaces: [], bars: [], hooks: [], ...more });
 
 function Ratings({ data, path, href }: PluginPageProps) {
   return <div data-test="ratings">{String(data.average)} of {String(data.max)} at [{path}] <a href={href('about')}>About</a></div>;
@@ -37,7 +37,7 @@ function pluginPage(plugins: PanelPlugin[], rest = ''): { component: string; pro
 describe("a plugin's page", () => {
   it('is drawn on the server with its data, and the browser takes it over without a mismatch', async () => {
     larakit({ plugins: [stars] });
-    const at = pluginPage([listed('stars', { npm: '@larakit/plugin-stars' })], '42');
+    const at = pluginPage([listed('stars')], '42');
     let html = '';
     await createInertiaApp({ page: at as never, resolve: () => Page as never, setup: ({ App, props }) => { html = renderToString(<App {...props} />); } });
     expect(html).toContain('3.5<!-- --> of <!-- -->5<!-- --> at [<!-- -->42<!-- -->]');
@@ -55,12 +55,12 @@ describe("a plugin's page", () => {
     el.remove();
   });
 
-  it('says which npm package is missing when app.tsx does not pass it', async () => {
+  it('says which ui is missing when app.tsx does not pass it', async () => {
     const said = vi.spyOn(console, 'error').mockImplementation(() => {});
     await act(async () => {
-      await createInertiaApp({ page: pluginPage([listed('stars', { npm: '@larakit/plugin-stars' })]) as never, resolve: () => Page as never, setup: ({ App, props }) => { render(<App {...props} />); } });
+      await createInertiaApp({ page: pluginPage([listed('stars')]) as never, resolve: () => Page as never, setup: ({ App, props }) => { render(<App {...props} />); } });
     });
-    expect(document.querySelector('[data-lk="missing-plugin"]')?.textContent).toContain('@larakit/plugin-stars');
+    expect(document.querySelector('[data-lk="missing-plugin"]')?.textContent).toContain('resources/js/larakit/plugins/stars');
     expect(said.mock.calls.flat().join(' ')).toContain('larakit({ plugins }) in app.tsx');
     said.mockRestore();
   });

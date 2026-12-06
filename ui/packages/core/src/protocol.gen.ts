@@ -100,13 +100,13 @@ export type MenuItem = {
   globalSearch?: true;
 };
 
-/** A plugin of the panel. Its npm package draws its columns, fields, widgets, pages, bars and hooks, and the parts in replaces. The application passes the package to larakit({ plugins }) in app.tsx; when several replace one part, the one later there draws it. */
+/** A plugin of the panel. Its ui, which the application copies to resources/js/larakit/plugins/{id} and passes to larakit({ plugins }) in app.tsx, draws its columns, fields, widgets, pages, bars and hooks, and the parts in replaces; when several replace one part, the one later in larakit({ plugins }) draws it. */
 export type PanelPlugin = {
   id: string;
   name: string;
   version: string;
-  /** The npm package, as larakit.json names it. A plugin without one draws nothing in the browser. */
-  npm?: string;
+  /** Whether the plugin has browser code (ui in its larakit.json). One without draws nothing in the browser. */
+  ui: boolean;
   replaces: LayoutPart[];
   bars: string[];
   hooks: HookName[];
@@ -202,7 +202,7 @@ export type PageProps = {
   /** Where the panel lives, such as /admin. */
   path?: string;
   errors: Errors;
-  /** The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: the plugin's npm package draws it. */
+  /** The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: the plugin's ui draws it. */
   page?: Record<string, unknown>;
   /** Where the page's own JSON requests go, under {p}/api/pages/: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}. */
   at?: string;

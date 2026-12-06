@@ -427,10 +427,10 @@
        "hooks": [],
        "id": "stars",
        "name": "Stars",
-       "npm": "@larakit/plugin-stars",
        "replaces": [
         "empty"
        ],
+       "ui": true,
        "version": "0.1.0"
       }
      ],

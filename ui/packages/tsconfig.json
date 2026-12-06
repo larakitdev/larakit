@@ -16,5 +16,5 @@
       "react/jsx-runtime": ["../node_modules/@types/react/jsx-runtime.d.ts"]
     }
   },
-  "include": ["core/src", "react/src", "../../plugins/stars/npm/src"]
+  "include": ["core/src", "react/src", "css.d.ts", "../../plugins/stars/ui"]
 }

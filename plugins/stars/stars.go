@@ -1,7 +1,7 @@
 // Package stars is Larakit's example plugin: ratings as stars. It uses only Larakit's public API.
 //
-// Its browser part is the npm package @larakit/plugin-stars, which the application passes to
-// larakit({ plugins: [stars()] }) in resources/js/app.tsx.
+// Its browser part is the ui folder next to it, which the application copies to resources/js/larakit/plugins/stars
+// and passes to larakit({ plugins: [stars()] }) in resources/js/app.tsx.
 package stars
 
 import (

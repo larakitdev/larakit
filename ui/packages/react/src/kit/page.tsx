@@ -7,7 +7,7 @@ import { page as component } from './plugins';
 import type { PanelPlugin } from '@larakit/core';
 
 /**
- * A page that a plugin brings, drawn by the plugin's npm package. Its data comes with the page (`data`), so the
+ * A page that a plugin brings, drawn by the plugin's ui. Its data comes with the page (`data`), so the
  * server draws it too; `reload` asks for `data` again.
  */
 export function PluginPage({ page: { type, label }, data, path, base, plugins }: {
@@ -26,8 +26,8 @@ export function PluginPage({ page: { type, label }, data, path, base, plugins }:
   const missing = !registered(id) && listed && missingPlugins(plugins).includes(listed);
   const problem = missing
     ? <p role="alert" data-lk="missing-plugin" className="danger text-sm">
-        Larakit: the plugin {listed.name} draws this page with the npm package {listed.npm}. Install it, pass it to
-        larakit(&#123; plugins &#125;) in app.tsx and run larakit:doctor.
+        Larakit: the plugin {listed.name} draws this page with its ui, which larakit(&#123; plugins &#125;) in app.tsx
+        doesn't have. Copy it to resources/js/larakit/plugins/{listed.id}, pass it there and run larakit:doctor.
       </p>
     : <p className="danger">{t('page.pluginError')}</p>;
   const href = (p?: string) => base + '/' + type + (p ? '/' + p : '');

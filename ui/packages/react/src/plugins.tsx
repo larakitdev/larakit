@@ -4,9 +4,9 @@ import type { LayoutPartProps } from './components';
 import { api } from './kit/api';
 
 /**
- * Plugins 2: a plugin is a Go module or Rust crate (its routes, permissions, pages and widgets) and an npm package
- * that draws it, which the application passes to `larakit({ plugins: [stars()] })` in `app.tsx`. The application's
- * Vite builds it, with HMR and TypeScript.
+ * Plugins 2: a plugin is a Go module or Rust crate (its routes, permissions, pages and widgets) with a `ui` folder of
+ * React code that draws it. The application copies that folder to `resources/js/larakit/plugins/{id}` and passes it
+ * to `larakit({ plugins: [stars()] })` in `app.tsx`; its Vite builds it with the rest, with HMR and TypeScript.
  */
 
 /** A plugin's column type, such as `stars/stars`: the cell of a table or a list widget. */
@@ -58,7 +58,7 @@ export type AppParts = { [P in keyof LayoutPartProps]?: ComponentType<LayoutPart
 export type PluginParts = Omit<AppParts, 'brand' | 'error'>;
 
 /**
- * What a plugin's npm package gives to `larakit({ plugins })`. Its names are the ones in its `larakit.json`: a
+ * What a plugin's ui gives to `larakit({ plugins })`. Its names are the ones in its `larakit.json`: a
  * column `stars` there is `columns.stars` here, and a screen names it `stars/stars`. This is public API: only add to it.
  */
 export type LarakitPlugin = {
@@ -167,11 +167,11 @@ export function replaced(part: keyof LayoutPartProps, listed: PanelPlugin[] | un
   return !!named || partLayers(part, listed).length > 0;
 }
 
-/** Says, once, which of this panel's plugins have an npm package that `larakit({ plugins })` doesn't have. */
+/** Says, once, which of this panel's plugins have a ui that `larakit({ plugins })` doesn't have. */
 export function missingPlugins(listed: PanelPlugin[] | undefined): PanelPlugin[] {
-  const missing = (listed ?? []).filter((p) => p.npm && !registered(p.id));
+  const missing = (listed ?? []).filter((p) => p.ui && !registered(p.id));
   for (const p of missing) {
-    once(`${p.id} missing`, `Larakit: the plugin ${p.name} draws with the npm package ${p.npm}, which larakit({ plugins }) in app.tsx doesn't have. Install it, add it there and run larakit:doctor.`);
+    once(`${p.id} missing`, `Larakit: the plugin ${p.name} draws with its ui, which larakit({ plugins }) in app.tsx doesn't have. Copy it to resources/js/larakit/plugins/${p.id}, pass it there and run larakit:doctor.`);
   }
   return missing;
 }

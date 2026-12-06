@@ -21,12 +21,10 @@ for (const to of ['../go/packed', '../rust/packed']) {
   rmSync(to, { recursive: true, force: true });
   mkdirSync(to);
 }
-// The example plugin's larakit.json has one source and a copy in its Go module and its crate.
-for (const to of ['../plugins/stars/go', '../plugins/stars/rust']) cpSync('../plugins/stars/larakit.json', `${to}/larakit.json`);
-// The test applications have it too, with the plain script and style that the embedded UI loads (their assets/ until
+// The test applications have the example plugin's larakit.json, with the plain script and style that the embedded UI loads (their assets/ until
 // the embedded UI goes, LA-317).
 const stars = JSON.parse(readFileSync('../plugins/stars/larakit.json', 'utf8'));
-const embedded = Object.fromEntries(Object.entries(stars).flatMap(([key, value]) => key === 'npm' ? [[key, value], ['script', 'plugin.js'], ['style', 'plugin.css']] : [[key, value]]));
+const embedded = Object.fromEntries(Object.entries(stars).flatMap(([key, value]) => key === 'ui' ? [[key, value], ['script', 'plugin.js'], ['style', 'plugin.css']] : [[key, value]]));
 for (const to of ['../go/internal/testapp/stars', '../rust/tests/testapp/stars']) writeFileSync(`${to}/larakit.json`, JSON.stringify(embedded, null, 2).replace(/\[\n\s+([^\]{}]*?)\n\s+\]/g, (_, list) => `[${list.split(/,\n\s+/).join(', ')}]`) + '\n');
 for (const name of readdirSync('../go/assets')) {
   const plain = readFileSync(`../go/assets/${name}`);

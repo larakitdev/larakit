@@ -83,17 +83,20 @@ a plugin can replace, `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`,
 
 ### Plugins on the pages
 
-A plugin is a Go module or a Rust crate (its `larakit.json`, routes, pages and widgets) and an npm package that draws
-it, named by `npm` in `larakit.json`. The application installs the package and passes it to
-`larakit({ plugins: [stars()] })` in `app.tsx`; its Vite builds it with the rest. `@larakit/react` exports
+A plugin is a Go module, a Rust crate or both, from one git repository: its `larakit.json`, routes, pages and
+widgets, and a folder that `ui` in `larakit.json` names (usually `ui`) with the React code that draws it (TSX, CSS,
+types, and an `index` whose default export is the plugin). Nothing goes to npm, and crates.io is optional: a git tag
+is enough. The application keeps a copy of that folder at `resources/js/larakit/plugins/{id}`, with the plugin's
+`larakit.json` beside it, and passes it to `larakit({ plugins: [stars()] })` in `app.tsx`; its Vite builds it with
+the rest, with no Go or Rust at build time. Copying again brings a new version. `@larakit/react` exports
 `definePlugin`, which takes `{id, columns, fields, widgets, pages, bars, hooks, parts}` keyed by the names in
 `larakit.json` (a column `stars` is `columns.stars`, which a screen names `stars/stars`), and `pluginApi(id)`, which
-asks the plugin's own routes. A package linked from a folder (`file:`) goes in Vite's `optimizeDeps.exclude`, as
-`@larakit/react` does.
+asks the plugin's own routes. The copy imports only `react`, `@larakit/react`, `@larakit/core` and its own files.
 
-`larakit.plugins` lists the panel's plugins: `{id, name, version, npm, replaces, bars, hooks}` (`PanelPlugin` in
-`pages.schema.json`). A registered plugin draws only in a panel that lists it, and only the bars, hooks and parts
-its `larakit.json` lists. A listed plugin whose package `app.tsx` doesn't pass says so on its page and in the console.
+`larakit.plugins` lists the panel's plugins: `{id, name, version, ui, replaces, bars, hooks}` (`PanelPlugin` in
+`pages.schema.json`), `ui` saying whether it has browser code. A registered plugin draws only in a panel that lists
+it, and only the bars, hooks and parts its `larakit.json` lists. A listed plugin with a `ui` that `app.tsx` doesn't
+pass says so on its page and in the console.
 
 A plugin's page is `larakit/Page` at `{p}/{plugin}/{page}` and below it, with the page's `Load` (Go) or `load` (Rust)
 in `data` and what follows the page in the address, still encoded, in `rest` (`42` at `{p}/stars/ratings/42`). A
@@ -105,10 +108,12 @@ others; the server's `part(...)`; the application's `larakit({ parts })`; then t
 gets `Default`, which draws the one under it, down to Larakit's. A plugin's part that breaks shows the one under it.
 `brand` and `error` are the application's alone. `conformance/parts.json` (`plugins`) has what the servers refuse.
 
-`larakit:doctor` checks each plugin with `npm`: that `package.json` lists the package, that a file under
-`resources/js` imports it, and that `node_modules` has it at the manifest's version. It can't tell whether the import
-reaches `larakit({ plugins })`; the page says so when it doesn't. A plugin with only a `script` draws nothing on the
-pages, and the doctor warns.
+`larakit:doctor` checks each plugin with a `ui`. It warns when `resources/js/larakit/plugins/{id}/larakit.json` is
+missing or isn't the plugin's, and when its `version` differs from the installed module's or crate's: that copied
+`larakit.json` is the copy's version stamp. It is a problem when no file under `resources/js`, outside the copies,
+names `larakit/plugins/{id}` in quotes. It can't see a copy changed by hand, a `ui` changed without a new `version`,
+or whether the import reaches `larakit({ plugins })`; the page says so when it doesn't. A plugin with only a `script`
+draws nothing on the pages, and the doctor warns.
 
 The JSON endpoints under `{p}/api/` that stay next to the pages are small interactions, not visits: a select's
 options and new options, uploads and files, global search, menu badges, notifications, inline cell edits, CSV
@@ -576,7 +581,7 @@ A page's name is not `edit` or `new`.
 
 ## Plugins
 
-A plugin has a `larakit.json` (see `plugin.schema.json`), code for Go, Rust or both, and an npm package that draws
+A plugin has a `larakit.json` (see `plugin.schema.json`), code for Go, Rust or both, and a `ui` folder that draws
 it (see Plugins on the pages, above). It may bring screens, widgets, pages, theme presets, requests under
 `{p}/api/plugins/{id}` and browser components.
 A panel checks its plugins when the application starts. A wrong manifest, a missing file, another
@@ -586,7 +591,7 @@ Names that a plugin brings start with its id: component `stars/average`, preset 
 A custom component may have `props`, an object from the server.
 
 The rest of this section is the embedded UI's (protocol 1), until it is removed. `plugins` in the panel definition
-lists `{id, name, version, npm, script, style, replaces, bars, hooks?}`. `script` and `style` are paths, or empty:
+lists `{id, name, version, ui, script, style, replaces, bars, hooks?}`. `script` and `style` are paths, or empty:
 `plugin.schema.json` no longer has them, but a server still takes them from an older manifest and serves them.
 The script is a JavaScript module. Its default export is called once with:
 
@@ -639,10 +644,9 @@ leaves it out. `api` in `larakit.test.json` is what the plugin's own routes answ
 
 A field's control has the id `f-` and its name, such as `#f-stars`. A test stops after 20 seconds.
 
-`plugins/stars` is the example: `go` (the module `github.com/larakitdev/larakit/plugins/stars/go`), `rust` (the crate
-`larakit-stars`) and `npm` (`@larakit/plugin-stars`). `bun run build` in `ui/` copies its `larakit.json` to `go` and
-`rust`, and to both test applications, `go/internal/testapp` and `rust/tests/testapp`, with the embedded UI's
-`script` and `style`.
+`plugins/stars` is the example: one folder that is the Go module `github.com/larakitdev/larakit/plugins/stars`, the
+crate `larakit-stars` and its `ui`. `bun run build` in `ui/` copies its `larakit.json` to both test applications,
+`go/internal/testapp` and `rust/tests/testapp`, with the embedded UI's `script` and `style`.
 
 ### Pages
 

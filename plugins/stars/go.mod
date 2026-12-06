@@ -1,4 +1,4 @@
-module github.com/larakitdev/larakit/plugins/stars/go
+module github.com/larakitdev/larakit/plugins/stars
 
 go 1.27.3
 
@@ -45,4 +45,4 @@ require (
 
 // Inside the Larakit repository the plugin is built with the Larakit next to it. An application that requires this
 // module uses its own larakit-go: a replace here doesn't reach it.
-replace github.com/larakitdev/larakit-go => ../../../go
+replace github.com/larakitdev/larakit-go => ../../go
