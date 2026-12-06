@@ -35,13 +35,13 @@
     },
     "upload": {
       "title": "Uploaded",
-      "description": "POST {p}/api/{screen}/uploads/{field}, multipart with file: the stored file. The form then sends value as the field's value.",
+      "description": "POST {p}/api/{screen}/uploads/{field}, and for an action's form POST {action}/uploads/{field} where {action} is the address the action runs at (such as {p}/api/{screen}/{id}/actions/{action}), multipart with file: the stored file. The form then sends value as the field's value.",
       "type": "object",
       "required": ["value", "name", "size"],
       "additionalProperties": false,
       "properties": {
         "value": {
-          "description": "Where the file is stored; only the visitor's own uploads are taken back.",
+          "description": "Where the file is stored; only the visitor's own uploads are taken back, and for an action's form only those uploaded for that field at that action's address.",
           "type": "string",
           "minLength": 1
         },

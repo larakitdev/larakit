@@ -425,6 +425,19 @@
     }
   },
   {
+    "name": "preview: no file is uploaded for an action's form",
+    "method": "POST",
+    "path": "/api/posts/actions/hello/uploads/text",
+    "headers": {
+      "X-User": "2"
+    },
+    "body": {},
+    "status": 403,
+    "expect": {
+      "message": "This is a preview; nothing is saved."
+    }
+  },
+  {
     "name": "preview: no option is created",
     "method": "POST",
     "path": "/api/posts/options/topics",

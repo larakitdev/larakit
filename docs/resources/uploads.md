@@ -83,6 +83,8 @@ Larakit checks the size and the kind of each file when it is uploaded, and answe
 file is too big or not accepted. The kind is detected from the file's contents, not only from its name, so a renamed
 file is still refused.
 
+A file field works in the form of an action too: see [files in an action's form](actions.md#files-in-an-actions-form).
+
 ## Where files are kept
 
 Each file is stored under a random name, in the field's directory, on the field's disk. A cover uploaded to the posts

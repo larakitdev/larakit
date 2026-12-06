@@ -30,7 +30,8 @@ export async function json<T>(url: string, init: { method?: string; body?: unkno
 }
 
 /**
- * Uploads a file of a file field to the screen's `uploads/{field}` endpoint, before the form is sent. The form
+ * Uploads a file of a file field to the screen's `uploads/{field}` endpoint (or the action's, for an action's form),
+ * before the form is sent. The form
  * sends the path it gets back, as JSON, so the record's own endpoint stays JSON only.
  */
 export function upload(url: string, file: Blob, signal?: AbortSignal): Promise<Uploaded> {

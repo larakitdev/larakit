@@ -168,7 +168,8 @@ export function shape(pattern: string, typed: string) {
   return out;
 }
 
-type Props = { id: string; url: string; uploadUrl?: string; fileBaseUrl?: string; field: Field; value: Val; set: (v: Val) => void; invalid: boolean; describedBy?: string; required: boolean; onKnown: (c: Choice[]) => void; labelledBy?: string };
+type Props = { id: string; url: string; uploadUrl?: string; fileBaseUrl?: string;
+  /** The JSON endpoints an application's field component gets as `api`: the screen's, or the action's for an action's form. */ api?: string; field: Field; value: Val; set: (v: Val) => void; invalid: boolean; describedBy?: string; required: boolean; onKnown: (c: Choice[]) => void; labelledBy?: string };
 const columns = (n?: number) => (n ? { className: 'choice-grid', style: { '--cols': n } as React.CSSProperties } : {});
 
 function TextBox({ id, field: f, value, set, invalid, describedBy, required }: Props) {
@@ -438,7 +439,7 @@ export function FieldView({ errors, errorId, errorFor, values, disabled, childre
   const control = f.component
     ? <PartOf name={f.component} data={f.props ?? {}} partKey={f.partKey ?? f.key} Default={KitDefault}
         props={{ value: p.value, set: (v: unknown) => p.set(v as Val), field: f, id, invalid: bad, describedBy: about, required, disabled: !!l.readOnly,
-          options: p.url || undefined, api: p.url ? p.url.replace(/\/options$/, '') : undefined, path: f.key, __own: Control, __kit: own } as never} />
+          options: p.url || undefined, api: p.api, path: f.key, __own: Control, __kit: own } as never} />
     : <Control {...own} />;
   const help = <>{l.helper && <p data-lk="helper" id={id + '-help'} className="muted mt-1 text-xs">{l.helper}</p>}{children}{bad && <p id={errorId} data-lk="error" data-error-for={errorFor ?? f.key} className="danger mt-1 text-sm">{errors.join(' ')}</p>}</>;
   const body = beside ? <><div className="flex items-center gap-2">{control}<span className={l.hiddenLabel ? 'sr-only' : ''}>{name}</span>{hint}</div>{help}</>

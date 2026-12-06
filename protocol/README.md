@@ -122,6 +122,8 @@ of pages. The table below lists all of them, with the protocol 1 endpoints that 
 | `POST {p}/api/{resource}/actions/{action}` | 200 `{message}`, an action above the table, see Actions |
 | `POST {p}/api/{resource}/uploads/{field}` | `multipart/form-data` with `file`. 201 `{value, name, size}`, see Files |
 | `GET {p}/api/{resource}/files/{field}?path&record` | The stored file, see Files |
+| `POST {action}/uploads/{field}` | `multipart/form-data` with `file`. 201 `{value, name, size}`, a file of an action's form; `{action}` is any address an action runs at. See Files of an action's form |
+| `GET {action}/files/{field}?path` | A file this visitor uploaded for that field at that `{action}`, see Files of an action's form |
 | `GET {p}/api/{resource}/{id}/relations/{relation}?page&perPage&search&sort&tab&group&groupDir&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage, summaries?, tabCounts?}`, see Relation managers |
 | `GET {p}/api/{resource}/{id}/relations/{relation}/export?search&sort&tab&group&groupDir&filter.{name}` | CSV download (`text/csv; charset=utf-8`), see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}/import` | `multipart/form-data` with CSV `file`. `200 {imported, skipped, errors}`, see Relation managers |
@@ -229,7 +231,8 @@ and when they are set `color` (`gray`, `primary`, `info`, `success`, `warning` o
 Without `place`, a row with more than one such action puts them in the menu. An action without an icon shows its label only.
 Go: `.Color`, `.IconOnly`, `.InMenu`, `.Outside`. Rust: `.color`, `.icon_only`, `.in_menu`, `.outside`. Bulk actions have `color` and `iconOnly` too.
 With `form`, a list of fields as in Forms, the UI asks for them first and sends them as the body. Invalid input answers 422.
-The fields of such a form are not remote, don't create options and are not hidden. A header action's permission is
+The fields of such a form are not remote, don't create options and are not hidden. A `file` field of such a form
+(not inside a repeater) uploads to the action's own address, see Files of an action's form. A header action's permission is
 `{screen}.action.{name}` too, so its name differs from those of the row's actions. `headerActions` lists only those this visitor may run.
 
 An action (row, header, bulk or page) may also set modal options when opening a confirmation prompt or `form` modal:
@@ -420,6 +423,28 @@ field's folder after the database change commits (only paths in the field's own 
 the file stays, and a deletion error does not undo the saved change). Configure `KeepFiles` (Go) / `keep_files` (Rust) — the
 `keepFiles` behavior — to keep old files on disk when replaced, removed, or when the record is deleted (this option stays on
 the server and is not emitted in the `file` JSON object). Files uploaded before a form is saved stay on disk if the form is never saved.
+
+### Files of an action's form
+
+Every address that runs an action with a form also takes the files of that form, under the same address:
+`{action}/uploads/{field}` stores one and `{action}/files/{field}?path` sends it back, where `{action}` is
+`{p}/api/{resource}/{id}/actions/{name}`, `{p}/api/{resource}/actions/{name}`, `{p}/api/{resource}/{id}/pages/{page}/actions/{name}`,
+`{p}/api/{page}/actions/{name}`, `{p}/api/topbar/actions/{name}`, `{p}/api/hooks/actions/{name}`, or the two action addresses of a
+relation manager. Keeping the action's address, instead of one upload address per screen, means the same checks as running the
+action apply: the screen or page is visible (403), the record is found in the current tenant (404), the action exists (404),
+the permission and the action's own `Authorize` allow it (403), and then its form must have that file field (404). Then the
+field's `maxSize` and `accept` are checked (422 on `file`). A role preview refuses the upload like every write.
+
+The file is stored in the field's `Directory`, or `actions/{name}`. The session remembers the last 50 such files with the action's
+address and the field. When the action runs, a file field's value must be one of those, uploaded for that field at that very
+address: a path uploaded by another session, for another record, another field or action, or for a screen's form, and any
+path forgotten since (such as one of an older session), answers 422 `Upload the file again.`, so the visitor uploads it again.
+A list for a field that takes one file, or more than `maxFiles`, answers 422; a value that is not a path or a list of paths
+answers 422. An action whose form has a file field takes its form only as JSON (415 otherwise). The action gets the stored path,
+or the list of paths with `multiple`, as the field's value. Files the action doesn't keep stay on the disk.
+
+`{action}/files/{field}?path` sends only a file that this visitor uploaded for that field at that address; anything else is 404.
+Pictures are shown and every other file is downloaded, with `Content-Security-Policy: sandbox` and `nosniff`, as above.
 
 ## Selects
 
@@ -828,6 +853,13 @@ role is previewed, and what was there before is still there afterwards.
 sign-in page, none), and sends each one's cookies back from case to case: where guests go, what the panel's JSON
 answers them, which of Larakit's sign-in routes are there, the intended page after signing in, and the user menu's
 `Log out`. Its file says what the test applications are.
+
+`conformance/action-uploads.json` runs against the test app's panel with tenants (Acme has the drafts, Beta the published
+posts), where posts have a row action `attach` with a picture field `proof` (not allowed on post 1) and a header action `docs`
+with up to two files of 1 KB, the topbar an action `logo` with a picture, and users their posts as a relation manager. It
+sends the session's cookie back; a case with `upload` sends a file as multipart under `file` (`image`: a small PNG, `text`,
+or `kb` kilobytes of zeros), and `browser: "other"` sends it from a second browser with its own session. A text in
+`expect` may hold a saved value, such as `"Attached $proof to Post 03"`.
 
 `conformance/tenant.json` runs against a panel with two tenants, Acme (the drafts) and Beta (the published posts);
 `X-User: bob` may see only Beta. Its cases send the session's cookie back, as a browser does.

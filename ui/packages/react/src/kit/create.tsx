@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
-import { api, ApiError, fail, loginOf, type Action, type Choice, type Field, type ModalWidth } from './api';
+import { api, ApiError, base, fail, loginOf, type Action, type Choice, type Field, type ModalWidth } from './api';
 import { Btn, Modal, modalWidthClass } from './button';
 import { FieldView, FormErrors, holds, toForm, toSend, type Vals } from './field';
 import { FormAlerts } from './form-shared';
@@ -79,7 +79,8 @@ export function Ask({
           {description && <p data-lk="description" className="muted text-sm">{description}</p>}
         </div>
         <FormAlerts problem={problem} login={login} errors={errors} hiddenErrorKeys={rest} />
-        {shown.map((f) => <FieldView key={f.key} id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />)}
+        {/* A file goes to the action's own address, `uploads/{field}`, and is read back from its `files/{field}`. */}
+        {shown.map((f) => <FieldView key={f.key} id={own + f.key} errorId={own + f.key + 'e'} url="" uploadUrl={`${url}/uploads/${f.key}`} fileBaseUrl={`${base}${url}/files/${f.key}`} api={base + url} field={f} value={values[f.key]} values={values} errors={errors[f.key]} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />)}
         <div className="flex justify-end gap-2">
           <Btn dataLk="cancel" label={cancelLabel || t('form.cancel')} onClick={() => close()} />
           <Btn type="submit" dataLk="create" variant="solid" color={danger ? 'danger' : 'primary'} label={submitLabel || button} disabled={busy} />

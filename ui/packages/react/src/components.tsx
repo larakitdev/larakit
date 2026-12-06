@@ -51,7 +51,11 @@ export type FieldInputProps<D = Data, V = unknown> = Customizable<{
   disabled?: boolean;
   /** Where a select that asks the server gets its options. */
   options?: string;
-  /** The screen's JSON endpoints, `/admin/api/orders`: options, `uploads/{field}` and `files/{field}`. */
+  /**
+   * The screen's JSON endpoints, `/admin/api/orders`: options, `uploads/{field}` and `files/{field}`. In an action's
+   * form it is the action's address, such as `/admin/api/orders/7/actions/ship`, which takes the same `uploads/{field}`
+   * and `files/{field}`.
+   */
   api?: string;
   /** The record the form edits, if it edits one. */
   record?: string;

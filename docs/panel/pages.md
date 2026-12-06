@@ -228,7 +228,7 @@ fn settings() -> Page {
 <!-- rust -->
 `load` returns anything that turns into a JSON object, such as `json!` or a struct that derives `Serialize`.
 <!-- /rust -->
-The fields are those of an action's form, so a field can't upload files, be hidden or load its options from the server.
+A field of a page's form can't upload files, be hidden or load its options from the server.
 A password field starts empty. <!-- go -->`AllowSee` and `AllowChange`<!-- /go --><!-- rust -->`allow_see` and `allow_change`<!-- /rust --> work as in a screen's
 form: a field someone may not see isn't sent to them, and one they may not change keeps the value `load` gives. A page
 can have a form, widgets and buttons together; the form comes first.

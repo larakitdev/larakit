@@ -121,7 +121,12 @@ posts
 ```
 
 ### `Ask` Form Restrictions
-Action forms (`Ask` / `HeaderAsk` / `Action::ask`) validate input via your `In` struct rules and support regular fields + repeater subfields, but **cannot** contain `FileUpload`, `HiddenField`, remote selects (`SelectFrom` / `SelectMany` / `SelectSearch`), or `Creating` fields (`Panel.Check()` rejects them).
+Action forms (`Ask` / `HeaderAsk` / `Action::ask`) validate input via your `In` struct rules and support regular fields + repeater subfields, but **cannot** contain `HiddenField`, remote selects (`SelectFrom` / `SelectMany` / `SelectSearch`), or `Creating` fields (`Panel.Check()` rejects them). A `FileUpload` / `file_upload` inside a repeater is refused too.
+
+### Files in `Ask` forms
+`FileUpload(k, l)` (Go) / `file_upload(k, l, nothing)` (Rust) works at the top of an action form, with the same options (`Image`, `Accept`, `MaxSize`, `Directory`, `Disk`, `Multiple`, `MaxItems`). The UI uploads each file to the action's own address + `/uploads/{field}` (e.g. `{p}/api/orders/7/actions/attach/uploads/file`; also header, record-page, page, topbar, render-hook and relation-manager actions) and reads it back at `/files/{field}?path=`. The handler's `In` gets the stored path as a `string` (`String`), or `[]string` (`Vec<String>`) with `Multiple`. Default directory: `actions/{name}`.
+
+Security (same checks as running the action, 403/404): visibility, record in the current tenant, permission `{screen}.action.{name}`, `Authorize`, role preview refuses. At run time a file field's value must be a path this session uploaded for that field at that exact action address (session key `larakit.actionUploads`, last 50); anything else → 422 `Upload the file again.`. A form with a file field must be JSON (415 otherwise). Unused files stay on disk; the handler moves/deletes what it keeps.
 
 ---
 

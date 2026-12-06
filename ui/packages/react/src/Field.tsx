@@ -13,7 +13,7 @@ export type FieldArgs = {
   error?: string;
   required?: boolean;
   disabled?: boolean;
-  /** The screen's JSON endpoints, `/admin/api/orders`: a select's options, a file's uploads and files. */
+  /** The screen's JSON endpoints, `/admin/api/orders`: a select's options, a file's uploads and files. In an action's form, the action's address. */
   api?: string;
   /** The record the form edits, so a file it already has can be shown. */
   record?: string;

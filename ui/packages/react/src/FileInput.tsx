@@ -7,7 +7,8 @@ import { Button } from './ui';
 const bytes = (n: number) => (n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
 /**
- * Larakit's file field. A chosen file goes at once to the screen's `uploads/{field}` endpoint, which checks its
+ * Larakit's file field. A chosen file goes at once to `uploads/{field}` under `api` (the screen's, or the action's for
+ * an action's form), which checks its
  * size and kind and keeps it for this visitor; the form then sends only its path, as JSON, with the other fields.
  * So a form that fails on another field doesn't send the file again, and the record's own endpoint stays JSON.
  */

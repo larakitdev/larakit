@@ -140,7 +140,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
     const f = shown.find((x) => x.key === name);
     if (!values || !f) return null;
     if (view) return <Entry resource={resource} baseUrl={prefix} field={f} value={values[f.key]} cells={cells} />;
-    return <FieldView id={'f-' + f.key} errorId={'e-' + f.key} url={`${prefix}/options/${f.key}`} uploadUrl={`${prefix}/uploads/${f.key}`} fileBaseUrl={`${base}${prefix}/files/${f.key}`} field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={view || f.disabledOn?.includes(mode)}
+    return <FieldView id={'f-' + f.key} errorId={'e-' + f.key} url={`${prefix}/options/${f.key}`} uploadUrl={`${prefix}/uploads/${f.key}`} fileBaseUrl={`${base}${prefix}/files/${f.key}`} api={base + prefix} field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={view || f.disabledOn?.includes(mode)}
       set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} onKnown={(c) => c.forEach((o) => know(f.key, String(o.value), o.value))}>
       {theirs[f.key] !== undefined && <p data-lk="conflict" className="danger mt-1 text-sm">{t('form.theySaved')} {list(theirs[f.key]).length ? f.type === 'checkbox' || f.type === 'toggle' ? (theirs[f.key] === 'true' ? t('table.yes') : t('table.no')) : <Labels url={`${prefix}/options/${f.key}`} options={f.options} settings={f.select} value={list(theirs[f.key])} /> : t('form.empty')} <button type="button" className="underline" onClick={() => {
         setValues({ ...values, [f.key]: theirs[f.key] });

@@ -36,7 +36,7 @@ export type Field = Schema.Field;
 export type FieldLook = NonNullable<Field['look']>;
 export type Choice = Schema.FieldOptions[number];
 export type Condition = NonNullable<Field['visibleWhen']>[number];
-/** How a file field takes files: `file` on the field. A file goes to the screen's `uploads/{field}` endpoint first. */
+/** How a file field takes files: `file` on the field. A file goes to the screen's `uploads/{field}` endpoint first, or to the action's in an action's form. */
 export type FileSettings = NonNullable<Field['file']>;
 export type Group = Schema.Group;
 export type Place = Schema.Place;

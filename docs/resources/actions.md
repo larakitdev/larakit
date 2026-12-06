@@ -256,7 +256,58 @@ Action::ask(
 
 An action with a form is an action like any other, so `Authorize`, `Icon`, `Danger` and the rest work on it.
 
-An action's form can't have hidden fields or file uploads.
+### Files in an action's form
+
+A [file field](uploads.md) works in an action's form as in a screen's. A chosen file is uploaded at once, to the
+action's own address with `/uploads/{field}` added, and the action gets its stored path as the field's value, or a list
+of paths with <!-- go -->`Multiple`<!-- /go --><!-- rust -->`multiple`<!-- /rust -->. The files go to the field's
+directory, or to `actions/{name}`, such as `actions/attach`.
+
+```go
+type Proof struct {
+	File string `json:"file"`
+}
+
+func (in *Proof) Rules() validation.Rules {
+	return validation.For(in, rule.Field(&in.File, rule.Required))
+}
+
+// In Actions:
+larakit.Ask("attach", "Attach a receipt", func(ctx context.Context, o *models.Order, in Proof) (string, error) {
+	o.Receipt = in.File
+	return "Receipt attached.", model.Save(ctx, o)
+}, larakit.FileUpload("file", "Receipt").Accept("pdf", "image/*").MaxSize(4096)),
+```
+
+```rust
+#[laravel::input]
+#[validate(anyone)]
+pub struct Proof {
+    #[validate(required)]
+    pub file: String,
+}
+
+// In actions:
+Action::ask(
+    "attach",
+    "Attach a receipt",
+    [file_upload("file", "Receipt", nothing)
+        .accept(["pdf", "image/*"])
+        .max_size(4096)],
+    |mut order: Order, input: Proof| async move {
+        update!(order { receipt: input.file }).await?;
+        Ok("Receipt attached.".to_string())
+    },
+),
+```
+
+Uploading asks the same as running the action: a visitor who may not run it on that record can't upload for it either,
+and a role preview uploads nothing. The action only takes files this visitor uploaded for that field of that action, on
+that record. Any other path, such as one typed by hand or one of an older session, is an error under the field ("Upload
+the file again."). A file the action doesn't keep stays on the disk, so move or delete it in the action if you don't
+need it. A file field can't be inside a repeater, as in a screen's form.
+
+An action's form can't have hidden fields.
 <!-- go -->
 It also can't have a select that asks the server, such as `SelectFrom`, or one that adds options.
 <!-- /go -->

@@ -249,9 +249,9 @@ export type BulkDone = {
   skipped: number;
 };
 
-/** POST {p}/api/{screen}/uploads/{field}, multipart with file: the stored file. The form then sends value as the field's value. */
+/** POST {p}/api/{screen}/uploads/{field}, and for an action's form POST {action}/uploads/{field} where {action} is the address the action runs at (such as {p}/api/{screen}/{id}/actions/{action}), multipart with file: the stored file. The form then sends value as the field's value. */
 export type Uploaded = {
-  /** Where the file is stored; only the visitor's own uploads are taken back. */
+  /** Where the file is stored; only the visitor's own uploads are taken back, and for an action's form only those uploaded for that field at that action's address. */
   value: string;
   name: string;
   size: number;
