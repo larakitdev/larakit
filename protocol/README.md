@@ -1,6 +1,56 @@
-# Larakit protocol, version 1 (draft)
+# Larakit protocol
 
 Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel path.
+
+## Protocol 2: Inertia pages
+
+From 0.5 the screens are Inertia pages at their own addresses, drawn by `@larakit/react` in the application's own
+frontend. The application's Inertia middleware must be in the `web` group. The JSON schemas are the source of truth:
+
+| Schema | What it describes |
+|---|---|
+| `pages.schema.json` | The Inertia page of a screen and its props: `larakit` (the panel), `screen`, `table`, `query`, `modal`, `errors`, and `flash.larakit` |
+| `endpoints.schema.json` | The answers of the JSON endpoints that stay (below), by `$defs` |
+| `panel.schema.json` | `GET {p}/api/panel` (protocol 1, for the embedded UI until it is removed), and the parts both share: a screen (`$defs/resource`), fields, form groups, actions, links |
+
+`@larakit/core`'s types are written from the schemas (`ui/packages/core/src/protocol.gen.ts`, `bun run types` in
+`ui/`), and a test fails when they differ.
+
+| Request | Answer |
+|---|---|
+| `GET {p}/{screen}?search&sort&tab&page&perPage&filter.{name}` | Page `larakit/Resource/Index`, `modal: null` |
+| `GET {p}/{screen}/create` | The same page with `modal: {mode: "create"}`; 403 without the create permission |
+| `GET {p}/{screen}/{id}/edit` | The same page with `modal: {mode: "edit", record}`, `record` as `GET {p}/api/{screen}/{id}` answers |
+| `POST {p}/{screen}` | JSON body as for `POST {p}/api/{screen}`. 303 to the list (with the address's query) and `flash.larakit`, or back with `errors` |
+| `PUT {p}/{screen}/{id}` | JSON body and `X-Larakit-Version` as for `PUT {p}/api/{screen}/{id}`. 303 to the list, back with `errors`, or, when someone else saved the record since, back with a `danger` flash and nothing written |
+| `POST {p}/{screen}/{id}/actions/{action}` | 303 to the list with the action's message as `flash.larakit` |
+
+The rules of the JSON endpoints hold on these too: 403 before anything else for what the visitor may not do, a field
+the form doesn't declare is never written, a record the visitor may not see is 404, and files go through
+`uploads/{field}` first. A screen the visitor can't see is 403.
+
+`larakit` is the same on every page: the layout (`name`, `logo`, `logoDark`, `icons`, `theme`, `layout`, `parts`),
+who is signed in (`user`, `userMenu`, `profile`, `preview`, `tenancy`), the texts (`locale`, `dir`, `messages`),
+`links`, `notifications`, `topbarActions`, `hooks`, `dates`, and `menu`. `protocol` is 2. `menu` lists, in order, the
+dashboard (when the panel has one), the screens the visitor may see, then the pages of the panel and of its plugins:
+`{name, label, icon, group, href}`, with `badge: true` when the screen has a number (`GET {p}/api/badges`) and
+`globalSearch: true` when it is searched from the top of the panel. A screen's definition is only in `screen`, on its
+own page. `larakit` and `screen` are once props (see `conformance/pages.json` below), and a partial reload of
+`table` and `query` leaves them out.
+
+`parts` names the application's components for parts of the layout, such as `{"brand": "PanelBrand"}`
+(Go: `Panel.Parts`, Rust: `Panel::part`). The parts are `layoutPart` in `panel.schema.json`: `brand` and every part
+a plugin can replace, `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`,
+`pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`,
+`toast` and `loading`. A panel with any other part, or with a part that names no component or a component outside
+`resources/js/larakit/components`, doesn't start.
+
+The JSON endpoints under `{p}/api/` that stay next to the pages are small interactions, not visits: a select's
+options and new options, uploads and files, global search, menu badges, notifications, inline cell edits, CSV
+export and import, row, header and bulk actions, topbar and render hook actions, and the widgets of the dashboard and
+of pages. The table below lists all of them, with the protocol 1 endpoints that the embedded UI still uses.
+
+## Protocol 1: JSON endpoints
 
 | Request | Answer |
 |---|---|
@@ -699,6 +749,17 @@ Times, a record's `version`, an asset's `?id=` and the fingerprint in a once pro
 `go test -run TestPagesConformance` with `LARAKIT_WRITE_PAGES=1` writes it again.
 `larakit` and `screen` are once props keyed `larakit:<fingerprint>` and `screen:<fingerprint>`: a browser that sends
 the key in `X-Inertia-Except-Once-Props` keeps its own copy, and any change to what they say makes a new key.
+Each page there and each page a test asks for must follow `pages.schema.json`. Go puts the keys of every object of
+a table and a record in order, so the same page is the same bytes on every request; Rust writes them in the order
+it makes them. Go and Rust differ in key order, so a page is compared as JSON, not as bytes.
+
+`conformance/parts.json` lists the layout's parts and sets of parts with what a panel with them says when it
+starts: nothing, or the error that stops it. Go and Rust must take the same parts and refuse the others with the
+same words, and `panel.schema.json` must list the same names.
+
+A case in `cases.json`, `roles.json` or `attacks.json` may also have `schema`, the schema its answer follows, such as
+`endpoints.schema.json#/$defs/upload` or `pages.schema.json`; `inertia: true`, which sends it as Inertia's client
+does (`X-Inertia`, HTML accepted, redirects not followed); and `location`, where its answer redirects, without `{p}`.
 
 Both test suites use SQLite in memory unless `LARAKIT_TEST_DATABASE_URL` is set, such as
 `postgres://user@127.0.0.1/larakit_test` or `mysql://user@127.0.0.1/larakit_test`.

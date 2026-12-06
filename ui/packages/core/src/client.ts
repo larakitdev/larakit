@@ -1,3 +1,4 @@
+import type { Uploaded } from './protocol.gen';
 /** The XSRF token Laravel keeps in a cookie, which it wants back in a header. */
 export function xsrfToken(): string | undefined {
   if (typeof document === 'undefined') return undefined;
@@ -27,9 +28,6 @@ export async function json<T>(url: string, init: { method?: string; body?: unkno
   }
   return (await res.json()) as T;
 }
-
-/** What the screen's `uploads/{field}` endpoint answers: the stored path, which the form then sends. */
-export type Uploaded = { value: string; name: string; size: number };
 
 /**
  * Uploads a file of a file field to the screen's `uploads/{field}` endpoint, before the form is sent. The form

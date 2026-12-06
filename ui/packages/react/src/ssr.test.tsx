@@ -5,6 +5,7 @@
 // away: `typeof window` still works, as it does on the server, but `window.x` throws.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { IndexProps } from '@larakit/core';
+import { panel, screen } from './fixtures';
 
 const browserOnly = ['window', 'document', 'localStorage', 'sessionStorage', 'matchMedia', 'navigator'] as const;
 const kept = new Map<string, PropertyDescriptor>();
@@ -21,10 +22,11 @@ afterAll(() => {
   for (const [name, was] of kept) Object.defineProperty(globalThis, name, was);
 });
 
-const props: IndexProps & { path: string } = {
+const props: IndexProps = {
   path: '/admin',
-  larakit: { protocol: 1, name: 'Shop', resources: [{ name: 'orders', label: 'Orders' }], parts: {} },
-  screen: {
+  errors: {},
+  larakit: panel('Shop', [{ name: 'orders', label: 'Orders', icon: '', group: '', href: '/admin/orders' }]),
+  screen: screen({
     name: 'orders', label: 'Orders', canCreate: true, actions: [],
     columns: [{ key: 'number', label: 'Number', type: 'text', sortable: true, searchable: true }],
     fields: [
@@ -33,10 +35,10 @@ const props: IndexProps & { path: string } = {
       { key: 'receipt', label: 'Receipt', type: 'file', file: { maxSize: 1024, image: true } },
     ],
     form: { items: [{ field: 'number' }, { field: 'items' }, { field: 'receipt' }] },
-  },
+  }),
   table: { data: [{ id: '7', cells: { number: 'ORD-7' }, can: { update: true, actions: [] } }], total: 1, page: 1, lastPage: 1 },
   query: { filters: {} },
-  modal: { mode: 'edit', record: { id: '7', version: 'v1', values: { number: 'ORD-7', items: [{ sku: 'A-1' }], receipt: 'orders/r.png' } } },
+  modal: { mode: 'edit', record: { id: '7', version: 'v1', values: { number: 'ORD-7', items: [{ sku: 'A-1' }], receipt: 'orders/r.png' }, cells: {}, can: { update: true, actions: [] } } },
 };
 
 describe('on the server', () => {

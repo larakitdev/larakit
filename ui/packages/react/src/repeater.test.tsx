@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { useState } from 'react';
 import type { Field } from '@larakit/core';
 import { kitFor, LarakitProvider } from './context';
+import { panel } from './fixtures';
 import { Form } from './Form';
 
 afterEach(cleanup);
@@ -15,7 +16,7 @@ const items: Field = { key: 'items', label: 'Items', type: 'repeater', look: { a
 function Order({ errors, start }: { errors: Record<string, string>; start: Record<string, unknown>[] }) {
   const [values, setValues] = useState<Record<string, unknown>>({ items: start });
   return (
-    <LarakitProvider value={kitFor({ protocol: 1, name: 'Shop', resources: [] }, '/admin')}>
+    <LarakitProvider value={kitFor(panel('Shop'), '/admin')}>
       <Form fields={[items]} mode="create" values={values} set={(k, v) => setValues((old) => ({ ...old, [k]: v }))} errors={errors} />
       <output data-testid="values">{JSON.stringify(values)}</output>
     </LarakitProvider>

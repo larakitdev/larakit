@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build && node pack.js",
+    "build": "tsc --noEmit && tsc --noEmit -p packages && vite build && node pack.js",
+    "types": "bun packages/core/scripts/types.ts",
     "test": "vitest run"
   },
   "dependencies": {

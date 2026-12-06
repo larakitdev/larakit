@@ -7,7 +7,7 @@ import { LarakitProvider, type Larakit } from './context';
 /** The panel around a page: the brand and the menu of screens, the bar above the page, and the last message. */
 export function PanelLayout({ kit, current, title = '', children }: { kit: Larakit; current?: string; title?: string; children: ReactNode }) {
   const { panel, path } = kit;
-  const items = panel.resources.map((r) => ({ name: r.name, label: r.label, href: `${path}/${r.name}`, current: r.name === current }));
+  const items = panel.menu.map((m) => ({ name: m.name, label: m.label, href: m.href, current: m.name === current }));
   return (
     <LarakitProvider value={kit}>
       <div className="larakit flex min-h-screen" dir={panel.dir} lang={panel.locale}>
