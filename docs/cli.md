@@ -251,18 +251,35 @@ back: "All changes were rolled back." Running it again on an upgraded project ch
 npx larakit roles install [--super id,id] [--lang go|rust] [--yes]
 ```
 
-Turns roles on in a panel that `larakit install` made. It writes one setting between the `// larakit:roles` and
-`// larakit:roles end` lines of the panel file:
+Turns roles on in a panel that `larakit install` made, with the [Roles screen](permissions.md#the-roles-screen)
+that manages them. It writes the roles setting between the `// larakit:roles` and `// larakit:roles end` lines of the
+panel file, and turns the screen on:
 
+<!-- go -->
 ```go fragment
-// Roles keep who may do what in the database. Super admins may do everything, by their user id.
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+p := &larakit.Panel{
+	// ...
+	// larakit:roles
+	// Roles keep who may do what in the database. Super admins may do everything, by their user id.
+	Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+	// larakit:roles end
+}
+// The Roles screen manages the roles and what each may do, from the menu.
+return p.RolesScreen()
 ```
 
+The panel is kept in `p` so that the screen can go on it: `return &larakit.Panel{...}` becomes `p := &larakit.Panel{...}`.
+<!-- /go -->
+<!-- rust -->
 ```rust fragment
+// larakit:roles
 // Roles keep who may do what in the database. Super admins may do everything, by their user id.
 .roles(larakit::Roles::logged_in().super_admins(["1"]))
+// The Roles screen manages the roles and what each may do, from the menu.
+.roles_screen()
+// larakit:roles end
 ```
+<!-- /rust -->
 
 | Option | What it does |
 |---|---|
@@ -272,7 +289,8 @@ Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
 
 A user id is letters, digits and `@ . _ + -`. Without a super admin, the command warns: nobody has a role yet, so
 the panel is empty for everyone. When the panel file has no `larakit:roles` lines, the command prints the setting so
-you can add it yourself. When roles are on already, nothing changes.
+you can add it yourself. When roles and the screen are on already, nothing changes; when roles are on without the
+screen, as an older `larakit` left them, it turns only the screen on. "Roles" is then in the menu, at `/admin/roles`.
 
 Run your migrations afterwards: the panel brings the tables of the roles. [Permissions](permissions.md) explains
 roles.
@@ -283,7 +301,8 @@ roles.
 npx larakit roles remove [--lang go|rust] [--yes]
 ```
 
-Turns roles off again by emptying the lines between `// larakit:roles` and `// larakit:roles end`. The tables
+Turns roles off again by emptying the lines between `// larakit:roles` and `// larakit:roles end`, and takes the
+Roles screen that `roles install` turned on away with them. The tables
 `larakit_roles`, `larakit_role_permissions` and `larakit_role_users` stay, with their rows; drop them yourself if you
 want them gone.
 
@@ -292,7 +311,7 @@ To change the super admins, run `roles remove` and then `roles install --super .
 ## make
 
 ```bash
-npx larakit make resource <Name> [--lang go|rust] [--force]
+npx larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
 npx larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
 npx larakit make page <Name> --resource <resource> --type list|create|edit|view [--lang go|rust] [--force] [--dry-run]
 npx larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
@@ -322,7 +341,7 @@ The server file is `src/admin/<snake>.rs`, such as `src/admin/blog_post.rs`:
 
 | Kind | What the server file has | The component |
 |---|---|---|
-| `resource` | `pub fn resource() -> Resource<BlogPost>`: a table with an `id` column. The model is `crate::models::BlogPost` of your application | None |
+| `resource` | `pub fn resource() -> Resource<BlogPost>`: a table with an `id` column, sortable with `.sortable(BlogPost::id)`. The model is `crate::models::BlogPost` of your application, with an `id` field | None |
 | `page` | `pub fn page() -> Page`: a page at `/admin/blog-post` with `.component("pages/BlogPost")`, a `.load(...)` that sends a message, and a "Say hello" call | `resources/js/larakit/components/pages/BlogPost.tsx` shows the message and a button that runs the call |
 | `widget` | `pub fn widget() -> Widget`: a `component_widget` that sends `{"value": 0}` | `resources/js/larakit/components/widgets/BlogPost.tsx` shows the value |
 | `widget --stats` | `pub fn widget() -> Widget`: a stats widget with one number to replace, drawn by Larakit | None |
@@ -533,6 +552,14 @@ npx larakit plugin add <crate | git URL | folder> [--version v1.2.3] [--force] [
 ```
 <!-- /rust -->
 
+A plugin in a folder of a repository is named by the repository's git URL followed by the folder, such as
+`https://github.com/larakitdev/larakit/plugins/stars`.
+<!-- rust -->
+`cargo add` gets the repository and the crate in that folder. When a repository holds several crates and you name
+only the repository, the plugin's crate is the one with a `larakit.json` beside its `Cargo.toml`; when several have
+one, the command lists their folders for you to pick one.
+<!-- /rust -->
+
 Adds a plugin to the project:
 
 1. Fetches it with <!-- go -->`go get`<!-- /go --><!-- rust -->`cargo add`<!-- /rust -->.
@@ -549,7 +576,7 @@ it puts every file back.
 
 | Option | What it does |
 |---|---|
-| `--version v1.2.3` | The version to fetch. The default is the latest |
+| `--version v1.2.3` | The version to fetch, a tag for a git URL. The default is the latest |
 | `--force` | Copies the `ui` over a folder that holds something else |
 | `--lang go`, `--lang rust` | The project's language, when a directory has both |
 

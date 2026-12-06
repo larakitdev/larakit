@@ -16,14 +16,15 @@ application, your own [components](panel/parts.md) are enough.
 A plugin is a Go module. Add it with the CLI, by its module path, a git URL or a folder on your computer:
 
 ```bash
-npx larakit plugin add github.com/larakitdev/larakit/plugins/stars --version v0.1.0
+npx larakit plugin add github.com/larakitdev/larakit/plugins/stars
 ```
 <!-- /go -->
 <!-- rust -->
-A plugin is a crate. Add it with the CLI, by its name on crates.io, a git URL or a folder on your computer:
+A plugin is a crate. Add it with the CLI, by its name on crates.io, a git URL or a folder on your computer. Stars is
+in a folder of Larakit's repository, so its git URL is the repository's followed by the folder:
 
 ```bash
-npx larakit plugin add larakit-stars --version 0.1.0
+npx larakit plugin add https://github.com/larakitdev/larakit/plugins/stars
 ```
 <!-- /rust -->
 

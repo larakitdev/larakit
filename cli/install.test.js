@@ -68,6 +68,9 @@ test('Go: install with roles, then again', () => {
   assert.match(panel, /"app\/models"/);
   // install makes the first admin a super admin, by the id larakit:user gives.
   assert.match(panel, /Roles: &larakit\.Roles\{User: auth\.ID, SuperAdmins: \[\]string\{\}\}/);
+  // With roles comes the Roles screen, which manages them.
+  assert.match(panel, /^\tp := &larakit\.Panel\{$/m);
+  assert.match(panel, /\t\t\/\/ larakit:roles end\n\t\}\n\t\/\/ The Roles screen[^\n]*\n\treturn p\.RolesScreen\(\)\n\}\n$/);
   const app = read(dir, 'bootstrap/app.go');
   assert.match(app, /Packages: +\[\]laravel\.Package\{admin\.Panel\(\)\},/);
   // Among the application's own imports, where gofmt keeps them.
@@ -89,7 +92,18 @@ test('Go: "no" to roles leaves no roles, and they can come later and go again', 
   const on = cli(dir, 'roles', 'install', '--super', '7', '--yes');
   assert.equal(on.code, 0, on.out);
   assert.match(read(dir, 'admin/admin.go'), /SuperAdmins: \[\]string\{"7"\}/);
+  assert.match(read(dir, 'admin/admin.go'), /\treturn p\.RolesScreen\(\)\n/);
+  const withScreen = read(dir, 'admin/admin.go');
   assert.match(cli(dir, 'roles', 'install', '--yes').out, /installed already/);
+  assert.equal(read(dir, 'admin/admin.go'), withScreen);
+
+  // Roles that an older larakit turned on, without the screen, get only the screen.
+  writeFileSync(join(dir, 'admin/admin.go'), withScreen.replace('\tp := &larakit.Panel{', '\treturn &larakit.Panel{').replace(/\t\/\/ The Roles screen[^\n]*\n\treturn p\.RolesScreen\(\)\n/, ''));
+  const screen = cli(dir, 'roles', 'install', '--yes');
+  assert.equal(screen.code, 0, screen.out);
+  assert.match(screen.out, /turn the Roles screen on/);
+  assert.doesNotMatch(screen.out, /Nobody is a super admin/);
+  assert.equal(read(dir, 'admin/admin.go'), withScreen);
 
   const off = cli(dir, 'roles', 'remove', '--yes');
   assert.equal(off.code, 0, off.out);
@@ -135,7 +149,7 @@ test('Rust: install with roles, then again', () => {
   assert.match(panel, /Panel::new\("Admin", "\/admin", \|request\| larakit::user_id\(request\)\.is_some\(\)\)/);
   assert.match(panel, /^use larakit::{Panel, Stat, stats};$/m);
   assert.match(panel, /\.auth\(larakit::auth::<User>\(\)\)/);
-  assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\[\]\)\)/);
+  assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\[\]\)\)\n[^\n]*Roles screen[^\n]*\n {8}\.roles_screen\(\)\n {8}\/\/ larakit:roles end\n/);
   assert.match(read(dir, 'src/app.rs'), /Application::configure\(\)\n {8}\.with_providers\(\|providers\| \{\n {12}providers\.add\(crate::admin::panel\(\)\);\n {8}\}\)\n {8}\.with_migrations/);
   assert.match(read(dir, 'src/lib.rs'), /^pub mod admin;$/m);
   assert.equal(read(dir, 'Cargo.toml'), skeletons.rust['Cargo.toml']);
@@ -150,9 +164,19 @@ test('Rust: providers that are there already keep their place', () => {
   assert.equal(cli(dir, 'install', '--no-roles', '--yes').code, 0);
   assert.match(read(dir, 'src/app.rs'), /\.with_providers\(\|p\| \{\n {12}p\.add\(crate::admin::panel\(\)\);\n {12}p\.add\(Inspire\);/);
   assert.doesNotMatch(read(dir, 'src/admin.rs'), /roles\(/);
+  const without = read(dir, 'src/admin.rs');
   assert.equal(cli(dir, 'roles', 'install', '--super', '1', '--yes').code, 0);
+  const on = read(dir, 'src/admin.rs');
+  assert.match(on, /\.super_admins\(\["1"\]\)\)\n[^\n]*\n {8}\.roles_screen\(\)\n/);
+  assert.match(cli(dir, 'roles', 'install', '--yes').out, /installed already/);
+  assert.equal(read(dir, 'src/admin.rs'), on);
+  // Roles without the screen, from an older larakit, get only the screen.
+  writeFileSync(join(dir, 'src/admin.rs'), on.replace(/[^\n]*Roles screen[^\n]*\n {8}\.roles_screen\(\)\n/, ''));
+  assert.match(cli(dir, 'roles', 'install', '--yes').out, /turn the Roles screen on/);
+  assert.equal(read(dir, 'src/admin.rs'), on);
   assert.equal(cli(dir, 'roles', 'remove', '--yes').code, 0);
-  assert.doesNotMatch(read(dir, 'src/admin.rs'), /roles\(/);
+  assert.doesNotMatch(read(dir, 'src/admin.rs'), /roles\(|roles_screen/);
+  assert.equal(read(dir, 'src/admin.rs'), without);
 });
 
 test('Rust: a chain on one line is split', () => {

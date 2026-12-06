@@ -11,13 +11,17 @@ categories = ["web-programming"]
 include = ["src/**", "ui/**", "larakit.json", "README.md"]
 
 [dependencies]
-# Inside the Larakit repository the plugin is built with the Larakit next to it.
-larakit = { version = "0.5.0", path = "../../rust" }
+larakit = "0.5.0"
 laravel-rust = { version = "0.2", default-features = false }
 serde_json = "1"
 
 [dev-dependencies]
 laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }
+
+# Inside the Larakit repository the plugin is built with the Larakit next to it. Cargo ignores this in an
+# application that adds the plugin, which keeps its own larakit: the plugin and the application share one.
+[patch.crates-io]
+larakit = { path = "../../rust" }
 
 # As in Larakit's own crate: line tables only, no debug info for dependencies.
 [profile.dev]

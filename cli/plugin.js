@@ -1,8 +1,9 @@
 // `larakit plugin add` and `larakit plugin update`. A plugin is a Go module or a Rust crate with a ui folder: the
 // package manager of the language fetches it, and its ui is copied into the app at resources/js/larakit/plugins/<id>,
 // with its larakit.json beside it (the version the doctor compares). Nothing is installed from npm.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { ignorePlugins } from './frontend.js';
 import { detect, panelFile } from './install.js';
 import { run } from './setup.js';
@@ -17,7 +18,7 @@ const camel = (id) => id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 /** What a source names: a folder on this computer, a git URL, or a module path or crate name. */
 function source(text) {
   if (existsSync(text) && statSync(text).isDirectory()) return { dir: resolve(text) };
-  if (/^(https?:\/\/|git@|ssh:\/\/)/.test(text)) return { url: text.replace(/\/+$/, '') };
+  if (/^(https?:\/\/|git@|ssh:\/\/|file:\/\/)/.test(text)) return { url: text.replace(/\/+$/, '') };
   return { name: text };
 }
 
@@ -57,8 +58,18 @@ export const language = {
     files: ['Cargo.toml', 'Cargo.lock'],
     async fetch(dir, from, version) {
       const before = new Set((await deps(dir)).map((d) => d.name));
-      const args = from.dir ? ['--path', from.dir] : from.url ? ['--git', from.url, ...(version ? ['--tag', version] : [])] : [version ? `${from.name}@${version}` : from.name];
-      await run(dir, 'cargo', ['add', ...args]);
+      const git = (url, crate) => ['--git', url, ...(version ? ['--tag', version] : []), ...(crate ? [crate] : [])];
+      const args = from.dir ? ['--path', from.dir] : from.url ? git(from.url) : [version ? `${from.name}@${version}` : from.name];
+      try {
+        await run(dir, 'cargo', ['add', ...args]);
+      } catch (error) {
+        // A repository with several crates, or a plugin in a folder of one (as Go names a module in a subfolder):
+        // the crate is the one with a larakit.json beside its Cargo.toml.
+        if (!from.url) throw error;
+        const found = await gitCrate(from.url, version, error);
+        from = { url: found.url };
+        await run(dir, 'cargo', ['add', ...git(found.url, found.crate)]);
+      }
       const after = await deps(dir);
       const added = after.find((d) => !before.has(d.name))
         ?? after.find((d) => from.dir ? d.path && resolve(d.path) === from.dir : from.url ? d.source?.includes(from.url.replace(/\.git$/, '')) : d.name === from.name);
@@ -82,6 +93,51 @@ export const language = {
     },
   },
 };
+
+/** The repository's URL among a git URL and the folders that may follow it, and the plugin's crate in it. */
+export async function gitCrate(url, version, failure) {
+  const work = mkdtempSync(join(tmpdir(), 'larakit-plugin-'));
+  try {
+    // https://host/owner/repo/plugins/stars is the repository https://host/owner/repo and its folder plugins/stars.
+    const parts = url.split('/'), least = /^[a-z+]+:\/\//.test(url) ? 5 : 2;
+    let repo, folder = '';
+    for (let n = parts.length; n >= Math.min(least, parts.length) && repo === undefined; n--) {
+      const at = join(work, String(n));
+      try {
+        await run(work, 'git', ['clone', '--quiet', '--depth', '1', ...(version ? ['--branch', version] : []), parts.slice(0, n).join('/'), at], { env: { GIT_TERMINAL_PROMPT: '0' } });
+        repo = { url: parts.slice(0, n).join('/'), at };
+        folder = parts.slice(n).join('/');
+      } catch {
+        // Not a repository: one folder less.
+      }
+    }
+    if (repo === undefined) throw failure;
+    const root = join(repo.at, folder);
+    if (!existsSync(root)) throw new Error(`${repo.url} has no folder ${folder}.`);
+    const crates = pluginCrates(root).map((at) => ({ at: relative(repo.at, at).replaceAll('\\', '/'), crate: crateName(at) })).filter((c) => c.crate);
+    if (crates.length === 1) return { url: repo.url, crate: crates[0].crate };
+    if (!crates.length) throw new Error(`${folder ? `${repo.url}/${folder}` : repo.url} has no Rust crate with a larakit.json: it is not a Larakit plugin.`);
+    throw new Error(`${repo.url} has ${crates.length} plugins. Name one by its folder: ${crates.map((c) => `${repo.url}/${c.at}`).join(', ')}.`);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/** The folders under `root` with a Cargo.toml and a larakit.json for Rust. */
+function pluginCrates(root, depth = 0) {
+  const here = existsSync(join(root, 'Cargo.toml')) && existsSync(join(root, 'larakit.json'))
+    && (() => { try { return json(join(root, 'larakit.json')).languages?.includes('rust'); } catch { return false; } })();
+  if (here) return [root];
+  if (depth > 6) return [];
+  return readdirSync(root, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.') && !['target', 'node_modules', 'vendor'].includes(e.name))
+    .flatMap((e) => pluginCrates(join(root, e.name), depth + 1));
+}
+
+/** The package name in a folder's Cargo.toml. */
+function crateName(at) {
+  return readFileSync(join(at, 'Cargo.toml'), 'utf8').match(/^\[package\][^[]*?^name\s*=\s*"([^"]+)"/m)?.[1];
+}
 
 async function deps(dir) {
   const meta = JSON.parse(await run(dir, 'cargo', ['metadata', '--format-version', '1', '--no-deps']));

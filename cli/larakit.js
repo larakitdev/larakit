@@ -41,20 +41,24 @@ larakit upgrade [--dry-run] [--yes] [--local path] [--from 0.4.5] [--no-build] [
 
 larakit roles install [--super id,id] [--yes]
 larakit roles remove [--yes]
-    Turns roles on or off in a panel made by larakit install. Removing them keeps their tables and rows.
+    Turns roles and the Roles screen, which manages them, on or off in a panel made by larakit install. On a panel
+    that has roles without the screen, install adds the screen. Removing them keeps their tables and rows.
 
-larakit make resource <Name> [--lang go|rust] [--force]
+larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
+    Writes the resource's server file, admin/<name>.go or src/admin/<name>.rs. In Go it is registered in the
+    panel that larakit install made; in Rust it says the line to add.
 larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
-    Writes the page's server file and resources/js/larakit/components/pages/<Name>.tsx, which draws it.
+    Writes the page's server file and resources/js/larakit/components/pages/<Name>.tsx, which draws it, and
+    registers the page in the panel that larakit install made.
 larakit make page <Name> --resource <resource> --type list|create|edit|view [--lang go|rust] [--force] [--dry-run]
     Draws one of a resource's own pages with your component: writes only
     resources/js/larakit/components/<resource>/<Name>.tsx, which wraps Larakit's page, and names it in the
     resource's server file (admin/<resource>.go or src/admin/<resource>.rs).
 larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
-    Writes the widget's server file and resources/js/larakit/components/widgets/<Name>.tsx, and puts it on the
-    dashboard. --stats writes a stats widget that Larakit draws, with no component.
-    Scaffolds a Go (admin/<snake>.go) or Rust (src/admin/<snake>.rs) resource, page, or widget, and registers
-    resources and pages in the panel that larakit install made.
+    Writes the widget's server file and resources/js/larakit/components/widgets/<Name>.tsx, which draws it, and
+    puts it on the dashboard of the panel that larakit install made. --stats writes a stats widget that Larakit
+    draws, with no component.
+    A file that is there is kept; --force writes it again. --dry-run says what would be written.
 
 larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
     Adds someone who signs in to a panel with its own sign-in page. It asks what you leave out, the
@@ -86,7 +90,9 @@ larakit skills install [--dir <path>] [--target agents|claude|cursor|all] [--for
 
 larakit plugin add <module | crate | git URL | folder> [--version v1.2.3] [--force]
     Fetches a plugin with go get or cargo add, copies its ui folder to resources/js/larakit/plugins/<id>, passes it
-    to larakit({ plugins }) in app.tsx and adds it to the panel, then runs the doctor.
+    to larakit({ plugins }) in app.tsx and adds it to the panel, then runs the doctor. A plugin in a folder of a
+    repository is its git URL followed by the folder, such as https://github.com/you/repo/plugins/x; for a
+    repository of several crates, the plugin's crate is the one with a larakit.json. --version is a tag.
 
 larakit plugin update [id...] [--version v1.2.3] [--force]
     Updates plugins and copies their ui again where it changed. A copy changed by hand is kept unless --force.
@@ -180,7 +186,7 @@ try {
 
 /** Roles without a super admin give an empty panel to everyone, so say so (install makes the first admin one). */
 function withWarning(plan, options) {
-  if (options.roles && !options.superAdmins?.length && !plan.already && plan.changes.length) {
+  if (options.roles && !options.superAdmins?.length && !plan.already && !plan.screenOnly && plan.changes.length) {
     plan.after = 'Nobody is a super admin yet, so the panel is empty for everyone. Add a user id to the super admins in the panel file, or run larakit roles install --super <id> after larakit roles remove.';
   }
   return plan;

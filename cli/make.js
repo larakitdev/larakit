@@ -144,7 +144,7 @@ pub fn resource() -> Resource<${pascal}> {
     Resource::new(${JSON.stringify(kebab)}, ${JSON.stringify(title)}, || ${pascal}::query())
         .icon("file")
         .columns([
-            text("id", "ID", |r| r.id).sortable(),
+            text("id", "ID", |r: &${pascal}| r.id).sortable(${pascal}::id),
         ])
 }
 `;
@@ -459,7 +459,7 @@ export function makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, 
   if (!existsSync(join(cwd, server))) {
     throw new Error(`${server} is missing. Make the resource first (larakit make resource ${owner.pascal}), or add ${resolvedLang === 'go' ? '.' : ''}${call} to it yourself.`);
   }
-  // A component that is already there is kept: rerunning only names it in the resource.
+  // A component that is already there is kept, and rerunning only names it in the resource; --force writes it again.
   const kept = existsSync(join(cwd, viewRel)) && !force;
   const source = readFileSync(join(cwd, server), 'utf8');
   const named = new RegExp(resolvedLang === 'go' ? `PageComponent\\(\\s*"${type}"\\s*,\\s*"([^"]*)"\\s*\\)` : `\\.page_component\\(\\s*"${type}"\\s*,\\s*"([^"]*)"\\s*,?\\s*\\)`);

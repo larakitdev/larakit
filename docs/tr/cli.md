@@ -254,18 +254,35 @@ geri getirir: "All changes were rolled back." Yükseltilmiş bir projede yeniden
 npx larakit roles install [--super id,id] [--lang go|rust] [--yes]
 ```
 
-`larakit install` ile oluşturulmuş bir panelde rolleri açar. Panel dosyasının `// larakit:roles` ve
-`// larakit:roles end` satırları arasına tek bir ayar yazar:
+`larakit install` ile oluşturulmuş bir panelde rolleri, onları yöneten [Roller ekranı](permissions.md#roller-ekran)
+ile birlikte açar. Rol ayarını panel dosyasının `// larakit:roles` ve `// larakit:roles end` satırları arasına yazar
+ve ekranı açar:
 
+<!-- go -->
 ```go fragment
-// Roles keep who may do what in the database. Super admins may do everything, by their user id.
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+p := &larakit.Panel{
+	// ...
+	// larakit:roles
+	// Roles keep who may do what in the database. Super admins may do everything, by their user id.
+	Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+	// larakit:roles end
+}
+// The Roles screen manages the roles and what each may do, from the menu.
+return p.RolesScreen()
 ```
 
+Ekran panelin üzerine eklenebilsin diye panel `p` içinde tutulur: `return &larakit.Panel{...}`, `p := &larakit.Panel{...}` olur.
+<!-- /go -->
+<!-- rust -->
 ```rust fragment
+// larakit:roles
 // Roles keep who may do what in the database. Super admins may do everything, by their user id.
 .roles(larakit::Roles::logged_in().super_admins(["1"]))
+// The Roles screen manages the roles and what each may do, from the menu.
+.roles_screen()
+// larakit:roles end
 ```
+<!-- /rust -->
 
 | Seçenek | Ne yapar |
 |---|---|
@@ -275,7 +292,9 @@ Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
 
 Bir kullanıcı id'si harflerden, rakamlardan ve `@ . _ + -` karakterlerinden oluşur. Süper yönetici yoksa komut
 uyarır: henüz kimsenin rolü yoktur, dolayısıyla panel herkes için boştur. Panel dosyasında `larakit:roles` satırları
-yoksa komut ayarı yazdırır, siz kendiniz eklersiniz. Roller zaten açıksa hiçbir şey değişmez.
+yoksa komut ayarı yazdırır, siz kendiniz eklersiniz. Roller ve ekran zaten açıksa hiçbir şey değişmez; roller,
+eski bir `larakit` sürümünün bıraktığı gibi ekransız açıksa yalnızca ekranı açar. Ardından "Roles" menüde,
+`/admin/roles` adresindedir.
 
 Ardından migration'larınızı çalıştırın: rollerin tablolarını panel getirir. Rolleri [İzinler](permissions.md)
 sayfası anlatır.
@@ -286,7 +305,8 @@ sayfası anlatır.
 npx larakit roles remove [--lang go|rust] [--yes]
 ```
 
-`// larakit:roles` ve `// larakit:roles end` arasındaki satırları boşaltarak rolleri yeniden kapatır.
+`// larakit:roles` ve `// larakit:roles end` arasındaki satırları boşaltarak rolleri yeniden kapatır ve
+`roles install` komutunun açtığı Roller ekranını da onlarla birlikte kaldırır.
 `larakit_roles`, `larakit_role_permissions` ve `larakit_role_users` tabloları satırlarıyla birlikte yerinde kalır;
 gitmelerini istiyorsanız kendiniz silin.
 
@@ -296,7 +316,7 @@ ayarı düzenleyin.
 ## make
 
 ```bash
-npx larakit make resource <Name> [--lang go|rust] [--force]
+npx larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
 npx larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
 npx larakit make page <Name> --resource <resource> --type list|create|edit|view [--lang go|rust] [--force] [--dry-run]
 npx larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
@@ -327,7 +347,7 @@ Sunucu dosyası `src/admin/<snake>.rs` dosyasıdır, örneğin `src/admin/blog_p
 
 | Tür | Sunucu dosyasında ne var | Bileşen |
 |---|---|---|
-| `resource` | `pub fn resource() -> Resource<BlogPost>`: `id` sütunu olan bir tablo. Model, uygulamanızın `crate::models::BlogPost` modelidir | Yok |
+| `resource` | `pub fn resource() -> Resource<BlogPost>`: `.sortable(BlogPost::id)` ile sıralanabilen bir `id` sütunu olan bir tablo. Model, uygulamanızın `id` alanı olan `crate::models::BlogPost` modelidir | Yok |
 | `page` | `pub fn page() -> Page`: `/admin/blog-post` adresinde, `.component("pages/BlogPost")` ile, bir mesaj gönderen bir `.load(...)` ve bir "Say hello" çağrısı olan bir sayfa | `resources/js/larakit/components/pages/BlogPost.tsx` mesajı ve çağrıyı çalıştıran bir butonu gösterir |
 | `widget` | `pub fn widget() -> Widget`: `{"value": 0}` gönderen bir `component_widget` | `resources/js/larakit/components/widgets/BlogPost.tsx` değeri gösterir |
 | `widget --stats` | `pub fn widget() -> Widget`: Larakit'in çizdiği, değiştirilecek tek sayılı bir istatistik widget'ı | Yok |
@@ -538,6 +558,14 @@ npx larakit plugin add <crate | git URL | folder> [--version v1.2.3] [--force] [
 ```
 <!-- /rust -->
 
+Bir deponun klasöründeki bir plugin, deponun git URL'si ve ardından klasörle adlandırılır, örneğin
+`https://github.com/larakitdev/larakit/plugins/stars`.
+<!-- rust -->
+`cargo add` depoyu ve o klasördeki crate'i getirir. Birkaç crate barındıran bir depoda yalnızca depoyu verirseniz
+pluginin crate'i, `Cargo.toml` dosyasının yanında `larakit.json` olandır; birden fazlasında varsa komut, birini
+seçmeniz için klasörlerini listeler.
+<!-- /rust -->
+
 Projeye bir plugin ekler:
 
 1. Onu <!-- go -->`go get`<!-- /go --><!-- rust -->`cargo add`<!-- /rust --> ile getirir.
@@ -554,7 +582,7 @@ dokunmamalarını ister. Bir adım başarısız olursa her dosyayı geri getirir
 
 | Seçenek | Ne yapar |
 |---|---|
-| `--version v1.2.3` | Getirilecek sürüm. Varsayılan en sonuncusudur |
+| `--version v1.2.3` | Getirilecek sürüm; git URL'si için bir etiket. Varsayılan en sonuncusudur |
 | `--force` | `ui` klasörünü başka bir şey içeren bir klasörün üzerine kopyalar |
 | `--lang go`, `--lang rust` | Bir dizinde ikisi de varsa projenin dili |
 

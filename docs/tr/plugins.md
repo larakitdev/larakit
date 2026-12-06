@@ -16,14 +16,15 @@ plugin kullanın. Tek bir uygulama için kendi [bileşenleriniz](panel/parts.md)
 Bir plugin bir Go modülüdür. CLI ile, modül yolu, bir git URL'si ya da bilgisayarınızdaki bir klasörle ekleyin:
 
 ```bash
-npx larakit plugin add github.com/larakitdev/larakit/plugins/stars --version v0.1.0
+npx larakit plugin add github.com/larakitdev/larakit/plugins/stars
 ```
 <!-- /go -->
 <!-- rust -->
-Bir plugin bir crate'tir. CLI ile, crates.io'daki adı, bir git URL'si ya da bilgisayarınızdaki bir klasörle ekleyin:
+Bir plugin bir crate'tir. CLI ile, crates.io'daki adı, bir git URL'si ya da bilgisayarınızdaki bir klasörle ekleyin.
+Stars, Larakit deposunun bir klasöründedir; bu yüzden git URL'si deponunki ve ardından klasördür:
 
 ```bash
-npx larakit plugin add larakit-stars --version 0.1.0
+npx larakit plugin add https://github.com/larakitdev/larakit/plugins/stars
 ```
 <!-- /rust -->
 

@@ -100,6 +100,43 @@ test('a plugin inside a Go application is tested with it', () => {
   assert.doesNotMatch(out, /FAIL|warn/);
 });
 
+test('plugin add finds the crate of a Rust plugin in a repository of several crates, or in a folder of one', async (t) => {
+  if (spawnSync('cargo', ['--version']).status !== 0 || spawnSync('git', ['--version']).status !== 0) return t.skip('needs cargo and git');
+  const { gitCrate, language } = await import('./plugin.js');
+  // A repository like Larakit's: a library, a plugin in plugins/stars, and a folder with a larakit.json but no crate.
+  const repo = join(work, 'several');
+  const files = {
+    'core/Cargo.toml': '[package]\nname = "lk-core"\nversion = "0.1.0"\nedition = "2021"\n',
+    'core/src/lib.rs': 'pub struct P;\n',
+    'plugins/stars/Cargo.toml': '[package]\nname = "lk-stars"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nlk-core = { version = "0.1.0", path = "../../core" }\n',
+    'plugins/stars/src/lib.rs': 'pub fn plugin() {}\n',
+    'plugins/stars/larakit.json': '{"id":"stars","languages":["go","rust"],"ui":"ui"}',
+    'tests/stars/larakit.json': '{"id":"stars","languages":["rust"],"ui":"ui"}',
+  };
+  for (const [f, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(repo, f)), { recursive: true });
+    writeFileSync(join(repo, f), text);
+  }
+  const git = (...args) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: repo }).status, 0);
+  git('init', '-q');
+  git('add', '-A');
+  git('commit', '-qm', 'init');
+  const url = `file://${repo}`;
+  assert.deepEqual(await gitCrate(url), { url, crate: 'lk-stars' });
+  // As Go names a module in a subfolder, the repository's URL can be followed by the plugin's folder.
+  assert.deepEqual(await gitCrate(`${url}/plugins/stars`), { url, crate: 'lk-stars' });
+  await assert.rejects(gitCrate(`${url}/core`), /has no Rust crate with a larakit\.json/);
+
+  // cargo add can't choose among the crates by itself: the plugin's is added.
+  const app = join(work, 'several-app');
+  mkdirSync(join(app, 'src'), { recursive: true });
+  writeFileSync(join(app, 'Cargo.toml'), '[package]\nname = "app"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\n');
+  writeFileSync(join(app, 'src/main.rs'), 'fn main() {}\n');
+  assert.equal(await language.rust.fetch(app, { url }), 'lk-stars');
+  assert.match(readFileSync(join(app, 'Cargo.toml'), 'utf8'), /^lk-stars = \{ git = "file:\/\/[^"]+several"/m);
+  assert.doesNotMatch(readFileSync(join(app, 'Cargo.toml'), 'utf8'), /lk-core/);
+});
+
 test('new refuses what it can not make', () => {
   for (const args of [['../x'], ['1a'], ['a--b'], ['ok', '--lang', 'php'], ['ok', '--module', 'x y'], ['ok', '--local', work], ['ok', '--skip', 'go'], ['only']]) {
     assert.equal(cli(work, 'new', ...args).code, 2, args.join(' '));
@@ -276,6 +313,8 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   const rustResCode = readFileSync(join(rustApp, 'src/admin/order_item.rs'), 'utf8');
   assert.match(rustResCode, /pub fn resource\(\) -> Resource<OrderItem>/);
   assert.match(rustResCode, /Resource::new\("order-item", "Order Item"/);
+  // Sorting names a column of the model, which the compiler checks.
+  assert.match(rustResCode, /text\("id", "ID", \|r: &OrderItem\| r\.id\)\.sortable\(OrderItem::id\)/);
 
   const panelPath = join(rustApp, 'src/admin.rs');
   writeFileSync(panelPath, `//! Admin panel.
@@ -366,8 +405,17 @@ test("make page --resource writes the component of a resource's own page and nam
   const tsx = readFileSync(join(goApp, 'resources/js/larakit/components/orders/Edit.tsx'), 'utf8');
   assert.match(tsx, /export default function Edit\(\{ id, Default \}: ResourcePageProps\)/);
   assert.match(tsx, /<Default \/>/);
-  // Again: nothing to do. Another component for the same page needs --force.
+  // Again: nothing to do, and a component changed by hand is kept. --force writes it again, as the other make commands do.
+  const editPath = join(goApp, 'resources/js/larakit/components/orders/Edit.tsx');
+  writeFileSync(editPath, '// mine\n');
   assert.match(run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit').out, /already names it/);
+  assert.equal(readFileSync(editPath, 'utf8'), '// mine\n');
+  const rewritten = run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit', '--force');
+  assert.equal(rewritten.code, 0, rewritten.out);
+  assert.match(rewritten.out, /Created resources\/js\/larakit\/components\/orders\/Edit\.tsx/);
+  assert.equal(readFileSync(editPath, 'utf8'), tsx);
+  assert.equal((readFileSync(join(goApp, 'admin/orders.go'), 'utf8').match(/PageComponent\("edit"/g) ?? []).length, 1);
+  // Another component for the same page needs --force.
   const other = run(goApp, 'page', 'Other', '--resource', 'orders', '--type', 'edit');
   assert.equal(other.code, 2);
   assert.match(other.out, /already draws its edit page with orders\/Edit \(pass --force/);

@@ -40,6 +40,35 @@ function rolesCode(lang, ids) {
     `        .roles(larakit::Roles::logged_in().super_admins([${ids.map((i) => JSON.stringify(i)).join(', ')}]))\n`;
 }
 
+// The Roles screen, which roles install turns on with roles. Go builds the panel as a value, so the screen goes on
+// it before it is returned; Rust's line is in the roles region, so that roles remove takes it away with them.
+const GO_OPEN = '\n\treturn &larakit.Panel{\n', GO_SCREEN_OPEN = '\n\tp := &larakit.Panel{\n';
+const GO_SCREEN = '\t// The Roles screen manages the roles and what each may do, from the menu.\n\treturn p.RolesScreen()\n';
+const RUST_SCREEN = '        // The Roles screen manages the roles and what each may do, from the menu.\n        .roles_screen()\n';
+
+/** The panel file's text with the Roles screen on: the same text when it is on already, undefined when it can't tell where. */
+function withRolesScreen(lang, text) {
+  if (lang === 'go') {
+    if (/\.RolesScreen\(/.test(text)) return text;
+    const open = text.indexOf(GO_OPEN), close = text.indexOf(`${END}\n\t}\n`, open);
+    if (open < 0 || close < 0) return undefined;
+    const after = close + END.length + '\n\t}\n'.length;
+    return text.slice(0, open) + GO_SCREEN_OPEN + text.slice(open + GO_OPEN.length, after) + GO_SCREEN + text.slice(after);
+  }
+  if (/\.roles_screen(?:_with)?\s*\(/.test(text)) return text;
+  const end = text.indexOf(`        ${END}\n`);
+  if (end < 0) return undefined;
+  return text.slice(0, end) + RUST_SCREEN + text.slice(end);
+}
+
+/** The panel file's text without the Roles screen that withRolesScreen put there. */
+function withoutRolesScreen(lang, text) {
+  if (lang === 'go') {
+    return text.includes(GO_SCREEN_OPEN) && text.includes(GO_SCREEN) ? text.replace(GO_SCREEN_OPEN, GO_OPEN).replace(GO_SCREEN, '') : text;
+  }
+  return text.replace(RUST_SCREEN, '');
+}
+
 /** The panel file with one more super admin, or undefined when it has no list of them that larakit made. */
 export function addSuperAdmin(dir, lang, id) {
   checkIds([id]);
@@ -180,7 +209,8 @@ export function planInstall(dir, { lang, path = '/admin', roles = false, superAd
     if (!installed.includes(MADE)) throw new Error(`${f.panel} exists already and larakit install did not make it. Move it away first.`);
     configuredPath = installed.match(lang === 'go' ? /^\s*Path:\s*"([^"]+)"/m : /Panel::new\("Admin",\s*"([^"]+)"/)?.[1];
   } else {
-    changes.push({ file: f.panel, why: 'the panel', text: panelCode(lang, path, roles ? rolesCode(lang, superAdmins) : undefined, !hasUser(dir, lang) ? undefined : lang === 'go' ? goModule(dir) : 'crate', rustDependency) });
+    const panel = panelCode(lang, path, roles ? rolesCode(lang, superAdmins) : undefined, !hasUser(dir, lang) ? undefined : lang === 'go' ? goModule(dir) : 'crate', rustDependency);
+    changes.push({ file: f.panel, why: 'the panel', text: roles ? withRolesScreen(lang, panel) : panel });
   }
   const appPath = join(dir, f.app);
   const app = existsSync(appPath) ? readFileSync(appPath, 'utf8') : undefined;
@@ -233,15 +263,21 @@ function region(dir, lang) {
 export function planRolesInstall(dir, { lang, superAdmins = [] }) {
   checkIds(superAdmins);
   const r = region(dir, lang);
-  if (r.text.slice(r.from, r.to).trim()) return { lang: r.lang, changes: [], manual: [], already: 'Roles are installed already.' };
-  return { lang: r.lang, manual: [], changes: [{ file: r.file, why: 'turn roles on', text: r.text.slice(0, r.from) + rolesCode(r.lang, superAdmins) + r.text.slice(r.to) }] };
+  const on = Boolean(r.text.slice(r.from, r.to).trim());
+  const text = withRolesScreen(r.lang, on ? r.text : r.text.slice(0, r.from) + rolesCode(r.lang, superAdmins) + r.text.slice(r.to));
+  const manual = text === undefined ? [r.lang === 'go'
+    ? `Turn the Roles screen on in ${r.file}: return p.RolesScreen() for the panel p.`
+    : `Turn the Roles screen on in ${r.file}: add .roles_screen() to the panel.`] : [];
+  if (on && (text === undefined || text === r.text)) return { lang: r.lang, changes: [], manual, already: 'Roles and the Roles screen are installed already.' };
+  // A panel with roles from before the screen came with them gets only the screen.
+  return { lang: r.lang, manual, screenOnly: on, changes: [{ file: r.file, why: on ? 'turn the Roles screen on' : 'turn roles and the Roles screen on', text: text ?? r.text.slice(0, r.from) + rolesCode(r.lang, superAdmins) + r.text.slice(r.to) }] };
 }
 
 /** The change `larakit roles remove` makes. The tables and their rows stay. */
 export function planRolesRemove(dir, { lang }) {
   const r = region(dir, lang);
   if (!r.text.slice(r.from, r.to).trim()) return { lang: r.lang, changes: [], manual: [], already: 'Roles are not installed.' };
-  return { lang: r.lang, manual: [], changes: [{ file: r.file, why: 'turn roles off', text: r.text.slice(0, r.from) + r.text.slice(r.to) }],
+  return { lang: r.lang, manual: [], changes: [{ file: r.file, why: 'turn roles and the Roles screen off', text: withoutRolesScreen(r.lang, r.text.slice(0, r.from) + r.text.slice(r.to)) }],
     after: 'The tables larakit_roles, larakit_role_permissions and larakit_role_users stay, with their rows. Drop them yourself if you want them gone.' };
 }
 
