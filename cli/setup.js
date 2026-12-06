@@ -97,7 +97,7 @@ async function inspectGo(dir, local) {
       binary = join(scratch, process.platform === 'win32' ? 'app.exe' : 'app');
       await run(dir, 'go', ['build', ...modFlags, '-o', binary, '.']);
     },
-    app: (args) => run(dir, binary, args),
+    app: (args, options) => run(dir, binary, args, options),
     manual: 'go run . migrate',
   };
 }
@@ -134,7 +134,7 @@ async function inspectRust(dir, local) {
     },
     add: () => run(dir, 'cargo', ['add', ...packageArgs, ...(local ? ['larakit', '--path', join(local, 'rust')] : ['larakit@=' + VERSION])]),
     build: () => run(dir, 'cargo', ['build', ...packageArgs, ...(bin ? ['--bin', bin] : ['--bins'])]),
-    app: bin ? (args) => run(dir, 'cargo', ['run', '--quiet', ...runArgs, '--', ...args]) : undefined,
+    app: bin ? (args, options) => run(dir, 'cargo', ['run', '--quiet', ...runArgs, '--', ...args], options) : undefined,
     manual: bin ? 'cargo run -- migrate' : 'cargo run --bin <application> -- migrate',
   };
 }
@@ -201,7 +201,8 @@ async function firstAdmin(view, values, tty, dir) {
   if (values['admin-email'] !== undefined) {
     const email = values['admin-email'].trim();
     if (emailProblem(email)) throw new Error(`"${email}" is not an email address.`);
-    const pw = values['admin-password'];
+    // LARAKIT_ADMIN_PASSWORD keeps the password out of the shell history and the process list, unlike the flag.
+    const pw = values['admin-password'] ?? (process.env.LARAKIT_ADMIN_PASSWORD || undefined);
     if (pw !== undefined && [...pw].length < 8) throw new Error('The admin\'s password needs at least 8 characters.');
     const admin = { email, name: values['admin-name']?.trim() || nameOf(email), password: pw ?? password(), generated: pw === undefined };
     view.answered('First admin', `${admin.email} · ${admin.name}`);
@@ -385,7 +386,8 @@ export async function installProject(dir, values) {
         const made = await view.step('Admin created', async () => {
           let out;
           try {
-            out = await tools.app(['larakit:user', '--name', admin.name, '--email', admin.email, '--password', admin.password]);
+            // The password goes in the environment: arguments show in the process list.
+            out = await tools.app(['larakit:user', '--name', admin.name, '--email', admin.email], { env: { LARAKIT_USER_PASSWORD: admin.password } });
           } catch (error) {
             if (/another account uses/i.test(error.message)) return { warn: 'Admin skipped', detail: `${admin.email} has an account already.` };
             throw error;

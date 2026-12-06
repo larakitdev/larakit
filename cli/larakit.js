@@ -22,7 +22,8 @@ const help = `larakit install [--path /admin] [--roles | --no-roles] [--admin-em
     default, and then shows each step. When a step fails, everything is rolled back. Running it again does only
     what is missing, such as the database after it couldn't connect.
     --yes takes the defaults and asks nothing; the first admin is made only with --admin-email (a random password
-    is shown when --admin-password is left out). Migrations run, except with APP_ENV=production, where it asks (or
+    is shown when --admin-password
+    and LARAKIT_ADMIN_PASSWORD are left out; the environment variable keeps it out of the shell history). Migrations run, except with APP_ENV=production, where it asks (or
     --migrate). --dry-run lists the files it would change and the commands it would run.
     --local uses a Larakit checkout on this computer for the Go module or Rust crate and @larakit/*.
     --scaffold-only writes the files and runs nothing.

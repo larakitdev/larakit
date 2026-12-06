@@ -90,7 +90,7 @@ Running the command again does only what is missing, such as the database and th
 |---|---|
 | `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin` |
 | `--roles`, `--no-roles` | Keeps roles and permissions in the database, or not |
-| `--admin-email`, `--admin-name`, `--admin-password` | The first admin. The name defaults to the email's first part; without a password, a random one is shown once |
+| `--admin-email`, `--admin-name`, `--admin-password` | The first admin. The name defaults to the email's first part; without a password, a random one is shown once. `LARAKIT_ADMIN_PASSWORD` can stand in for `--admin-password`, which keeps it out of the shell's history |
 | `--yes`, `-y` | Takes the defaults and asks nothing. The first admin is made only with `--admin-email` |
 | `--dry-run` | Lists the files it would change and the commands it would run, and changes nothing |
 | `--migrate`, `--no-migrate` | Runs the migrations in production without asking, or skips them |
@@ -173,7 +173,8 @@ npx larakit make user [--name Ada] [--email ada@example.com] [--password ...] [-
 Adds someone who signs in to a panel with its own [sign-in page](panel/configuration.md#signing-in). It asks for the
 name, the email and the password, the password hidden, unless you pass them. The email must be free, and the password
 at least 8 characters long. The password is hashed the way your application hashes passwords. Passing `--password`
-leaves it in your shell's history, so leave it out when you can.
+leaves it in your shell's history and shows it in the process list while the command runs, so leave it out, or set
+`LARAKIT_USER_PASSWORD` instead. The command reads the password from there when `--password` is left out.
 
 It runs the panel's own command in your application, which you can also run yourself:
 
