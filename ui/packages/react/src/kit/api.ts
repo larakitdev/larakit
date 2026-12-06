@@ -171,7 +171,7 @@ export type Resource = { name: string; label: string; icon?: string; group?: str
   table?: { striped?: boolean; iconActions?: boolean; viewButton?: Button; editButton?: Button; textButtons?: boolean; poll?: number; empty?: string; emptyDescription?: string; defaultGroup?: string; defaultGroupDir?: 'asc' | 'desc'; reorderable?: boolean; exportable?: boolean; importable?: boolean | ImportConfig; deferFilters?: boolean; filtersLayout?: 'popover' | 'above' | 'modal' } };
 export type RelationResource = Resource & { foreignKey?: string; parentResource?: string; relation?: string };
 export type Tokens = Record<string, string>;
-export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };
+export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens };
 export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page'; groups?: 'fixed' | 'collapsible'; loadingDelay?: number };
 export type TenantInfo = { id: string; name: string; slug?: string; avatar?: string; color?: string };
 export type TenancyMeta = { enabled: boolean; tenants: TenantInfo[]; active?: string };

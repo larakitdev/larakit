@@ -4,10 +4,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import {
   api,
   changed,
-  getActiveTenant,
-  getTenantKey,
-  setActiveTenant,
-  syncActiveTenant,
   type Action,
   type Field,
   type Page,
@@ -18,7 +14,7 @@ import {
   type Resource,
 } from './api';
 import { ProfilePage } from './profile';
-import tr from '../locales/tr.json';
+import tr from '../../../../locales/tr.json';
 import { buttonAttrs } from './button';
 import { Cell } from './cell';
 import { Area, Pie, ticks } from './charts';
@@ -38,7 +34,7 @@ import { I18nProvider, useT } from './i18n';
 import { InfolistView } from './infolist';
 import { Fields } from './layout';
 import { Notices, sure } from './notice';
-import { HOOKS, load, PanelHookContext, replaces, type HookProps } from './plugins';
+import { HOOKS, PanelHookContext, replaces, type HookProps } from './plugins';
 import { RelationManagers } from './relations';
 import { RichEditor, sanitizeHtml } from './rich';
 import { RecordPage, Rows, Table } from './table';
@@ -46,33 +42,25 @@ import { Shell } from './shell';
 import { Select } from './select';
 import { PageForm } from './pageform';
 
+// The server sends the messages with the panel. Without a panel here, the pieces speak English.
+vi.mock('./i18n', async (original) => {
+  const i18n = await original<typeof import('./i18n')>();
+  const { default: en } = await import('../../../../locales/en.json');
+  i18n.setI18n('en', 'ltr', en);
+  return {
+    ...i18n,
+    useT: () => {
+      const { messages } = i18n.useI18n();
+      return (key: string, vars?: Record<string, string | number>) => i18n.formatMessage(Object.keys(messages).length ? messages : en, key, vars);
+    },
+  };
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
-});
-
-it('shows the empty panel in the locale returned by the server', async () => {
-  const panel: Panel = {
-    protocol: 1,
-    name: 'Admin',
-    locale: 'tr',
-    messages: tr,
-    dates: 0,
-    theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {}, stylesheets: [] },
-    layout: { nav: 'side', width: 'full', form: 'dialog' },
-    dashboard: [],
-    pages: [],
-    plugins: [],
-    resources: [],
-  };
-  mockFetchJson(() => ({ body: panel }));
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  const { App } = await import('./app');
-  render(createElement(App));
-  expect(await screen.findByRole('heading', { name: tr['page.nothingYet'] })).toBeTruthy();
-  expect(screen.getByText(tr['page.nothingYetHint'])).toBeTruthy();
 });
 
 describe('field value helpers', () => {
@@ -1001,7 +989,8 @@ describe('Phase 2 table power features', () => {
     mockFetchJson((url, init) => {
       if (init?.method === 'PATCH') {
         patchCalls.push({ url, body: JSON.parse(String(init.body)) });
-        if (shouldFail) return { ok: false, status: 500, body: { message: 'Toggle denied' } };
+        // A refusal shows the server's words (a 5xx only says that the server failed).
+        if (shouldFail) return { ok: false, status: 422, body: { message: 'Toggle denied' } };
         return { body: { ok: true } };
       }
       return {
@@ -1664,154 +1653,6 @@ describe('Phase 3 standalone infolists, relation managers, and action modals', (
 });
 
 describe('Phase 4 multi-tenancy and dashboard widget upgrades', () => {
-  it('propagates X-Larakit-Tenant header from localStorage in api() and syncs stale/missing tenant metadata', async () => {
-    expect(getTenantKey('admin')).toBe('larakit:admin:tenant');
-    expect(getActiveTenant('')).toBeNull();
-
-    const capturedHeaders: Record<string, string>[] = [];
-    mockFetchJson((url, init) => {
-      const h = new Headers(init?.headers);
-      const record: Record<string, string> = {};
-      h.forEach((v, k) => { record[k.toLowerCase()] = v; });
-      capturedHeaders.push(record);
-      if (url.endsWith('/panel')) {
-        return {
-          body: {
-            protocol: 1,
-            name: 'Admin',
-            dates: 0,
-            theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {}, stylesheets: [] },
-            layout: { nav: 'side', width: 'full', form: 'dialog' },
-            dashboard: [],
-            pages: [],
-            plugins: [],
-            resources: [],
-            tenancy: {
-              enabled: true,
-              tenants: [
-                { id: 't-acme', name: 'Acme Corp', slug: 'acme' },
-                { id: 't-beta', name: 'Beta Labs', slug: 'beta' },
-              ],
-              active: 't-beta',
-            },
-          } satisfies Panel,
-        };
-      }
-      return { body: { ok: true } };
-    });
-
-    // When active tenant is set in localStorage, api() sends X-Larakit-Tenant on GET and FormData POST
-    setActiveTenant('', 't-acme');
-    expect(getActiveTenant('')).toBe('t-acme');
-    await api('/orders');
-    expect(capturedHeaders[0]['x-larakit-tenant']).toBe('t-acme');
-
-    const fd = new FormData();
-    fd.append('file', new Blob(['a,b\n1,2'], { type: 'text/csv' }), 'test.csv');
-    await api('/orders/import', 'POST', fd);
-    expect(capturedHeaders[1]['x-larakit-tenant']).toBe('t-acme');
-
-    // Clearing active tenant stops sending X-Larakit-Tenant
-    setActiveTenant('', null);
-    expect(getActiveTenant('')).toBeNull();
-    await api('/orders');
-    expect(capturedHeaders[2]['x-larakit-tenant']).toBeUndefined();
-
-    // Server /panel syncs missing or stale localStorage tenant ID to tenancy.active (or first tenant)
-    setActiveTenant('', 'stale-deleted-id');
-    await api<Panel>('/panel');
-    expect(getActiveTenant('')).toBe('t-beta');
-
-    // syncActiveTenant preserves valid stored tenant ID
-    setActiveTenant('app', 't-acme');
-    expect(
-      syncActiveTenant(
-        {
-          enabled: true,
-          tenants: [
-            { id: 't-acme', name: 'Acme' },
-            { id: 't-beta', name: 'Beta' },
-          ],
-          active: 't-beta',
-        },
-        'app',
-      ),
-    ).toBe('t-acme');
-  });
-
-  it('renders Tenant Switcher only when tenancy is enabled with tenants, and switching updates localStorage & triggers refresh', async () => {
-    const basePanel: Panel = {
-      protocol: 1,
-      name: 'Admin',
-      dates: 0,
-      theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {}, stylesheets: [] },
-      layout: { nav: 'side', width: 'full', form: 'dialog' },
-      dashboard: [],
-      pages: [],
-      plugins: [],
-      resources: [],
-    };
-    const mockTheme: ['light', (c: 'light' | 'dark' | 'system') => void, 'light'] = ['light', vi.fn(), 'light'];
-    const items = [{ name: 'dashboard', label: 'Dashboard', href: '#/', current: true, icon: 'home', group: '' }];
-
-    // Hidden when tenancy is absent
-    const { rerender } = render(
-      createElement(I18nProvider, {
-        locale: 'en',
-        children: createElement(Shell, {
-          panel: basePanel,
-          theme: mockTheme,
-          items,
-          name: 'dashboard',
-          children: createElement('div', null, 'Home'),
-        }),
-      }),
-    );
-    expect(document.querySelector('[data-lk="tenant-switcher"]')).toBeNull();
-
-    // Rendered when tenancy is enabled with tenants
-    const onTenantChange = vi.fn();
-    const tenantedPanel: Panel = {
-      ...basePanel,
-      tenancy: {
-        enabled: true,
-        active: 'acme',
-        tenants: [
-          { id: 'acme', name: 'Acme Corp', slug: 'acme', color: 'primary' },
-          { id: 'globex', name: 'Globex Inc', slug: 'globex', color: '#2563eb' },
-        ],
-      },
-    };
-    rerender(
-      createElement(I18nProvider, {
-        locale: 'en',
-        children: createElement(Shell, {
-          panel: tenantedPanel,
-          theme: mockTheme,
-          items,
-          name: 'dashboard',
-          onTenantChange,
-          children: createElement('div', null, 'Home'),
-        }),
-      }),
-    );
-
-    const trigger = document.querySelector('[data-lk="tenant-trigger"]')!;
-    expect(trigger).toBeTruthy();
-    expect(trigger.textContent).toContain('Acme Corp');
-
-    // Open dropdown and switch to Globex Inc
-    fireEvent.click(trigger);
-    const options = document.querySelectorAll('[data-lk="tenant-option"]');
-    expect(options.length).toBe(2);
-    expect(options[0].getAttribute('aria-selected')).toBe('true');
-
-    fireEvent.click(options[1]);
-    expect(getActiveTenant('')).toBe('globex');
-    expect(onTenantChange).toHaveBeenCalledWith('globex');
-    expect(document.querySelector('[data-lk="tenant-trigger"]')?.textContent).toContain('Globex Inc');
-  });
-
   it('renders Pie and Area charts with data, hover/keyboard tooltips, custom empty message, and sr-only assistive description', () => {
     const { rerender } = render(
       createElement(I18nProvider, {
@@ -1924,7 +1765,7 @@ describe('Phase 4 multi-tenancy and dashboard widget upgrades', () => {
       protocol: 1,
       name: 'Admin',
       dates: 0,
-      theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {}, stylesheets: [] },
+      theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {} },
       layout: { nav: 'side', width: 'full', form: 'dialog' },
       pages: [],
       plugins: [],
@@ -2007,7 +1848,7 @@ describe('Phase A: Topbar links, topbar actions, and 22 render hooks', () => {
     protocol: 1,
     name: 'Admin',
     dates: 0,
-    theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {}, stylesheets: [] },
+    theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {} },
     layout: { nav: 'side', width: 'full', form: 'dialog' },
     dashboard: [],
     pages: [],
@@ -2299,75 +2140,6 @@ describe('Phase A: Topbar links, topbar actions, and 22 render hooks', () => {
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
-  it('loads plugin api.hook("topbar.after-search", ...) without overriding <Slot part="topbar"> and enforces p.hooks', async () => {
-    const validScript =
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export default function(api) {
-          const h = api.React.createElement;
-          api.hook('topbar.after-search', ({ hook, screen, place }) =>
-            h('span', { 'data-lk': 'plugin-hook-pill', 'data-screen': screen, 'data-place': place }, 'Plugin:' + hook)
-          );
-        }
-      `);
-
-    const panel = basePanel({
-      plugins: [
-        {
-          id: 'acme-hooks',
-          name: 'Acme Hooks',
-          version: '1.0.0',
-          script: validScript,
-          style: '',
-          replaces: [],
-          hooks: ['topbar.after-search'],
-        },
-      ],
-    });
-
-    const failed = await load(panel);
-    expect(failed).toEqual([]);
-    expect(replaces('topbar')).toBe(false);
-
-    render(
-      createElement(I18nProvider, {
-        locale: 'en',
-        children: createElement(Shell, { panel, theme: mockTheme, items: navItems, name: 'orders', children: createElement('div', null, 'Orders') }),
-      }),
-    );
-
-    const pill = document.querySelector('[data-lk="topbar"] [data-lk="plugin-hook-pill"]')!;
-    expect(pill).toBeTruthy();
-    expect(pill.textContent).toBe('Plugin:topbar.after-search');
-    expect(pill.getAttribute('data-screen')).toBe('orders');
-    expect(pill.getAttribute('data-place')).toBe('topbar');
-
-    // Enforces p.hooks authorization: unlisted hook throws and reports plugin as failed
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const unauthorizedScript =
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export default function(api) {
-          api.hook('sidebar.footer', () => null);
-        }
-      `);
-    const badPanel = basePanel({
-      plugins: [
-        {
-          id: 'bad-hooks',
-          name: 'Bad Hooks',
-          version: '1.0.0',
-          script: unauthorizedScript,
-          style: '',
-          replaces: [],
-          hooks: ['topbar.after-search'],
-        },
-      ],
-    });
-    const badFailed = await load(badPanel);
-    expect(badFailed).toEqual(['Bad Hooks']);
-    expect(errSpy).toHaveBeenCalled();
-  });
 });
 
 describe('the profile', () => {

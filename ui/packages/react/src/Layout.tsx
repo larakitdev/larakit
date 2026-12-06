@@ -103,7 +103,8 @@ async function chooseTenant(id: string) {
 /**
  * Where an address of the old panel (0.4 and before), which kept the page after `#`, is now: `/admin#/orders/7/edit`
  * is `/admin/orders/7/edit`, `#/orders/new` is `/orders/create` and `#/orders/7/pages/history` is
- * `/orders/7/history`. Anything else after `#`, such as `#main`, is not an old address: undefined.
+ * `/orders/7/history`. Anything else after `#`, such as `#main`, is not an old address: undefined. The old panel is gone,
+ * but bookmarks, mails and links in other apps that point into it still land on the page they meant.
  */
 export function hashAddress(hash: string, path: string): string | undefined {
   if (!hash.startsWith('#/')) return undefined;
@@ -162,7 +163,7 @@ function follow(path: string) {
     if (!a || !a.href || a.target || a.hasAttribute('download') || a.dataset.native !== undefined) return;
     const to = new URL(a.href, location.href);
     if (to.origin !== location.origin || !(to.pathname === path || to.pathname.startsWith(path + '/'))) return;
-    if (to.pathname.startsWith(path + '/api/') || to.pathname === path + '/embedded' || to.pathname === path + '/logout') return;
+    if (to.pathname.startsWith(path + '/api/') || to.pathname === path + '/logout') return;
     if (to.pathname === location.pathname && to.search === location.search && to.hash) return;
     e.preventDefault();
     router.visit(to.pathname + to.search + to.hash);

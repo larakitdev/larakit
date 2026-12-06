@@ -50,14 +50,6 @@ export function useTheme(theme?: Theme): ['light' | 'dark', (choice: 'light' | '
       else el.style.setProperty('--lk-' + name, own[name]);
     }
   }, [theme, mode]);
-  useEffect(() => {
-    const links = (theme?.stylesheets ?? []).map((href) => {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet'; link.href = href;
-      return document.head.appendChild(link);
-    });
-    return () => links.forEach((l) => l.remove());
-  }, [theme]);
   return [mode, (next) => {
     try { localStorage.setItem(key, next); } catch { /* private window */ }
     setChoice(next);

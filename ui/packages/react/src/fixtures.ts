@@ -5,7 +5,7 @@ import type { Panel, Screen } from '@larakit/core';
 export function panel(name: string, menu: Panel['menu'] = []): Panel {
   return {
     protocol: 2, name, logo: '', logoDark: '', icons: {}, locale: 'en', dir: 'ltr', messages: {}, dates: 7,
-    theme: { preset: 'ink', mode: 'system', tokens: {}, light: {}, dark: {}, stylesheets: [] },
+    theme: { preset: 'ink', mode: 'system', tokens: {}, light: {}, dark: {} },
     layout: { nav: 'side', topbar: 'on', width: 'full', form: 'dialog', groups: 'fixed' },
     parts: {}, user: null, userMenu: [], links: [], plugins: [], menu,
   };

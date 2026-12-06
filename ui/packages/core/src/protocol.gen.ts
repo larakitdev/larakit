@@ -46,7 +46,6 @@ export type Panel = {
     tokens: unknown;
     light: unknown;
     dark: unknown;
-    stylesheets: unknown;
   };
   layout: {
     topbar: "on" | "off";
@@ -238,7 +237,7 @@ export type ErrorProps = {
 
 /** The props of the panel's own sign-in pages: larakit/Auth/Login at GET {p}/login, larakit/Auth/ForgotPassword at GET {p}/forgot-password and larakit/Auth/ResetPassword at GET {p}/reset-password/{token}?email=. They post to {p}/api/auth/. */
 export type AuthProps = {
-  /** The panel's name, look and language, as GET {p}/api/auth answers. */
+  /** The panel's name, look and language. */
   auth: {
     login: string;
     home: string;
