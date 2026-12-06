@@ -72,6 +72,26 @@ jobs:
       # the installer is tried with this checkout's packages (local: '1').
       - if: matrix.local == '0' && !startsWith(github.ref, 'refs/tags/')
         run: echo "The published packages are tried when a version is tagged."
+      # A tag starts this job and Split together, and npm takes a while to serve a new version. The Go proxy keeps
+      # a "not found" for half an hour, so nothing asks it before Split has put the tag on larakitdev/larakit-go.
+      - if: matrix.local == '0' && startsWith(github.ref, 'refs/tags/')
+        name: Wait for the published packages
+        timeout-minutes: 30
+        env:
+          LANG_DIR: ${{ matrix.lang }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          ready() {
+            for p in larakit/-/larakit @larakit/core/-/core @larakit/react/-/react; do
+              curl -sfI "https://registry.npmjs.org/$p-$v.tgz" >/dev/null || return 1
+            done
+            if [ "$LANG_DIR" = go ]; then
+              git ls-remote --exit-code https://github.com/larakitdev/larakit-go.git "refs/tags/v$v" >/dev/null
+            else
+              curl -sf -A larakit-ci "https://crates.io/api/v1/crates/larakit/$v" >/dev/null
+            fi
+          }
+          until ready; do echo "Waiting for $v…"; sleep 20; done
       - if: matrix.local == '1' || startsWith(github.ref, 'refs/tags/')
         run: bun run test install-lifecycle.test.js
         working-directory: cli
