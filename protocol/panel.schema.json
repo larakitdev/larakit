@@ -240,6 +240,7 @@
     },
     "tenancy": {
       "type": "object",
+      "description": "The tenants the visitor may see and the one the request is answered for: the one chosen with POST {p}/tenant and kept in the session (or, on {p}/api/, named with X-Larakit-Tenant), else the first.",
       "required": ["enabled", "tenants"],
       "properties": {
         "enabled": {
@@ -250,6 +251,10 @@
           "items": {
             "$ref": "#/$defs/tenantInfo"
           }
+        },
+        "active": {
+          "type": "string",
+          "description": "The id of the tenant the request is answered for. Left out when the visitor may see no tenant."
         }
       }
     },

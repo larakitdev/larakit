@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
-import type { Flash, TenantInfo } from '@larakit/core';
+import type { Flash } from '@larakit/core';
 import { type BrandProps, type NavProps, type PartOwn, type TenantSwitcherProps, type ToastProps, type TopbarProps } from './components';
 import { LarakitProvider, type Larakit } from './context';
-import { api, changed, setLoadingDelay, setPanelPath, setPreviewRole } from './kit/api';
+import { api, changed, fail, setLoadingDelay, setPanelPath, setPreviewRole, setTenant } from './kit/api';
 import { Icon } from './kit/icons';
 import { I18nProvider, setI18n, useT } from './kit/i18n';
 import { complain, Notices, say } from './kit/notice';
@@ -34,7 +34,7 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
     <LarakitProvider value={kit}>
       <I18nProvider locale={panel.locale} dir={panel.dir} messages={panel.messages}>
         <div className="larakit" dir={panel.dir} lang={panel.locale} onClickCapture={follow(path)}>
-          <Shell panel={shell} theme={theme} items={items} name={current ?? ''} onTenantChange={(id) => router.reload({ headers: { 'X-Larakit-Tenant': id } })}>
+          <Shell panel={shell} theme={theme} items={items} name={current ?? ''} onTenantChange={chooseTenant}>
             {panel.preview && <PreviewBar label={panel.preview.label} />}
             {children}
           </Shell>
@@ -44,6 +44,20 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
       </I18nProvider>
     </LarakitProvider>
   );
+}
+
+/**
+ * Switches the tenant: the server keeps it in the session, then the page is visited again without keeping its state,
+ * so the list, the widgets and the record that it shows are all the new tenant's.
+ */
+async function chooseTenant(id: string) {
+  try {
+    await setTenant(id);
+  } catch (e) {
+    complain(fail(e));
+    throw e;
+  }
+  router.visit(location.pathname + location.search, { preserveState: false, preserveScroll: true });
 }
 
 /** Says whose eyes the panel is seen through while a role is previewed, with the way back. */
@@ -138,17 +152,6 @@ export function Nav({ items }: Own<NavProps>) {
       ))}
     </nav>
   );
-}
-
-/**
- * Switches the tenant: the browser keeps the choice for the panel, as the embedded panel did, and sends it as
- * X-Larakit-Tenant, which is how the server's JSON endpoints read it.
- */
-function chooseTenant(path: string) {
-  return (tenant: TenantInfo) => {
-    try { localStorage.setItem(`larakit:${path}:tenant`, tenant.id); } catch { /* storage may be off */ }
-    router.reload({ headers: { 'X-Larakit-Tenant': tenant.id } });
-  };
 }
 
 /** Larakit's choice of tenant: a select of the tenants the user can see. */

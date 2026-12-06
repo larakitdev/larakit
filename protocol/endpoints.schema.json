@@ -220,6 +220,17 @@
           "type": "object"
         }
       }
+    },
+    "tenant": {
+      "title": "TenantChosen",
+      "description": "POST {p}/tenant {tenant}: the tenant the visitor chose, kept in the session for pages and JSON endpoints alike. 403 {message} for a tenant the visitor may not see.",
+      "type": "object",
+      "required": ["tenant"],
+      "properties": {
+        "tenant": {
+          "type": "string"
+        }
+      }
     }
   }
 }

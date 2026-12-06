@@ -77,6 +77,8 @@ export type Panel = {
   tenancy?: {
     enabled: boolean;
     tenants: TenantInfo[];
+    /** The id of the tenant the request is answered for. Left out when the visitor may see no tenant. */
+    active?: string;
   };
   menu: MenuItem[];
 };
@@ -309,6 +311,11 @@ export type Conflict = {
   message: string;
   version: string;
   values: Record<string, unknown>;
+};
+
+/** POST {p}/tenant {tenant}: the tenant the visitor chose, kept in the session for pages and JSON endpoints alike. 403 {message} for a tenant the visitor may not see. */
+export type TenantChosen = {
+  tenant: string;
 };
 
 /** A part of the panel's layout that the application can draw with its own component: the brand and every part a plugin can replace. Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other. The component's props are drawn in the browser, not sent: @larakit/react types them, one type for each part (LayoutPartProps: BrandProps, NavProps, TableProps, ...), and gives each data, partKey and Default. */

@@ -24,6 +24,7 @@ frontend. The application's Inertia middleware must be in the `web` group. The J
 | `POST {p}/{screen}` | JSON body as for `POST {p}/api/{screen}`. 303 to the list (with the address's query) and `flash.larakit`, or back with `errors` |
 | `PUT {p}/{screen}/{id}` | JSON body and `X-Larakit-Version` as for `PUT {p}/api/{screen}/{id}`. 303 to the list, back with `errors`, or, when someone else saved the record since, back with a `danger` flash and nothing written |
 | `POST {p}/{screen}/{id}/actions/{action}` | 303 to the list with the action's message as `flash.larakit` |
+| `POST {p}/tenant` | JSON `{tenant}`: keeps the tenant in the session, for every page and JSON endpoint after it, and ends a role's preview. `{tenant}`, or 403 `{message}` for a tenant the visitor may not see; 404 without tenancy. The switcher then visits the page again |
 
 The rules of the JSON endpoints hold on these too: 403 before anything else for what the visitor may not do, a field
 the form doesn't declare is never written, a record the visitor may not see is 404, and files go through
@@ -122,8 +123,9 @@ Rules every backend must follow:
     is written and the answer is 409 with the current version and values.
 11. The version check and the write happen in one transaction, on a locked row.
     Order of answers: 404, 403, 428, 422, 409.
-12. When multi-tenancy is enabled, API requests carry the active tenant id in `X-Larakit-Tenant`.
-    Invalid or unauthorized tenant ids answer 403.
+12. When multi-tenancy is enabled, every panel request, pages included, is answered for the tenant chosen with
+    `POST {p}/tenant` and kept in the session, or the first tenant. An API request may name another one with
+    `X-Larakit-Tenant`; invalid or unauthorized tenant ids answer 403.
 
 ## Signing in again
 
@@ -708,11 +710,18 @@ Multi-tenancy is optional. When enabled on a panel, `GET {p}/api/panel` includes
 Each entry in `tenants` lists a tenant the authenticated visitor belongs to (`id` and `name` required; `slug`, `avatar`, `color`,
 and `active` optional). When tenancy is disabled, `tenancy` is omitted from `/api/panel`.
 
-Clients and the UI send the active tenant id in the `X-Larakit-Tenant` request header on API requests. When switching tenants,
-the UI updates `X-Larakit-Tenant`, reloads `/api/panel`, and refreshes the current screen. On every API request when tenancy
-is active, the server validates that the visitor belongs to the tenant named in `X-Larakit-Tenant` and answers `403` if the
-tenant id is invalid or unauthorized. All resource queries, writes, relation managers, dashboard widgets, badges, global search,
-notifications, and tenant-scoped `larakit_roles` are isolated to the active tenant.
+`active` is the id of the tenant the request is answered for. The Inertia pages carry the same object as
+`larakit.tenancy`, so a page drawn on the server shows the right tenant in the switcher.
+
+The tenant is kept in the session. The switcher sends `POST {p}/tenant` with `{tenant}`, then visits the page again;
+the server answers `{tenant}`, or 403 when the visitor may not see that tenant, and nothing changes. A role's preview
+ends with it, since roles belong to a tenant. Every panel request after it, pages and JSON endpoints alike, is
+answered for that tenant. When none was chosen, or the visitor may no longer see the chosen one, it is the first of
+their tenants. A request under `{p}/api/` may still name a tenant for itself with the `X-Larakit-Tenant` header (or
+`?tenant=` in Go); pages don't read the header. The server answers `403` when the visitor doesn't belong to the tenant
+named. All resource queries, writes, relation managers, dashboard widgets, badges, global search, notifications, and
+tenant-scoped `larakit_roles` are isolated to the active tenant, so a record of another tenant is 404, on a page as
+`larakit/Error`. See `conformance/tenant.json`.
 
 ## Layout
 
@@ -752,6 +761,9 @@ the key in `X-Inertia-Except-Once-Props` keeps its own copy, and any change to w
 Each page there and each page a test asks for must follow `pages.schema.json`. Go puts the keys of every object of
 a table and a record in order, so the same page is the same bytes on every request; Rust writes them in the order
 it makes them. Go and Rust differ in key order, so a page is compared as JSON, not as bytes.
+
+`conformance/tenant.json` runs against a panel with two tenants, Acme (the drafts) and Beta (the published posts);
+`X-User: bob` may see only Beta. Its cases send the session's cookie back, as a browser does.
 
 `conformance/parts.json` lists the layout's parts and sets of parts with what a panel with them says when it
 starts: nothing, or the error that stops it. Go and Rust must take the same parts and refuse the others with the

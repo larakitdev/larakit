@@ -1,5 +1,5 @@
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { api, currentPanelPath, fail, getActiveTenant, setActiveTenant, tenantChanged, type Link, type Notification, type Panel, type TenantInfo } from './api';
+import { api, currentPanelPath, fail, type Link, type Notification, type Panel, type TenantInfo } from './api';
 import { LinkBtn, postLink } from './button';
 import { ActionBtn } from './create';
 import { Menu } from './filters';
@@ -303,7 +303,7 @@ const key = () => `larakit:${currentPanelPath()}:rail`, foldedKey = () => `larak
 const narrow = typeof matchMedia === 'function' ? matchMedia('(width < 48rem)') : null;
 
 /** Everything around a page. */
-export function Shell({ panel, theme, items, name, onTenantChange, children }: { panel: Panel; theme: Theme; items: Parts['nav']['items']; name: string; onTenantChange?: (tenantId: string) => void; children: ReactNode }) {
+export function Shell({ panel, theme, items, name, onTenantChange, children }: { panel: Panel; theme: Theme; items: Parts['nav']['items']; name: string; onTenantChange?: (tenantId: string) => Promise<unknown> | void; children: ReactNode }) {
   const [mode, choose] = theme, top = panel.layout.nav === 'top', bar = panel.layout.topbar !== 'off';
   const t = useT();
   const [small, setSmall] = useBrowserState(false, () => narrow?.matches ?? false), [open, setOpen] = useState(false);
@@ -327,29 +327,22 @@ export function Shell({ panel, theme, items, name, onTenantChange, children }: {
   const turn = () => { setKept(!kept); try { localStorage.setItem(key(), kept ? '' : '1'); } catch { /* It is forgotten, nothing else. */ } };
   const tenancy = panel.tenancy;
   const tenants = tenancy?.enabled ? tenancy.tenants : [];
-  const [chosenTenant, setChosenTenant] = useBrowserState<string | null>(tenancy?.active ?? tenants[0]?.id ?? null, () => getActiveTenant(currentPanelPath()) ?? tenancy?.active ?? tenants[0]?.id ?? null);
-  useEffect(() => {
-    if (!tenancy?.enabled || tenants.length === 0) {
-      setChosenTenant(null);
-      return;
-    }
-    const stored = getActiveTenant(currentPanelPath());
-    const valid = stored && tenants.some((item) => item.id === stored)
-      ? stored
-      : (tenancy.active && tenants.some((item) => item.id === tenancy.active) ? tenancy.active : tenants[0].id);
-    setChosenTenant(valid);
-  }, [tenancy?.enabled, tenancy?.active, tenants]);
-  const activeTenant = tenants.find((item) => item.id === chosenTenant) ?? tenants[0];
+  // The server says which tenant the page shows (the session's choice), so a page drawn on the server shows the same
+  // one. A choice shows at once while the page is visited again, and is let go when the server refuses it.
+  const [chosenTenant, setChosenTenant] = useState<string | null>(null);
+  useEffect(() => setChosenTenant(null), [tenancy?.active]);
+  const activeTenant = tenants.find((item) => item.id === (chosenTenant ?? tenancy?.active)) ?? tenants[0];
   const switchTenant = (tenant: TenantInfo) => {
-    setActiveTenant(currentPanelPath(), tenant.id);
     setChosenTenant(tenant.id);
-    dispatchEvent(new CustomEvent(tenantChanged, { detail: tenant.id }));
-    onTenantChange?.(tenant.id);
+    void Promise.resolve(onTenantChange?.(tenant.id)).catch(() => setChosenTenant(null));
   };
+  // A menu that is not Larakit's (a plugin's, or the application's own nav part) doesn't know the switcher, so it
+  // goes above that menu.
+  const ownNav = !free || !!(panel as { parts?: Record<string, string> }).parts?.nav;
   const tenantSwitcher = tenancy?.enabled && tenants.length > 0
     ? <Slot part="tenantSwitcher" own={DefaultTenantSwitcher} props={{ tenants, active: activeTenant, onChange: switchTenant, rail }} />
     : undefined;
-  const nav = (layout: 'side' | 'top') => <Slot part="nav" own={Nav} props={{ name: panel.name, items, layout, mode, onMode: panel.theme.mode === 'system' ? () => choose(mode === 'dark' ? 'light' : 'dark') : undefined, rail, logo: panel.logo, logoDark: panel.logoDark, collapsible: panel.layout.groups === 'collapsible', tenantSwitcher }} />;
+  const nav = (layout: 'side' | 'top') => <Slot part="nav" own={Nav} props={{ name: panel.name, items, layout, mode, onMode: panel.theme.mode === 'system' ? () => choose(mode === 'dark' ? 'light' : 'dark') : undefined, rail, logo: panel.logo, logoDark: panel.logoDark, collapsible: panel.layout.groups === 'collapsible', tenantSwitcher: ownNav ? undefined : tenantSwitcher }} />;
   const toggle = small ? <button ref={opener} type="button" data-lk="menu" className="tool -ms-2" aria-label={t('nav.open')} aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
     : free && <button type="button" data-lk="rail" className="tool" title={rail ? t('nav.widen') : t('nav.narrow')} aria-label={rail ? t('nav.widen') : t('nav.narrow')} aria-expanded={!rail} onClick={turn}><Icon name="side" /></button>;
   const outerHookCtx = useContext(PanelHookContext);
@@ -367,7 +360,7 @@ export function Shell({ panel, theme, items, name, onTenantChange, children }: {
     <PanelHookContext value={hookCtx}>
       <div data-lk="panel" data-nav="top" data-topbar={panel.layout.topbar} data-width={panel.layout.width} className="flex min-h-screen flex-col">
         <RenderHook name="body.start" className="flex flex-col gap-2" />
-        <header className="surface-fill sticky top-0 z-20"><Slot part="topbar" own={Bar} props={{ start: <>{nav('top')}{!free && tenantSwitcher}<RenderHook name="topbar.start" place="topbar" /></>, Tools: ToolsHere }} /></header>
+        <header className="surface-fill sticky top-0 z-20"><Slot part="topbar" own={Bar} props={{ start: <>{nav('top')}{ownNav && tenantSwitcher}<RenderHook name="topbar.start" place="topbar" /></>, Tools: ToolsHere }} /></header>
         <div className="flex-1">{main}</div>
         <RenderHook name="body.end" className="flex flex-col gap-2" />
       </div>
@@ -382,7 +375,7 @@ export function Shell({ panel, theme, items, name, onTenantChange, children }: {
           {drawer && <div aria-hidden="true" className="fixed inset-0 z-30 bg-black/50" onClick={() => setOpen(false)} />}
           <aside ref={side} data-lk="side" data-rail={rail || undefined} role={drawer ? 'dialog' : undefined} aria-modal={drawer || undefined} aria-label={drawer ? t('nav.main') : undefined} inert={small && !open}
             className={'surface-fill z-40 flex h-dvh shrink-0 flex-col border-e ' + (small ? 'fixed inset-y-0 start-0 w-72 max-w-[85vw] transition-transform motion-reduce:transition-none ' + (open ? '' : '-translate-x-full rtl:translate-x-full') : 'sticky top-0 ' + (rail ? 'w-18' : 'w-64'))}>
-            {!free && tenantSwitcher && <div className="shrink-0 px-3 pt-3 pb-1">{tenantSwitcher}</div>}
+            {ownNav && tenantSwitcher && <div className="shrink-0 px-3 pt-3 pb-1">{tenantSwitcher}</div>}
             <div className="flex min-h-0 flex-1 flex-col *:min-h-0">{nav('side')}</div>
             {!bar && !small && free && <div className={'flex px-3 pb-2 ' + (rail ? 'justify-center' : '')}>{toggle}</div>}
             {!bar && <Tools panel={panel} theme={theme} place="side" rail={rail} />}

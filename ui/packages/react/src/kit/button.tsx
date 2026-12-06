@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { fail, getActiveTenant, type ButtonSize, type ButtonVariant, type Link, type ModalWidth } from './api';
+import { fail, type ButtonSize, type ButtonVariant, type Link, type ModalWidth } from './api';
 import { TONES, xsrfToken } from './hooks';
 import { t as translate, useT } from './i18n';
 import { Icon } from './icons';
@@ -9,17 +9,15 @@ import { RenderHook, Slot, useHasHook, type Parts } from './plugins';
 
 const iconSize: Record<ButtonSize, string> = { xs: 'size-3.5', sm: 'size-3.5', md: 'size-4', lg: 'size-4' };
 
-/** Submits a POST request to a panel or hook link target with XSRF and tenant headers. */
+/** Submits a POST request to a panel or hook link target with the XSRF header; the session holds the tenant. */
 export async function postLink(href: string) {
   const token = xsrfToken();
-  const tenant = getActiveTenant();
   try {
     const r = await fetch(href, {
       method: 'POST',
       headers: {
         Accept: 'text/html, application/json',
         ...(token ? { 'X-XSRF-TOKEN': token } : {}),
-        ...(tenant ? { 'X-Larakit-Tenant': tenant } : {}),
       },
     });
     const data = r.headers.get('content-type')?.includes('json') ? await r.json() : {};

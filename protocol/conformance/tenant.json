@@ -1,0 +1,152 @@
+[
+  {
+    "name": "page: the first tenant when none was chosen",
+    "method": "GET",
+    "path": "/posts",
+    "inertia": true,
+    "status": 200,
+    "expect": { "component": "larakit/Resource/Index", "props.larakit.tenancy.enabled": true, "props.larakit.tenancy.active": "acme", "props.table.total": 15, "props.table.data.0.cells.status": "draft" }
+  },
+  {
+    "name": "api: the same tenant",
+    "method": "GET",
+    "path": "/api/posts",
+    "status": 200,
+    "expect": { "total": 15, "data.0.cells.status": "draft" }
+  },
+  {
+    "name": "choose: a tenant the visitor may see, kept in the session",
+    "method": "POST",
+    "path": "/tenant",
+    "body": { "tenant": "beta" },
+    "status": 200,
+    "expect": { "tenant": "beta" },
+    "schema": "endpoints.schema.json#/$defs/tenant"
+  },
+  {
+    "name": "page: the chosen tenant, without a header",
+    "method": "GET",
+    "path": "/posts",
+    "inertia": true,
+    "status": 200,
+    "expect": { "props.larakit.tenancy.active": "beta", "props.table.total": 15, "props.table.data.0.cells.status": "published" }
+  },
+  {
+    "name": "page: a record of the chosen tenant",
+    "method": "GET",
+    "path": "/posts/2",
+    "inertia": true,
+    "status": 200,
+    "expect": { "component": "larakit/Resource/Index", "props.modal.mode": "view", "props.larakit.tenancy.active": "beta" }
+  },
+  {
+    "name": "page: a record of another tenant is not found",
+    "method": "GET",
+    "path": "/posts/1",
+    "inertia": true,
+    "status": 404,
+    "expect": { "component": "larakit/Error", "props.status": 404 }
+  },
+  {
+    "name": "page: nor its form",
+    "method": "GET",
+    "path": "/posts/1/edit",
+    "inertia": true,
+    "status": 404,
+    "expect": { "component": "larakit/Error", "props.status": 404 }
+  },
+  {
+    "name": "api: the chosen tenant, without a header",
+    "method": "GET",
+    "path": "/api/panel",
+    "status": 200,
+    "expect": { "tenancy.active": "beta" }
+  },
+  {
+    "name": "api: a record of another tenant is not found",
+    "method": "GET",
+    "path": "/api/posts/1",
+    "status": 404,
+    "expect": {}
+  },
+  {
+    "name": "search: finds a record of the chosen tenant",
+    "method": "GET",
+    "path": "/api/search?q=post%2002",
+    "status": 200,
+    "expect": { "groups.0.screen": "posts", "groups.0.results.0.title": "Post 02" }
+  },
+  {
+    "name": "search: not a record of another tenant",
+    "method": "GET",
+    "path": "/api/search?q=post%2001",
+    "status": 200,
+    "expect": { "groups.0": null }
+  },
+  {
+    "name": "api: the header still names a tenant for one request",
+    "method": "GET",
+    "path": "/api/posts",
+    "headers": { "X-Larakit-Tenant": "acme" },
+    "status": 200,
+    "expect": { "total": 15, "data.0.cells.status": "draft" }
+  },
+  {
+    "name": "api: not a tenant the visitor may not see",
+    "method": "GET",
+    "path": "/api/posts",
+    "headers": { "X-Larakit-Tenant": "nope" },
+    "status": 403,
+    "expect": { "message": "You do not have access to this tenant." }
+  },
+  {
+    "name": "page: the header is read on the JSON endpoints only",
+    "method": "GET",
+    "path": "/posts",
+    "inertia": true,
+    "headers": { "X-Larakit-Tenant": "acme" },
+    "status": 200,
+    "expect": { "props.larakit.tenancy.active": "beta" }
+  },
+  {
+    "name": "choose: not an unknown tenant",
+    "method": "POST",
+    "path": "/tenant",
+    "body": { "tenant": "nope" },
+    "status": 403,
+    "expect": { "message": "You do not have access to this tenant." }
+  },
+  {
+    "name": "choose: the refused choice changed nothing",
+    "method": "GET",
+    "path": "/api/panel",
+    "status": 200,
+    "expect": { "tenancy.active": "beta" }
+  },
+  {
+    "name": "choose: not a tenant of someone else",
+    "method": "POST",
+    "path": "/tenant",
+    "headers": { "X-User": "bob" },
+    "body": { "tenant": "acme" },
+    "status": 403,
+    "expect": {}
+  },
+  {
+    "name": "choose: acme",
+    "method": "POST",
+    "path": "/tenant",
+    "body": { "tenant": "acme" },
+    "status": 200,
+    "expect": { "tenant": "acme" }
+  },
+  {
+    "name": "page: a chosen tenant the visitor may not see is left for their first",
+    "method": "GET",
+    "path": "/posts",
+    "inertia": true,
+    "headers": { "X-User": "bob" },
+    "status": 200,
+    "expect": { "props.larakit.tenancy.active": "beta", "props.larakit.tenancy.tenants.0.id": "beta", "props.table.data.0.cells.status": "published" }
+  }
+]

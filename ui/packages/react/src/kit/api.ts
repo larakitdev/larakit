@@ -212,50 +212,6 @@ export function setPanelPath(path: string) {
 
 export const currentPanelPath = () => panelPath;
 
-/** Returns the localStorage key used to persist the active tenant for a panel. */
-export const getTenantKey = (panelPath = currentPanelPath()) => `larakit:${panelPath}:tenant`;
-
-/** Reads the active tenant ID for a panel from localStorage (SSR/jsdom safe). */
-export function getActiveTenant(panelPath = currentPanelPath()): string | null {
-  if (typeof localStorage === 'undefined') return null;
-  try {
-    const value = localStorage.getItem(getTenantKey(panelPath));
-    return value && value.length > 0 ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Persists or clears the active tenant ID for a panel in localStorage (SSR/jsdom safe). */
-export function setActiveTenant(panelPath: string, tenantId: string | null | undefined): void {
-  if (typeof localStorage === 'undefined') return;
-  const key = getTenantKey(panelPath);
-  try {
-    if (!tenantId) localStorage.removeItem(key);
-    else localStorage.setItem(key, tenantId);
-  } catch {
-    /* Storage may be unavailable or restricted. */
-  }
-}
-
-/** Synchronizes stored tenant ID with server tenancy metadata when missing or stale. */
-export function syncActiveTenant(tenancy?: TenancyMeta, panelPath = currentPanelPath()): string | null {
-  if (!tenancy?.enabled) return null;
-  const tenants = tenancy.tenants ?? [];
-  if (tenants.length === 0) {
-    setActiveTenant(panelPath, null);
-    return null;
-  }
-  const stored = getActiveTenant(panelPath);
-  if (stored && tenants.some((item) => item.id === stored)) return stored;
-  const next =
-    tenancy.active && tenants.some((item) => item.id === tenancy.active)
-      ? tenancy.active
-      : tenants[0].id;
-  setActiveTenant(panelPath, next);
-  return next;
-}
-
 let delayMs = 150;
 
 /** How long (in ms) before a loading placeholder appears. Fast responses show nothing. */
@@ -280,26 +236,37 @@ export async function setPreviewRole(role: string) {
   location.assign(role ? panelPath : location.href);
 }
 
+/**
+ * Chooses the tenant the panel shows. The server keeps it in the session, so every page and JSON endpoint after it
+ * answers for that tenant; the page is then visited again. Refused (403) for a tenant the visitor may not see.
+ */
+export async function setTenant(tenant: string) {
+  const token = xsrfToken();
+  const res = await fetch(panelPath + '/tenant', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(token ? { 'X-XSRF-TOKEN': token } : {}) },
+    body: JSON.stringify({ tenant }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, data.message || t('form.requestFailed', { status: res.status }), data.errors, data);
+  }
+}
+
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal, version?: string): Promise<T> {
   const send = () => {
     const token = xsrfToken();
-    const tenant = getActiveTenant();
     const headers: Record<string, string> = { Accept: 'application/json' };
     const form = body instanceof FormData;
     if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
     if (version) headers['X-Larakit-Version'] = version;
     if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
-    if (tenant) headers['X-Larakit-Tenant'] = tenant;
     return fetch(base + path, { method, headers, signal, body: body === undefined ? undefined : form ? body : JSON.stringify(body) });
   };
   let res = await send();
   // An old token: any answer brings a new one, then it is tried once more.
   if (res.status === 419) {
-    const tenant = getActiveTenant();
-    await fetch(base + '/panel', {
-      headers: { Accept: 'application/json', ...(tenant ? { 'X-Larakit-Tenant': tenant } : {}) },
-      signal,
-    }).catch(() => {});
+    await fetch(base + '/panel', { headers: { Accept: 'application/json' }, signal }).catch(() => {});
     res = await send();
   }
   // A login page that the application sent us to is not an answer.
@@ -307,9 +274,6 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 || res.status === 419) throw new ApiError(401, t('page.signedOut'), {}, data);
   if (!res.ok) throw new ApiError(res.status, data.message || t('form.requestFailed', { status: res.status }), data.errors, data);
-  if (path === '/panel' && data && typeof data === 'object' && 'tenancy' in data) {
-    syncActiveTenant((data as Panel).tenancy);
-  }
   // Something changed, so the numbers in the menu may have too.
   if (method !== 'GET') dispatchEvent(new Event(changed));
   return data as T;
@@ -318,8 +282,6 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
 /** The event after a request that changed something. */
 export const changed = 'larakit:changed';
 
-/** The event dispatched when the active tenant changes. */
-export const tenantChanged = 'larakit:tenant';
 
 /** Where to sign in again, when the server said. */
 export const loginOf = (e: unknown) => (e instanceof ApiError && e.status === 401 && typeof (e.data as { login?: unknown })?.login === 'string' ? (e.data as { login: string }).login : '');
