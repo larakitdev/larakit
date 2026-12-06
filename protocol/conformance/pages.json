@@ -1085,6 +1085,9 @@
      "icon": "file",
      "label": "Posts",
      "name": "posts",
+     "pageComponents": {
+      "edit": "posts/Edit"
+     },
      "pages": [
       {
        "actions": [

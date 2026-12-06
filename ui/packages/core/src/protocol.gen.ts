@@ -423,6 +423,8 @@ export type Resource = {
     width?: "sm" | "md" | "lg" | "xl" | "full";
   };
   infolist?: Infolist;
+  /** The resource's own pages that the application's component draws instead of Larakit, by page: list, create, edit or view. The component gets the page's props and Default, Larakit's own page. A custom create, edit or view page is a page of its own, also when the panel's forms are dialogs or drawers. Rust: .page_component(page, component), Go: .PageComponent(page, component). */
+  pageComponents?: Partial<Record<"list" | "create" | "edit" | "view", Component>>;
   relations?: Resource[];
   filters: {
     key: string;
