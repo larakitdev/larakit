@@ -12,12 +12,14 @@ own machine with Node.js 20.11 or later; your project and your server never need
 npx larakit install
 ```
 
-`pnpm dlx larakit ...` and `bunx larakit ...` work the same way. `npx larakit --help` (or `-h`, or no command at all)
-prints every command and option.
+`pnpm dlx larakit ...` and `bunx larakit ...` work the same way. `npx larakit help` (or `--help`, `-h`, or no command
+at all) prints every command and option. `npx larakit --version` (or `-v`) prints the version of Larakit it installs
+and upgrades to.
 
 | Command | What it does |
 |---|---|
 | [`larakit install`](#install) | Adds a panel to the <!-- go -->Laravel Go<!-- /go --><!-- rust -->Laravel Rust<!-- /rust --> project in this directory |
+| [`larakit upgrade`](#upgrade) | Moves the project to this Larakit version, one version at a time, and changes the code that must change |
 | [`larakit roles install`](#roles-install) | Keeps roles and permissions in the database |
 | [`larakit roles remove`](#roles-remove) | Goes back to permissions in code |
 | [`larakit make`](#make) | Scaffolds a starter resource, page, or widget |
@@ -101,6 +103,70 @@ Running the command again does only what is missing, such as the database and th
 The new panel lets in people who are logged in. When the project has a `User` model with a name and an email, the
 panel also gets its own sign-in page at `{path}/login`, password reset, and a user menu with "Profile" and "Log out".
 See [Signing in](panel/configuration.md#signing-in).
+
+## upgrade
+
+```bash
+npx larakit upgrade [--dry-run] [--yes] [--local path] [--from 0.4.5] [--no-build] [--lang go|rust]
+```
+
+Moves the project to the Larakit version of this CLI (`npx larakit --version`). The <!-- go -->Go module<!-- /go --><!-- rust -->Rust crate<!-- /rust -->,
+`@larakit/core` and `@larakit/react` move together, one version at a time, and each version has its own list of
+code changes. The version the project is on comes from <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust -->; `--from` sets it when it can't be read.
+
+It changes code only where it is sure of the change. Everything else goes to a "Do this yourself" list with the file
+and line. Before it writes, it shows each change, as file:line with the old and the new text, and asks "Continue?".
+With uncommitted changes in git it warns first, so the upgrade's changes stay easy to see and undo.
+
+```text
+┌  Larakit 0.4.5 → 0.5.0 · Laravel Go
+│
+◇  These code changes will be made:
+│  admin/admin.go:16    Login: "/login" / Logout  →  Auth: larakit.AppAuth("/login")
+│  admin/admin.go:17    Logout: "/logout" removed
+│  admin/admin.go:19    CSP: larakit.DefaultCSP removed
+│
+◆  Packages updated       go.mod · @larakit/core · @larakit/react
+◆  Code updated           3 files
+◆  Frontend ready         Inertia · React · resources/js/pages/larakit
+◆  Copies refreshed       2 pages
+◆  Built                  9.1s
+│
+▲  Do this yourself:
+│  admin/admin.go:17    Logout: "/logout" was removed. Add a POST route that signs out, then write
+│                       Auth: larakit.AppAuth("/login").Logout("/logout").
+│
+└  Upgraded to 0.5.0: finish the list above.
+```
+
+From 0.4 to 0.5 it changes:
+
+| 0.4 | 0.5 |
+|---|---|
+| <!-- go -->`Login: "/login"`<!-- /go --><!-- rust -->`.login("/login")`<!-- /rust --> | <!-- go -->`Auth: larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`.auth(larakit::app_auth("/login"))`<!-- /rust -->. A logout setting goes to the list |
+| <!-- go -->`CSP: larakit.DefaultCSP`<!-- /go --><!-- rust -->`larakit::CSP`<!-- /rust --> | Removed: the app's own headers apply |
+| The favicon setting | A `<link rel="icon">` in the app's root view |
+| <!-- go -->`Theme.Stylesheets`<!-- /go --><!-- rust -->`.stylesheet(...)`<!-- /rust --> | An `@import` in `resources/css/app.css` (a file under `public/` is copied to `resources/css/`) |
+| <!-- go -->`Plugin.Files` and its `//go:embed`<!-- /go --><!-- rust -->`.files(...)` and its `include_dir!`<!-- /rust --> | Removed: the plugin's `ui` folder is built by Vite |
+| `script` and `style` in a plugin's `larakit.json` | `"ui": "ui"` with a starting `ui/index.tsx`; porting the old script goes to the list |
+| The embedded UI | The frontend step of [install](#install): Inertia, React, the thin pages, `larakit({ ... })` in `app.tsx` |
+| `panel-ui/` overrides | `.tsx` parts in `resources/js/larakit/components/parts/`; the folder goes only when nothing in it was edited |
+| `theme publish` output in `public/` | `resources/css/larakit-theme.css`, imported from `app.css` |
+
+It also copies the thin pages and the plugins' `ui` folders again. A copy you didn't change is replaced; a changed
+one is kept, with the new file beside it as `<name>.new`, and the summary says how many lines differ.
+
+At the end it builds the project and runs the [doctor](#doctor). When a step or the build fails, it puts every file
+back: "All changes were rolled back." Running it again on an upgraded project changes nothing.
+
+| Option | What it does |
+|---|---|
+| `--dry-run` | Shows the code changes, the files and the commands, and the "Do this yourself" list, and changes nothing |
+| `--yes`, `-y` | Asks nothing |
+| `--local path` | Uses a Larakit checkout on this computer, as [install](#install) does |
+| `--from 0.4.5` | The version the project is on, when it can't be read |
+| `--no-build` | Skips the build and the doctor |
+| `--lang go`, `--lang rust` | The project's language. Only needed when a project is both |
 
 ## roles install
 

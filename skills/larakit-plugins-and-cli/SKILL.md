@@ -1,17 +1,18 @@
 ---
 name: larakit-plugins-and-cli
-description: Complete npx larakit CLI reference (install, roles, make, doctor, hooks, ui, theme, lang, skills, plugin add/update/new/test), larakit.json manifest schema, plugins as a Go module / Rust crate with a ui folder the app copies and registers with larakit({ plugins }), part precedence, and CSP rules.
+description: Complete npx larakit CLI reference (install, upgrade, roles, make, doctor, hooks, ui, theme, lang, skills, plugin add/update/new/test), larakit.json manifest schema, plugins as a Go module / Rust crate with a ui folder the app copies and registers with larakit({ plugins }), part precedence, and CSP rules.
 ---
 
 # Larakit Plugins & CLI Reference
 
 ## 1. Complete CLI Reference (`npx larakit ...`)
 
-Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work identically). Production servers never need Node.
+`npx larakit --version` / `-v` prints the CLI's Larakit version; `npx larakit help` / `--help` / `-h` prints every command. Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work identically). Production servers never need Node.
 
 | Command | Purpose |
 |---|---|
 | `npx larakit install [--path /admin] [--roles \| --no-roles] [--admin-email a@b.c] [--admin-name Ada] [--admin-password ...] [--yes] [--dry-run] [--migrate \| --no-migrate] [--local path] [--lang go\|rust] [--scaffold-only]` | Installs a panel for Laravel Go/Rust 0.2.x: asks path, roles and first admin (each with a default), then shows steps: Larakit added (go get / cargo add + `@larakit/core`, `@larakit/react`), Panel created (`admin/admin.go` / `src/admin.rs`), Frontend ready (pages in `resources/js/pages/larakit/`, `larakit({ components })` in `app.tsx`, theme CSS in `app.css`), Built, Database ready (asks only with `APP_ENV=production`), Admin created (super admin with roles; the password reaches `larakit:user` through `LARAKIT_USER_PASSWORD`, never as an argument; `LARAKIT_ADMIN_PASSWORD` can replace `--admin-password`). A failing step rolls everything back; an unreachable database leaves the panel installed and a rerun does only what is missing |
+| `npx larakit upgrade [--dry-run] [--yes] [--local path] [--from 0.4.5] [--no-build] [--lang go\|rust]` | Moves the Go module / Rust crate and `@larakit/core` + `@larakit/react` together to the CLI's version, one version at a time, each with its own codemods. 0.4 → 0.5: Go `Login`/`Logout` → `Auth: larakit.AppAuth(...)`, Rust `.login(x)` → `.auth(larakit::app_auth(x))` (a logout setting goes to the manual list); `CSP: larakit.DefaultCSP` / `larakit::CSP` removed; favicon → `<link rel="icon">` in the root view; `Theme.Stylesheets` / `.stylesheet(...)` → `@import` in `resources/css/app.css`; `Plugin.Files` / `.files(...)` and their embeds removed; `larakit.json` `script`/`style` → `"ui": "ui"` with a stub `ui/index.tsx`; the embedded UI → the install frontend step; `panel-ui/` overrides → `resources/js/larakit/components/parts/*.tsx`; `theme publish` output → `resources/css/larakit-theme.css`. Changes code only where certain, shows each change (file:line, old → new) and asks "Continue?", warns on uncommitted git changes, lists the rest under "Do this yourself" with file:line. Refreshes thin pages and plugin `ui` copies (unchanged → replaced, edited → `<name>.new` beside it). Builds and runs the doctor; a failing step or build rolls every file back. Re-running is a no-op |
 | `npx larakit roles install [--super id,id] [--lang go\|rust] [--yes]` | Enables DB-backed roles in a generated panel file |
 | `npx larakit roles remove [--lang go\|rust] [--yes]` | Disables DB-backed roles (keeps DB tables/rows) |
 | `npx larakit make resource <Name>` | Scaffolds a Larakit `Resource` screen in Go or Rust; Go adds it to `Screens` in `admin/admin.go` |
