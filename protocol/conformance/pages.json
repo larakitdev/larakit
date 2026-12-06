@@ -16,9 +16,7 @@
    },
    "props": {
     "errors": {},
-    "head": [
-     "\u003ctitle data-inertia=\"title\"\u003eLaravel\u003c/title\u003e"
-    ],
+    "head": "*",
     "larakit": {
      "dates": 7,
      "dir": "ltr",
@@ -1407,9 +1405,7 @@
    },
    "props": {
     "errors": {},
-    "head": [
-     "\u003ctitle data-inertia=\"title\"\u003eLaravel\u003c/title\u003e"
-    ],
+    "head": "*",
     "modal": {
      "mode": "edit",
      "record": {
@@ -2415,6 +2411,1068 @@
     "head"
    ],
    "url": "/admin/posts?perPage=10\u0026search=Post+2",
+   "version": ""
+  }
+ },
+ {
+  "name": "dashboard",
+  "path": "",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Dashboard",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "dashboard": [
+     {
+      "label": "Overview",
+      "links": [],
+      "name": "overview",
+      "poll": 30,
+      "screen": "",
+      "type": "stats",
+      "wide": true
+     },
+     {
+      "label": "Posts by status",
+      "links": [],
+      "name": "by-status",
+      "poll": 0,
+      "screen": "",
+      "type": "bar",
+      "wide": false
+     },
+     {
+      "label": "New posts per day",
+      "links": [],
+      "name": "per-day",
+      "poll": 0,
+      "screen": "",
+      "type": "line",
+      "wide": false
+     },
+     {
+      "label": "New posts, this and the previous period",
+      "links": [],
+      "name": "trend",
+      "poll": 0,
+      "screen": "",
+      "type": "line",
+      "wide": false
+     },
+     {
+      "label": "Posts by author",
+      "links": [],
+      "name": "by-author",
+      "poll": 0,
+      "screen": "",
+      "type": "bar",
+      "wide": false
+     },
+     {
+      "label": "Latest posts",
+      "links": [],
+      "name": "latest",
+      "poll": 0,
+      "screen": "",
+      "type": "list",
+      "wide": true
+     },
+     {
+      "label": "Average rating",
+      "links": [],
+      "name": "stars-average",
+      "poll": 0,
+      "screen": "",
+      "type": "stars/average",
+      "wide": false
+     }
+    ],
+    "errors": {},
+    "head": "*",
+    "path": "/admin"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin",
+   "version": ""
+  }
+ },
+ {
+  "name": "view modal",
+  "path": "/posts/2",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Resource/Index",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    },
+    "screen:*": {
+     "expiresAt": null,
+     "prop": "screen"
+    }
+   },
+   "props": {
+    "errors": {},
+    "head": "*",
+    "modal": {
+     "mode": "view",
+     "record": {
+      "can": {
+       "actions": [
+        "note",
+        "delete"
+       ],
+       "bulk": [
+        "publish",
+        "delete"
+       ],
+       "update": true
+      },
+      "cells": {
+       "category": "",
+       "category:description": "",
+       "cover": "",
+       "created_at": "*",
+       "group": "news",
+       "internal": "kept",
+       "rating": "4",
+       "status": "published",
+       "title": "Post 02",
+       "user.name": "Ada"
+      },
+      "id": "2",
+      "values": {
+       "category": "",
+       "code": "",
+       "cover": "",
+       "featured": false,
+       "layout": "narrow",
+       "note": "",
+       "priority": 0,
+       "publish_on": null,
+       "rating": "4",
+       "remind_at": null,
+       "status": "published",
+       "tags": null,
+       "title": "Post 02",
+       "topics": [],
+       "user_id": 1,
+       "visibility": "everyone"
+      },
+      "version": "*"
+     }
+    },
+    "path": "/admin",
+    "query": {
+     "filters": {}
+    },
+    "table": {
+     "data": [
+      {
+       "can": {
+        "actions": [
+         "note"
+        ],
+        "bulk": [
+         "publish"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 01",
+        "user.name": "Ada"
+       },
+       "id": "1"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 02",
+        "user.name": "Ada"
+       },
+       "id": "2"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 03",
+        "user.name": "Ada"
+       },
+       "id": "3"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 04",
+        "user.name": "Ada"
+       },
+       "id": "4"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 05",
+        "user.name": "Ada"
+       },
+       "id": "5"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 06",
+        "user.name": "Ada"
+       },
+       "id": "6"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 07",
+        "user.name": "Ada"
+       },
+       "id": "7"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 08",
+        "user.name": "Ada"
+       },
+       "id": "8"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 09",
+        "user.name": "Ada"
+       },
+       "id": "9"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 10",
+        "user.name": "Ada"
+       },
+       "id": "10"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 11",
+        "user.name": "Ada"
+       },
+       "id": "11"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 12",
+        "user.name": "Ada"
+       },
+       "id": "12"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 13",
+        "user.name": "Ada"
+       },
+       "id": "13"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 14",
+        "user.name": "Ada"
+       },
+       "id": "14"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 15",
+        "user.name": "Ada"
+       },
+       "id": "15"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 16",
+        "user.name": "Ada"
+       },
+       "id": "16"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 17",
+        "user.name": "Ada"
+       },
+       "id": "17"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 18",
+        "user.name": "Ada"
+       },
+       "id": "18"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 19",
+        "user.name": "Ada"
+       },
+       "id": "19"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 20",
+        "user.name": "Ada"
+       },
+       "id": "20"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 21",
+        "user.name": "Ada"
+       },
+       "id": "21"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 22",
+        "user.name": "Ada"
+       },
+       "id": "22"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 23",
+        "user.name": "Ada"
+       },
+       "id": "23"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 24",
+        "user.name": "Ada"
+       },
+       "id": "24"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 25",
+        "user.name": "Ada"
+       },
+       "id": "25"
+      }
+     ],
+     "lastPage": 2,
+     "page": 1,
+     "total": 30
+    }
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/posts/2",
+   "version": ""
+  }
+ },
+ {
+  "name": "page with widgets",
+  "path": "/reports",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "reports",
+    "errors": {},
+    "head": "*",
+    "page": {
+     "actions": [
+      {
+       "confirm": "",
+       "danger": false,
+       "form": [
+        {
+         "key": "text",
+         "label": "File name",
+         "look": {
+          "required": true
+         },
+         "type": "text"
+        }
+       ],
+       "icon": "download",
+       "label": "Export",
+       "name": "export"
+      }
+     ],
+     "description": "How the blog is doing.",
+     "group": "Content",
+     "icon": "chart",
+     "label": "Reports",
+     "name": "reports",
+     "widgets": [
+      {
+       "label": "Totals",
+       "links": [],
+       "name": "totals",
+       "poll": 0,
+       "screen": "",
+       "type": "stats",
+       "wide": false
+      }
+     ]
+    },
+    "path": "/admin"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/reports",
+   "version": ""
+  }
+ },
+ {
+  "name": "page with a form",
+  "path": "/settings",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "settings",
+    "errors": {},
+    "head": "*",
+    "page": {
+     "actions": [],
+     "description": "",
+     "form": {
+      "canSave": true,
+      "columns": 1,
+      "fields": [
+       {
+        "key": "name",
+        "label": "Blog name",
+        "look": {
+         "required": true
+        },
+        "type": "text"
+       },
+       {
+        "key": "open",
+        "label": "Open",
+        "type": "toggle"
+       },
+       {
+        "key": "about",
+        "label": "About",
+        "type": "rich"
+       }
+      ],
+      "items": [
+       {
+        "columns": 2,
+        "heading": "General",
+        "items": [
+         {
+          "field": "name"
+         },
+         {
+          "field": "open"
+         }
+        ],
+        "type": "section"
+       },
+       {
+        "field": "about"
+       }
+      ]
+     },
+     "group": "",
+     "icon": "gear",
+     "label": "Settings",
+     "name": "settings",
+     "widgets": []
+    },
+    "path": "/admin"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/settings",
+   "version": ""
+  }
+ },
+ {
+  "name": "page of a record",
+  "path": "/posts/2/history",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "posts/2/pages/history",
+    "back": {
+     "href": "/admin/posts",
+     "label": "Posts"
+    },
+    "errors": {},
+    "head": "*",
+    "page": {
+     "actions": [
+      {
+       "confirm": "",
+       "danger": false,
+       "icon": "",
+       "label": "Look",
+       "name": "look"
+      }
+     ],
+     "description": "What happened to the post.",
+     "group": "",
+     "icon": "clock",
+     "label": "History",
+     "name": "history",
+     "widgets": [
+      {
+       "label": "About",
+       "links": [],
+       "name": "about",
+       "poll": 0,
+       "screen": "",
+       "type": "stats",
+       "wide": false
+      }
+     ]
+    },
+    "path": "/admin",
+    "record": "2"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/posts/2/history",
+   "version": ""
+  }
+ },
+ {
+  "name": "not found",
+  "path": "/nope",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "status": 404,
+  "page": {
+   "component": "larakit/Error",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "errors": {},
+    "head": "*",
+    "path": "/admin",
+    "status": 404
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/nope",
    "version": ""
   }
  }

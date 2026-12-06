@@ -276,8 +276,8 @@ function FilterInput({ field: f, url, value, set }: { field: Screen['fields'][nu
 /** The form of a record, as a modal at its own address: /admin/orders/create, /admin/orders/7/edit. */
 function RecordModal({ screen, modal, base, search, close }: { screen: Screen; modal: Modal; base: string; search: string; close: () => void }) {
   const { path, t } = useLarakit();
-  const mode = modal.mode;
-  const form = useForm<Values>(mode === 'edit' ? { ...starting(screen.fields), ...modal.record.values } : starting(screen.fields));
+  const mode = modal.mode === 'create' ? ('create' as const) : ('edit' as const);
+  const form = useForm<Values>(modal.mode !== 'create' ? { ...starting(screen.fields), ...modal.record.values } : starting(screen.fields));
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     form.transform((data) => formBody(screen.fields, mode, data));
@@ -294,7 +294,7 @@ function RecordModal({ screen, modal, base, search, close }: { screen: Screen; m
       <form id="lk-record" onSubmit={submit} noValidate>
         <Form fields={screen.fields} items={screen.form?.items} columns={screen.form?.columns} mode={mode} values={form.data}
           set={(key, value) => form.setData(key, value)} errors={form.errors as Record<string, string>} api={`${path}/api/${screen.name}`}
-          record={modal.mode === 'edit' ? modal.record.id : undefined} />
+          record={modal.mode !== 'create' ? modal.record.id : undefined} />
       </form>
     </Dialog>
   );

@@ -2,8 +2,8 @@
 // this file: change the schema and write it again. A test checks that it is up to date.
 
 /** Protocol 2: the Inertia pages that Larakit's screens answer with at their own addresses, drawn by @larakit/react. The page object is Inertia's; Larakit's part is props. The application's own shared props, such as head or auth, may come along. */
-export type Page = {
-  component: "larakit/Resource/Index";
+export type Page = ({
+  component: "larakit/Resource/Index" | "larakit/Dashboard" | "larakit/Page" | "larakit/Profile" | "larakit/Error" | "larakit/Auth/Login" | "larakit/Auth/ForgotPassword" | "larakit/Auth/ResetPassword";
   url: string;
   version: string;
   /** The props the browser keeps across visits. A key is the prop's name and a fingerprint of its value, the first 16 hex digits of its SHA-256, so a browser that holds another value is sent it again. */
@@ -12,8 +12,8 @@ export type Page = {
     expiresAt?: number | null;
   }>;
   flash?: PageFlash;
-  props: IndexProps;
-};
+  props: Record<string, unknown>;
+}) & (unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown);
 
 /** The props of larakit/Resource/Index: a screen's list, with its form open over it when modal is set. GET {p}/{screen}, {p}/{screen}/create and {p}/{screen}/{id}/edit. A partial reload (X-Inertia-Partial-Data) carries only the props it names; larakit and screen are left out when the browser holds them (onceProps). */
 export type IndexProps = {
@@ -146,11 +146,14 @@ export type FormRecord = {
   infolist?: Record<string, unknown>;
 };
 
-/** The form open over the list: null for none, create at {p}/{screen}/create, edit at {p}/{screen}/{id}/edit. */
+/** The record open over the list: null for none, create at {p}/{screen}/create, edit at {p}/{screen}/{id}/edit, view at {p}/{screen}/{id} when the screen has a view (otherwise that address goes to the edit form). */
 export type Modal = (null | {
   mode: "create";
 } | {
   mode: "edit";
+  record: FormRecord;
+} | {
+  mode: "view";
   record: FormRecord;
 });
 
@@ -165,6 +168,71 @@ export type PageFlash = {
 export type Flash = {
   type: "success" | "danger";
   message: string;
+};
+
+/** The props of larakit/Dashboard, the panel's start at GET {p}: its widgets, as the dashboard of GET {p}/api/panel. A panel without widgets sends the visitor to the first item of its menu instead. */
+export type DashboardProps = {
+  larakit?: Panel;
+  /** Where the panel lives, such as /admin. */
+  path?: string;
+  errors: Errors;
+  /** The widgets, as panel.schema.json's dashboard. */
+  dashboard: (Record<string, unknown>)[];
+};
+
+/** The props of larakit/Page: one of the panel's own pages at GET {p}/{page}, a page of a record at GET {p}/{screen}/{id}/{page}, or a plugin's page at GET {p}/{plugin}/{page}. */
+export type PageProps = {
+  larakit?: Panel;
+  /** Where the panel lives, such as /admin. */
+  path?: string;
+  errors: Errors;
+  /** The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: its drawing comes with the plugin. */
+  page: Record<string, unknown>;
+  /** Where the page's own JSON requests go, under {p}/api/pages/: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}. */
+  at: string;
+  /** For a page of a record: the list it belongs to. */
+  back?: {
+    href: string;
+    label: string;
+  };
+  /** For a page of a record: the record's key. */
+  record?: string;
+};
+
+/** The props of larakit/Profile, the signed-in user's own page at GET {p}/profile. The form loads from GET {p}/api/profile. */
+export type ProfileProps = {
+  larakit?: Panel;
+  /** Where the panel lives, such as /admin. */
+  path?: string;
+  errors: Errors;
+};
+
+/** The props of larakit/Error: a page in the panel that is forbidden (403), not found (404) or failed (500), drawn with the panel's menu. JSON requests and failures in debug mode answer as before. */
+export type ErrorProps = {
+  larakit?: Panel;
+  /** Where the panel lives, such as /admin. */
+  path?: string;
+  errors: Errors;
+  status: 403 | 404 | 500;
+};
+
+/** The props of the panel's own sign-in pages: larakit/Auth/Login at GET {p}/login, larakit/Auth/ForgotPassword at GET {p}/forgot-password and larakit/Auth/ResetPassword at GET {p}/reset-password/{token}?email=. They post to {p}/api/auth/. */
+export type AuthProps = {
+  /** The panel's name, look and language, as GET {p}/api/auth answers. */
+  auth: {
+    login: string;
+    home: string;
+    reset: boolean;
+    name: string;
+    locale: string;
+    dir: "ltr" | "rtl";
+    messages: Record<string, unknown>;
+  };
+  /** For the reset page: the token from the link. */
+  token?: string;
+  /** For the reset page: the address the link was sent to. */
+  email?: string;
+  errors: Errors;
 };
 
 /** POST {p}/api/{screen}/{id}/actions/{action}, POST {p}/api/{screen}/actions/{action}, POST {p}/api/{page}/actions/{action}, POST {p}/api/topbar/actions/{action}, POST {p}/api/hooks/actions/{action}, POST {p}/api/{screen}/reorder: what the action did, for a toast. */

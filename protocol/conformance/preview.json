@@ -1,0 +1,167 @@
+[
+  {
+    "name": "setup: a manager",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": { "X-User": "1", "X-Super": "1" },
+    "body": {
+      "name": "manager",
+      "label": "Manager",
+      "permissions": ["posts.view", "users.view", "users.update", "roles.view", "roles.create", "roles.update", "roles.action.delete"]
+    },
+    "status": 201,
+    "expect": {}
+  },
+  {
+    "name": "setup: an admin",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": { "X-User": "1", "X-Super": "1" },
+    "body": {
+      "name": "admin",
+      "label": "Admin",
+      "permissions": ["posts.view", "posts.create", "posts.update", "posts.action.delete", "users.view", "users.update", "roles.view", "roles.create", "roles.update", "roles.action.delete"]
+    },
+    "status": 201,
+    "expect": {}
+  },
+  {
+    "name": "setup: a clerk",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": { "X-User": "1", "X-Super": "1" },
+    "body": {
+      "name": "clerk",
+      "label": "Clerk",
+      "permissions": ["users.view", "users.update"]
+    },
+    "status": 201,
+    "expect": {}
+  },
+  {
+    "name": "setup: Linus's version",
+    "method": "GET",
+    "path": "/api/users/2",
+    "headers": { "X-User": "1", "X-Super": "1" },
+    "status": 200,
+    "expect": {},
+    "save": { "v2": "version", "n2": "values.name" }
+  },
+  {
+    "name": "setup: Linus is a manager",
+    "method": "PUT",
+    "path": "/api/users/2",
+    "headers": { "X-User": "1", "X-Super": "1", "X-Larakit-Version": "$v2" },
+    "body": {
+      "name": "$n2",
+      "roles": ["manager"]
+    },
+    "status": 200,
+    "expect": {}
+  },
+  {
+    "name": "setup: the clerk's version",
+    "method": "GET",
+    "path": "/api/users/4",
+    "headers": { "X-User": "1", "X-Super": "1" },
+    "status": 200,
+    "expect": {},
+    "save": { "v4": "version", "n4": "values.name" }
+  },
+  {
+    "name": "setup: a clerk",
+    "method": "PUT",
+    "path": "/api/users/4",
+    "headers": { "X-User": "1", "X-Super": "1", "X-Larakit-Version": "$v4" },
+    "body": {
+      "name": "$n4",
+      "roles": ["clerk"]
+    },
+    "status": 200,
+    "expect": {}
+  },
+  {
+    "name": "preview: start, kept in the session",
+    "method": "POST",
+    "path": "/preview",
+    "headers": { "X-User": "2" },
+    "body": { "role": "manager" },
+    "status": 200,
+    "expect": { "role": "manager" }
+  },
+  {
+    "name": "preview: the panel as the role, without a header",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": { "X-User": "2" },
+    "status": 200,
+    "expect": { "preview.role": "manager", "preview.label": "Manager" }
+  },
+  {
+    "name": "preview: nothing is saved by the API",
+    "method": "POST",
+    "path": "/api/roles",
+    "headers": { "X-User": "2" },
+    "body": {
+      "name": "x",
+      "label": "X",
+      "permissions": []
+    },
+    "status": 403,
+    "expect": { "message": "This is a preview; nothing is saved." }
+  },
+  {
+    "name": "preview: nothing is saved by a page, which goes back",
+    "method": "POST",
+    "path": "/posts",
+    "inertia": true,
+    "headers": { "X-User": "2", "Referer": "/admin/posts/create" },
+    "body": { "title": "x", "status": "draft" },
+    "status": 303,
+    "location": "/posts/create",
+    "expect": {}
+  },
+  {
+    "name": "preview: end",
+    "method": "DELETE",
+    "path": "/preview",
+    "headers": { "X-User": "2" },
+    "status": 204,
+    "expect": {}
+  },
+  {
+    "name": "preview: the panel as the visitor again",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": { "X-User": "2" },
+    "status": 200,
+    "expect": { "preview": null }
+  },
+  {
+    "name": "preview: not as a stronger role",
+    "method": "POST",
+    "path": "/preview",
+    "headers": { "X-User": "2" },
+    "body": { "role": "admin" },
+    "status": 403,
+    "expect": {}
+  },
+  {
+    "name": "preview: not as an unknown role",
+    "method": "POST",
+    "path": "/preview",
+    "headers": { "X-User": "2" },
+    "body": { "role": "nobody" },
+    "status": 404,
+    "expect": {}
+  },
+  {
+    "name": "preview: not without the roles screen",
+    "method": "POST",
+    "path": "/preview",
+    "headers": { "X-User": "4" },
+    "body": { "role": "clerk" },
+    "status": 403,
+    "expect": {}
+  }
+]

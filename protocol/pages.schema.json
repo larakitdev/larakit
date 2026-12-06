@@ -7,7 +7,7 @@
   "required": ["component", "props", "url", "version"],
   "properties": {
     "component": {
-      "enum": ["larakit/Resource/Index"]
+      "enum": ["larakit/Resource/Index", "larakit/Dashboard", "larakit/Page", "larakit/Profile", "larakit/Error", "larakit/Auth/Login", "larakit/Auth/ForgotPassword", "larakit/Auth/ResetPassword"]
     },
     "url": {
       "type": "string"
@@ -38,7 +38,7 @@
       "$ref": "#/$defs/flash"
     },
     "props": {
-      "$ref": "#/$defs/indexProps"
+      "type": "object"
     }
   },
   "$defs": {
@@ -349,7 +349,7 @@
     },
     "modal": {
       "title": "Modal",
-      "description": "The form open over the list: null for none, create at {p}/{screen}/create, edit at {p}/{screen}/{id}/edit.",
+      "description": "The record open over the list: null for none, create at {p}/{screen}/create, edit at {p}/{screen}/{id}/edit, view at {p}/{screen}/{id} when the screen has a view (otherwise that address goes to the edit form).",
       "oneOf": [
         {
           "type": "null"
@@ -371,6 +371,19 @@
           "properties": {
             "mode": {
               "const": "edit"
+            },
+            "record": {
+              "$ref": "#/$defs/record"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["mode", "record"],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "view"
             },
             "record": {
               "$ref": "#/$defs/record"
@@ -410,6 +423,291 @@
           "type": "string"
         }
       }
+    },
+    "dashboardProps": {
+      "title": "DashboardProps",
+      "description": "The props of larakit/Dashboard, the panel's start at GET {p}: its widgets, as the dashboard of GET {p}/api/panel. A panel without widgets sends the visitor to the first item of its menu instead.",
+      "type": "object",
+      "required": ["errors", "dashboard"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        },
+        "dashboard": {
+          "description": "The widgets, as panel.schema.json's dashboard.",
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "pageProps": {
+      "title": "PageProps",
+      "description": "The props of larakit/Page: one of the panel's own pages at GET {p}/{page}, a page of a record at GET {p}/{screen}/{id}/{page}, or a plugin's page at GET {p}/{plugin}/{page}.",
+      "type": "object",
+      "required": ["errors", "page", "at"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        },
+        "page": {
+          "description": "The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: its drawing comes with the plugin.",
+          "type": "object"
+        },
+        "at": {
+          "description": "Where the page's own JSON requests go, under {p}/api/pages/: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}.",
+          "type": "string"
+        },
+        "back": {
+          "description": "For a page of a record: the list it belongs to.",
+          "type": "object",
+          "required": ["href", "label"],
+          "additionalProperties": false,
+          "properties": {
+            "href": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "record": {
+          "description": "For a page of a record: the record's key.",
+          "type": "string"
+        }
+      }
+    },
+    "profileProps": {
+      "title": "ProfileProps",
+      "description": "The props of larakit/Profile, the signed-in user's own page at GET {p}/profile. The form loads from GET {p}/api/profile.",
+      "type": "object",
+      "required": ["errors"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        }
+      }
+    },
+    "errorProps": {
+      "title": "ErrorProps",
+      "description": "The props of larakit/Error: a page in the panel that is forbidden (403), not found (404) or failed (500), drawn with the panel's menu. JSON requests and failures in debug mode answer as before.",
+      "type": "object",
+      "required": ["errors", "status"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        },
+        "status": {
+          "enum": [403, 404, 500]
+        }
+      }
+    },
+    "authProps": {
+      "title": "AuthProps",
+      "description": "The props of the panel's own sign-in pages: larakit/Auth/Login at GET {p}/login, larakit/Auth/ForgotPassword at GET {p}/forgot-password and larakit/Auth/ResetPassword at GET {p}/reset-password/{token}?email=. They post to {p}/api/auth/.",
+      "type": "object",
+      "required": ["errors", "auth"],
+      "properties": {
+        "auth": {
+          "description": "The panel's name, look and language, as GET {p}/api/auth answers.",
+          "type": "object",
+          "required": ["name", "locale", "dir", "messages", "login", "home", "reset"],
+          "properties": {
+            "login": {
+              "type": "string"
+            },
+            "home": {
+              "type": "string"
+            },
+            "reset": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "locale": {
+              "type": "string"
+            },
+            "dir": {
+              "enum": ["ltr", "rtl"]
+            },
+            "messages": {
+              "type": "object"
+            }
+          }
+        },
+        "token": {
+          "description": "For the reset page: the token from the link.",
+          "type": "string"
+        },
+        "email": {
+          "description": "For the reset page: the address the link was sent to.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Resource/Index"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/indexProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Dashboard"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/dashboardProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Page"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/pageProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Profile"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/profileProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/errorProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Auth/Login"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/authProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Auth/ForgotPassword"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/authProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Auth/ResetPassword"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/authProps"
+          }
+        }
+      }
+    }
+  ]
 }
