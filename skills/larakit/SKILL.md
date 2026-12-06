@@ -29,15 +29,19 @@ Larakit builds server-driven admin panels for **Laravel Go** (`go.laravel.com` +
 
 ```bash
 bunx larakit install
-# Non-interactive with DB-backed roles and super admin user ID 1:
-bunx larakit install --path /admin --roles --super 1 --yes --migrate
+# Non-interactive, with DB-backed roles; the first admin becomes the super admin:
+bunx larakit install --yes --path /admin --roles --admin-email ada@example.com
+# What it would change and run, without changing anything:
+bunx larakit install --dry-run
 ```
 
 New installs scaffold two starter widgets in Go `Panel.Dashboard` or Rust `.dashboard(...)`: a welcome card and a documentation card. Edit them in the generated panel file.
 
-The installer supports Laravel Go and Laravel Rust 0.2.x. It resolves dependencies and builds with the app's native
-toolchain. `--yes` approves local files and compilation. `--migrate` separately approves the application's pending
-database migrations, including its role tables when enabled.
+The installer supports Laravel Go and Laravel Rust 0.2.x. It adds the Go module or Rust crate and `@larakit/core` +
+`@larakit/react`, writes the panel, the Inertia pages (`resources/js/pages/larakit/`) and the `larakit(...)` call in
+`app.tsx`, builds, runs the migrations (asking only when `APP_ENV=production`; `--migrate` says yes) and creates the
+first admin. A failing step rolls everything back; when the database can't be reached the panel stays installed and
+a rerun does only what is missing. Then `laravel dev` (which starts Vite) and open the panel.
 
 ### 2. Scaffold screens, pages, or widgets
 

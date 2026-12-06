@@ -36,33 +36,36 @@ panel.render_hook(
 )
 ```
 
-### Level 2: Plugin Render Hooks (`api.hook(name, Component)`)
+### Level 2: Plugin Render Hooks (`hooks` of a plugin's ui)
 When you need custom interactive React UI inside a slot **without** replacing core Larakit components:
 
 ```bash
 npx larakit hooks list
-npx larakit hooks publish topbar.end table.toolbar.end
 ```
 
-In `larakit.json`, list the hook names in `"hooks"` (validated against `protocol/plugin.schema.json`). In `assets/plugin.js`:
+In `larakit.json`, list the hook names in `"hooks"` (validated against `protocol/plugin.schema.json`). In the plugin's
+`ui/index.tsx` (copied into the app by `npx larakit plugin add`):
 
-```js
-export default ({ React, hook, api }) => {
-  const h = React.createElement;
-  hook('topbar.end', ({ hook: slotName, panel, screen, place }) => {
-    return h('span', { className: 'text-xs text-muted' }, `Screen: ${screen || 'dashboard'}`);
-  });
-};
+```tsx
+import { definePlugin, type PluginHookProps } from '@larakit/react';
+
+export default () => definePlugin({
+  id: 'acme',
+  hooks: {
+    'topbar.end': ({ screen }: PluginHookProps) => <span className="text-xs text-muted">Screen: {screen || 'dashboard'}</span>,
+  },
+});
 ```
 
-Multiple plugins can mount into the same hook slot cleanly (unlike `replace`, which allows only one plugin per slot).
+Multiple plugins can mount into the same hook slot cleanly (unlike `replaces`, which allows only one plugin per slot).
+(`npx larakit hooks publish` was the 0.4 scaffold for a script plugin; 0.5 has no such command.)
 
 ### Level 3: CSS Theme Tokens & Stylesheets (`larakit theme publish`)
 Customize colors, radii, fonts, shadows, and dark mode without touching React:
 
 ```bash
 npx larakit theme list
-npx larakit theme publish ink --out public/css/panel.css
+npx larakit theme publish ink   # writes resources/css/larakit-theme.css and imports it in resources/css/app.css
 ```
 
 - **8 built-in presets:** `ink` (default), `petrol`, `cobalt`, `savanna`, `ocean`, `forest`, `mono`, `contrast`.
@@ -90,23 +93,27 @@ npx larakit lang publish en tr --dir lang/vendor/larakit
   - Rust: `.locale(...)`, `.locale_by(...)`, `.lang_dir(...)`, `.lang_fs(...)`, `.translations(...)`, `.translations_by(...)`, `.no_lang_dir()`.
 
 ### Level 5: Full Slot Component Override (`larakit ui publish`)
-Replace or wrap any of the **22 core UI slots** (like shadcn local components), keeping Larakit's error boundary fallback to `Default`:
+Replace or wrap any part of the layout (like shadcn local components), keeping Larakit's error boundary fallback to `Default`:
 
 ```bash
 npx larakit ui list
 npx larakit ui publish button tenantSwitcher
 ```
 
-This scaffolds `panel-ui/` (`larakit.json`, `assets/components.js`, `assets/overrides.css`, plus `ui.go` / `mod.rs`):
+This writes `resources/js/larakit/components/parts/Button.tsx` and `TenantSwitcher.tsx`, each drawing Larakit's own
+part until you change it, and registers them in the panel (Go `Parts: map[string]string{"button": "parts/Button", ...}`,
+Rust `.part("button", "parts/Button")`):
 
-```js
-export default ({ React, replace }) => {
-  const h = React.createElement;
-  replace('tenantSwitcher', ({ Default, tenants, active, onChange, rail }) => {
-    return h(Default, { tenants, active, onChange, rail });
-  });
-};
+```tsx
+import type { TenantSwitcherProps } from '@larakit/react';
+
+export default function TenantSwitcher(props: TenantSwitcherProps) {
+    return <props.Default {...props} />;
+}
 ```
+
+`ui publish` also offers `brand` and `error` (24 parts in all). A plugin replaces a slot through `replaces` in
+`larakit.json` and its ui instead.
 
 **All 22 Replaceable Slots (`larakit.Parts` / `larakit::PARTS`):**
 - **Layout & Chrome:** `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`

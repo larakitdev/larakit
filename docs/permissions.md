@@ -234,8 +234,8 @@ Turn them on with the command line, in a panel made by `larakit install`:
 npx larakit roles install --super 1
 ```
 
-`--super` lists the ids of super admins, who may do everything. `larakit install --roles` does the same for a new
-panel. The command writes one line into <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust -->:
+`--super` lists the ids of super admins, who may do everything. For a new panel, `larakit install --roles` makes the
+first admin it creates the super admin. The command writes one line into <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust -->:
 
 ```go
 Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},

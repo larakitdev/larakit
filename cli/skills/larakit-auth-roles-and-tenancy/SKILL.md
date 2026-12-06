@@ -49,7 +49,7 @@ panel.can(|req, perm| user_has_permission(req, perm))
 ```
 
 ### Option B: Database-Backed `Roles`
-Enable via `npx larakit roles install --super 1` or directly in code:
+Enable with `npx larakit install --roles` (the first admin it creates becomes the super admin), `npx larakit roles install --super 1` on an installed panel, or directly in code:
 
 ```go
 // Go

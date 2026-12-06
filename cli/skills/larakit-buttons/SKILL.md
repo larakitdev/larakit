@@ -263,4 +263,4 @@ posts
 ```bash
 npx larakit ui publish button
 ```
-Then wrap `Default` in `panel-ui/assets/components.js` (you can inspect `props.dataLk`, `props.variant`, `props.color`, `props.size`, e.g., `props.dataLk === 'new'`).
+Then change `resources/js/larakit/components/parts/Button.tsx`, which draws `<props.Default {...props} />` until you do (you can inspect `props.dataLk`, `props.variant`, `props.color`, `props.size`, e.g., `props.dataLk === 'new'`). The command also adds the part to the panel: Go `Parts: map[string]string{"button": "parts/Button"}`, Rust `.part("button", "parts/Button")`.

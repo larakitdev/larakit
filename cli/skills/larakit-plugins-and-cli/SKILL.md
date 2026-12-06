@@ -1,6 +1,6 @@
 ---
 name: larakit-plugins-and-cli
-description: Complete npx larakit CLI reference (install, roles, make, hooks, ui, theme, lang, skills, plugin new/test), larakit.json manifest schema, plugins as a Go module / Rust crate with a ui folder the app copies and registers with larakit({ plugins }), part precedence, and CSP rules.
+description: Complete npx larakit CLI reference (install, roles, make, doctor, hooks, ui, theme, lang, skills, plugin add/update/new/test), larakit.json manifest schema, plugins as a Go module / Rust crate with a ui folder the app copies and registers with larakit({ plugins }), part precedence, and CSP rules.
 ---
 
 # Larakit Plugins & CLI Reference
@@ -11,26 +11,27 @@ Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work ide
 
 | Command | Purpose |
 |---|---|
-| `npx larakit install [--path /admin] [--roles \| --no-roles] [--super id,id] [--lang go\|rust] [--local path] [--yes] [--migrate \| --no-migrate] [--scaffold-only]` | Installs, registers and builds a Larakit panel for Laravel Go/Rust 0.2.x (`admin/admin.go` or `src/admin.rs`) |
+| `npx larakit install [--path /admin] [--roles \| --no-roles] [--admin-email a@b.c] [--admin-name Ada] [--admin-password ...] [--yes] [--dry-run] [--migrate \| --no-migrate] [--local path] [--lang go\|rust] [--scaffold-only]` | Installs a panel for Laravel Go/Rust 0.2.x: asks path, roles and first admin (each with a default), then shows steps: Larakit added (go get / cargo add + `@larakit/core`, `@larakit/react`), Panel created (`admin/admin.go` / `src/admin.rs`), Frontend ready (pages in `resources/js/pages/larakit/`, `larakit({ components })` in `app.tsx`, theme CSS in `app.css`), Built, Database ready (asks only with `APP_ENV=production`), Admin created (super admin with roles). A failing step rolls everything back; an unreachable database leaves the panel installed and a rerun does only what is missing |
 | `npx larakit roles install [--super id,id] [--lang go\|rust] [--yes]` | Enables DB-backed roles in a generated panel file |
 | `npx larakit roles remove [--lang go\|rust] [--yes]` | Disables DB-backed roles (keeps DB tables/rows) |
-| `npx larakit make resource <Name>` | Scaffolds a Larakit `Resource` screen in Go or Rust |
-| `npx larakit make page <Name>` | Scaffolds a custom `Page` and registers it in the standard Rust `src/admin.rs` panel builder |
+| `npx larakit make resource <Name>` | Scaffolds a Larakit `Resource` screen in Go or Rust; Go adds it to `Screens` in `admin/admin.go` |
+| `npx larakit make page <Name>` | Scaffolds a custom `Page` and registers it: Go `Pages: []*larakit.Page{...}` in `admin/admin.go`, Rust `.page(...)` in `src/admin.rs` |
 | `npx larakit make widget <Name>` | Scaffolds a dashboard `Widget` in Go or Rust |
 | `npx larakit make user [--name --email --password] [--lang go\|rust]` | Adds a user who signs in to a panel with `Auth`, through the app's `larakit:user` command (`go run .` / `cargo run --`) |
-| `npx larakit doctor [--lang go\|rust]` | Runs the app's `larakit:doctor`: APP_KEY, database, tables, users, mail, session, `Can`/`Roles`, CSP in production; exit 1 on a problem |
-| `npx larakit hooks list` | Lists all 22 canonical UI render hook slots |
-| `npx larakit hooks publish [hook...]` | Scaffolds a plugin hook module wired to `api.hook(...)` |
-| `npx larakit ui list` | Lists all 22 overridable UI component slots |
-| `npx larakit ui publish [component...] [--all] [--dir panel-ui] [--lang go\|rust] [--force]` | Scaffolds a local `panel-ui/` override plugin wrapping or replacing core components |
+| `npx larakit doctor [--lang go\|rust]` | Checks `@larakit/core`/`@larakit/react` are the version of the Go module / Rust crate and the panel's pages and `app.tsx` call are there, then runs the app's `larakit:doctor`: components the screens name, plugins' `ui` copies (fix: `npx larakit plugin update <id>`), APP_KEY, database, tables, users, mail, session, `Can`/`Roles`; exit 1 on a problem |
+| `npx larakit hooks list` | Lists all 22 canonical UI render hook slots (filled by Go `RenderHook` / Rust `.render_hook(...)`, or a plugin ui's `hooks`). `hooks publish` is gone in 0.5 |
+| `npx larakit ui list` | Lists the 24 layout parts (`brand`, the 22 slots, `error`) |
+| `npx larakit ui publish [part...] [--all] [--dir resources/js/larakit/components/parts] [--lang go\|rust] [--force]` | Writes `resources/js/larakit/components/parts/<Pascal>.tsx` (`export default function Nav(props: NavProps) { return <props.Default {...props} />; }`) and gives the part to it: Go `Parts: map[string]string{"nav": "parts/Nav"}`, Rust `.part("nav", "parts/Nav")` |
 | `npx larakit theme list` | Lists all 8 built-in presets and 33 `--lk-*` CSS tokens |
-| `npx larakit theme publish [preset] [--out public/css/panel.css] [--force]` | Generates an editable shadcn-style CSS stylesheet seeded from a preset |
+| `npx larakit theme publish [preset] [--out resources/css/larakit-theme.css] [--force]` | Writes an editable token stylesheet seeded from a preset and adds `@import './larakit-theme.css';` to `resources/css/app.css` |
 | `npx larakit lang list` | Lists all 64 built-in languages (`*` marks RTL) |
 | `npx larakit lang publish [locale...] [--all] [--dir lang/vendor/larakit] [--force]` | Publishes editable `<locale>.json` translation overrides |
 | `npx larakit skills list` | Lists bundled AI skills for Larakit |
 | `npx larakit skills install` | Installs Larakit AI `SKILL.md` files into a project |
-| `npx larakit plugin new <id> [--lang go,rust] [--module path] [--local path]` | Creates a standalone plugin in `larakit-<id>`. Still writes the embedded UI's `assets/plugin.js`, not a `ui` folder: start a 0.5 plugin from `plugins/stars` instead |
-| `npx larakit plugin test [directory] [--skip go,rust,browser]` | Validates `larakit.json`, the embedded UI's `assets/plugin.js`, headless browser accessibility/CSRF checks, and Go/Rust tests |
+| `npx larakit plugin add <module \| crate \| git URL \| folder> [--version v1.2.3] [--force]` | `go get` / `cargo add`, copies the plugin's `ui` to `resources/js/larakit/plugins/<id>/` with `larakit.json`, adds `plugins: [id()]` to `larakit()` in `app.tsx` and the plugin to Go `Plugins` / Rust `.plugin(...)` (prints the line when its function takes arguments), then runs the doctor. No npm step |
+| `npx larakit plugin update [id...] [--version v1.2.3] [--force]` | Updates plugins and copies their `ui` again when the version changed; a copy edited by hand is kept unless `--force` |
+| `npx larakit plugin new <id> [--lang go,rust] [--module path] [--local path]` | Creates `larakit-<id>` laid out like `plugins/stars`: Go module + Rust crate, `larakit.json` with `"ui": "ui"`, `ui/index.tsx` (`definePlugin`), `ui/<id>.css`, and a `package.json`/`tsconfig.json` only for type checks |
+| `npx larakit plugin test [directory] [--skip go,rust,browser]` | Validates `larakit.json`, the `ui` folder (imports only react, react-dom, @inertiajs/react, @larakit/* and its own files; default export; draws the manifest's names; no remote CSS; `tsc --noEmit` after `npm install`), and Go/Rust tests. A 0.4 `script` plugin gets a warning and the old script/browser checks |
 
 ---
 
@@ -178,5 +179,5 @@ a `ui` changed without a new version, or whether the import reaches `larakit({ p
 
 - **No default CSP (0.5):** Larakit sends no Content-Security-Policy unless the panel sets `Panel.CSP` (Go) / `.csp(policy)` (Rust); then every answer of the panel carries it. A policy the app's own middleware sets wins. The recommended policy for a built Vite + Inertia + SSR app (and a nonce policy that also works with Vite's dev server) is in `docs/security.md`.
 - **Plugin code:** A plugin's copied `ui` is bundled by the app's own Vite, so the app's policy covers it like the rest. The embedded UI's legacy plugin `script`/`style` are served locally from `/vendor/larakit-{id}/...`, so a `'self'` policy allows them.
-- **Stylesheet warning:** `npx larakit plugin test` warns if `style` loads external URLs (e.g. `https://...` fonts/imports), because a policy the app sets may block them; widen `font-src`/`style-src` for the host you need.
+- **Stylesheet warning:** `npx larakit plugin test` warns if the `ui` folder's CSS (or a 0.4 `style`) loads external URLs (e.g. `https://...` fonts/imports), because a policy the app sets may block them; widen `font-src`/`style-src` for the host you need.
 - `larakit:doctor` warns in production when the panel has no CSP of its own; it can't see one set by middleware or a proxy.

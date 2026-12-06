@@ -261,80 +261,53 @@ let panel = panel
 Server-side action items execute via `POST {p}/api/hooks/actions/{action}` with `X-XSRF-TOKEN`, require the
 `hook.action.{name}` permission, and validate action names for uniqueness across all render hooks at startup.
 
-## Plugin client hooks (`api.hook`)
+## Plugin client hooks (`hooks`)
 
-When you need custom interactive React UI in a hook slot—still without overriding any core Larakit component—use a
-hook plugin.
-
-### 1. Scaffold with the CLI
+When you need custom interactive React UI in a hook slot—still without overriding any core Larakit component—give a
+plugin's `ui` a component for the slot.
 
 ```bash
 # Inspect all 22 hook slots
 npx larakit hooks list
-
-# Scaffold a local hook plugin in panel-hooks/
-npx larakit hooks publish topbar.after-search table.toolbar.end
 ```
 
-<!-- go -->
-`larakit hooks publish` generates `larakit.json`, `assets/panel.js`, and the Go package binding (`hooks.go`).
-<!-- /go -->
-<!-- rust -->
-`larakit hooks publish` generates `larakit.json`, `assets/panel.js`, and the crate binding (`src/lib.rs`).
-<!-- /rust -->
+Every hook name a plugin fills must be listed in `"hooks"` of its `larakit.json` (validated against
+[`protocol/plugin.schema.json`](../../protocol/plugin.schema.json)):
 
-### 2. Declare `"hooks"` in `larakit.json`
-
-Every hook name a plugin registers must be listed in `"hooks"` (validated against [`protocol/plugin.schema.json`](../../protocol/plugin.schema.json)):
-
-<!-- go -->
 ```json
 {
   "id": "panel-hooks",
   "name": "Panel Hooks",
   "version": "0.1.0",
   "protocol": 1,
-  "languages": ["go"],
-  "script": "panel.js",
+  "languages": ["go", "rust"],
+  "ui": "ui",
   "hooks": ["topbar.after-search", "table.toolbar.end"]
 }
 ```
-<!-- /go -->
-<!-- rust -->
-```json
-{
-  "id": "panel-hooks",
-  "name": "Panel Hooks",
-  "version": "0.1.0",
-  "protocol": 1,
-  "languages": ["rust"],
-  "script": "panel.js",
-  "hooks": ["topbar.after-search", "table.toolbar.end"]
-}
+
+In `ui/index.tsx`:
+
+```tsx
+import { definePlugin, type PluginHookProps } from '@larakit/react';
+
+export default () => definePlugin({
+  id: 'panel-hooks',
+  hooks: {
+    'topbar.after-search': ({ hook, screen, place }: PluginHookProps) => (
+      <span className="text-xs muted" data-lk="hook-item">{hook} ({place || screen || 'dashboard'})</span>
+    ),
+    'table.toolbar.end': ({ screen }: PluginHookProps) => <span className="text-xs muted">Table: {screen}</span>,
+  },
+});
 ```
-<!-- /rust -->
 
-### 3. Register with `api.hook(name, component)`
-
-In `assets/panel.js`:
-
-```js
-export default ({ React, hook }) => {
-  const h = React.createElement;
-
-  hook('topbar.after-search', ({ hook: slotName, screen, place }) =>
-    h('span', { className: 'text-xs muted', 'data-lk': 'hook-item' }, `${slotName} (${place || screen || 'dashboard'})`)
-  );
-
-  hook('table.toolbar.end', ({ screen }) =>
-    h('span', { className: 'text-xs muted' }, `Table: ${screen}`)
-  );
-};
-```
+`npx larakit plugin new panel-hooks` starts such a plugin, and `npx larakit plugin add` copies its `ui` into the
+application and passes it to `larakit({ plugins })`.
 
 - Multiple plugins and server-side render hook items can target the same hook slot and render in order.
 - Each plugin hook component is wrapped in a React error boundary, so a broken hook never crashes the panel.
-- Calling `hook(name, ...)` for a name not listed in `larakit.json` fails plugin loading and reports the plugin name.
+- A hook the plugin's `larakit.json` doesn't list is not drawn, and the browser console names the plugin.
 
 ## Choosing the right customization layer
 
@@ -342,5 +315,5 @@ Prefer the lightest layer that solves your requirement:
 
 1. **Native `Link` & topbar actions:** Use when you want styled links, POST shortcuts, or server-backed actions in the topbar. Zero JS, built-in permissions (`topbar.action.{name}`), and `Ask`/modal support.
 2. **Server-side render hooks (<!-- go -->`HookButton` / `HookAction` / `HookBadge` / `HookBanner` / `HookText`<!-- /go --><!-- rust -->`HookItem::button` / `action` / `badge` / `banner` / `text`<!-- /rust -->):** Use when you want declarative buttons, actions, status badges, callout banners, or text in any of the 22 hook slots with zero JS.
-3. **Plugin `api.hook(...)` (`npx larakit hooks publish`):** Use when you need custom interactive React state inside one of the 22 hook slots without touching core components.
-4. **UI Slot Overrides (`npx larakit ui publish`):** Use only when you want to wrap or replace one of Larakit's 22 core UI components (`table`, `form`, `topbar`, `nav`, `button`, `modal`, etc.). Only one plugin may replace a given slot. See [Themes and layout](themes-and-layout.md#shadcn-style-theming--component-overrides) and [Plugins](../plugins.md).
+3. **A plugin's `hooks`:** Use when you need custom interactive React state inside one of the 22 hook slots without touching core components.
+4. **Part overrides (`npx larakit ui publish`):** Use only when you want to wrap or replace one of the parts of Larakit's layout (`table`, `form`, `topbar`, `nav`, `button`, `modal`, etc.) with a `.tsx` component of your app. Only one plugin may replace a given part. See [Themes and layout](themes-and-layout.md#shadcn-style-theming--component-overrides) and [Plugins](../plugins.md).

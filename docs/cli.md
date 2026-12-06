@@ -22,51 +22,85 @@ prints every command and option.
 | [`larakit roles remove`](#roles-remove) | Goes back to permissions in code |
 | [`larakit make`](#make) | Scaffolds a starter resource, page, or widget |
 | [`larakit make user`](#make-user) | Adds someone who signs in to the panel |
-| [`larakit doctor`](#doctor) | Checks the panel's settings, tables and users for problems |
+| [`larakit doctor`](#doctor) | Checks the `@larakit/*` packages, the panel's pages, settings, tables and users for problems |
 | [`larakit lang list`, `lang publish`](#lang) | Lists the 64 built-in languages or publishes editable `<locale>.json` files |
-| [`larakit theme list`, `theme publish`](#theme) | Lists presets/CSS tokens or generates an editable stylesheet |
-| [`larakit ui list`, `ui publish`](#ui) | Lists the 22 overridable UI components or scaffolds a local override plugin |
-| [`larakit hooks list`, `hooks publish`](#hooks) | Lists the 22 UI render hooks or scaffolds a local `api.hook` plugin without component overrides |
+| [`larakit theme list`, `theme publish`](#theme) | Lists presets/CSS tokens or writes an editable stylesheet that `app.css` imports |
+| [`larakit ui list`, `ui publish`](#ui) | Lists the 24 parts of the layout or writes a `.tsx` component for each that you change |
+| [`larakit hooks list`](#hooks) | Lists the 22 UI render hooks |
 | [`larakit skills list`, `skills install`](#skills) | Lists the 10 bundled AI agent skills or installs them for Codex/Antigravity, Claude Code, or Cursor |
+| [`larakit plugin add <plugin>`](#plugin-add) | Adds a plugin: its Go module or Rust crate, and a copy of its `ui` folder |
+| [`larakit plugin update [id...]`](#plugin-update) | Updates plugins and their `ui` copies |
 | [`larakit plugin new <id>`](#plugin-new) | Starts a plugin |
-| [`larakit plugin test [directory]`](#plugin-test) | Checks a plugin, also in a real browser |
+| [`larakit plugin test [directory]`](#plugin-test) | Checks a plugin: its manifest, its `ui` folder and its code |
 
-Commands that change files list each file first, as `create` or `change`, and ask before they write. Without a
-terminal to answer in, such as in a script, they stop and ask for `--yes`. The changes show in git, so you can undo
-them there. An unknown command or option prints the help and exits with code 2.
+`install` asks its questions and then shows each step as it runs. The other commands that change files list each file
+first, as `create` or `change`, and ask before they write. Without a terminal to answer in, such as in a script, they
+stop and ask for `--yes`. The changes show in git, so you can undo them there. An unknown command or option prints the
+help and exits with code 2.
 
 ## install
 
 ```bash
-bunx larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes] [--migrate | --no-migrate] [--scaffold-only]
+npx larakit install [--path /admin] [--roles | --no-roles] [--admin-email ada@example.com] [--admin-name Ada] [--admin-password ...] [--yes] [--dry-run] [--migrate | --no-migrate] [--local path] [--lang go|rust]
 ```
 
-Adds an admin panel to the <!-- go -->Laravel Go<!-- /go --><!-- rust -->Laravel Rust<!-- /rust --> project in the current directory. It asks for what the options leave
-out. [Installation](getting-started/installation.md) shows what it writes.
+Adds an admin panel to the <!-- go -->Laravel Go<!-- /go --><!-- rust -->Laravel Rust<!-- /rust --> project in the current directory. The panel's pages are
+drawn by the project's own Inertia and React frontend. The command asks three questions, each with a default:
+
+1. The panel's path, `/admin`.
+2. Whether to keep roles and permissions in the database: No.
+3. The first admin: an email, a name and a password, which is hidden. Leave the password empty for a random one,
+   shown once at the end. With roles on, the first admin is a super admin, who may do everything.
+
+Answering is the approval: it then shows each step, with a spinner while it runs.
+
+```text
+┌  Larakit 0.5.0 · Laravel Go
+│
+◆  Larakit added          go.mod · @larakit/core · @larakit/react
+◆  Panel created          admin/admin.go
+◆  Frontend ready         Inertia · React · resources/js/pages/larakit
+◆  Built                  8.4s
+◆  Database ready         5 migrations ran
+◆  Admin created          ada@example.com · super admin
+│
+└  Ready. Run laravel dev, then open http://localhost:8000/admin
+```
+
+What it finds out itself, without asking: the language, the package manager (from the lock file), the user model,
+`.env` and `APP_KEY`, and the panel's address (from `APP_URL`). The frontend step adds `@larakit/core` and
+`@larakit/react` to `package.json` (and Inertia and React when they are missing), the thin pages in
+`resources/js/pages/larakit/`, `larakit({ components: import.meta.glob('./larakit/components/**/*.tsx') })` in
+`resources/js/app.tsx`, and the panel's styles in `resources/css/app.css`. `laravel dev` starts Vite, so the
+command adds nothing for it.
+
+It always builds the project. The migrations run without asking, except when `APP_ENV` is `production`: then it
+asks, with No as the default.
+
+When a step fails, it shows a red `✗` with the reason, and puts every file back: "All changes were rolled back."
+When the database can't be reached, the panel stays installed:
+
+```text
+▲  Database skipped       Can't connect. Check DB_* in .env, then run npx larakit install again.
+```
+
+Running the command again does only what is missing, such as the database and the first admin.
 
 | Option | What it does |
 |---|---|
-| `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin`. Without it, the command asks, with `/admin` as the default |
-| `--roles` | Keeps roles and permissions in the database |
-| `--no-roles` | Keeps roles off. With neither flag, the installer defaults to roles off and offers them interactively |
-| `--super id,id` | The user ids of the super admins, who may do everything. Only with roles. Without it, the command asks |
+| `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin` |
+| `--roles`, `--no-roles` | Keeps roles and permissions in the database, or not |
+| `--admin-email`, `--admin-name`, `--admin-password` | The first admin. The name defaults to the email's first part; without a password, a random one is shown once |
+| `--yes`, `-y` | Takes the defaults and asks nothing. The first admin is made only with `--admin-email` |
+| `--dry-run` | Lists the files it would change and the commands it would run, and changes nothing |
+| `--migrate`, `--no-migrate` | Runs the migrations in production without asking, or skips them |
+| `--local path` | Uses a Larakit checkout on this computer for the <!-- go -->Go module (a `require` and a `replace` in `go.mod`)<!-- /go --><!-- rust -->Rust crate (a `path` dependency)<!-- /rust --> and links `@larakit/*` to it |
 | `--lang go`, `--lang rust` | The project's language. Only needed when a project is both |
-| `--local path` | Uses a Larakit checkout on this computer in place of the published package. In Go it adds a `require` and a `replace` to `go.mod`; in Rust a `path` dependency |
-| `--yes`, `-y` | Approves source changes and the build, and skips interactive prompts |
-| `--migrate` | Approves running all pending Laravel migrations after a successful build |
-| `--no-migrate` | Skips the migration prompt and step |
-| `--scaffold-only` | Writes the panel and application registration for manual setup. Run install again to resolve dependencies and compile |
-
-The installer resolves dependencies and compiles using the project's Go or Cargo toolchain. It formats generated Go
-files and creates a local `.env` from an eligible starter template when one is missing. Custom bootstraps that cannot
-be registered safely receive manual registration instructions before any changes are applied.
+| `--scaffold-only` | Writes the files and runs nothing |
 
 The new panel lets in people who are logged in. When the project has a `User` model with a name and an email, the
 panel also gets its own sign-in page at `{path}/login`, password reset, and a user menu with "Profile" and "Log out".
-See [Signing in](panel/configuration.md#signing-in). Running the command again keeps the existing panel and verifies
-the build. Pass `--migrate` to resume database setup.
-
-With roles on and no super admin, the panel is empty for everyone, and the command says so.
+See [Signing in](panel/configuration.md#signing-in).
 
 ## roles install
 
@@ -118,7 +152,10 @@ npx larakit make widget <Name> [--lang go|rust] [--force]
 ```
 
 <!-- go -->
-Scaffolds a starter resource, custom page, or dashboard stats widget in `admin/<snake>.go`, and prints the exact line to register it in `admin/admin.go`. Pass `--force` to overwrite an existing file, or `--lang go` when the project also has a `Cargo.toml`.
+Scaffolds a starter resource, custom page, or dashboard stats widget in `admin/<snake>.go`. Pass `--force` to overwrite an existing file, or `--lang go` when the project also has a `Cargo.toml`.
+
+Resources and pages are added to `Screens` and `Pages` in the `admin/admin.go` that `larakit install` made. Rerun the
+same command to register an existing file and keep its source. For another panel file, the CLI prints the line to add.
 <!-- /go -->
 <!-- rust -->
 Scaffolds a starter resource, custom page, or dashboard stats widget in `src/admin/<snake>.rs`. Pass `--force` to overwrite an existing file, or `--lang rust` when the project also has a `go.mod`.
@@ -159,8 +196,17 @@ It prints the new user's id. With roles on, add that id to the super admins to l
 npx larakit doctor [--lang go|rust]
 ```
 
-Looks for what stops the panel from working, or leaves it more open than you meant:
+Looks for what stops the panel from working, or leaves it more open than you meant. First what only the command
+line sees:
 
+- `@larakit/core` and `@larakit/react` are missing, or not the version of <!-- go -->`larakit-go`<!-- /go --><!-- rust -->the `larakit` crate<!-- /rust -->. They must be the same.
+- A page of the panel is missing from `resources/js/pages/larakit/`, or `resources/js/app.tsx` doesn't call `larakit(...)`.
+
+Then the panel's own checks:
+
+- A component that a screen names isn't in `resources/js/larakit/components/`.
+- A plugin's copy of its `ui` folder is missing, older than the plugin, or changed by hand. The message ends with
+  `npx larakit plugin update <id>`, which copies it again.
 - `APP_KEY` is empty, or `APP_DEBUG` is on in production.
 - The database can't be reached, or a table is missing: the users', the roles', or the `jobs` table that the password
   reset emails wait in on a database queue. `migrate` makes the roles' tables; the others come from your application's
@@ -201,28 +247,44 @@ Lists the 64 built-in languages (`*` marks RTL locales) or publishes editable `<
 
 ```bash
 npx larakit theme list
-npx larakit theme publish [preset] [--out public/css/panel.css] [--force]
+npx larakit theme publish [preset] [--out resources/css/larakit-theme.css] [--force]
 ```
 
-Lists built-in presets and CSS tokens (`--lk-*`), or scaffolds an editable stylesheet seeded from a preset (default `ink`) into `public/css/panel.css`. See [Themes and layout](panel/themes-and-layout.md#shadcn-style-theming--component-overrides).
+Lists built-in presets and CSS tokens (`--lk-*`), or writes an editable stylesheet seeded from a preset (default `ink`) into `resources/css/larakit-theme.css`, and imports it in `resources/css/app.css` after the panel's own theme, so Vite builds it with the rest. See [Themes and layout](panel/themes-and-layout.md#shadcn-style-theming--component-overrides).
 
 ## ui
 
 ```bash
 npx larakit ui list
-npx larakit ui publish [component...] [--all] [--dir panel-ui] [--lang go|rust] [--force]
+npx larakit ui publish [part...] [--all] [--dir resources/js/larakit/components/parts] [--lang go|rust] [--force]
 ```
 
-Lists all 22 overridable UI components (`nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`, `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`, `toast`, `loading`) or scaffolds a local `panel-ui/` override plugin that wraps or replaces them. See [Themes and layout](panel/themes-and-layout.md#shadcn-style-theming--component-overrides) and [Plugins](plugins.md).
+Lists the 24 parts of the layout (`brand`, `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`,
+`cell`, `badge`, `empty`, `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`,
+`dashboard`, `widget`, `stat`, `toast`, `loading`, `error`), or writes a `.tsx` component for each part you name into
+`resources/js/larakit/components/parts/`. The component draws Larakit's own part, `props.Default`, until you change
+it:
+
+```tsx
+import type { NavProps } from '@larakit/react';
+
+export default function Nav(props: NavProps) {
+    return <props.Default {...props} />;
+}
+```
+
+It also gives the part to the component in the panel file, <!-- go -->`Parts: map[string]string{"nav": "parts/Nav"}`<!-- /go --><!-- rust -->`.part("nav", "parts/Nav")`<!-- /rust -->.
+`--dir` must be inside `resources/js/larakit/components/`. See [Themes and layout](panel/themes-and-layout.md#shadcn-style-theming--component-overrides).
 
 ## hooks
 
 ```bash
 npx larakit hooks list
-npx larakit hooks publish [hook...] [--all] [--dir panel-hooks] [--lang go|rust] [--force]
 ```
 
-Lists all 22 UI render hook locations (`topbar.*`, `sidebar.*`, `content.*`, `page.header.*`, `table.*`, `form.*`, `infolist.*`, `body.*`) or scaffolds a local `panel-hooks/` plugin registering `api.hook(name, ...)` without overriding core components. See [Topbar & Render Hooks](panel/hooks.md).
+Lists all 22 UI render hook locations (`topbar.*`, `sidebar.*`, `content.*`, `page.header.*`, `table.*`, `form.*`,
+`infolist.*`, `body.*`). The server fills them with <!-- go -->`RenderHook`<!-- /go --><!-- rust -->`.render_hook(...)`<!-- /rust -->, a plugin's
+`ui` with `hooks`. See [Topbar & Render Hooks](panel/hooks.md).
 
 ## skills
 
@@ -233,6 +295,39 @@ npx larakit skills install [--dir <path>] [--target agents|claude|cursor|all] [-
 
 Lists all 10 bundled Larakit AI agent skills or copies them into `.agents/skills` (`--target agents`, default for Codex / Antigravity), `.claude/skills` (`--target claude`), `.cursor/skills` (`--target cursor`), all three (`--target all`), or a custom `--dir`. Existing skill folders are kept unless `--force` is passed.
 
+## plugin add
+
+```bash
+npx larakit plugin add <module | crate | git URL | folder> [--version v1.2.3] [--force]
+```
+
+Adds a plugin to the project:
+
+1. Fetches it, with <!-- go -->`go get`<!-- /go --><!-- rust -->`cargo add`<!-- /rust -->.
+2. Copies its `ui` folder to `resources/js/larakit/plugins/<id>/`, with its `larakit.json` beside it.
+3. Passes it to `larakit({ plugins: [...] })` in `resources/js/app.tsx`.
+4. Adds it to the panel, <!-- go -->`Plugins: []larakit.Plugin{...}`<!-- /go --><!-- rust -->`.plugin(...)`<!-- /rust -->. When the plugin's function needs
+   arguments, it prints the line to add instead.
+5. Runs the doctor.
+
+There is no npm step: the plugin's `ui` is built by your project's Vite. The copies are not your code, so the command
+asks the project's linter and formatter to leave `resources/js/larakit/plugins/` alone. A failing step puts every file
+back.
+
+| Option | What it does |
+|---|---|
+| `--version v1.2.3` | The version to fetch. The default is the latest |
+| `--force` | Copies the `ui` again over a copy changed by hand |
+
+## plugin update
+
+```bash
+npx larakit plugin update [id...] [--version v1.2.3] [--force]
+```
+
+Updates the plugins you name, or all of them, and copies their `ui` again when the version changed. It prints each
+plugin's old and new version. A copy that was changed by hand is kept, and named, unless you pass `--force`.
+
 ## plugin new
 
 ```bash
@@ -240,7 +335,9 @@ npx larakit plugin new <id> [--lang go,rust] [--module github.com/you/larakit-id
 ```
 
 Creates a plugin in a new directory, `larakit-<id>`, with an example of a column, a field, a widget, a page and a
-route. The id is lowercase letters, digits and single dashes, and starts with a letter.
+route. Its browser part is the `ui/` folder: `ui/index.tsx` returns `definePlugin({ ... })` from `@larakit/react`.
+The plugin's own `package.json` holds only what its types need; applications copy the folder with
+`larakit plugin add`. The id is lowercase letters, digits and single dashes, and starts with a letter.
 
 <!-- go -->
 | Option | What it does |
@@ -268,14 +365,12 @@ npx larakit plugin test [directory] [--skip go,rust,browser]
 Tests the plugin in a directory, the current one by default. It prints `ok`, `FAIL`, `warn` or `skip` for each step,
 and exits with code 1 when a step failed.
 
-1. Reads `larakit.json` and checks it: names, the protocol, the languages and the files it names.
-2. Warns when the stylesheet loads something from another site.
-3. Loads the script outside a browser, checks that it adds exactly what the manifest lists, and draws each component
-   with odd values and with the examples in `larakit.test.json`.
-4. Opens the plugin in a Chrome, Chromium or Edge on this computer, in Larakit's real UI with a pretend server,
-   light on a computer and dark on a phone. Errors, fields the keyboard can't reach and requests without the CSRF
-   token fail; hard-to-read text and controls without a name are named. Your own browser tests go in
-   `larakit.browser.mjs`.
+1. Reads `larakit.json` and checks it: names, the protocol, the languages and the `ui` folder it names.
+2. Checks the `ui` folder: it imports only `react`, `react-dom`, `@inertiajs/react`, `@larakit/*` and its own files,
+   since an application copies only the folder; `index.tsx` has a default export; it draws the names `larakit.json`
+   lists; and its CSS loads nothing from another site.
+3. Checks its types with `tsc --noEmit`, after `npm install` in the plugin. Without TypeScript the step is skipped.
+4. A plugin with a plain `script` of Larakit 0.4 gets a warning, and the old checks of the script, also in a browser.
 <!-- go -->
 5. Runs `go vet ./...` and `go test ./...`. It warns when no test calls the plugin's `Check()`. A plugin inside your
    application has no `go.mod` of its own: then the command finds the application's, in a folder above, and runs
@@ -289,9 +384,6 @@ and exits with code 1 when a step failed.
 
 | Option | What it does |
 |---|---|
-| `--skip go,rust,browser` | Leaves out the steps for these languages, or the browser, or both |
-
-The browser has an empty profile and reaches only this computer. Without a browser the step is skipped; set
-`LARAKIT_BROWSER` to the path of one to say where it is.
+| `--skip go,rust,browser` | Leaves out the steps for these languages, or the browser of a 0.4 script, or both |
 
 This runs the plugin's code, so test only code you trust.

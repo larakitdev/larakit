@@ -2,6 +2,30 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+- `npx larakit install` (LA-316) installs the 0.5 panel, drawn by the application's Inertia and React frontend. It asks
+  three questions, each with a default (the panel's path, roles, the first admin), and then shows each step: Larakit
+  added (the Go module or Rust crate, `@larakit/core` and `@larakit/react`), Panel created, Frontend ready (the pages in
+  `resources/js/pages/larakit/`, `larakit({ components })` in `app.tsx`, the theme in `app.css`), Built, Database
+  ready and Admin created. The first admin is the super admin when roles are on, so `--super` is gone from install
+  (`roles install --super` stays). Migrations run without asking except with `APP_ENV=production`. A failing step
+  rolls every change back; a database that can't be reached leaves the panel installed, and running the command again
+  does only what is missing. New flags: `--admin-email`, `--admin-name`, `--admin-password` and `--dry-run`.
+- `npx larakit plugin add <module | crate | git URL | folder>` fetches a plugin with `go get` or `cargo add`, copies its
+  `ui` folder to `resources/js/larakit/plugins/<id>/`, passes it to `larakit({ plugins })` and adds it to the panel.
+  `npx larakit plugin update [id...]` updates plugins and copies their `ui` again, keeping copies changed by hand
+  unless `--force`. The panel's doctor now ends its plugin messages with `npx larakit plugin update <id>`.
+- `npx larakit plugin new` makes a plugin like `plugins/stars`, with its browser part in `ui/`, and `plugin test`
+  checks that folder (imports, default export, names, CSS, types) instead of `assets/plugin.js`.
+- `npx larakit doctor` first checks that `@larakit/*` are the version of the Go module or Rust crate, and that the
+  panel's pages and the `larakit(...)` call are there.
+- `npx larakit ui publish` writes a `.tsx` component per part of the layout into
+  `resources/js/larakit/components/parts/` and gives the part to it with `Parts` / `.part(...)`; `brand` and `error`
+  can be published too. `hooks publish` is gone: the server fills hooks with `RenderHook` / `.render_hook(...)`, a
+  plugin's ui with `hooks`. `theme publish` writes `resources/css/larakit-theme.css` and imports it in `app.css`.
+- `npx larakit make resource` and `make page` add the new resource or page to a Go `admin/admin.go`, as Rust did.
+
 ## 0.4.5 (2026-12-05)
 
 - A checkbox list whose choices have groups shows each group in its own box, with a box that ticks the whole group and

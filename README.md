@@ -146,8 +146,8 @@ See [Topbar & Render Hooks](docs/panel/hooks.md) for all 22 hook slots, permissi
   [Roles screen](docs/permissions.md#built-in-roles-screen) (`#/roles`).
 - **Progressive Customization:**
   - **22 Render Hooks:** Zero-JS server `RenderHook` items (`HookButton`, `HookAction`, `HookBadge`, `HookBanner`,
-    `HookText`) or client `api.hook(...)` plugins via `npx larakit hooks publish`.
-  - **22 UI Slot Overrides:** Scaffold local React wrappers without forking Larakit via `npx larakit ui publish`.
+    `HookText`) or a plugin's `hooks` in its `ui` folder.
+  - **22 UI Slot Overrides:** Scaffold local `.tsx` parts without forking Larakit via `npx larakit ui publish`.
   - **33 shadcn-style CSS Tokens & 8 Presets:** Dark mode (`system`/`light`/`dark`) and editable `@layer` CSS via
     `npx larakit theme publish`. See [Themes and layout](docs/panel/themes-and-layout.md).
   - **64 Built-in Languages:** Automatic RTL (`ar`, `ckb`, `fa`, `he`, `ur`) and Laravel-style JSON overrides via

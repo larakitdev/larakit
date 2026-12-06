@@ -177,8 +177,10 @@ You can scaffold an editable CSS stylesheet seeded from any built-in preset:
 
 ```bash
 npx larakit theme list
-npx larakit theme publish ink --out public/css/panel.css
+npx larakit theme publish ink
 ```
+
+It writes `resources/css/larakit-theme.css` and imports it in `resources/css/app.css`, so Vite builds it with the panel.
 
 Because Larakit places all built-in rules inside `@layer base` and `@layer components`, your own stylesheet overrides CSS tokens (`--lk-*`) and component hooks cleanly without `!important`. Every core element exposes stable `data-lk`, `data-variant`, `data-color` and `data-size` attributes (for example `[data-lk="button"][data-variant="solid"][data-color="indigo"]`).
 
@@ -189,7 +191,7 @@ npx larakit ui list
 npx larakit ui publish button badge modal
 ```
 
-This creates a local `panel-ui/` override plugin that you add to <!-- go -->`Panel.Plugins`<!-- /go --><!-- rust -->the panel with `.plugin(...)`<!-- /rust -->.
+This writes `Button.tsx`, `Badge.tsx` and `Modal.tsx` in `resources/js/larakit/components/parts/`, each drawing Larakit's own part (`props.Default`) until you change it, and gives the parts to them in the panel: <!-- go -->`Parts: map[string]string{"button": "parts/Button", ...}`<!-- /go --><!-- rust -->`.part("button", "parts/Button")`<!-- /rust -->.
 
 ### Your own CSS
 

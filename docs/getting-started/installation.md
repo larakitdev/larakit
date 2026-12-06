@@ -253,11 +253,11 @@ visitor that `Access` refuses gets a 403 page.
 
 `Access` lets everybody who is logged in into the panel, and inside it everybody may do everything. To decide who
 may see and change what, you can write rules in code, or keep roles in the database. The command can set up roles
-for you: answer yes to the question, or pass `--roles`. Name the people who may do everything, the super admins, by
-their user id:
+for you: answer yes to the question, or pass `--roles`. The first admin the command creates is the super admin, who
+may do everything:
 
 ```bash
-npx larakit install --roles --super 1
+npx larakit install --roles --admin-email ada@example.com
 ```
 
 That adds one setting to the panel, between the `larakit:roles` lines:
