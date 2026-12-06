@@ -2,6 +2,14 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Fixed
+
+- Confirmations, the "create an option" dialog of a select, the filters dialog and the import dialog are drawn
+  inside the panel again, with its look. 0.5.0 drew them at the end of the page, outside `.larakit`, where the
+  panel's styles don't apply.
+
 ## 0.5.0 (2026-12-06)
 
 The panel is no longer a React app built into the package. The server answers with Inertia pages, and the
