@@ -1,6 +1,6 @@
 ---
 name: larakit-plugins-and-cli
-description: Complete npx larakit CLI reference (install, roles, make, hooks, ui, theme, lang, skills, plugin new/test), larakit.json manifest schema, plugin JS api, Go/Rust plugin packaging, and CSP rules.
+description: Complete npx larakit CLI reference (install, roles, make, hooks, ui, theme, lang, skills, plugin new/test), larakit.json manifest schema, plugins as a Go module / Rust crate with a ui folder the app copies and registers with larakit({ plugins }), part precedence, and CSP rules.
 ---
 
 # Larakit Plugins & CLI Reference
@@ -29,12 +29,17 @@ Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work ide
 | `npx larakit lang publish [locale...] [--all] [--dir lang/vendor/larakit] [--force]` | Publishes editable `<locale>.json` translation overrides |
 | `npx larakit skills list` | Lists bundled AI skills for Larakit |
 | `npx larakit skills install` | Installs Larakit AI `SKILL.md` files into a project |
-| `npx larakit plugin new <id> [--lang go,rust] [--module path] [--local path]` | Creates a standalone plugin in `larakit-<id>` |
-| `npx larakit plugin test [directory] [--skip go,rust,browser]` | Validates `larakit.json`, JS bundle, headless browser accessibility/CSRF checks, and Go/Rust tests |
+| `npx larakit plugin new <id> [--lang go,rust] [--module path] [--local path]` | Creates a standalone plugin in `larakit-<id>`. Still writes the embedded UI's `assets/plugin.js`, not a `ui` folder: start a 0.5 plugin from `plugins/stars` instead |
+| `npx larakit plugin test [directory] [--skip go,rust,browser]` | Validates `larakit.json`, the embedded UI's `assets/plugin.js`, headless browser accessibility/CSRF checks, and Go/Rust tests |
 
 ---
 
 ## 2. `larakit.json` Manifest Schema (`protocol/plugin.schema.json`)
+
+A plugin (0.5) is a **Go module and/or Rust crate** (manifest, pages, widgets, presets, routes) **with a `ui` folder**
+(TSX, CSS, types; `ui/index.tsx` default-exports the plugin), all in one git repo: e.g. `go.mod`, `Cargo.toml`,
+`larakit.json` and `ui/` at the root. Nothing is published to npm; crates.io is optional (a git tag is enough: Go
+`go get module@vX`, Rust `cargo add <crate> --git <repo> --tag <tag>`).
 
 ```json
 {
@@ -44,74 +49,82 @@ Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work ide
   "version": "0.1.0",
   "protocol": 1,
   "languages": ["go", "rust"],
-  "script": "plugin.js",
-  "style": "plugin.css",
+  "ui": "ui",
   "columns": ["stars"],
   "fields": ["stars"],
   "widgets": ["average"],
   "pages": ["ratings"],
   "bars": ["quick-rate"],
-  "hooks": ["topbar.end", "table.toolbar.end"],
-  "replaces": ["badge"],
+  "hooks": ["table.before"],
+  "replaces": ["empty"],
   "permissions": ["Reads and saves star ratings"]
 }
 ```
 
 - **Required:** `id` (`^[a-z0-9-]+$`), `name`, `version`, `protocol` (`1`), `languages` (`["go"]`, `["rust"]`, or both).
 - **Rules:**
-  - `script` is required if `columns`, `fields`, `widgets`, `pages`, `bars`, `hooks`, or `replaces` is non-empty.
-  - `replaces` entries must be unique from the 22 valid parts; two installed plugins cannot replace the same part.
-  - `hooks` entries must be unique from the 22 canonical render hook names.
+  - `ui` is a folder below `larakit.json` (no `..`, no leading `/`, at most 200 characters). It is required if
+    `columns`, `fields`, `widgets`, `pages`, `bars`, `hooks`, or `replaces` is non-empty ("... but no ui" otherwise).
+  - `script`/`style` are gone from the schema. Servers still accept them from an older manifest for the embedded UI
+    only (served from `Files` / `.files(...)` at `/vendor/larakit-{id}/`); they draw nothing on the Inertia pages.
+  - `replaces` entries are unique, from the 22 parts; never `brand` or `error`. Several plugins MAY replace the same part.
+  - `hooks` entries are unique, from the 22 canonical render hook names.
+- The server sends the panel's plugins to the browser as `larakit.plugins`: `[{id, name, version, ui, replaces, bars, hooks}]` (`ui`: boolean, has browser code).
 
 ---
 
-## 3. Plugin Browser JS API (`api`)
+## 3. The `ui` folder (`definePlugin`)
 
-Plugin scripts are plain ES modules using Larakit's embedded `React` (no bundler required):
+The application copies the plugin's `ui/` to `resources/js/larakit/plugins/{id}/`, **with the plugin's `larakit.json`
+beside it** (the copy's version stamp), commits it, and registers it in `resources/js/app.tsx`. Updating = copying
+again. Keep `resources/js/larakit/plugins/**` out of the app's formatter/linter.
 
-```js
-export default ({ version, React, column, field, widget, page, bar, hook, replace, api }) => {
-  const h = React.createElement;
+```tsx
+import { larakit } from '@larakit/react';
+import rating from './larakit/plugins/acme-rating';
 
-  // Custom table column ("acme-rating/stars")
-  column('stars', ({ value, row, props }) => {
-    return h('span', null, '★'.repeat(Number(value) || 0));
-  });
-
-  // Custom form field ("acme-rating/stars")
-  field('stars', ({ id, value, onChange, invalid, describedBy, props }) => {
-    return h('input', {
-      id,
-      value: value ?? '',
-      'aria-invalid': invalid || undefined,
-      'aria-describedby': describedBy,
-      onChange: (e) => onChange(e.target.value),
-    });
-  });
-
-  // Custom dashboard widget ("acme-rating/average")
-  widget('average', ({ data }) => h('div', null, `Avg: ${data.avg ?? 0}`));
-
-  // Custom plugin page ("acme-rating/ratings")
-  page('ratings', ({ data, path, href, reload }) => {
-    return h('button', { onClick: reload }, `Reload (${data.count ?? 0})`);
-  });
-
-  // Topbar / side-rail bar widget
-  bar('quick-rate', ({ place }) => h('span', null, place));
-
-  // Render hook (must be listed in manifest `hooks`)
-  hook('topbar.end', ({ hook: slot, panel, screen, place }) => {
-    return h('span', { className: 'text-xs' }, screen || 'dashboard');
-  });
-
-  // Slot replacement (must be listed in manifest `replaces`)
-  replace('badge', ({ Default, ...props }) => h(Default, props));
-
-  // Call plugin backend route at {panel}/api/plugins/{id}/summary
-  // api('/summary', { method: 'GET' })
-};
+larakit({ components: import.meta.glob('./larakit/components/**/*.tsx'), plugins: [rating()] });
 ```
+
+The folder imports only `react`, `@larakit/react`, `@larakit/core` and its own files; the app's Vite builds it (SSR,
+HMR, types) with no Go/Rust toolchain at build time.
+
+```tsx
+import { definePlugin, pluginApi, type PluginPageProps, type EmptyProps } from '@larakit/react';
+
+const api = pluginApi('acme-rating'); // asks {panel}/api/plugins/acme-rating/..., with the CSRF token
+
+function Ratings({ data, path, href, reload }: PluginPageProps) {
+  return <button onClick={reload}>{String(data.count ?? 0)} at [{path}] <a href={href('about')}>About</a></button>;
+}
+
+export default function rating() {
+  return definePlugin({
+    id: 'acme-rating',                                                // = larakit.json id
+    columns: { stars: ({ value, row, props }) => <span>{'★'.repeat(Number(value) || 0)}</span> },
+    fields: { stars: ({ id, value, onChange, invalid, describedBy, props }) =>
+      <input id={id} value={value} aria-invalid={invalid} aria-describedby={describedBy} onChange={(e) => onChange(e.target.value)} /> },
+    widgets: { average: ({ data }) => <p>{String(data.avg ?? 0)}</p> },
+    pages: { ratings: Ratings },
+    bars: { 'quick-rate': ({ place }) => <span className="tool">{place}</span> },
+    hooks: { 'table.before': ({ hook, screen }) => <p>{screen}</p> },
+    parts: { empty: (props: EmptyProps) => <div><props.Default {...props} /></div> },
+  });
+}
+```
+
+- Prop types: `PluginColumnProps`, `PluginFieldProps` (values are text), `PluginWidgetProps`, `PluginPageProps`
+  (`{data, path, href, reload}`), `PluginBarProps`, `PluginHookProps`, `PluginParts`, `LarakitPlugin`, `AppParts`.
+- A plugin page is `larakit/Page` at `{panel}/{plugin}/{page}` and below it; `data` is the page's `Load`/`.load(...)`
+  answer (drawn on the server too), `path` what follows the page in the address, still encoded. `reload()` is a partial
+  reload of `data`.
+- Components draw only in a panel whose `larakit.plugins` lists the plugin; bars, hooks and parts only if
+  `larakit.json` lists them (console.error once otherwise). A listed plugin with a `ui` that `app.tsx` doesn't pass shows
+  a message on its page (`data-lk="missing-plugin"`) and a console.error.
+- **Part precedence**, from the top: the item's own `.component(...)` (replaces every layer) → the server's
+  `part(...)` (Go `Panel.Parts`, Rust `.part(name, component)`) → `larakit({ parts })` in `app.tsx` → plugins that
+  replace it, the later one in `larakit({ plugins })` above the earlier (server order doesn't count). Each layer's
+  `Default` draws the one under it; a plugin part that throws falls back to the one under it.
 
 ---
 
@@ -122,8 +135,7 @@ export default ({ version, React, column, field, widget, page, bar, hook, replac
 package acmerating
 
 import (
-	"embed"
-	"io/fs"
+	_ "embed"
 
 	larakit "github.com/larakitdev/larakit-go"
 )
@@ -131,22 +143,15 @@ import (
 //go:embed larakit.json
 var manifest []byte
 
-//go:embed assets
-var assets embed.FS
-
 func Plugin() *larakit.Plugin {
-	files, err := fs.Sub(assets, "assets")
-	if err != nil {
-		panic(err)
-	}
 	return &larakit.Plugin{
 		Manifest: manifest,
-		Files:    files,
 		// Optional: Screens, Dashboard, Pages, Presets, Routes, Boot
 	}
 }
 ```
-Always test with `p.Check()` in `plugin_test.go`.
+Register with `Plugins: []*larakit.Plugin{acmerating.Plugin()}`. Always test with `p.Check()` in `plugin_test.go`.
+Example: `plugins/stars` (module `github.com/larakitdev/larakit/plugins/stars`, tag `plugins/stars/vX.Y.Z`).
 
 ### Rust (`larakit::Plugin`)
 ```rust
@@ -154,17 +159,24 @@ use larakit::Plugin;
 
 pub fn plugin() -> Plugin {
     Plugin::new(include_str!("../larakit.json"))
-        .files(laravel::embed!("assets"))
     // Optional: .screen(...), .widget(...), .page(...), .preset(...), .routes(...), .boot(...)
 }
 ```
-Always test with `plugin().check().unwrap()`.
+Register with `.plugin(acme_rating::plugin())`. Always test with `plugin().check().unwrap()`.
+Example: `plugins/stars` (crate `larakit-stars`). Publishing to crates.io needs `ui/**` in `include`.
+
+Plugin routes live below `{panel}/api/plugins/{id}`, inside the panel's guard; during a role preview only `GET` runs.
+
+`larakit:doctor` checks each plugin with a `ui`: warns when `resources/js/larakit/plugins/{id}/larakit.json` is
+missing / not this plugin's, or its `version` differs from the installed module's/crate's; a problem when no file
+under `resources/js` (outside the copies) names `larakit/plugins/{id}` in quotes. It can't see hand edits to the copy,
+a `ui` changed without a new version, or whether the import reaches `larakit({ plugins })`. A plugin with only a `script` gets a warning: it draws nothing on the Inertia pages.
 
 ---
 
 ## 5. Content Security Policy (CSP) Rules
 
 - **No default CSP (0.5):** Larakit sends no Content-Security-Policy unless the panel sets `Panel.CSP` (Go) / `.csp(policy)` (Rust); then every answer of the panel carries it. A policy the app's own middleware sets wins. The recommended policy for a built Vite + Inertia + SSR app (and a nonce policy that also works with Vite's dev server) is in `docs/security.md`.
-- **Plugin assets:** Served locally from `/vendor/larakit-{id}/...` with gzip/brotli support, so a `'self'` policy allows them.
+- **Plugin code:** A plugin's copied `ui` is bundled by the app's own Vite, so the app's policy covers it like the rest. The embedded UI's legacy plugin `script`/`style` are served locally from `/vendor/larakit-{id}/...`, so a `'self'` policy allows them.
 - **Stylesheet warning:** `npx larakit plugin test` warns if `style` loads external URLs (e.g. `https://...` fonts/imports), because a policy the app sets may block them; widen `font-src`/`style-src` for the host you need.
 - `larakit:doctor` warns in production when the panel has no CSP of its own; it can't see one set by middleware or a proxy.

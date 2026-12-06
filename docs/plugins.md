@@ -11,10 +11,15 @@ browser side is the same for both: it speaks the [protocol](../protocol/README.m
 
 A plugin has three parts:
 
-- `larakit.json`, the manifest: its id, name and version, and the names of the components it brings.
-- Browser code: one JavaScript module, and a stylesheet if you like. It uses the panel's React, so it needs no build
-  step.
-- Server code for Go, Rust or both: the widgets, pages, looks and routes, and the files to serve.
+- `larakit.json`, the manifest: its id, name and version, the folder with its browser code, and the names of the
+  components it brings.
+- Server code for Go, Rust or both: a Go module or a Rust crate with the widgets, pages, looks and routes.
+- A `ui` folder with its React components, CSS and types. Your application keeps a copy of it in
+  `resources/js/larakit/plugins/{id}` and passes it to `larakit()` in `app.tsx`, and your Vite builds it with the rest,
+  with TypeScript, HMR and server-side rendering.
+
+All three live in one git repository, such as `go.mod` and `Cargo.toml` next to `larakit.json` and `ui/`. Nothing is
+published to npm, and crates.io is optional: a git tag is enough.
 
 A plugin is ordinary code. On the server it can do whatever your application can, and in the browser whatever the
 visitor can. Install only plugins you trust. The `permissions` in a manifest tell people what it does; they don't
@@ -25,31 +30,31 @@ limit it.
 <!-- go -->
 | Part | In the manifest | On the server | In the browser |
 |---|---|---|---|
-| Columns | `columns` | Your screens use them with `Custom` | `column(name, component)` |
-| Fields | `fields` | Your forms use them with `CustomField` | `field(name, component)` |
-| Widgets | `widgets` | `CustomWidget`, in the plugin or the panel | `widget(name, component)` |
-| Pages | `pages` | `NewPage`, in the plugin | `page(name, component)` |
-| Topbar buttons | `bars` | | `bar(name, component)` |
-| Render hooks | `hooks` | | `hook(name, component)` |
-| Parts of the UI | `replaces` | | `replace(part, component)` |
+| Columns | `columns` | Your screens use them with `Custom` | `columns` |
+| Fields | `fields` | Your forms use them with `CustomField` | `fields` |
+| Widgets | `widgets` | `CustomWidget`, in the plugin or the panel | `widgets` |
+| Pages | `pages` | `NewPage`, in the plugin | `pages` |
+| Topbar buttons | `bars` | | `bars` |
+| Render hooks | `hooks` | | `hooks` |
+| Parts of the UI | `replaces` | | `parts` |
 | Looks | | `Presets` | |
 | Screens | | `Screens` | |
-| Requests | | `Routes` | `api(path, options)` |
+| Requests | | `Routes` | `pluginApi(id)` |
 | Anything else | | `Boot`, such as migrations or jobs | |
 <!-- /go -->
 <!-- rust -->
 | Part | In the manifest | On the server | In the browser |
 |---|---|---|---|
-| Columns | `columns` | Your screens use them with `custom` | `column(name, component)` |
-| Fields | `fields` | Your forms use them with `custom_field` | `field(name, component)` |
-| Widgets | `widgets` | `custom_widget`, in the plugin or the panel | `widget(name, component)` |
-| Pages | `pages` | `Page::new`, in the plugin | `page(name, component)` |
-| Topbar buttons | `bars` | | `bar(name, component)` |
-| Render hooks | `hooks` | | `hook(name, component)` |
-| Parts of the UI | `replaces` | | `replace(part, component)` |
+| Columns | `columns` | Your screens use them with `custom` | `columns` |
+| Fields | `fields` | Your forms use them with `custom_field` | `fields` |
+| Widgets | `widgets` | `custom_widget`, in the plugin or the panel | `widgets` |
+| Pages | `pages` | `Page::new`, in the plugin | `pages` |
+| Topbar buttons | `bars` | | `bars` |
+| Render hooks | `hooks` | | `hooks` |
+| Parts of the UI | `replaces` | | `parts` |
 | Looks | | `.preset` | |
 | Screens | | `.screen` | |
-| Requests | | `.routes` | `api(path, options)` |
+| Requests | | `.routes` | `pluginApi(id)` |
 | Anything else | | `.boot`, such as migrations or jobs | |
 <!-- /rust -->
 
@@ -57,6 +62,10 @@ Names that a plugin brings start with its id: the column `stars/stars`, the widg
 `stars/night`.
 
 ## Start a plugin
+
+`plugin new` and `plugin test` still write and test the browser code of the panel's embedded UI, `assets/plugin.js`.
+Until they make a `ui` folder, start from [`plugins/stars`](../plugins/stars) (see [The example plugin](#the-example-plugin)):
+it is a Go module, a Rust crate and a `ui` folder in one directory.
 
 ```bash
 npx larakit plugin new acme-rating
@@ -124,11 +133,10 @@ npx larakit plugin test
 {
   "id": "stars",
   "name": "Stars",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "protocol": 1,
   "languages": ["go", "rust"],
-  "script": "plugin.js",
-  "style": "plugin.css",
+  "ui": "ui",
   "columns": ["stars"],
   "fields": ["stars"],
   "widgets": ["average"],
@@ -145,37 +153,32 @@ npx larakit plugin test
 | `name`, `version` | Required text |
 | `protocol` | `1` |
 | `languages` | `go`, `rust` or both. A panel refuses a plugin that doesn't list its language |
-| `script`, `style` | File names in the plugin's files. A plugin with components, `hooks`, or `replaces` needs a `script` |
+| `ui` | The folder next to `larakit.json` with its browser code, such as `ui`. A plugin with components, `hooks` or `replaces` needs one |
 | `columns`, `fields`, `widgets`, `pages`, `bars` | The names of its components |
-| `hooks` | Canonical render hook slots this plugin attaches to via `api.hook(...)` (22 slots; see [Topbar & Render Hooks](panel/hooks.md)) |
+| `hooks` | Render hook slots it draws in, with `hooks` of its `ui` (22 slots; see [Topbar & Render Hooks](panel/hooks.md)) |
 | `replaces` | Parts of the UI it draws itself (22 parts: `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`, `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`, `toast`, `loading`) |
 | `permissions` | Text for people, about what the plugin does |
 
-The panel checks every plugin when the application starts. A manifest it can't read, a missing file, another protocol
-version, a component type that no plugin brings, or two plugins that replace the same part stop the application with a
-message that says what is wrong.
+The panel checks every plugin when the application starts. A manifest it can't read, a `ui` that isn't a folder below it,
+another protocol version, a component type that no plugin brings, or a hook or part that it lists twice stop the
+application with a message that says what is wrong. Several plugins may replace the same part.
+
+An older manifest with `script` and `style` still works in the panel's embedded UI, which loads them from the plugin's
+`Files`, but draws nothing on the panel's pages.
 
 ## Server code
 
-This is the code that `plugin new` writes, for a plugin with the id `hello`:
+This is the server code of a plugin with the id `hello`:
 
 ```go
 //go:embed larakit.json
 var manifest []byte
 
-//go:embed assets
-var assets embed.FS
-
 // Plugin creates the plugin.
 func Plugin() *larakit.Plugin {
-	files, err := fs.Sub(assets, "assets")
-	if err != nil {
-		panic(err)
-	}
 	hello := func(context.Context) (map[string]any, error) { return map[string]any{"text": "Hello"}, nil }
 	return &larakit.Plugin{
 		Manifest: manifest,
-		Files:    files,
 		Dashboard: []*larakit.Widget{
 			larakit.CustomWidget("hello/hello", "hello-hello", "Hello", hello),
 		},
@@ -190,7 +193,6 @@ func Plugin() *larakit.Plugin {
 ```rust
 pub fn plugin() -> Plugin {
     Plugin::new(include_str!("../larakit.json"))
-        .files(laravel::embed!("assets"))
         .widget(custom_widget(
             "hello/hello",
             "hello-hello",
@@ -217,7 +219,6 @@ pub fn plugin() -> Plugin {
 | Field | What it holds |
 |---|---|
 | `Manifest` | The text of `larakit.json` |
-| `Files` | The directory with the script and the style |
 | `Screens` | Screens, after the panel's own |
 | `Dashboard` | Widgets, after the panel's own |
 | `Pages` | Pages, in the menu after the screens |
@@ -229,7 +230,6 @@ pub fn plugin() -> Plugin {
 | Method | What it holds |
 |---|---|
 | `Plugin::new(manifest)` | The text of `larakit.json` |
-| `.files(laravel::embed!("assets"))` | The directory with the script and the style |
 | `.screen(resource)` | Screens, after the panel's own |
 | `.widget(widget)` | Widgets, after the panel's own |
 | `.page(page)` | Pages, in the menu after the screens |
@@ -238,20 +238,25 @@ pub fn plugin() -> Plugin {
 | `.boot(\|app\| ...)` | Anything else for the application, such as migrations or jobs |
 <!-- /rust -->
 
-The plugin's files are served with the panel. Text files such as `.js` and `.css` are sent with gzip when the browser
-accepts it.
+<!-- go -->
+Put `larakit.json` next to the code, so that `go:embed` finds it, and keep its names the same as those of the `ui`.
+<!-- /go -->
+<!-- rust -->
+Put `larakit.json` in the crate, so that `include_str!` finds it, and keep its names the same as those of the `ui`.
+Put `ui/**` in `include` of `Cargo.toml` if you publish the crate.
+<!-- /rust -->
 
 ### Pages
 
 <!-- go -->
 A page has a name from `pages` in the manifest, a label, and a function, `Load`, whose answer the browser component
-gets as `data`. It lives at `#/{plugin}/{page}`, such as `#/stars/ratings`. A page with widgets and buttons only needs
-no plugin: see [Custom pages](panel/pages.md).
+gets as `data`. It lives at `{panel}/{plugin}/{page}`, such as `/admin/stars/ratings`, and is drawn on the server too.
+A page with widgets and buttons only needs no plugin: see [Custom pages](panel/pages.md).
 <!-- /go -->
 <!-- rust -->
 A page has a name from `pages` in the manifest, a label, and a function, `.load(...)`, whose answer the browser
-component gets as `data`. It lives at `#/{plugin}/{page}`, such as `#/stars/ratings`. A page with widgets and buttons
-only needs no plugin: see [Custom pages](panel/pages.md).
+component gets as `data`. It lives at `{panel}/{plugin}/{page}`, such as `/admin/stars/ratings`, and is drawn on the
+server too. A page with widgets and buttons only needs no plugin: see [Custom pages](panel/pages.md).
 <!-- /rust -->
 
 ```go
@@ -305,7 +310,8 @@ Only people that the panel's access check lets in can reach them, and writes nee
 the panel does. Paths below `{prefix}/pages` are Larakit's.
 <!-- /rust -->
 
-A route is not covered by any permission of the panel. It checks for itself:
+While someone previews the panel as a role, the routes answer only `GET`. A route is not covered by any permission of
+the panel. It checks for itself:
 
 ```go
 Routes: func(route *routing.Router, prefix string) {
@@ -331,13 +337,45 @@ Routes: func(route *routing.Router, prefix string) {
 
 ## Add a plugin to a panel
 
+A plugin is added twice: its server code to the panel, and its `ui` to the application's `resources/js`.
+
+<!-- go -->
+```bash
+go get github.com/larakitdev/larakit/plugins/stars@v0.1.0
+```
+<!-- /go -->
+<!-- rust -->
+```bash
+cargo add larakit-stars --git https://github.com/larakitdev/larakit --tag plugins/stars/v0.1.0
+```
+<!-- /rust -->
+
 ```go
-Plugins: []*larakit.Plugin{lkstars.Plugin()},
+Plugins: []*larakit.Plugin{stars.Plugin(averageRating)},
 ```
 
 ```rust
-.plugin(larakit_stars::plugin())
+.plugin(larakit_stars::plugin(|| async { Ok(4.2) }))
 ```
+
+Then copy the plugin's `ui` folder to `resources/js/larakit/plugins/stars`, with its `larakit.json` beside it, and
+pass it to `larakit()`:
+
+```tsx
+// resources/js/app.tsx
+import { larakit } from '@larakit/react';
+import stars from './larakit/plugins/stars';
+
+larakit({ components: import.meta.glob('./larakit/components/**/*.tsx'), plugins: [stars()] });
+```
+
+The copy is yours to commit; copy it again when you update the plugin. The `larakit.json` beside it says which
+version it is. Leave `resources/js/larakit/plugins` out of your formatter and linter, since an update replaces it.
+
+`larakit:doctor` warns when a plugin has no copy, or a copy of another version than the plugin you installed, and says
+when no file under `resources/js` imports it. It can't see a copy changed by hand, a `ui` changed without a new
+version, or whether the import reaches `larakit({ plugins })`: a plugin page says so, and so does the browser's
+console.
 
 The plugin's screens, widgets and pages join the panel's. Its columns and fields are used in your own screens, by
 their full name. <!-- go -->`Props`<!-- /go --><!-- rust -->`.props`<!-- /rust --> sends settings of your own to the component:
@@ -357,51 +395,72 @@ A widget of a plugin can also be made by the panel, <!-- go -->with `CustomWidge
 
 ## Browser code
 
-The script is a JavaScript module. Its default export is called once, with what it may use:
+`ui/index.tsx` exports a function that gives `definePlugin(...)` from `@larakit/react`. Its names are those of
+`larakit.json`: the column `stars` is `columns.stars`, which your screens name `stars/stars`.
 
-```js
-// Plain JavaScript: no build step. React comes from the panel.
-export default function ({ React, column, field, widget, page, api }) {
-  const h = React.createElement;
+```tsx
+import { useState } from 'react';
+import { definePlugin, pluginApi, type PluginPageProps } from '@larakit/react';
 
-  column('color', ({ value }) => h('span', null, String(value ?? '')));
+const api = pluginApi('hello');
 
-  field('color', ({ id, value, onChange, invalid, describedBy }) =>
-    h('input', { id, type: 'color', value: /^#[0-9a-f]{6}$/i.test(value) ? value : '#000000',
-      'aria-invalid': invalid, 'aria-describedby': describedBy, onChange: (e) => onChange(e.target.value) }));
+function Hello({ data }: PluginPageProps) {
+  const [answer, setAnswer] = useState('');
+  const ask = () => api('/hello').then((r) => setAnswer((r as { text: string }).text), (e: Error) => setAnswer(e.message));
+  return <div><p>{String(data.text)}</p><button className="btn" onClick={ask}>Ask the server</button><p role="status">{answer}</p></div>;
+}
 
-  widget('hello', ({ data }) => h('p', null, String(data.text)));
-
-  page('hello', ({ data }) => {
-    const [answer, setAnswer] = React.useState('');
-    const ask = () => api('/hello').then((r) => setAnswer(r.text), (e) => setAnswer(e.message));
-    return h('div', null, h('p', null, String(data.text)), h('button', { className: 'btn', onClick: ask }, 'Ask the server'), h('p', { role: 'status' }, answer));
+export default function hello() {
+  return definePlugin({
+    id: 'hello',
+    columns: { color: ({ value }) => <span>{String(value ?? '')}</span> },
+    widgets: { hello: ({ data }) => <p>{String(data.text)}</p> },
+    pages: { hello: Hello },
   });
 }
 ```
 
-| Name | What it is |
+The folder imports only `react`, `@larakit/react`, `@larakit/core` and its own files, which the application has: it
+ships as TypeScript or JavaScript, and the application's Vite builds it. A stylesheet that it imports is built too;
+scope it below `.larakit`.
+
+| Key | Each component gets |
 |---|---|
-| `version` | `1` |
-| `React` | The panel's React. Don't bundle another |
-| `column(name, component)` | Gets `{value, row, props}` |
-| `field(name, component)` | Gets `{id, value, onChange, invalid, describedBy, props}`. Values are text |
-| `widget(name, component)` | Gets `{data}`, what the widget's server code answered |
-| `page(name, component)` | Gets `{data, path, href, reload}` |
-| `bar(name, component)` | A button in the topbar. Gets `place`, `topbar` or `side`. The class `tool` makes it look like the others |
-| `hook(name, component)` | Mounts into one of the 22 render hook slots (must be listed in `hooks` in `larakit.json`). Gets `{hook, panel, screen, place}`. Multiple plugins can share one hook slot. See [Topbar & Render Hooks](panel/hooks.md) and `npx larakit hooks publish` |
-| `api(path, {method, body, signal})` | Asks one of the plugin's own routes, such as `/hello`, and sends the CSRF token. Fails with `status`, `message` and `errors` |
-| `replace(part, component)` | Draws any of the 22 UI parts (`nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`, `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`, `toast`, `loading`). The component also gets `Default`, Larakit's own, to wrap it |
+| `columns` | `{value, row, props}` (`PluginColumnProps`). Tables and list widgets |
+| `fields` | `{id, value, onChange, invalid, describedBy, props}` (`PluginFieldProps`). Values are text |
+| `widgets` | `{data}` (`PluginWidgetProps`), what the widget's server code answered |
+| `pages` | `{data, path, href, reload}` (`PluginPageProps`) |
+| `bars` | `{place}`, `topbar` or `side` (`PluginBarProps`). The class `tool` makes it look like the others |
+| `hooks` | `{hook, screen, place, ...}` (`PluginHookProps`) at a render hook that `hooks` of `larakit.json` lists. See [Topbar & Render Hooks](panel/hooks.md) |
+| `parts` | The part's props and `Default`, as a part of your own gets: any part but `brand` and `error`, if `replaces` lists it |
 
-A page's `path` is what follows its address: on `#/stars/ratings/42` it is `42`. `href('42')` makes such a link, and
-`href()` the page's own. `reload()` loads `data` again.
+`pluginApi(id)(path, {method, body, signal})` asks one of the plugin's own routes, such as `/hello`, and sends the
+CSRF token. It fails with `status`, `message` and `errors`, and refuses a path that leaves the plugin's routes.
 
-A plugin that fails to load, or takes over 10 seconds, is named on the page, and the rest of the panel works. If a
-component breaks, a column shows its value, a field becomes a text input, and a widget or page shows a message.
+A page's `path` is what follows its address: on `/admin/stars/ratings/42` it is `42`, still encoded. `href('42')`
+makes such a link, and `href()` the page's own. `reload()` loads `data` again.
 
-The [protocol](../protocol/README.md#plugins) has every detail, including what each replaced part gets.
+A component draws only in a panel that has the plugin, and a bar, hook or part only when `larakit.json` lists it.
+When a plugin's part breaks, the part under it is drawn.
+
+### Who draws a part
+
+A part, such as `empty`, can be drawn by your own components and by plugins. From the top:
+
+1. a column's, field's or action's own component (`.component(...)`), which replaces all the others,
+2. the panel's <!-- go -->`Parts`<!-- /go --><!-- rust -->`.part(...)`<!-- /rust -->, a component in `resources/js/larakit/components`,
+3. `larakit({ parts: { empty: MyEmpty } })` in `app.tsx`, for every panel,
+4. the plugins whose `replaces` lists it, the later one in `larakit({ plugins })` above the earlier.
+
+Each gets `Default`, which draws the one under it, down to Larakit's own, so each can wrap the others. `brand` and
+`error` are your application's alone.
+
+The [protocol](../protocol/README.md#plugins-on-the-pages) has every detail, including what each part gets.
 
 ## Test a plugin
+
+`plugin test` tests the embedded UI's `assets/plugin.js` (see [Start a plugin](#start-a-plugin)). The `ui` folder is
+tested as any React code is, for example with Vitest; the Go module and the Rust crate with `go test` and `cargo test`.
 
 ```bash
 npx larakit plugin test
@@ -479,13 +538,13 @@ The test runs the plugin's code, so test only code you trust.
 
 <!-- go -->
 [`plugins/stars`](../plugins/stars) shows ratings as stars: a column, a field, a dashboard widget, a page with a path,
-a topbar button, a dark look and two routes. Its browser code is in `assets/plugin.js`, and its server code is in the
-test application, [`go/internal/testapp/stars`](../go/internal/testapp/stars/stars.go), which uses it the way an
-application would.
+a topbar button, a table without rows, a dark look and two routes. Its Go module is
+[`github.com/larakitdev/larakit/plugins/stars`](../plugins/stars/stars.go) and its browser code is
+[`plugins/stars/ui`](../plugins/stars/ui/index.tsx). The [demo](https://github.com/larakitdev/demo) draws its
+reviews' ratings with it.
 <!-- /go -->
 <!-- rust -->
 [`plugins/stars`](../plugins/stars) shows ratings as stars: a column, a field, a dashboard widget, a page with a path,
-a topbar button, a dark look and two routes. Its browser code is in `assets/plugin.js`, and its server code is in the
-test application, [`rust/tests/testapp/stars.rs`](../rust/tests/testapp/stars.rs), which uses it the way an
-application would.
+a topbar button, a table without rows, a dark look and two routes. Its crate is
+[`larakit-stars`](../plugins/stars/src/lib.rs) and its browser code is [`plugins/stars/ui`](../plugins/stars/ui/index.tsx).
 <!-- /rust -->
