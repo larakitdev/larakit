@@ -32,9 +32,10 @@ Access: func(r *web.Request) bool { return auth.Check(r) },
 Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
 ```
 
-A visitor that the access check refuses gets 403. With <!-- go -->`Login: "/login"`<!-- /go --><!-- rust -->`.login("/login")`<!-- /rust -->
-they are sent to that page instead, and the panel's requests answer 401, so an open form keeps what was typed while they sign in again in
-another tab. See [Configuration](panel/configuration.md).
+A visitor that the access check refuses gets 403. With a sign-in, the panel's own (<!-- go -->`Auth: larakit.Auth[models.User]()`<!-- /go --><!-- rust -->`.auth(larakit::auth::<User>())`<!-- /rust -->)
+or your application's (<!-- go -->`Auth: larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`.auth(larakit::app_auth("/login"))`<!-- /rust -->), a guest is sent to the sign-in page instead, and the
+panel's requests answer 401, so an open form keeps what was typed while they sign in again in another tab. Someone
+signed in whom it refuses still gets 403. See [Signing in](panel/configuration.md#signing-in).
 
 ## Rules in code
 

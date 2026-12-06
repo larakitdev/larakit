@@ -41,9 +41,7 @@ pub fn panel() -> Panel {
 | `Name` | The name in the browser's tab, and at the top of the menu when there is no logo |
 | `Path` | Where the panel lives, such as `/admin` |
 | `Access` | Who may enter. Required |
-| `Auth` | The panel's own sign-in page, password reset and profile. See [Signing in](#signing-in) |
-| `Login` | Where people sign in, on a page of your own. See [Signing in](#signing-in) |
-| `Logout` | Puts "Log out" in the user menu |
+| `Auth` | Who signs people in: the panel's own sign-in page, password reset and profile, or your application's sign-in page. See [Signing in](#signing-in) |
 | `User` | Who is using the panel. Turns on the user menu |
 | `UserMenu` | More lines for the user menu |
 | `Links` | Buttons in the topbar |
@@ -71,9 +69,7 @@ pub fn panel() -> Panel {
 | `Panel::new`, first argument | The name in the browser's tab, and at the top of the menu when there is no logo |
 | `Panel::new`, second argument | Where the panel lives, such as `/admin` |
 | `Panel::new`, third argument | Who may enter. Required |
-| `.auth(larakit::auth::<User>())` | The panel's own sign-in page, password reset and profile. See [Signing in](#signing-in) |
-| `.login(path)` | Where people sign in, on a page of your own. See [Signing in](#signing-in) |
-| `.logout::<User>()` | Puts "Log out" in the user menu |
+| `.auth(...)` | Who signs people in: the panel's own sign-in page, password reset and profile (`larakit::auth::<User>()`), or your application's sign-in page (`larakit::app_auth("/login")`). See [Signing in](#signing-in) |
 | `.user(...)` | Who is using the panel. Turns on the user menu |
 | `.user_menu([...])` | More lines for the user menu |
 | `.links([...])` | Buttons in the topbar |
@@ -148,7 +144,10 @@ The rule is not async, so it can't load the user from the database. Use `user_id
 
 ## Signing in
 
-The panel can have its own sign-in page. Name the model of your application's session guard:
+One setting says who signs people in: the panel's own sign-in pages, which `npx larakit install` sets up, or your
+application's own sign-in page. Without it, every visitor that `Access` refuses gets a 403 page.
+
+The panel's own sign-in pages need only the model of your application's session guard:
 
 ```go
 Auth: larakit.Auth[models.User](),
@@ -166,7 +165,7 @@ Auth: larakit.Auth[models.User](),
 Then:
 
 - A guest who opens the panel goes to its sign-in page, at the panel's path and `/login`, such as `/admin/login`. It
-  has the panel's name, logo, colors and language. After signing in, they come back to the panel.
+  has the panel's name, logo, colors and language. After signing in, they come back to the page they opened.
 - Someone who is signed in but whom `Access` refuses gets 403, rather than the sign-in page again.
 - "Forgot your password?" asks for an email and sends a link to choose a new password. The answer is the same
   whether or not the email has an account. The link works once, for an hour.
@@ -210,23 +209,36 @@ That page's route is named `password.reset`, the name Laravel Go builds reset li
 route of that name already, use `NoPasswordReset()`.
 <!-- /go -->
 
-With <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust -->, the panel needs no <!-- go -->`User`, `Logout` or `Login`<!-- /go --><!-- rust -->`.user(...)`, `.logout::<User>()` or `.login(...)`<!-- /rust -->.
-A <!-- go -->`User`<!-- /go --><!-- rust -->`.user(...)`<!-- /rust --> of your own still decides what the user menu shows.
+The panel's own sign-in pages need no <!-- go -->`User`<!-- /go --><!-- rust -->`.user(...)`<!-- /rust -->. One of your own still decides what the user menu
+shows.
 
-### A sign-in page of your own
+### Your application's sign-in page
 
-To use your application's own sign-in page, leave <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust --> out and give the panel its address. Without
-either, a visitor that `Access` refuses gets a 403 page. With it, they are sent to your sign-in page, and the panel's
-JSON requests answer 401. Then the UI keeps an open form as it is, and asks the visitor to sign in again in another
-tab, so nothing they typed is lost. This is true with <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust --> too.
+To send guests to your application's own sign-in page instead, give its address, and the route that signs out:
 
 ```go
-Login: "/login",
+Auth: larakit.AppAuth("/login").Logout("/logout"),
 ```
 
 ```rust
-.login("/login")
+.auth(larakit::app_auth("/login").logout("/logout"))
 ```
+
+Then:
+
+- A guest who opens the panel goes to `/login`. The session keeps the page they opened, so a sign-in that ends
+  with <!-- go -->`auth.RedirectIntended("/admin")`<!-- /go --><!-- rust -->`Redirect::intended(...)`<!-- /rust --> brings them back to it.
+- The panel has none of its own sign-in, password reset or profile pages.
+- "Log out" in the user menu sends a POST, with the CSRF token, to your `/logout` route, and the browser follows its
+  redirect. Without <!-- go -->`Logout(...)`<!-- /go --><!-- rust -->`.logout(...)`<!-- /rust -->, the menu has no "Log out".
+- The panel can't tell who is signed in on its own, so give it [<!-- go -->`User`<!-- /go --><!-- rust -->`.user(...)`<!-- /rust -->](#the-user-menu): without it there is no
+  user menu, and so no "Log out" either.
+
+The address may also be a URL on another site, such as `https://accounts.example.com/login`.
+
+Either way, someone signed in whom `Access` refuses gets 403, rather than the sign-in page again. While a page of
+the panel is open, its JSON requests answer 401 once the visitor is signed out. Then the UI keeps an open form as it
+is, and asks the visitor to sign in again in another tab, so nothing they typed is lost.
 
 ## The user menu
 
@@ -241,7 +253,6 @@ User: func(r *web.Request) *larakit.Visitor {
 	}
 	return &larakit.Visitor{Name: user.Name, Detail: user.Email}
 },
-Logout:   auth.Logout,
 UserMenu: []larakit.Link{{Label: "Profile", Href: "/profile", Icon: "user"}},
 ```
 
@@ -254,7 +265,6 @@ UserMenu: []larakit.Link{{Label: "Profile", Href: "/profile", Icon: "user"}},
         ..Default::default()
     }))
 })
-.logout::<User>()
 .user_menu([Link::new("Profile", "/profile").icon("user")])
 ```
 
@@ -275,16 +285,15 @@ A `Visitor` has:
 | `avatar` | The address of a picture. Without one, the initials are shown |
 <!-- /rust -->
 
-`Logout` puts "Log out" at the end of the user menu. It sends a POST to `{path}/logout`, which signs the person out
-and sends them to the sign-in page, or to `/` without one.
+"Log out" comes last in the user menu with [the panel's own sign-in](#signing-in), and with your application's
+sign-in when you give its sign-out route.
+
 <!-- go -->
-Pass a function that signs out, usually `auth.Logout`.
+`UserMenu` adds lines above "Log out", such as a profile page. They are [links](#links).
 <!-- /go -->
 <!-- rust -->
-Name your user type: `.logout::<User>()`. It must implement `laravel::auth::Authenticatable`.
+`.user_menu(...)` adds lines above "Log out", such as a profile page. They are [links](#links).
 <!-- /rust -->
-
-`UserMenu` adds lines above "Log out", such as a profile page. They are [links](#links).
 
 ## Links
 

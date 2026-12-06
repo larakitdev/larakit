@@ -220,9 +220,11 @@ check in a test with <!-- go -->`Panel().Check()`<!-- /go --><!-- rust -->`panel
 
 ## Signing in
 
-With <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust -->, which `larakit install` writes when the application has the `User` model
-of a new application, the panel has its own sign-in page. A guest who opens `/admin` goes to `/admin/login`, signs
-in with their email and password, and comes back. "Forgot your password?" emails a link to choose a new one, and
+With <!-- go -->`Auth: larakit.Auth[models.User]()`<!-- /go --><!-- rust -->`.auth(larakit::auth::<User>())`<!-- /rust -->, which `larakit install` writes when the
+application has the `User` model of a new application, the panel has its own sign-in page. That one line is all it
+needs: the panel is told which model signs in, because your application's session guard is for that model. A guest
+who opens `/admin` goes to `/admin/login`, signs in with their email and password, and comes back to the page they
+opened. "Forgot your password?" emails a link to choose a new one, and
 "Profile" in the user menu changes the person's name, email and password.
 
 To try it, create a user the way your application does, such as on its sign-up page or in a seeder. Then open
@@ -231,18 +233,21 @@ To try it, create a user the way your application does, such as on its sign-up p
 The panel signs people in with your application's session guard, so it is the same sign-in as the rest of the
 application: whoever is logged in there is the person in the panel, and `Access` decides whether they may enter.
 
-To use a sign-in page of your own instead, leave <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust --> out and give the panel its address:
+To use your application's own sign-in page instead, give the panel its address, and the route that signs out, in
+the same setting:
 
 ```go
-Login: "/login",
+Auth: larakit.AppAuth("/login").Logout("/logout"),
 ```
 
 ```rust
 Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-    .login("/login")
+    .auth(larakit::app_auth("/login").logout("/logout"))
 ```
 
-Without either, a visitor that `Access` refuses gets a 403 page.
+Then the panel has none of its own sign-in pages, and guests go to `/login`. See
+[Your application's sign-in page](../panel/configuration.md#your-applications-sign-in-page). Without the setting, a
+visitor that `Access` refuses gets a 403 page.
 
 ## Roles
 
