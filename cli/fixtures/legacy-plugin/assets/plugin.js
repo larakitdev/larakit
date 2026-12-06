@@ -2,7 +2,7 @@
 export default function ({ React, column, field, widget, page, api }) {
   const h = React.createElement;
 
-  column('color', ({ value }) => h('span', { className: '@@ID@@-color' },
+  column('color', ({ value }) => h('span', { className: 'legacy-color' },
     h('i', { style: { background: String(value ?? '') }, 'aria-hidden': true }), String(value ?? '')));
 
   field('color', ({ id, value, onChange, invalid, describedBy }) =>

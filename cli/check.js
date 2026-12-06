@@ -7,10 +7,12 @@ import { languages } from './create.js';
 import { HOOKS } from './hooks.js';
 
 const name = /^[a-z0-9-]+$/, file = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
-const keys = ['$schema', 'id', 'name', 'version', 'protocol', 'languages', 'script', 'style', 'columns', 'fields', 'widgets', 'pages', 'bars', 'replaces', 'hooks', 'permissions'];
+const keys = ['$schema', 'id', 'name', 'version', 'protocol', 'languages', 'ui', 'script', 'style', 'columns', 'fields', 'widgets', 'pages', 'bars', 'replaces', 'hooks', 'permissions'];
 
-/** Every problem in a manifest, as text. */
-export function manifest(m, files) {
+const folder = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/;
+
+/** Every problem in a manifest, as text. `dir` is the plugin's folder, for its ui. */
+export function manifest(m, files, dir) {
   const bad = [];
   if (typeof m !== 'object' || m === null || Array.isArray(m)) return ['it must be an object'];
   for (const k of Object.keys(m)) if (!keys.includes(k)) bad.push(`"${k}" is not a known name`);
@@ -27,6 +29,11 @@ export function manifest(m, files) {
     components += m[k].length;
   }
   if (m.permissions !== undefined && !list('permissions')) bad.push('permissions must be a list of texts');
+  if (m.ui !== undefined) {
+    if (typeof m.ui !== 'string' || !folder.test(m.ui) || m.ui.length > 200) bad.push('ui must be a folder below larakit.json, such as "ui"');
+    else if (dir && !['index.tsx', 'index.ts', 'index.jsx', 'index.js'].some((f) => existsSync(join(dir, m.ui, f)))) bad.push(`the folder ${m.ui} has no index.tsx`);
+  }
+  const draws = Boolean(m.ui || m.script);
   for (const k of ['script', 'style']) {
     if (m[k] === undefined || m[k] === '') continue;
     if (typeof m[k] !== 'string' || !file.test(m[k])) bad.push(`${k} must be the name of a file in assets`);
@@ -37,7 +44,7 @@ export function manifest(m, files) {
     else {
       for (const p of m.replaces) if (!['nav', 'topbar', 'tenantSwitcher', 'header', 'breadcrumb', 'table', 'cell', 'badge', 'empty', 'pagination', 'filters', 'form', 'field', 'button', 'section', 'tabs', 'modal', 'dashboard', 'widget', 'stat', 'toast', 'loading'].includes(p)) bad.push(`"${p}" in replaces is not a part`);
       if (new Set(m.replaces).size !== m.replaces.length) bad.push('replaces has a name twice');
-      if (m.replaces.length && !m.script) bad.push('it replaces parts, but has no script');
+      if (m.replaces.length && !draws) bad.push('it replaces parts, but has no ui');
     }
   }
   if (m.hooks !== undefined) {
@@ -45,10 +52,10 @@ export function manifest(m, files) {
     else {
       for (const h of m.hooks) if (!HOOKS.includes(h)) bad.push(`"${h}" in hooks is not a hook`);
       if (new Set(m.hooks).size !== m.hooks.length) bad.push('hooks has a name twice');
-      if (m.hooks.length && !m.script) bad.push('it uses hooks, but has no script');
+      if (m.hooks.length && !draws) bad.push('it uses hooks, but has no ui');
     }
   }
-  if (components && !m.script) bad.push('it has columns, fields, widgets, pages or bars, but no script');
+  if (components && !draws) bad.push('it has columns, fields, widgets, pages or bars, but no ui');
   return bad;
 }
 
@@ -81,6 +88,61 @@ function sources(dir, ending) {
   });
 }
 
+// What a copy of a plugin's ui may import: the application has these, and nothing else is promised.
+const shared = /^(react|react-dom|@inertiajs\/react|@larakit\/react|@larakit\/core)(\/.*)?$/;
+
+/** The files under dir, with their path below it. */
+function files(dir, base = dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory()
+    ? (e.name === 'node_modules' ? [] : files(join(dir, e.name), base))
+    : [relative(base, join(dir, e.name)).split(sep).join('/')]);
+}
+
+/** The ui folder: what it imports, the names of larakit.json in it, its CSS and, when TypeScript is there, its types. */
+async function testUi(dir, m, say) {
+  const root = join(dir, m.ui), list = files(root);
+  const code = list.filter((f) => /\.[cm]?[jt]sx?$/.test(f) && !/\.(test|spec)\.[jt]sx?$/.test(f));
+  let bad = 0, text = '';
+  for (const f of code) {
+    const source = readFileSync(join(root, f), 'utf8');
+    text += source + '\n';
+    for (const [, named, bare] of source.matchAll(/(?:^|[\s;])(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|(?:^|[\s;])import\s*\(?\s*['"]([^'"]+)['"]/gm)) {
+      const from = named ?? bare;
+      if (from === undefined) continue;
+      if (from.startsWith('.')) {
+        const target = resolve(dirname(join(root, f)), from);
+        if (target !== root && !target.startsWith(root + sep)) { bad++; say.fail(`${m.ui}/${f} imports ${from}, outside the ui folder: the application copies only the folder`); }
+      } else if (!shared.test(from)) { bad++; say.fail(`${m.ui}/${f} imports ${from}: a copy in an application has only react, @inertiajs/react, @larakit/react and @larakit/core`); }
+    }
+  }
+  if (!bad) say.ok(`${m.ui}: imports only react, @larakit/* and its own files`);
+  if (!/export\s+default\b/.test(readFileSync(join(root, code.find((f) => /^index\.[jt]sx?$/.test(f)) ?? code[0] ?? ''), 'utf8'))) {
+    say.fail(`${m.ui}/index.tsx has no default export: export default () => definePlugin({ id: '${m.id}', ... })`);
+  }
+  const missing = [];
+  for (const k of ['columns', 'fields', 'widgets', 'pages', 'bars', 'hooks', 'replaces']) {
+    for (const n of m[k] ?? []) if (!new RegExp(`(^|[\\s{,])(['"]?)${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\2\\s*:`, 'm').test(text)) missing.push(`${k.replace(/s$/, '')} ${n}`);
+  }
+  if (missing.length) say.warn(`${m.ui} doesn't seem to draw ${missing.join(', ')}, which larakit.json lists`);
+  for (const f of list.filter((f) => f.endsWith('.css'))) {
+    const css = readFileSync(join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    if (/(@import\s+|url\(\s*)['"]?(https?:)?\/\//i.test(css)) say.warn(`${m.ui}/${f} loads something from another site, which many applications block`);
+  }
+  // The types: with the plugin's own dev packages (npm install), against @larakit/react.
+  let tsc;
+  for (let at = dir; ; at = dirname(at)) {
+    if (existsSync(join(at, 'node_modules', 'typescript', 'bin', 'tsc'))) { tsc = join(at, 'node_modules', 'typescript', 'bin', 'tsc'); break; }
+    if (dirname(at) === at) break;
+  }
+  if (!tsc || !existsSync(join(dir, 'tsconfig.json'))) {
+    say.skip(`types of ${m.ui}: run npm install in the plugin first (its package.json has TypeScript and @larakit/react), and keep a tsconfig.json`);
+    return;
+  }
+  const { code: status, out } = await run(process.execPath, [tsc, '--noEmit', '-p', dir], dir, 120000);
+  if (status === 0) say.ok(`types of ${m.ui}`);
+  else say.fail(`types of ${m.ui}\n${out.trim().split('\n').slice(-30).map((l) => '      ' + l).join('\n')}`);
+}
+
 /** Tests the plugin in a directory, prints what it finds and returns the exit code. */
 export async function test(where, skip) {
   const dir = resolve(where), asked = (skip ?? '').split(',').filter(Boolean), skipped = asked.filter((s) => s !== 'browser');
@@ -102,7 +164,7 @@ export async function test(where, skip) {
 
   let m;
   try { m = json(join(dir, 'larakit.json')); } catch (e) { say.fail(`larakit.json can't be read: ${e.message}`); return end(); }
-  const bad = manifest(m, files);
+  const bad = manifest(m, files, dir);
   if (bad.length) { bad.forEach((b) => say.fail(`larakit.json: ${b}`)); return end(); }
   say.ok('larakit.json');
 
@@ -112,7 +174,10 @@ export async function test(where, skip) {
     else say.ok(m.style);
   }
 
+  if (m.ui) await testUi(dir, m, say);
+
   if (m.script) {
+    say.warn(`${m.script} is a plain script, which only the embedded UI of Larakit 0.4 loads: the 0.5 panel draws a plugin's ui folder`);
     let examples = {};
     const path = join(dir, 'larakit.test.json');
     try { if (existsSync(path)) examples = json(path) ?? {}; } catch (e) { say.fail(`larakit.test.json can't be read: ${e.message}`); }

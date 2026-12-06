@@ -1,3 +1,0 @@
-/* The theme's colors are in --lk-primary, --lk-text and so on. */
-.@@ID@@-color { display: inline-flex; align-items: center; gap: 0.5rem; }
-.@@ID@@-color i { width: 1rem; height: 1rem; border: 1px solid var(--lk-border); border-radius: 50%; }

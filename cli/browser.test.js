@@ -6,13 +6,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { find } from './chrome.js';
+import { embedded, legacy } from './fixtures/legacy.js';
 
 const skip = find() ? false : 'no browser';
 const work = mkdtempSync(join(tmpdir(), 'larakit-'));
 after(() => rmSync(work, { recursive: true }));
 const cli = (cwd, args, env) => {
   const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'plugin', ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
-  return { code: r.status, out: r.stdout + r.stderr };
+  return { code: r.status, out: (r.stdout + r.stderr).replace(embedded, '') };
 };
 let n = 0;
 /** A plugin with one working component of each kind, with some changed. */
@@ -20,6 +21,7 @@ const run = ({ parts = {}, css = '', tests, replaces, examples = {} }, env) => {
   const id = `b${n++}`;
   assert.equal(cli(work, ['new', id]).code, 0);
   const dir = join(work, 'larakit-' + id), at = (f) => join(dir, f);
+  legacy(dir);
   const all = { column: '() => h("b", null, "x")', field: '({ id, value, onChange }) => h("input", { id, value, onChange: (e) => onChange(e.target.value) })', widget: '() => h("p", null, "x")', page: '() => h("p", null, "x")', more: '', ...parts };
   writeFileSync(at('assets/plugin.js'), `export default ({ React, column, field, widget, page, replace, api }) => { const h = React.createElement, { useEffect, useState } = React;
     column('color', ${all.column}); field('color', ${all.field}); widget('hello', ${all.widget}); page('hello', ${all.page}); ${all.more} };`);
@@ -33,6 +35,7 @@ const own = (body) => `export default (test) => test('mine', async (t) => { ${bo
 
 test('a new plugin passes in a browser', { skip }, () => {
   assert.equal(cli(work, ['new', 'fresh']).code, 0);
+  legacy(join(work, 'larakit-fresh'));
   const { code, out } = cli(join(work, 'larakit-fresh'), ['test', '--skip', 'go,rust']);
   assert.equal(code, 0, out);
   assert.match(out, /ok {4}browser test: the page asks the server/);
