@@ -32,6 +32,28 @@ The rules of the JSON endpoints hold on these too: 403 before anything else for 
 the form doesn't declare is never written, a record the visitor may not see is 404, and files go through
 `uploads/{field}` first. A screen the visitor can't see is 403.
 
+### Error pages
+
+Inertia's client shows an answer that isn't a page in a modal over the page, so inside the panel an error is a page:
+
+- **An Inertia visit inside the panel** (`X-Inertia`, any method: a visit, a partial reload, a form's POST or PUT)
+  that ends in a 403, 404 or 5xx gets `larakit/Error` `{status}` (403, 404 or 500) with the panel's menu, whatever
+  error page the application has. A 403 reads as a 404, so nobody learns what they may not open. The page's body is
+  the layout part `error`, which the application can draw itself (`parts`).
+- **A whole page inside the panel** (the address typed in, a reload, a form posted without Inertia) gets the
+  application's own error page when its Inertia middleware has one (Go: `inertia.Middleware{ErrorPage}`, Rust:
+  `inertia::Middleware::error_page`), and `larakit/Error` otherwise.
+- **Outside the panel** Larakit draws nothing: the application's error page, or the framework's.
+- **JSON** stays JSON (`{message}`), under `{p}/api/` and for any request that asks for JSON, and so does a 5xx in
+  debug mode, where the framework's page (Inertia shows it in its modal) names the failure.
+- **A request that doesn't change the page** (the kit's JSON requests: actions, inline edits, uploads, widgets)
+  shows a failure as a message: a 5xx says `page.serverError` (with the server's own words in debug mode), and a
+  419 asks for a new token once and tries again, then says `page.sessionExpired`. An Inertia visit that gets a 419
+  (the CSRF check runs before the panel) does the same: it is sent once more with a new token, and then the page
+  stays and says the session ended. A 401 says `page.signedOut`.
+
+See `conformance/errors.json`.
+
 `larakit` is the same on every page: the layout (`name`, `logo`, `logoDark`, `icons`, `theme`, `layout`, `parts`),
 who is signed in (`user`, `userMenu`, `profile`, `preview`, `tenancy`), the texts (`locale`, `dir`, `messages`),
 `links`, `notifications`, `topbarActions`, `hooks`, `dates`, and `menu`. `protocol` is 2. `menu` lists, in order, the
@@ -45,7 +67,7 @@ own page. `larakit` and `screen` are once props (see `conformance/pages.json` be
 (Go: `Panel.Parts`, Rust: `Panel::part`). The parts are `layoutPart` in `panel.schema.json`: `brand` and every part
 a plugin can replace, `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`,
 `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`,
-`toast` and `loading`. A panel with any other part, or with a part that names no component or a component outside
+`toast` and `loading`, and `error`, the body of `larakit/Error`. A panel with any other part, or with a part that names no component or a component outside
 `resources/js/larakit/components`, doesn't start.
 
 The JSON endpoints under `{p}/api/` that stay next to the pages are small interactions, not visits: a select's
@@ -136,7 +158,8 @@ Rules every backend must follow:
 `Access` decides who may enter. A panel with `Login` (Go) or `.login(...)` (Rust), such as `/login`, sends a visitor that
 it refuses from `GET {p}` to that address, and its requests under `{p}/api/` answer 401 `{message, login}`. Without it
 they answer 403. On 401, and when a request was sent to a page that is not JSON, the UI keeps an open form as it is and
-asks the visitor to sign in again in another tab, with a link to `login`. On 419 it asks for a new token once and tries again.
+asks the visitor to sign in again in another tab, with a link to `login`. On 419 it asks for a new token once and tries again, then says the session
+ended (`page.sessionExpired`); Inertia visits do the same (see Error pages).
 A form that has changes asks before it closes.
 
 ## Signing in
@@ -783,6 +806,10 @@ role is previewed, and what was there before is still there afterwards.
 
 `conformance/tenant.json` runs against a panel with two tenants, Acme (the drafts) and Beta (the published posts);
 `X-User: bob` may see only Beta. Its cases send the session's cookie back, as a browser does.
+
+`conformance/errors.json` asks for errors of the panel and outside it, as Inertia visits of every method, whole pages
+and JSON, from a test app without an error page of its own and one with `Error`, in debug mode and not, and names
+the page that must answer (`larakit/Error`, `Error`, or none: the framework's page or JSON).
 
 `conformance/parts.json` lists the layout's parts and sets of parts with what a panel with them says when it
 starts: nothing, or the error that stops it. Go and Rust must take the same parts and refuse the others with the

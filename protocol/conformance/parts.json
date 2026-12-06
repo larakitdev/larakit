@@ -23,7 +23,8 @@
     "widget",
     "stat",
     "toast",
-    "loading"
+    "loading",
+    "error"
   ],
   "cases": [
     {
@@ -51,7 +52,8 @@
         "widget": "layout/Widget",
         "stat": "layout/Stat",
         "toast": "layout/Toast",
-        "loading": "layout/Loading"
+        "loading": "layout/Loading",
+        "error": "layout/Error"
       },
       "error": null
     },
@@ -65,21 +67,21 @@
       "parts": {
         "sidebar": "Side"
       },
-      "error": "larakit: there is no part \"sidebar\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading"
+      "error": "larakit: there is no part \"sidebar\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading, error"
     },
     {
       "name": "part names are case sensitive",
       "parts": {
         "Brand": "PanelBrand"
       },
-      "error": "larakit: there is no part \"Brand\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading"
+      "error": "larakit: there is no part \"Brand\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading, error"
     },
     {
       "name": "a plugin's part isn't a layout part",
       "parts": {
         "shop/cart": "Cart"
       },
-      "error": "larakit: there is no part \"shop/cart\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading"
+      "error": "larakit: there is no part \"shop/cart\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading, error"
     },
     {
       "name": "a part names its component",
@@ -102,7 +104,7 @@
         "sidebar": "Side",
         "modal": "layout/Modal"
       },
-      "error": "larakit: there is no part \"sidebar\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading"
+      "error": "larakit: there is no part \"sidebar\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading, error"
     }
   ]
 }

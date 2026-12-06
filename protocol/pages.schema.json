@@ -513,7 +513,7 @@
     },
     "errorProps": {
       "title": "ErrorProps",
-      "description": "The props of larakit/Error: a page in the panel that is forbidden (403), not found (404) or failed (500), drawn with the panel's menu. JSON requests and failures in debug mode answer as before.",
+      "description": "The props of larakit/Error: a page in the panel that is forbidden (403), not found (404) or failed (500), drawn with the panel's menu and the layout part error. Every Inertia visit inside the panel, of any method, gets it; a whole page gets the application's own error page when it has one; JSON requests and failures in debug mode answer as before. See README, Error pages, and conformance/errors.json.",
       "type": "object",
       "required": ["errors", "status"],
       "properties": {
