@@ -29,6 +29,8 @@ export function createView(out = (text) => process.stdout.write(text)) {
     warn: (label, detail) => row(yellow('▲'), label, detail),
     fail: (label, detail) => row(red('✗'), label, detail),
     note: (text) => line(`${bar()}  ${gray(text)}`),
+    /** A question already answered by what follows it, such as the list before "Continue?". */
+    heading: (text) => line(`${green('◇')}  ${text}`),
     outro: (text) => { line(bar()); line(`${gray('└')}  ${text}`); },
     /** A question and its answer, as it reads once it is answered. */
     answered: (question, answer) => { line(`${green('◇')}  ${question}`); line(`${bar()}  ${gray(answer)}`); line(bar()); },

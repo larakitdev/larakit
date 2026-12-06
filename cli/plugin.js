@@ -25,7 +25,7 @@ function source(text) {
 const modulePath = (url) => url.replace(/^git@([^:]+):/, '$1/').replace(/^[a-z+]+:\/\/(?:[^@/]+@)?/, '').replace(/\.git$/, '');
 
 /** The Go module or Rust crate of a plugin, fetched, and the folder it is in. */
-const language = {
+export const language = {
   go: {
     files: ['go.mod', 'go.sum'],
     async fetch(dir, from, version) {
@@ -217,7 +217,7 @@ function restore(saved) {
   }
 }
 
-async function doctor(view, dir, lang) {
+export async function doctor(view, dir, lang) {
   const [program, args] = lang === 'go' ? ['go', ['run', '.', 'larakit:doctor']] : ['cargo', ['run', '--quiet', '--', 'larakit:doctor']];
   let out;
   try {

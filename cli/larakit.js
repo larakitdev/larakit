@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { create } from './create.js';
 import { test } from './check.js';
 import { installProject } from './setup.js';
-import { apply, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
+import { VERSION, apply, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
 import { doctorProject } from './doctor.js';
 import { listLocales, publishLocales } from './lang.js';
 import { make } from './make.js';
@@ -14,8 +14,12 @@ import { addPlugin, updatePlugins } from './plugin.js';
 import { installSkills, listSkills } from './skills.js';
 import { listThemes, publishTheme } from './theme.js';
 import { listParts, publishParts } from './ui.js';
+import { upgradeProject } from './upgrade.js';
 
-const help = `larakit install [--path /admin] [--roles | --no-roles] [--admin-email a@b.c] [--admin-name Ada] [--admin-password ...]
+const help = `larakit help, larakit --help    This list.
+larakit -v, larakit --version, larakit version  The version of Larakit this CLI installs and upgrades to.
+
+larakit install [--path /admin] [--roles | --no-roles] [--admin-email a@b.c] [--admin-name Ada] [--admin-password ...]
                 [--yes] [--dry-run] [--migrate | --no-migrate] [--local path] [--lang go|rust]
     Adds an admin panel to the Laravel Go or Rust project in this directory, with its pages drawn by the app's
     Inertia and React frontend. It asks three questions (the panel's path, roles, the first admin), each with a
@@ -27,6 +31,13 @@ const help = `larakit install [--path /admin] [--roles | --no-roles] [--admin-em
     --migrate). --dry-run lists the files it would change and the commands it would run.
     --local uses a Larakit checkout on this computer for the Go module or Rust crate and @larakit/*.
     --scaffold-only writes the files and runs nothing.
+
+larakit upgrade [--dry-run] [--yes] [--local path] [--from 0.4.5] [--no-build] [--lang go|rust]
+    Moves the Go module or Rust crate and @larakit/* to this CLI's version together, one version step at a time.
+    Each step changes the app's code where it is certain (shown first, then "Continue?") and lists the rest under
+    "Do this yourself". It adds the frontend Larakit needs, refreshes the copied pages and plugins' ui (a copy you
+    changed gets a .new beside it), then builds and runs the doctor. When the build breaks, every file is put back.
+    It warns about uncommitted changes. --dry-run only shows what it would do. --no-build leaves building to you.
 
 larakit roles install [--super id,id] [--yes]
 larakit roles remove [--yes]
@@ -82,6 +93,11 @@ larakit plugin test [directory] [--skip go,rust]
     This runs the plugin's code, so test only code you trust.`;
 
 try {
+  const argv = process.argv.slice(2);
+  if (argv.length === 1 && ['-v', '--version', 'version'].includes(argv[0])) {
+    console.log(VERSION);
+    process.exit(0);
+  }
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     lang: { type: 'string' }, module: { type: 'string' }, local: { type: 'string' }, skip: { type: 'string' },
     path: { type: 'string' }, roles: { type: 'boolean' }, 'no-roles': { type: 'boolean' }, super: { type: 'string' },
@@ -89,10 +105,12 @@ try {
     'dry-run': { type: 'boolean' }, version: { type: 'string' },
     name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' },
     dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' },
+    from: { type: 'string' }, 'no-build': { type: 'boolean' },
     migrate: { type: 'boolean' }, 'no-migrate': { type: 'boolean' }, 'scaffold-only': { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' } } });
   const [group, command, target, ...rest] = positionals;
   const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'local', 'yes', 'migrate', 'no-migrate', 'scaffold-only', 'dry-run', 'admin-email', 'admin-name', 'admin-password']
+    : group === 'upgrade' ? ['lang', 'local', 'yes', 'dry-run', 'from', 'no-build']
     : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes'] : ['lang', 'yes'])
     : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force'])
     : group === 'doctor' ? ['lang']
@@ -105,7 +123,7 @@ try {
     : command === 'update' ? ['lang', 'version', 'force'] : ['skip'];
   const foreign = Object.keys(values).find((v) => v !== 'help' && !allowed.includes(v));
   const dir = process.cwd();
-  if (values.help || !group) console.log(help);
+  if (values.help || !group || group === 'help' && !command) console.log(help);
   else if (foreign || values.roles && values['no-roles'] || values.migrate && (values['no-migrate'] || values['scaffold-only']) || values['dry-run'] && values['scaffold-only']) throw new Error('Unknown command or option.\n\n' + help);
   else if (group === 'install' && !command) {
     if (values['scaffold-only']) {
@@ -118,6 +136,8 @@ try {
     } else {
       process.exitCode = await installProject(dir, values);
     }
+  } else if (group === 'upgrade' && !command) {
+    process.exitCode = await upgradeProject(dir, values);
   } else if (group === 'roles' && command === 'install' && !target) {
     const options = await questions(values);
     process.exitCode = await apply(dir, withWarning(planRolesInstall(dir, options), { ...options, roles: true }), values);

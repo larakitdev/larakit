@@ -11,7 +11,7 @@ export const PAGES = {
 };
 
 // What an app without the React frontend of `laravel new` gets, at the versions that frontend uses.
-const BASE = {
+export const BASE = {
   '@inertiajs/react': '^3.8.0', '@inertiajs/vite': '^3.8.0', react: '^19.3.0', 'react-dom': '^19.3.0',
   '@vitejs/plugin-react': '^6.1.1', tailwindcss: '^4.3.3', '@tailwindcss/vite': '^4.3.3',
 };
