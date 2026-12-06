@@ -15,7 +15,7 @@ Try the [live demo](https://demo.larakit.com) to see what you are building.
 - [Introduction](getting-started/introduction.md): what Larakit is, how it works and what it needs.
 - [Installation](getting-started/installation.md): add a panel to a project with one command, or by hand.
 - [Your first screen](getting-started/first-screen.md): a table of posts with search, a filter, a form, an action and a dashboard.
-- [Upgrading from 0.4](getting-started/upgrading.md): move a project to 0.5 with `npx larakit upgrade`.
+- [Upgrading from 0.4](getting-started/upgrading.md): move a project to 0.5 with `npx larakit@latest upgrade`.
 
 ## The panel
 

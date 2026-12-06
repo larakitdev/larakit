@@ -1,6 +1,6 @@
 ---
 title: Upgrading from 0.4
-description: Move a project from Larakit 0.4 to 0.5 with npx larakit upgrade, and what changed in the API.
+description: Move a project from Larakit 0.4 to 0.5 with npx larakit@latest upgrade, and what changed in the API.
 ---
 
 # Upgrading from 0.4
@@ -17,7 +17,7 @@ end list every change, for what it leaves to you.
 - To see what would change first, without changing anything, run:
 
 ```bash
-npx larakit upgrade --dry-run
+npx larakit@latest upgrade --dry-run
 ```
 
 It lists the code changes, the files, the commands it would run, and the "Do this yourself" list.
@@ -27,8 +27,11 @@ It lists the code changes, the files, the commands it would run, and the "Do thi
 In the project's directory, run:
 
 ```bash
-npx larakit upgrade
+npx larakit@latest upgrade
 ```
+
+`@latest` runs the newest Larakit from npm, not an older copy that `npx` or `bunx` kept: the upgrade moves the
+project to the version of the command that runs.
 
 It reads the version the project is on from <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust -->, and warns when there are uncommitted
 changes. Then it shows each code change it will make, as file:line with the old and the new text, and asks

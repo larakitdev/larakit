@@ -16,7 +16,7 @@ Ne kuracağınızı görmek için [canlı demoyu](https://demo.larakit.com) dene
 - [Tanıtım](getting-started/introduction.md): Larakit nedir, nasıl çalışır ve neye ihtiyaç duyar.
 - [Kurulum](getting-started/installation.md): bir projeye tek komutla ya da elle bir panel ekleyin.
 - [İlk ekranınız](getting-started/first-screen.md): arama, filtre, form, aksiyon ve panosu olan bir yazılar tablosu.
-- [0.4'ten yükseltme](getting-started/upgrading.md): bir projeyi `npx larakit upgrade` ile 0.5'e taşıyın.
+- [0.4'ten yükseltme](getting-started/upgrading.md): bir projeyi `npx larakit@latest upgrade` ile 0.5'e taşıyın.
 
 ## Panel
 
