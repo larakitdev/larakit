@@ -331,6 +331,21 @@
     }
   },
   {
+    "name": "preview: a page's call does not run",
+    "method": "POST",
+    "path": "/api/greeting/actions/greet",
+    "headers": {
+      "X-User": "2"
+    },
+    "body": {
+      "text": "x"
+    },
+    "status": 403,
+    "expect": {
+      "message": "This is a preview; nothing is saved."
+    }
+  },
+  {
     "name": "preview: a bulk action does not run",
     "method": "POST",
     "path": "/api/posts/bulk/publish",

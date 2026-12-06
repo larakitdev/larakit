@@ -513,11 +513,11 @@
           "$ref": "#/$defs/errors"
         },
         "page": {
-          "description": "The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: the plugin's ui draws it.",
+          "description": "The page, as an item of pages in GET {p}/api/panel. A page with a component is drawn by the application's component that it names. A plugin's page has only type, label, icon, group and actions (its buttons): the plugin's ui draws it.",
           "type": "object"
         },
         "at": {
-          "description": "Where the page's own JSON requests go, under {p}/api/pages/: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}.",
+          "description": "Where the page is: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}. Its own JSON requests go under {p}/api/{at}, or {p}/api/{plugin}/{page} for a plugin's page: its buttons and calls run at POST …/actions/{name}.",
           "type": "string"
         },
         "back": {
@@ -539,7 +539,7 @@
           "type": "string"
         },
         "data": {
-          "description": "For a plugin's page: what its Load (Go) or load (Rust) answered, which the plugin's component draws. A partial reload of data loads it again.",
+          "description": "For a page with a component and a plugin's page: what its Load (Go) or load (Rust) answered, {} without one, which the component draws. A page of widgets has none. A partial reload of data loads it again.",
           "type": "object"
         },
         "rest": {

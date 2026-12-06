@@ -190,6 +190,10 @@
           "widgets": {
             "type": "array"
           },
+          "component": {
+            "description": "The application's component that draws the page's body, under resources/js/larakit/components/ (Rust: Page::component, Go: Page.Component). It gets the answer of the page's load as data and runs the page's actions and calls with run(name, payload) at POST {p}/api/{page}/actions/{name}. A page with a component has no widgets and no form.",
+            "$ref": "#/$defs/component"
+          },
           "form": {
             "type": "object",
             "required": ["fields", "canSave"],
@@ -1780,7 +1784,11 @@
         },
         "type": {
           "type": "string",
-          "pattern": "^(stats|bar|line|column|doughnut|pie|area|list|[a-z0-9-]+/[a-z0-9-]+)$"
+          "pattern": "^(stats|bar|line|column|doughnut|pie|area|list|component|[a-z0-9-]+/[a-z0-9-]+)$"
+        },
+        "component": {
+          "description": "For a widget of type component (Go: ComponentWidget, Rust: component_widget): the application's component that draws its body, under resources/js/larakit/components/, such as widgets/Revenue. It gets the widget's data and reload; Larakit draws the card, title, links, filters, loading and errors.",
+          "$ref": "#/$defs/component"
         },
         "wide": {
           "type": "boolean"
