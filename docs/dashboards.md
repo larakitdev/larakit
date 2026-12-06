@@ -577,10 +577,27 @@ export default function Revenue({ data }: ComponentWidgetProps<Data>) {
 
 The widget is a card like the others, titled "Revenue", with the amount inside. Larakit draws the card, the title,
 the links and the filters around your component, the placeholder while it loads and the message when it fails; it
-asks again every minute, as the poll says. Besides `data`, the component gets `reload()`, which asks the server again.
+asks again every minute, as the poll says. The widget takes every [option of a widget](#options-of-every-widget),
+such as its width, links, filters and who sees it, and it works on a [page](panel/pages.md#widgets) as on the
+dashboard.
+
+`ComponentWidgetProps<T>` from `@larakit/react` types what the component gets, with `T` the shape of the data:
+`data`, what the function answered for the dates and filters chosen, and `reload()`, which asks the server again. A
+widget has no `run`: it shows data, and the buttons that change something belong on a page. To draw a whole page
+with your component, see [A page of your own](panel/pages.md#a-page-of-your-own).
+
 The name, `widgets/Revenue`, is the file's path in `resources/js/larakit/components` without `.tsx`;
 `npx larakit doctor` says when the file is missing. While `laravel dev` runs, Vite updates the card as you change the
 component.
+
+<!-- go -->
+`ComponentWidget` is the only way to make such a widget: `CustomWidget("component", ...)` is refused when the app
+starts, as `CustomWidget` is for a plugin's widgets.
+<!-- /go -->
+<!-- rust -->
+`component_widget` is the only way to make such a widget: `custom_widget("component", ...)` is refused when the app
+starts, as `custom_widget` is for a plugin's widgets.
+<!-- /rust -->
 
 ### Widgets from plugins
 

@@ -67,6 +67,12 @@ what is left to do by hand with file and line. When the build breaks, every file
   pages and the `larakit(...)` call are there. The panel's doctor checks plugins' ui copies.
 - Errors inside the panel are a page of the panel, with the menu (`larakit/Error`, the `error` part); a 500 shows a
   toast, and an expired session is retried once (LA-313).
+- A page, a widget and a resource's own pages can be drawn by the application's own React component. A page takes
+  `Component`, `Load` and `Calls` (Rust `.component`, `.load`, `.calls`), and its component runs the calls with
+  `run()`. `ComponentWidget` (Rust `component_widget`) makes a widget that the application draws. A resource's list,
+  create, edit or view page takes `PageComponent("edit", ...)` (Rust `.page_component(...)`), and its component wraps
+  Larakit's page, given as `Default`. `npx larakit make page` and `make widget` write the component too, and
+  `make page <Name> --resource <resource> --type <page>` makes the component of a resource's page.
 - An action's form can take files (LA-321).
 - The starter dashboard shows the Larakit version: Go `larakit.Version()`, Rust `larakit::version()`.
 - The documentation is rewritten for larakit.com, which shows every page once for Go and once for Rust, and has a

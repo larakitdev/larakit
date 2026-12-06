@@ -445,6 +445,115 @@ its rules, so people only find what they may see.
 Larakit draws the screen with its own React components. You can replace any part with a component of your app: one
 column's cells, every cell, the table, the filters, the pagination, the tabs or the empty state.
 [Layout parts](../panel/parts.md) shows how, and [Columns](columns.md#cells-of-your-own) covers one column's cells.
+To draw a whole page of the resource, such as an order's edit page, see
+[Drawing a resource's pages yourself](#drawing-a-resources-pages-yourself).
+
+## Drawing a resource's pages yourself
+
+A resource has four pages of its own: the list, the form that creates a record, the form that edits one, and the
+view page. Any of them can be drawn by a React component of your application, which wraps Larakit's page and adds
+what you need around it, such as a summary above an order's form or a button that ships it.
+
+The command line writes the component and names it in the resource:
+
+```bash
+npx larakit make page Edit --resource orders --type edit
+```
+
+<!-- go -->
+It writes `resources/js/larakit/components/orders/Edit.tsx` and adds `PageComponent("edit", "orders/Edit")` to the
+resource in `admin/orders.go`, right after `larakit.For[...](...)`:
+
+```go fragment
+larakit.For[models.Order]("orders", "Orders").
+	PageComponent("edit", "orders/Edit").
+	Form(fill, larakit.TextInput("number", "Number"), larakit.TextInput("status", "Status"))
+```
+
+The pages are `list`, `create`, `edit` and `view`; `larakit.ResourcePages` lists them.
+<!-- /go -->
+<!-- rust -->
+It writes `resources/js/larakit/components/orders/Edit.tsx` and adds `.page_component("edit", "orders/Edit")` to the
+resource in `src/admin/orders.rs`, right after `Resource::new(...)`:
+
+```rust fragment
+Resource::new("orders", "Orders", Order::query)
+    .page_component("edit", "orders/Edit")
+    .form(fields, create, update)
+```
+
+The pages are `list`, `create`, `edit` and `view`; `larakit::RESOURCE_PAGES` lists them.
+<!-- /rust -->
+
+The component gets Larakit's own page as `Default` and draws it where it likes:
+
+```tsx
+// resources/js/larakit/components/orders/Edit.tsx
+import type { ResourcePageProps } from '@larakit/react';
+
+/** An order's edit page: a line above Larakit's form, and a Ship button below it. */
+export default function Edit({ id, Default, run }: ResourcePageProps) {
+    return (
+        <div className="space-y-4">
+            <p className="muted text-sm">Order {id}</p>
+            <Default />
+            <button type="button" className="btn" onClick={() => run('ship', id)}>
+                Ship
+            </button>
+        </div>
+    );
+}
+```
+
+Open an order's edit page, `/admin/orders/7/edit`. It shows "Order 7", then Larakit's form with its heading and Save
+button, then the Ship button, which runs the resource's `ship` action on order 7. The form saves, shows its errors and
+keeps to the resource's rules as always: the addresses are Larakit's, and only the drawing is yours. `Default` on an
+edit or view page includes the record's [relation managers](relation-managers.md).
+
+A create, edit or view page drawn by your component is always a page of its own, also when the panel's forms open in
+a dialog or a drawer. The list's buttons still go to the record's address, such as `/admin/orders/7/edit`, and that
+address draws your component as a page. The pages you don't draw keep opening as dialogs or drawers.
+
+### The component's props
+
+`ResourcePageProps` from `@larakit/react` types what the component gets:
+
+| Prop | What it is |
+|---|---|
+| `Default` | Larakit's own page: the list with its table, search and filters, or the record's form or view with its heading |
+| `page` | Which page this is: `list`, `create`, `edit` or `view` |
+| `id` | The record's id on the edit and view pages, `null` on the others |
+| `record` | The record on the edit and view pages, with its values and what the visitor may do with it |
+| `screen` | The resource's definition: its columns, fields, actions and the rest |
+| `table`, `query` | The list's rows and totals, and its search, sort, filters and page |
+| `errors` | The field errors after a save that failed |
+| `run(action, id?)` | Runs one of the resource's actions: a record's action when `id` is given, a header action otherwise. It asks to confirm and shows the action's form when the action has them, shows the message and loads the page again |
+| `reload()` | Loads the page's props again |
+| `href(to?)` | An address of the resource: `href()` is the list, `href('/7/edit')` a record's form |
+| `path` | Where the panel lives, such as `/admin` |
+
+### Larakit's building blocks
+
+To lay the page out your own way instead of wrapping `Default`, `@larakit/react` exports the parts Larakit draws it
+with: `ResourceTable` is the list, `RecordForm` the form or view of a record, and `InfolistView` an
+[infolist](infolists.md). `PageHeader`, `Breadcrumb`, `Table`, `Filters`, `Form`, `Section` and `ActionButton` are
+there too. A table of related records on such a page can be drawn with `ResourceTable`.
+
+### Checked when the app starts
+
+The panel checks the names when the app starts and stops with a message when something is wrong:
+
+- The page is one of `list`, `create`, `edit` and `view`.
+- The component has a name, and the name is a path in `resources/js/larakit/components`, such as `orders/Edit`.
+<!-- go -->
+- A component for the `view` page needs a viewable resource: mark it with `Viewable`.
+<!-- /go -->
+<!-- rust -->
+- A component for the `view` page needs a viewable resource: mark it with `viewable`.
+<!-- /rust -->
+
+When the component's file is missing, the page shows a red box that names it, and `npx larakit doctor` says which
+page of which resource it draws.
 
 ## Everything on a resource
 
@@ -469,6 +578,7 @@ column's cells, every cell, the table, the filters, the pagination, the tabs or 
 | `Infolist`, `WithInfolist`, `InfolistColumns` | [Infolists](infolists.md) |
 | `Relations` | [Relation managers](relation-managers.md) |
 | `RecordPages` | [Pages](../panel/pages.md) |
+| `PageComponent` | this page |
 | `NavigationBadge` | [Navigation](../panel/navigation.md) |
 | `Actions`, `BulkActions`, `HeaderActions` | [Actions](actions.md) |
 <!-- /go -->
@@ -493,6 +603,7 @@ column's cells, every cell, the table, the filters, the pagination, the tabs or 
 | `infolist`, `infolist_columns` | [Infolists](infolists.md) |
 | `relations` | [Relation managers](relation-managers.md) |
 | `record_pages` | [Pages](../panel/pages.md) |
+| `page_component` | this page |
 | `navigation_badge`, `navigation_badge_with_request` | [Navigation](../panel/navigation.md) |
 | `actions`, `bulk_actions`, `header_actions` | [Actions](actions.md) |
 <!-- /rust -->

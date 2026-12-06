@@ -235,7 +235,8 @@ Screens: []larakit.Screen{Customers()},
 altında, müşterinin siparişlerini en yenisi başta olacak şekilde gösteren **Orders** başlıklı bir kart. Kartın kendi
 arama kutusu, kendi **New** butonu ve her satırın menüsünde bir Delete'i vardır. Yeni bir sipariş, müşterinin
 sayfasının üzerinde bir dialog içinde açılır ve o müşteri için kaydedilir. Birden fazla ilişki yöneticisi varsa
-kartlar sekmelere dönüşür.
+kartlar sekmelere dönüşür. Müşterinin sayfasını kendi bileşeniniz çizdiğinde kartlar sayfanın Larakit'e ait kısmında
+kalır; bkz. [Bir kaynağın sayfalarını kendiniz çizmek](overview.md#bir-kaynan-sayfalarn-kendiniz-izmek).
 
 Alt kaynak panelin bir ekranı değildir: menüde girişi ve kendi adresi yoktur. Her satır zaten üst kaydın olduğu için
 üst kayıt için bir sütuna da ihtiyaç duymaz.

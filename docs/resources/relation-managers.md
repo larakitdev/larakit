@@ -233,7 +233,8 @@ Screens: []larakit.Screen{Customers()},
 A click on a customer at `/admin/customers` opens `/admin/customers/7/edit`: the customer's form, and below it a
 card titled **Orders** with the customer's orders, newest first. The card has its own search box, its own **New**
 button and a Delete in each row's menu. A new order opens in a dialog over the customer's page and is saved for that
-customer. With more than one relation manager, the cards become tabs.
+customer. With more than one relation manager, the cards become tabs. When your own component draws the customer's
+page, the cards stay in Larakit's part of it; see [Drawing a resource's pages yourself](overview.md#drawing-a-resources-pages-yourself).
 
 The child resource is not a screen of the panel: it has no menu entry and no address of its own. It needs no
 column for the parent, since every row is the parent's.

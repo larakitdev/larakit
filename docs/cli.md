@@ -294,6 +294,7 @@ To change the super admins, run `roles remove` and then `roles install --super .
 ```bash
 npx larakit make resource <Name> [--lang go|rust] [--force]
 npx larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
+npx larakit make page <Name> --resource <resource> --type list|create|edit|view [--lang go|rust] [--force] [--dry-run]
 npx larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
 ```
 
@@ -339,6 +340,28 @@ page shows in the menu and the widget on the dashboard after the server restarts
 `--dry-run` says which files it would write and where it would register them, and writes nothing. A file that exists
 is kept: the command stops, unless you pass `--force` to write it again. Running the command again for a server file
 that exists but is not registered yet registers it and keeps the file.
+
+### A resource's own page
+
+```bash
+npx larakit make page Edit --resource orders --type edit
+```
+
+With `--resource` and `--type`, `make page` draws one of a resource's own pages, `list`, `create`, `edit` or `view`,
+with a component of your own. It writes only `resources/js/larakit/components/orders/Edit.tsx`, which wraps
+Larakit's page, and names it in the resource's server file:
+<!-- go -->
+`PageComponent("edit", "orders/Edit")` right after `larakit.For[...](...)` in `admin/orders.go`.
+<!-- /go -->
+<!-- rust -->
+`.page_component("edit", "orders/Edit")` right after `Resource::new(...)` in `src/admin/orders.rs`.
+<!-- /rust -->
+[Resources](resources/overview.md#drawing-a-resources-pages-yourself) shows what the component gets.
+
+Run `make resource` first: without the resource's server file the command stops. When it can't find the resource
+in the file, it prints the line to add. Running it again says the page is already named; to give the page another
+component, pass `--force`, which replaces the name. An existing `.tsx` is kept unless you pass `--force`.
+`--dry-run` writes nothing.
 
 ## make user
 
