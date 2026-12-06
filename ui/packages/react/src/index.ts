@@ -20,6 +20,12 @@ export { Form, DefaultForm, Section, type FormArgs } from './Form';
 export { Repeater } from './Repeater';
 export { FileInput } from './FileInput';
 export { PanelLayout, Brand, Nav, Topbar, TenantSwitcher, Toast } from './Layout';
-export { ResourceIndex, ActionButton, PageHeader, Breadcrumb, Table, Filters, EmptyText, Pages } from './ResourceIndex';
+export {
+  ResourceIndex, ActionButton, PageHeader, Breadcrumb, Table, Filters, EmptyText, Pages, type ResourcePageProps, type ResourcePageName,
+} from './ResourceIndex';
 export { Dashboard, DefaultDashboard, DefaultWidget, DefaultStat, type WidgetData } from './Dashboard';
 export { Badge, DefaultBadge, Button, DefaultButton, Dialog, DefaultModal, Tabs, Loading } from './ui';
+// Larakit's building blocks, for a component that draws one of a resource's own pages (ResourcePageProps).
+export { Table as ResourceTable } from './kit/table';
+export { Form as RecordForm } from './kit/form';
+export { InfolistView } from './kit/infolist';

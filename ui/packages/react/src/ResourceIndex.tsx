@@ -1,8 +1,8 @@
-import { createContext, useContext, useMemo } from 'react';
+import { Suspense, createContext, useCallback, useContext, useMemo, type ComponentType, type ReactNode } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { listSearch, type IndexProps } from '@larakit/core';
+import { listSearch, type FormRecord, type IndexProps } from '@larakit/core';
 import {
-  LayoutPart, type ActionButtonProps, type BreadcrumbProps, type EmptyProps, type FiltersProps, type HeaderProps,
+  LayoutPart, Missing, component as appComponent, type ActionButtonProps, type BreadcrumbProps, type EmptyProps, type FiltersProps, type HeaderProps,
   type PaginationProps, type PartOwn, type TableProps,
 } from './components';
 import { kitFor, useLarakit } from './context';
@@ -12,6 +12,51 @@ import type { Layout, Resource } from './kit/api';
 import { Form } from './kit/form';
 import { say } from './kit/notice';
 import { Table as KitTable, useActions } from './kit/table';
+import { Guard } from './plugins';
+
+/** A resource's own pages, which the server's PageComponent / `.page_component(...)` can give to the application. */
+export type ResourcePageName = 'list' | 'create' | 'edit' | 'view';
+
+/**
+ * What the application's component for one of a resource's own pages gets: everything Larakit's page gets, and
+ * Default, Larakit's own page, to draw where it likes. Saving, validation errors, permissions and tenancy stay with
+ * Larakit's routes, so Default's form saves as it always does.
+ *
+ * ```tsx
+ * export default function Edit({ record, Default, run }: ResourcePageProps) {
+ *   return <><p>Order {record?.id}</p><Default /><button onClick={() => run('ship', record?.id)}>Ship</button></>;
+ * }
+ * ```
+ */
+export type ResourcePageProps<R = FormRecord> = {
+  /** Which page this is. */
+  page: ResourcePageName;
+  /** The resource's definition: its columns, fields, actions and the rest. */
+  screen: IndexProps['screen'];
+  /** The list's rows, page and totals, as the list came with them. */
+  table: IndexProps['table'];
+  /** The list's search, sort, filters and page. */
+  query: IndexProps['query'];
+  /** The record's id on edit and view; null on list and create. */
+  id: string | null;
+  /** The record on edit and view, with its values, version and what the visitor may do. */
+  record?: R;
+  /** Inertia's field errors after a save that failed. */
+  errors: IndexProps['errors'];
+  /** Where the panel lives, such as /admin. */
+  path: string;
+  /** An address of the resource: href() is its list, href('/7/edit') a record's form. */
+  href: (to?: string) => string;
+  /** Larakit's own page: the list with its table, or the record's form or view with its heading. */
+  Default: ComponentType;
+  /**
+   * Runs one of the resource's actions: a record's when id is given, a header action otherwise. It asks first and
+   * fills its form when the action says so, shows its message and loads the page again.
+   */
+  run: (action: string, id?: string | null) => Promise<void>;
+  /** Loads the page's props again. */
+  reload: () => void;
+};
 
 /**
  * The list of a screen, with everything the panel's list does: search, tabs, filters, sorting, pages, groups,
@@ -31,15 +76,61 @@ export function ResourceIndex(props: IndexProps & { path: string }) {
   );
 }
 
-function Records({ screen, table, query, modal }: IndexProps) {
-  const { panel } = useLarakit();
+function Records(props: IndexProps) {
+  const { screen, table, query, modal } = props;
+  const { panel, path } = useLarakit();
   const resource = screen as unknown as Resource;
   const form = (panel.layout?.form ?? 'dialog') as Layout['form'];
   const open = modal ? { id: modal.mode === 'create' ? null : modal.record.id, view: modal.mode === 'view', record: modal.mode === 'create' ? undefined : modal.record } : null;
   const home = panel.menu.find((m) => m.name === 'dashboard');
   const search = listSearch(query).slice(1);
-  if (form === 'page' && open) return <RecordPage key={(open.id ?? '') + (open.view ? ':view' : '')} resource={resource} id={open.id} view={open.view} search={search} record={open.record} />;
-  return <KitTable resource={resource} form={form} inertia={{ page: table as never, query: search, open, home: { label: home?.label ?? panel.name, href: home?.href ?? undefined } }} />;
+  const own = screen.pageComponents ?? {};
+  // A record's form or view is a page of its own when the panel's forms are pages, and when the application draws it.
+  const page: ResourcePageName = modal && (form === 'page' || own[modal.mode]) ? modal.mode : 'list';
+  const key = (open?.id ?? '') + ':' + page;
+  const larakits = page === 'list'
+    ? <KitTable resource={resource} form={form} inertia={{ page: table as never, query: search, open, home: { label: home?.label ?? panel.name, href: home?.href ?? undefined } }} />
+    : <RecordPage key={key} resource={resource} id={open?.id ?? null} view={page === 'view'} search={search} record={open?.record} />;
+  const name = own[page];
+  if (!name) return larakits;
+  return (
+    <DefaultPage value={larakits}>
+      <OwnPage key={key} name={name} page={page} props={props} id={open?.id ?? null} path={path} resource={resource} />
+    </DefaultPage>
+  );
+}
+
+// Larakit's own page, for the application's component to draw as Default. It is the same component on every
+// render, so the list keeps its state when the page's props change.
+const DefaultPage = createContext<ReactNode>(null);
+const Default = () => <>{useContext(DefaultPage)}</>;
+
+/** One of a resource's own pages, drawn by the application's component, which gets Larakit's page as Default. */
+function OwnPage({ name, page, props, id, path, resource }: {
+  name: string; page: ResourcePageName; props: IndexProps; id: string | null; path: string; resource: Resource;
+}) {
+  const { t } = useLarakit();
+  const Drawn = appComponent(name) as ComponentType<ResourcePageProps> | null;
+  const reload = useCallback(() => router.reload(), []);
+  // A deleted record is gone: its list is shown.
+  const [press, asked] = useActions(resource, (_, action) => (action === 'delete' && page !== 'list' ? router.visit(`${path}/${resource.name}`) : reload()));
+  const run = useCallback(async (action: string, of?: string | null) => { await press(of ?? null, action); }, [press]);
+  const href = useCallback((to = '') => `${path}/${resource.name}${to}`, [path, resource.name]);
+  const problem = Drawn ? <p role="alert" className="danger">{t('page.wentWrong', 'Something went wrong.')}</p> : <Missing name={name} />;
+  return (
+    <div data-lk="own-page" data-page={page}>
+      {!Drawn ? problem : (
+        <Guard fallback={problem}>
+          <Suspense fallback={null}>
+            <Drawn page={page} screen={props.screen} table={props.table} query={props.query} id={id}
+              record={props.modal && props.modal.mode !== 'create' ? props.modal.record : undefined} errors={props.errors ?? {}}
+              path={path} href={href} Default={Default} run={run} reload={reload} />
+          </Suspense>
+        </Guard>
+      )}
+      {asked}
+    </div>
+  );
 }
 
 /** A record's form or view as a page of its own: `/create`, `/{id}` or `/{id}/edit` when the panel's forms are pages. */
