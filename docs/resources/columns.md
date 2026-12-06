@@ -443,11 +443,12 @@ A sum or average needs a column that holds numbers.
 | `Summary::sum()` | The sum of the values. |
 | `Summary::avg()` | Their average. |
 | `Summary::min()`, `Summary::max()` | The smallest and the largest value. |
-| `Summary::count()` | How many records the table finds. |
+| `Summary::count()` | How many records have a value. |
 | `.label(text)`, `.hidden_label()` | The text before the result, or none. |
 | `.money(currency)`, `.cents()`, `.number(decimals)`, `.prefix(text)`, `.suffix(text)` | Its format, as on a column. |
 
-The database counts a summary, so the column's key must be the model's column, such as `total`.
+The database counts a summary, so the column's key must be the model's column, such as `total`; the panel checks
+this when it starts.
 <!-- /rust -->
 
 ## Cells of your own

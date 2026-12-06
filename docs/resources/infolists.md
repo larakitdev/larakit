@@ -221,11 +221,11 @@ An entry has the formats and looks of a [column](columns.md), and a few of its o
 | `Placeholder(text)` | Text shown when there is no value. |
 | `Tooltip(text)` | Text shown when the mouse is on the value. |
 | `Copyable()` | Copies the value when someone clicks it. |
-| `Bulleted()` | Shows a list of values as bullet points. |
+| `Bulleted()` | Shows a list of values of a text or a badge as bullet points. |
 | `Colors(map)`, `Labels(map)` | A color and a text for each value of a badge, an icon or a true-or-false entry. |
 | `Icon(name)`, `IconColor(tone)` | An icon before the value, and its color. |
-| `Tone(tone)` | The color of an icon entry. |
-| `TrueIcon(name)`, `FalseIcon(name)` | Other icons for true and false. |
+| `Tone(tone)` | The color of a badge or an icon entry. |
+| `TrueIcon(name)`, `FalseIcon(name)` | Other icons for true and false, on a true-or-false entry. |
 | `Size(pixels)`, `Round()` | The height of a picture, and a round picture. |
 | `Columns(n)` | How many of a list item's entries sit next to each other. |
 | `Span(n)`, `SpanFull()` | How many of the infolist's columns the entry takes, or all of them. |
@@ -242,13 +242,12 @@ An entry has the formats and looks of a [column](columns.md), and a few of its o
 | `placeholder(text)` | Text shown when there is no value. |
 | `tooltip(text)` | Text shown when the mouse is on the value. |
 | `copyable()` | Copies the value when someone clicks it. |
-| `bulleted()` | Shows a list of values as bullet points. |
-| `colors([(value, tone)])` | A color for each value of a badge or an icon entry. |
-| `labels([(value, text)])` | A text for each value of a badge or a true-or-false entry. |
+| `bulleted()` | Shows a list of values of a text or a badge as bullet points. |
+| `colors([(value, tone)])`, `labels([(value, text)])` | A color and a text for each value of a badge, an icon or a true-or-false entry. |
 | `icon(name)`, `icon_color(tone)` | An icon before the value, and its color. |
-| `tone(tone)` | The color of an icon entry. |
-| `true_icon(name)`, `false_icon(name)` | Other icons for true and false. |
-| `size(pixels)`, `round()` | The height of a picture or an icon, and a round picture. |
+| `tone(tone)` | The color of a badge or an icon entry. |
+| `true_icon(name)`, `false_icon(name)` | Other icons for true and false, on a true-or-false entry. |
+| `size(pixels)`, `round()` | The height of a picture, and a round picture. |
 | `columns(n)` | How many of a list item's entries sit next to each other. |
 | `span(n)`, `span_full()` | How many of the infolist's columns the entry takes, or all of them. |
 | `visible_when(key, values)`, `hidden_when(key, values)` | Shows or hides the entry by another entry's value. |
@@ -345,8 +344,9 @@ larakit.For[models.Post]("posts", "Posts").WithInfolist(postDetails)
 ## Checks when the panel starts
 
 The panel checks the infolist once, when it starts, and stops with a message if something is wrong: two entries
-with the same key, a format on an entry that isn't text or a badge, a size, colors or labels on an entry that has
-none, a color that doesn't exist, more than 12 columns, a list without entries, or a condition that names no entry.
+with the same key, a format on an entry that isn't text or a badge, a size, colors, labels, a tone, bullets or
+true and false icons on an entry that has none, a color that doesn't exist, more than 12 columns, a list without
+entries or inside a list, or a condition that names no entry (in a list, no entry of the list).
 <!-- go -->
 A key that the model doesn't have is refused too.
 <!-- /go -->

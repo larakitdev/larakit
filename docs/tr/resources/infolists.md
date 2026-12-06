@@ -222,11 +222,11 @@ Bir girdi, bir [sütunun](columns.md) biçimlerine ve görünüm seçeneklerine 
 | `Placeholder(text)` | Değer yokken gösterilen metin. |
 | `Tooltip(text)` | Fare değerin üzerindeyken gösterilen metin. |
 | `Copyable()` | Biri değere tıkladığında onu kopyalar. |
-| `Bulleted()` | Bir değer listesini madde işaretleriyle gösterir. |
+| `Bulleted()` | Bir metnin ya da badge'in değer listesini madde işaretleriyle gösterir. |
 | `Colors(map)`, `Labels(map)` | Bir badge, ikon ya da doğru-yanlış girdisinin her değeri için bir renk ve bir metin. |
 | `Icon(name)`, `IconColor(tone)` | Değerden önce bir ikon ve rengi. |
-| `Tone(tone)` | Bir ikon girdisinin rengi. |
-| `TrueIcon(name)`, `FalseIcon(name)` | Doğru ve yanlış için başka ikonlar. |
+| `Tone(tone)` | Bir badge ya da ikon girdisinin rengi. |
+| `TrueIcon(name)`, `FalseIcon(name)` | Bir doğru-yanlış girdisinde, doğru ve yanlış için başka ikonlar. |
 | `Size(pixels)`, `Round()` | Bir resmin yüksekliği ve yuvarlak bir resim. |
 | `Columns(n)` | Bir liste öğesinin girdilerinden kaçının yan yana durduğu. |
 | `Span(n)`, `SpanFull()` | Girdinin bilgi listesinin sütunlarından kaçını ya da hepsini kapladığı. |
@@ -243,13 +243,12 @@ Bir girdi, bir [sütunun](columns.md) biçimlerine ve görünüm seçeneklerine 
 | `placeholder(text)` | Değer yokken gösterilen metin. |
 | `tooltip(text)` | Fare değerin üzerindeyken gösterilen metin. |
 | `copyable()` | Biri değere tıkladığında onu kopyalar. |
-| `bulleted()` | Bir değer listesini madde işaretleriyle gösterir. |
-| `colors([(value, tone)])` | Bir badge ya da ikon girdisinin her değeri için bir renk. |
-| `labels([(value, text)])` | Bir badge ya da doğru-yanlış girdisinin her değeri için bir metin. |
+| `bulleted()` | Bir metnin ya da badge'in değer listesini madde işaretleriyle gösterir. |
+| `colors([(value, tone)])`, `labels([(value, text)])` | Bir badge, ikon ya da doğru-yanlış girdisinin her değeri için bir renk ve bir metin. |
 | `icon(name)`, `icon_color(tone)` | Değerden önce bir ikon ve rengi. |
-| `tone(tone)` | Bir ikon girdisinin rengi. |
-| `true_icon(name)`, `false_icon(name)` | Doğru ve yanlış için başka ikonlar. |
-| `size(pixels)`, `round()` | Bir resmin ya da ikonun yüksekliği ve yuvarlak bir resim. |
+| `tone(tone)` | Bir badge ya da ikon girdisinin rengi. |
+| `true_icon(name)`, `false_icon(name)` | Bir doğru-yanlış girdisinde, doğru ve yanlış için başka ikonlar. |
+| `size(pixels)`, `round()` | Bir resmin yüksekliği ve yuvarlak bir resim. |
 | `columns(n)` | Bir liste öğesinin girdilerinden kaçının yan yana durduğu. |
 | `span(n)`, `span_full()` | Girdinin bilgi listesinin sütunlarından kaçını ya da hepsini kapladığı. |
 | `visible_when(key, values)`, `hidden_when(key, values)` | Girdiyi başka bir girdinin değerine göre gösterir ya da gizler. |
@@ -347,8 +346,10 @@ larakit.For[models.Post]("posts", "Posts").WithInfolist(postDetails)
 ## Panel başlarken yapılan denetimler
 
 Panel, başlarken bilgi listesini bir kez denetler ve bir şey yanlışsa bir mesajla durur: aynı anahtara sahip iki
-girdi, metin ya da badge olmayan bir girdide bir biçim, bunlara sahip olmayan bir girdide bir boyut, renkler ya da
-etiketler, var olmayan bir renk, 12'den fazla sütun, girdisi olmayan bir liste ya da hiçbir girdiyi anmayan bir koşul.
+girdi, metin ya da badge olmayan bir girdide bir biçim, bunlara sahip olmayan bir girdide bir boyut, renkler,
+etiketler, bir ton, madde işaretleri ya da doğru ve yanlış ikonları, var olmayan bir renk, 12'den fazla sütun, girdisi
+olmayan ya da bir listenin içindeki bir liste, ya da hiçbir girdiyi anmayan bir koşul (bir listede, listenin hiçbir
+girdisini).
 <!-- go -->
 Modelde olmayan bir anahtar da reddedilir.
 <!-- /go -->

@@ -733,9 +733,14 @@ export type InfolistEntry = {
     icon?: string;
     iconAfter?: boolean;
     iconColors?: Record<string, Tone>;
+    iconColor?: Tone;
+    icons?: Record<string, string>;
+    bulleted?: boolean;
     size?: number;
     round?: boolean;
     span?: number;
+    columns?: number;
+    fields?: InfolistEntry[];
     fullWidth?: boolean;
     hiddenLabel?: boolean;
     inlineLabel?: boolean;

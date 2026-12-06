@@ -7,8 +7,8 @@ description: Bir veritabanı modelinden gelmeyen satırların tablosu; örneğin
 
 Veri ekranı (data screen), satırlarını bir modelin kayıtları yerine kodunuzun kendisinin yüklediği bir tablodur: bir
 klasördeki dosyalar, başka bir servisin yanıtı, bir kuyruğun işleri ya da hesapladığınız sayılar. Bir
-[kaynağın](overview.md) tablosuna sahiptir; arama, sıralama, sayfalar, sekmeler, toplamlar ve CSV dışa aktarma
-dahil, ama formu yoktur. Satırlar veritabanınızın bir tablosunda durmuyorsa bir veri ekranı kullanın.
+[kaynağın](overview.md) tablosuna sahiptir; arama, sıralama, sayfalar, sekmeler, gruplama, toplamlar, aksiyonlar ve
+CSV dışa aktarma dahil, ama formu yoktur. Satırlar veritabanınızın bir tablosunda durmuyorsa bir veri ekranı kullanın.
 
 ## Eksiksiz bir örnek
 
@@ -91,6 +91,7 @@ func loadLogs(context.Context) ([]LogFile, error) {
 
 ```rust
 // src/admin/logs.rs
+use larakit::action::Action;
 use larakit::{DataResource, Summary, Tab, text};
 use laravel::time::Timestamp;
 
@@ -129,6 +130,12 @@ pub fn resource() -> DataResource<LogFile> {
                 .color("warning")
                 .filter(|f: &LogFile| f.size > 1 << 20),
         ])
+        .actions([Action::new("delete", "Delete", |f: LogFile| async move {
+            std::fs::remove_file(format!("storage/logs/{}", f.name))?;
+            Ok(format!("Deleted {}.", f.name))
+        })
+        .confirm("Delete this log file?")
+        .danger()])
         .exportable()
 }
 
@@ -173,9 +180,7 @@ mod logs;
 
 Menüde **System** altında **Log files** belirir. `/admin/logs` adresinde tablo en yeni dosyayı başta listeler; bir
 arama kutusu, sayılarıyla All ve Over 1 MB sekmeleri, alt kısımda toplam boyut ve bir Export CSV butonu vardır.
-<!-- go -->
 Her satırda bir Delete butonu bulunur; önce sorar, sonra "Deleted laravel.log." gösterir ve tabloyu yeniden yükler.
-<!-- /go -->
 Bir veri ekranının New butonu ve formu yoktur; bir satıra tıklamak hiçbir şey açmaz.
 
 ## Satırları yükleme
@@ -190,9 +195,21 @@ fazlası için satırları bir veritabanı tablosunda tutun ve bir [kaynak](over
 
 Sütun anahtarları, bir modelde olduğu gibi satırın snake case yazılmış alanlarıdır: `Modified`, `modified` olur ya
 da onu bir alanın `db` tag'i adlandırır. Nokta, struct olan bir alanı izler.
+
+Başka bir servisin yanıtı gibi JSON olarak gelen satırların bir struct'a ihtiyacı yoktur: bir satır `map[string]any`
+olabilir; sütun anahtarları onun anahtarlarıdır ve nokta iç içe bir nesneyi izler:
+
+```go fragment
+larakit.Data[map[string]any]("jobs", "Jobs", loadJobs).
+	Columns(
+		larakit.Text("queue", "Queue").Sortable().Searchable(),
+		larakit.Text("status", "Status").Searchable(),
+		larakit.Text("worker.host", "Host"),
+	)
+```
 <!-- /go -->
 <!-- rust -->
-Yükleme fonksiyonu tablonun ve dışa aktarımının her isteğinde çalışır. `|| async { ... }` biçimindedir; isteğe,
+Yükleme fonksiyonu tablonun, dışa aktarımının ve aksiyonlarının her isteğinde çalışır. `|| async { ... }` biçimindedir; isteğe,
 örneğin kimin giriş yaptığına ihtiyaç duyduğunda ise `|request: &Request| async { ... }`. Döndürdüğü bir hata,
 sunucunun hatası olarak gösterilir.
 
@@ -216,8 +233,8 @@ DataResource::new("jobs", "Jobs", load_jobs)
 ## Bir satırın anahtarı
 
 <!-- go -->
-Her satırın, satırları birbirinden ayıran bir anahtarı vardır. `ID` alanı olan bir satır onu kullanır; yoksa anahtar,
-satırın listedeki 1'den başlayan sırasıdır. Satırlar eklenip çıktıkça sıralar değişir; bu yüzden satırların kendi
+Her satırın, satırları birbirinden ayıran bir anahtarı vardır. `ID` alanı olan bir satır ya da `id` anahtarı olan bir
+map onu kullanır; yoksa anahtar, satırın listedeki 1'den başlayan sırasıdır. Satırlar eklenip çıktıkça sıralar değişir; bu yüzden satırların kendi
 anahtarı varsa, yukarıdaki dosya adı gibi, onu verin.
 <!-- /go -->
 <!-- rust -->
@@ -237,15 +254,14 @@ yüzden satırların kendi anahtarı varsa, yukarıdaki dosya adı gibi, onu ver
 | `DefaultSort(key)` | Tablonun açıldığı sıralama; azalan sıra için başında `-` ile. |
 | `PerPage(sizes...)`, `DefaultPerPage(n)` | Bir [tablodaki](tables.md#sayfalar) gibi sayfa boyutları. |
 | `Tabs(tabs...)` | Tablonun üstündeki sekmeler. Her biri, doğru döndüğü satırları tutan `Filter(func(ctx, row) bool)` alır. |
+| `Groups(groups...)`, `DefaultGroup(key, dir)` | Satırın bir anahtarına göre [satırları gruplama](tables.md#satrlar-gruplama). |
 | `Actions(actions...)` | Her satırda bir buton. Bkz. [Aksiyonlar](actions.md). |
 | `HeaderActions(actions...)` | Tablonun üstünde, hiçbir satır üzerinde çalışmayan butonlar. |
 | `Exportable()` | Arama, sekme ve sıralamayla birlikte Export CSV butonu. |
-| `Striped()`, `IconActions()`, `TextButtons()`, `Empty(heading, text)` | Bir [tablodaki](tables.md#grnm) gibi görünüm. |
+| `Striped()`, `IconActions()`, `TextButtons()`, `Poll(every)`, `Empty(heading, text)` | Bir [tablodaki](tables.md#grnm) gibi görünüm. |
+| `GloballySearchable()` | Satırlarını panelin [genel aramasında](overview.md#genel-arama) gösterir. |
 | `Icon(name)`, `Group(heading)` | Menüdeki yeri. |
 | `AllowView(func(ctx) bool)` | `logs.view` izninin yanı sıra ekranı kimin görebileceği. |
-
-Bir veri ekranının formu, filtreleri, gruplaması, toplu aksiyonları ve genel araması yoktur. Özetler, tablonun bulduğu
-tüm satırlardan hesaplanır.
 <!-- /go -->
 <!-- rust -->
 | Metot | Ne yapar |
@@ -257,15 +273,28 @@ tüm satırlardan hesaplanır.
 | `default_sort(key)` | Tablonun açıldığı sıralama; azalan sıra için başında `-` ile. |
 | `per_page(sizes)`, `default_per_page(n)` | Bir [tablodaki](tables.md#sayfalar) gibi sayfa boyutları. |
 | `tabs(tabs)` | Tablonun üstündeki sekmeler. Her biri, doğru döndüğü satırları tutan `filter(\|row\| bool)` alır. |
-| `groups(groups)`, `default_group(key, dir)` | [Satırları gruplama](tables.md#satrlar-gruplama). |
+| `groups(groups)`, `default_group(key, dir)` | Bir sütunun değerine göre [satırları gruplama](tables.md#satrlar-gruplama). |
+| `actions(actions)` | Her satırda, satırı alan bir buton. Bkz. [Aksiyonlar](actions.md). |
+| `header_actions(actions)` | Tablonun üstünde, hiçbir satır üzerinde çalışmayan butonlar. |
 | `exportable()` | Arama, sekme ve sıralamayla birlikte Export CSV butonu. |
-| `striped()`, `poll(every)`, `empty(heading, text)` | Bir [tablodaki](tables.md#grnm) gibi görünüm. |
+| `striped()`, `icon_actions()`, `text_buttons()`, `poll(every)`, `empty(heading, text)` | Bir [tablodaki](tables.md#grnm) gibi görünüm. |
 | `globally_searchable()` | Satırlarını panelin [genel aramasında](overview.md#genel-arama) gösterir. |
 | `icon(name)`, `group(heading)` | Menüdeki yeri. |
 | `allow_view(\|request\| bool)` | `logs.view` izninin yanı sıra ekranı kimin görebileceği. |
+<!-- /rust -->
 
-Bir veri ekranının formu, filtreleri, aksiyonları ve toplu aksiyonları yoktur. Gösterdikleri üzerinde işlem yapmak
-için aksiyonları bir [sayfaya](../panel/pages.md) koyun. Özetler, tablonun bulduğu tüm satırlardan hesaplanır.
+Bir satırın aksiyonu, yükleme fonksiyonunun satırın anahtarı için verdiği satırı alır; yani şu anda orada olan
+üzerinde çalışır. İzni `logs.action.delete`'tir; bir üst aksiyonun izni de aynı şekilde adlandırılır, bu yüzden
+ikisinin adları farklı olmalıdır.
+
+Bir veri ekranının formu, filtreleri ve toplu aksiyonları yoktur. Özetler, tablonun arama ve sekmeyle bulduğu tüm
+satırlardan hesaplanır; sayım, değeri olan satırları sayar.
+<!-- go -->
+Toplam ya da ortalama, sayı tutan bir alan ister ve panel bunu açılırken denetler; bir map'in değerleri her şeyi
+tutabilir ve sayı olmayanlar dışarıda bırakılır.
+<!-- /go -->
+<!-- rust -->
+Toplam ya da ortalama, sayı olan değerleri toplar ve gerisini dışarıda bırakır.
 <!-- /rust -->
 
 Tablo bir kaynağın tablosuyla aynı bileşenlerle çizilir; bu yüzden `table`, `cell`, `pagination`, `tabs`, `empty` ve

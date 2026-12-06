@@ -75,6 +75,7 @@ export type InfolistLook = {
   icon?: string;
   iconAfter?: boolean;
   iconColors?: Record<string, string>;
+  iconColor?: string;
   icons?: Record<string, string>;
   color?: string;
   size?: number;

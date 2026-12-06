@@ -193,7 +193,7 @@ export function InfolistEntryView({
       const { display, full, raw } = formatTextItem(v, l);
       const tone = l.colors?.[raw] ?? l.color;
       const iconName = l.icons?.[raw] ?? l.icon;
-      const iconTone = l.iconColors?.[raw];
+      const iconTone = l.iconColors?.[raw] ?? l.iconColor;
       const title = l.tooltip ?? (display !== full ? full : undefined);
       const inner = iconName
         ? withIcon(<span>{display}</span>, iconName, l.iconAfter, iconTone)
@@ -323,7 +323,7 @@ export function InfolistEntryView({
         <ul data-lk="entry-list" className="list-disc space-y-1 ps-5">
           {formatted.map((item, i) => {
             const iconName = l.icons?.[item.raw] ?? l.icon;
-            const iconTone = l.iconColors?.[item.raw];
+            const iconTone = l.iconColors?.[item.raw] ?? l.iconColor;
             const el = <span title={l.tooltip ?? (item.display !== item.full ? item.full : undefined)}>{item.display}</span>;
             return <li key={i}>{withIcon(el, iconName, l.iconAfter, iconTone)}</li>;
           })}
@@ -332,7 +332,7 @@ export function InfolistEntryView({
     } else {
       const rendered = formatted.map((item, i) => {
         const iconName = l.icons?.[item.raw] ?? l.icon;
-        const iconTone = l.iconColors?.[item.raw];
+        const iconTone = l.iconColors?.[item.raw] ?? l.iconColor;
         const title = l.tooltip ?? (item.display !== item.full ? item.full : undefined);
         const el = <span title={title}>{item.display}</span>;
         return (

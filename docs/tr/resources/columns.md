@@ -443,11 +443,12 @@ Toplam ya da ortalama, sayı tutan bir sütun gerektirir.
 | `Summary::sum()` | Değerlerin toplamını. |
 | `Summary::avg()` | Ortalamalarını. |
 | `Summary::min()`, `Summary::max()` | En küçük ve en büyük değeri. |
-| `Summary::count()` | Tablonun kaç kayıt bulduğunu. |
+| `Summary::count()` | Kaç kaydın değeri olduğunu. |
 | `.label(text)`, `.hidden_label()` | Sonuçtan önceki metni ya da metin olmamasını. |
 | `.money(currency)`, `.cents()`, `.number(decimals)`, `.prefix(text)`, `.suffix(text)` | Biçimini, bir sütundaki gibi. |
 
-Özeti veritabanı hesaplar; bu yüzden sütunun anahtarı `total` gibi modelin bir sütunu olmalıdır.
+Özeti veritabanı hesaplar; bu yüzden sütunun anahtarı `total` gibi modelin bir sütunu olmalıdır; panel bunu
+başlarken denetler.
 <!-- /rust -->
 
 ## Kendi hücreleriniz

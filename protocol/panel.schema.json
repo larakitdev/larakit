@@ -76,7 +76,7 @@
     },
     "profile": {
       "type": "boolean",
-      "description": "The panel has the built-in profile at #/profile."
+      "description": "The panel has the built-in profile at {path}/profile."
     },
     "links": {
       "$ref": "#/$defs/links"
@@ -1648,6 +1648,18 @@
                 "$ref": "#/$defs/tone"
               }
             },
+            "iconColor": {
+              "$ref": "#/$defs/tone"
+            },
+            "icons": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "bulleted": {
+              "type": "boolean"
+            },
             "size": {
               "type": "integer",
               "minimum": 0,
@@ -1660,6 +1672,17 @@
               "type": "integer",
               "minimum": -1,
               "maximum": 12
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/infolistEntry"
+              }
             },
             "fullWidth": {
               "type": "boolean"
