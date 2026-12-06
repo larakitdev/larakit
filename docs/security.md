@@ -87,8 +87,8 @@ application decides; the framework still adds `X-Frame-Options: SAMEORIGIN` and 
 the answer already has wins, so a policy that your own middleware sets stays, and so does the `sandbox` policy of an
 uploaded file.
 
-[`protocol/conformance/headers.json`](../protocol/conformance/headers.json) lists these answers, and the tests of Go and
-Rust run it.
+[`protocol/conformance/headers.json`](../protocol/conformance/headers.json) lists these answers, and Larakit's tests
+run it.
 
 ### Content Security Policy
 
@@ -117,11 +117,11 @@ font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; f
 frame-ancestors 'none'
 ```
 
-```go
+```go fragment
 CSP: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 ```
 
-```rust
+```rust fragment
 .csp("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 ```
 
@@ -171,7 +171,11 @@ func (ContentSecurityPolicy) Handle(r *web.Request, next web.Next) *web.Response
 }
 ```
 
-```go
+<!-- go -->
+Then add it to the global middleware in `bootstrap/app.go`:
+<!-- /go -->
+
+```go fragment
 Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 	m.Global.Append(security.ContentSecurityPolicy{})
 },
@@ -196,7 +200,11 @@ pub async fn content_security_policy(request: Request, next: Next) -> Response {
 }
 ```
 
-```rust
+<!-- rust -->
+Then add it to the global middleware in `src/app.rs`:
+<!-- /rust -->
+
+```rust fragment
 .with_middleware(|middleware, _| {
     middleware.append(content_security_policy);
 })
@@ -244,6 +252,19 @@ The HTML of a [rich editor](resources/fields.md#rich-editor) is cleaned on the s
 the same list of tags the panel allows. Scripts, styles, frames, event attributes and `javascript:` links never reach
 your models, even when the request didn't come from the panel.
 
+### Previewing a role
+
+Someone who manages roles can [see the panel as a role](permissions.md#seeing-the-panel-as-a-role) before giving it
+to anyone. The preview can't be used to get more than they have:
+
+- It is offered only to someone who sees the Roles screen, and only for a role whose every permission they have.
+- While it lasts, every request that would change something is refused, whatever sends it: forms, actions, deletes,
+  uploads, imports, the bell's "mark as read", a plugin's routes. Only reading works.
+- It is kept in the session, on the server. Nothing the browser sends can start one or keep one alive; it starts and
+  ends with a POST and a DELETE to `{path}/preview`, with the CSRF token.
+- It ends by itself when the role is deleted or no longer fully the visitor's, so a stale preview never shuts them
+  out of the panel.
+
 ### Two people editing one record
 
 Each form remembers the version of the record it opened. When it is saved, the server compares it with the record as
@@ -277,6 +298,7 @@ Some things are known and left as they are:
   a table, and what a search finds, still count records it hides. Use <!-- go -->`Query`<!-- /go --><!-- rust -->`.query(...)`<!-- /rust --> for records that some visitors must not
   know about at all.
 - **A preview** of a role gives that role's permissions, but your rules in code still see who the visitor really is.
+  See [Previewing a role](#previewing-a-role).
 
 ## What is still your application's job
 
@@ -292,8 +314,7 @@ Larakit protects the panel. The application around it decides the rest:
   application's sign-in (<!-- go -->`larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`larakit::app_auth("/login")`<!-- /rust -->), your application signs people in: limit how
   often someone may try a password there. Either way, consider a second factor for admins.
 - **Trusted proxies.** Behind a load balancer or a proxy, tell the application which proxies to trust, so that it
-  knows the visitor's real address and whether the request came over HTTPS. The addresses of Larakit's own files leave the host
-  out, so they work either way.
+  knows the visitor's real address and whether the request came over HTTPS.
 - **Who is an admin.** <!-- go -->`Access`, `Can`<!-- /go --><!-- rust -->The access rule, `.can(...)`<!-- /rust --> and roles are code of yours. Test them like any other code, such as that a
   visitor who is not an admin gets 403.
 - **Old files.** A file that is replaced, or whose record is deleted, stays on the disk. Delete it yourself when you

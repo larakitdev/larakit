@@ -1,79 +1,196 @@
 ---
 title: Localization
-description: All 64 Filament languages, automatic RTL, per-request locale selection, Laravel-style vendor overrides, and custom languages.
+description: Show the panel in one of 64 languages, right to left where the language needs it, and change any of its texts.
 ---
 
 # Localization
 
-Larakit bundles every built-in language from Laravel Filament (**64 languages**, including full RTL layout support for `ar`, `ckb`, `fa`, `he`, and `ur`).
+The panel speaks 64 languages. Everything Larakit writes itself follows the chosen language: the menu, buttons,
+tables, filters, forms, dates, numbers and the server's own messages. Choose a language for the whole panel, or one
+for each visitor, and change any text you don't like.
 
-Every string in the chrome — navigation, dates, pagination, filters, bulk actions, forms, rich editor toolbar, file uploads, and `"Log out"` — as well as numbers, currencies, and relative dates (`Intl`), adapts automatically. Only the active language's translations are sent with the panel definition.
-
-The server's own messages use the same files and the same language: validation errors such as "This is not a date.",
-"Someone else changed this record.", the Roles screen's messages, the default Delete action and the built-in permission
-names. Their keys start with `server.` and `roles.`, and they can be changed like any other key. Texts you give a screen
-yourself, such as labels and action messages, are shown as you wrote them.
-
-## Choosing a language
+Here the panel is in Turkish:
 
 ```go
-&larakit.Panel{
-    Name:   "Admin",
-    Path:   "/admin",
-    Access: access,
-    Locale: "tr",
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Blog",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Locale: "tr",
+	}
 }
 ```
 
 ```rust
-Panel::new("Admin", "/admin", access)
-    .locale("tr")
+// src/admin.rs
+use larakit::Panel;
+
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).locale("tr")
+}
 ```
 
-To choose the language per visitor or session:
+Open the panel and the menu says "Panel" for the dashboard, a table's button says "Yeni", and dates and
+numbers are written the Turkish way. Only the texts of the chosen language are sent to the browser.
+
+What you wrote yourself, such as the labels of your screens, columns and actions, is shown as you wrote it.
+
+## Right to left
+
+Arabic (`ar`), Central Kurdish (`ckb`), Persian (`fa`), Hebrew (`he`) and Urdu (`ur`) are written from right to
+left. With one of them, the whole panel is mirrored: the menu is on the right, and text, tables and forms run from
+right to left. There is nothing to turn on.
+
+## A language for each visitor
+
+To choose the language on each request, such as from the visitor's browser or a setting of their account, give the
+panel a function that returns a language code. Here it is the browser's first language:
 
 ```go
-&larakit.Panel{
-    LocaleOf: func(r *web.Request) string {
-        return userLocale(r)
-    },
+// admin/admin.go
+package admin
+
+import (
+	"strings"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Blog",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Locale: "en",
+		LocaleOf: func(r *web.Request) string {
+			first, _, _ := strings.Cut(r.Header.Get("Accept-Language"), ",")
+			return first
+		},
+	}
 }
 ```
 
 ```rust
-Panel::new("Admin", "/admin", access)
-    .locale_by(|request| user_locale(request))
+// src/admin.rs
+use larakit::Panel;
+
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
+        .locale("en")
+        .locale_by(|request| {
+            let header = request.header("accept-language").unwrap_or_default();
+            header.split(',').next().unwrap_or_default().to_owned()
+        })
+}
 ```
 
-Region/hyphen variants such as `pt-br`, `zh-cn`, `tr-TR`, and `en-US` are normalized automatically. Unknown locale codes fail <!-- go -->`Panel.Check()`<!-- /go --><!-- rust -->`Panel::check()`<!-- /rust --> at startup.
+A browser that asks for `tr-TR,tr;q=0.9,en;q=0.8` gets Turkish, and one that asks for `de-DE` gets German.
 
-## Laravel-style vendor overrides & custom languages
+- Codes are read loosely: `pt-br`, `pt_BR` and `PT-BR` are all Brazilian Portuguese, and a region Larakit doesn't
+  have, such as `tr-TR` or `en-US`, falls back to the language, `tr` or `en`.
+- An empty answer uses the panel's own language.
+- A language Larakit doesn't know shows English.
+- The panel's own language must be one Larakit knows, or one you [add](#a-language-of-your-own): an unknown one stops
+  the application when it starts.
 
-Just like PHP Laravel's `php artisan vendor:publish --tag=larakit-lang` workflow, you can publish any built-in language file to `lang/vendor/larakit/<locale>.json` and customize individual keys — or add brand-new languages:
+## Changing texts
 
-```sh
-# List all 64 bundled languages (* marks RTL)
-npx larakit lang list
+Every text has a key, such as `nav.dashboard` for "Dashboard" or `table.new` for "New". To change some, publish the
+language into your application:
 
-# Publish one or more languages into lang/vendor/larakit/
-npx larakit lang publish tr ar
-
-# Publish all 64 languages or choose a custom directory
-npx larakit lang publish --all --dir resources/lang/larakit
+```bash
+npx larakit lang publish en
 ```
 
-Larakit automatically reads `lang/vendor/larakit` (then `lang/larakit`) when present — **partial files are merged on top of the built-in translations**, so overriding 3 keys only requires those 3 keys in your JSON file:
+That copies Larakit's English texts to `lang/vendor/larakit/en.json`. Change what you want, and delete the rest: what
+the file doesn't have, Larakit takes from its own. A file with only the texts you change is enough:
 
 ```json
 {
-  "nav.dashboard": "Genel Bakış",
-  "table.new": "Yeni Kayıt"
+  "nav.dashboard": "Overview",
+  "table.new": "Add"
 }
 ```
 
-### Adding a brand-new language
+The panel reads `lang/vendor/larakit` by itself, when the folder is there. A file that changes is read again on the
+next request, so you see the change with a reload, without starting the application again.
 
-Drop a file such as `lang/vendor/larakit/eo.json` (and optionally set `"_dir": "rtl"` or `"ltr"`):
+More of the command:
+
+```bash
+# Every language, with * for those written right to left
+npx larakit lang list
+
+# Several languages at once
+npx larakit lang publish tr ar
+
+# All 64, into another folder
+npx larakit lang publish --all --dir resources/lang/larakit
+```
+
+<!-- go -->
+A folder other than `lang/vendor/larakit` must be named with `LangDir`. `LangDir: "-"` turns the folder off.
+<!-- /go -->
+<!-- rust -->
+A folder other than `lang/vendor/larakit` must be named with `.lang_dir(dir)`. `.no_lang_dir()` turns the folder off.
+<!-- /rust -->
+
+The keys starting with `server.` and `roles.` are the server's own messages, such as "This is not a date." or
+"Someone else changed this record.", and the texts of the Roles screen. They change the same way.
+
+### Texts in code
+
+A few texts can also be changed in code, for one language, without a file:
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Blog",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Translations: map[string]map[string]string{
+			"en": {"nav.dashboard": "Overview", "table.new": "Add"},
+		},
+	}
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::Panel;
+
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
+        .translations("en", [("nav.dashboard", "Overview"), ("table.new", "Add")])
+}
+```
+
+## A language of your own
+
+A language that Larakit doesn't have is a file of your own in the same folder, such as `lang/vendor/larakit/eo.json`
+for Esperanto. Keys it leaves out are shown in English. `"_dir"` says which way it is written, `"ltr"` (the default)
+or `"rtl"`:
 
 ```json
 {
@@ -83,37 +200,39 @@ Drop a file such as `lang/vendor/larakit/eo.json` (and optionally set `"_dir": "
 }
 ```
 
-Any keys you omit fall back cleanly to English, and <!-- go -->`Locale: "eo"`<!-- /go --><!-- rust -->`.locale("eo")`<!-- /rust --> passes startup validation.
+Then the panel can use it: <!-- go -->`Locale: "eo"`<!-- /go --><!-- rust -->`.locale("eo")`<!-- /rust -->, or `eo` from the function of each visitor.
 
-### Programmatic overrides & embedded FS
+## Where the texts come from
 
-Resolution order (last wins):
+When the same key is in several places, the last one wins:
 
-1. Built-in English (`en`)
-2. Built-in selected locale (`tr`, `ar`, etc.)
 <!-- go -->
-3. `LangFS` (`<locale>.json` or `vendor/larakit/<locale>.json`, an `fs.FS`)
-4. `LangDir` (disk directory, auto-reloads when file mtime changes; set `"-"` to disable)
-5. `Translations` (a `map[string]map[string]string`)
-6. `TranslationsOf` (per-request map)
+1. Larakit's English.
+2. Larakit's texts of the chosen language.
+3. `LangFS`: files built into the application, an `fs.FS` with `<locale>.json` or `vendor/larakit/<locale>.json`.
+4. `LangDir`: the folder on disk, `lang/vendor/larakit` unless you name another.
+5. `Translations`: texts in code, by language.
+6. `TranslationsOf`: a function that gives texts for each request, such as from your database.
 <!-- /go -->
 <!-- rust -->
-3. `.lang_fs(...)` (`<locale>.json` or `vendor/larakit/<locale>.json`, an embedded folder)
-4. `.lang_dir(dir)` (disk directory, auto-reloads when file mtime changes; call `.no_lang_dir()` to disable)
-5. `.translations(locale, entries)`
-6. `.translations_by(...)` (per-request map)
+1. Larakit's English.
+2. Larakit's texts of the chosen language.
+3. `.lang_fs(...)`: files built into the application with `<locale>.json` or `vendor/larakit/<locale>.json`.
+4. `.lang_dir(dir)`: the folder on disk, `lang/vendor/larakit` unless you name another.
+5. `.translations(locale, entries)`: texts in code, by language.
+6. `.translations_by(...)`: a function that gives texts for each request, such as from your database.
 <!-- /rust -->
 
-## Supported languages (64)
+## The 64 languages
 
 | Code | Code | Code | Code |
 |---|---|---|---|
-| `am` | `ar` (RTL) | `az` | `bg` |
-| `bn` | `bs` | `ca` | `ckb` (RTL) |
+| `am` | `ar` (right to left) | `az` | `bg` |
+| `bn` | `bs` | `ca` | `ckb` (right to left) |
 | `cs` | `da` | `de` | `el` |
 | `en` | `es` | `et` | `eu` |
-| `fa` (RTL) | `fi` | `fil` | `fr` |
-| `he` (RTL) | `hi` | `hr` | `hu` |
+| `fa` (right to left) | `fi` | `fil` | `fr` |
+| `he` (right to left) | `hi` | `hr` | `hu` |
 | `hy` | `id` | `it` | `ja` |
 | `ka` | `km` | `ko` | `ku` |
 | `lt` | `lus` | `lv` | `mk` |
@@ -122,5 +241,7 @@ Resolution order (last wins):
 | `pt_BR` | `ro` | `ru` | `sk` |
 | `sl` | `sq` | `sr_Cyrl` | `sr_Latn` |
 | `sv` | `sw` | `tg` | `th` |
-| `tr` | `uk` | `ur` (RTL) | `uz` |
+| `tr` | `uk` | `ur` (right to left) | `uz` |
 | `vi` | `zh_CN` | `zh_HK` | `zh_TW` |
+
+The list is <!-- go -->`larakit.Locales`<!-- /go --><!-- rust -->`larakit::LOCALES`<!-- /rust -->.
