@@ -42,7 +42,7 @@
     },
     "theme": {
       "type": "object",
-      "required": ["preset", "mode", "tokens", "light", "dark", "stylesheets"]
+      "required": ["preset", "mode", "tokens", "light", "dark"]
     },
     "logo": {
       "type": "string"
@@ -220,20 +220,8 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "version", "script", "style", "replaces", "bars"],
+        "required": ["id", "name", "version", "replaces", "bars"],
         "properties": {
-          "ui": {
-            "description": "Whether the plugin has browser code for the Inertia pages (ui in its larakit.json). The embedded UI doesn't load it.",
-            "type": "boolean"
-          },
-          "script": {
-            "description": "The plain script of a plugin for the embedded UI, or empty. On the Inertia pages the plugin's ui draws it instead.",
-            "type": "string"
-          },
-          "style": {
-            "description": "The style sheet of a plugin for the embedded UI, or empty.",
-            "type": "string"
-          },
           "hooks": {
             "type": "array",
             "items": {
@@ -252,7 +240,7 @@
     },
     "tenancy": {
       "type": "object",
-      "description": "The tenants the visitor may see and the one the request is answered for: the one chosen with POST {p}/tenant and kept in the session (or, on {p}/api/, named with X-Larakit-Tenant), else the first.",
+      "description": "The tenants the visitor may see and the one the request is answered for: the one chosen with POST {p}/tenant and kept in the session, else the first.",
       "required": ["enabled", "tenants"],
       "properties": {
         "enabled": {
@@ -272,7 +260,7 @@
     },
     "preview": {
       "type": "object",
-      "description": "The role the panel is seen as: kept in the session by POST {p}/preview (or named for one /api/ request by X-Larakit-As). Nothing is saved during a preview.",
+      "description": "The role the panel is seen as: kept in the session by POST {p}/preview. Nothing is saved during a preview.",
       "required": ["role", "label"],
       "properties": { "role": { "type": "string" }, "label": { "type": "string" } }
     },

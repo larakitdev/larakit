@@ -905,64 +905,12 @@
     }
   },
   {
-    "name": "header: a JSON request may name the role",
+    "name": "header: the X-Larakit-As header of Larakit 0.4 names no role",
     "method": "GET",
     "path": "/api/panel",
     "headers": {
       "X-User": "2",
       "X-Larakit-As": "manager"
-    },
-    "status": 200,
-    "expect": {
-      "preview.role": "manager"
-    }
-  },
-  {
-    "name": "header: it saves nothing either",
-    "method": "POST",
-    "path": "/api/roles",
-    "headers": {
-      "X-User": "2",
-      "X-Larakit-As": "manager"
-    },
-    "body": {
-      "name": "x",
-      "label": "X",
-      "permissions": []
-    },
-    "status": 403,
-    "expect": {
-      "message": "This is a preview; nothing is saved."
-    }
-  },
-  {
-    "name": "header: not a stronger role",
-    "method": "GET",
-    "path": "/api/panel",
-    "headers": {
-      "X-User": "2",
-      "X-Larakit-As": "admin"
-    },
-    "status": 403,
-    "expect": {}
-  },
-  {
-    "name": "header: not an unknown role",
-    "method": "GET",
-    "path": "/api/panel",
-    "headers": {
-      "X-User": "2",
-      "X-Larakit-As": "nobody"
-    },
-    "status": 404,
-    "expect": {}
-  },
-  {
-    "name": "header: it is not kept",
-    "method": "GET",
-    "path": "/api/panel",
-    "headers": {
-      "X-User": "2"
     },
     "status": 200,
     "expect": {
@@ -970,7 +918,7 @@
     }
   },
   {
-    "name": "header: a page does not read it",
+    "name": "header: nor does a page",
     "method": "GET",
     "path": "/posts",
     "headers": {
@@ -1020,6 +968,44 @@
       "role": "clerk"
     },
     "status": 403,
+    "expect": {}
+  },
+  {
+    "name": "preview: a super admin sees the clerk's panel",
+    "method": "POST",
+    "path": "/preview",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "body": {
+      "role": "clerk"
+    },
+    "status": 200,
+    "expect": {
+      "role": "clerk"
+    }
+  },
+  {
+    "name": "preview: a role's eyes see only what it gives",
+    "method": "GET",
+    "path": "/api/roles",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 403,
+    "expect": {}
+  },
+  {
+    "name": "preview: the super admin ends it",
+    "method": "DELETE",
+    "path": "/preview",
+    "headers": {
+      "X-User": "1",
+      "X-Super": "1"
+    },
+    "status": 204,
     "expect": {}
   },
   {

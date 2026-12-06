@@ -124,12 +124,11 @@ of pages. The table below lists all of them, with the protocol 1 endpoints that 
 
 | Request | Answer |
 |---|---|
-| `GET {p}` | HTML shell that loads the UI. Never cached without asking; file addresses carry a content id, and files are sent as Brotli or gzip when the browser accepts it |
+| `GET {p}` | The dashboard, an Inertia page drawn by the application's frontend, see `pages.schema.json` |
 | `GET {p}/api/panel` | Panel definition, see `panel.schema.json` |
 | `GET {p}/api/search?q=` | `{groups: [{screen, label, results: [{id, title, details}]}]}`, see Global search |
 | `GET {p}/api/badges` | `{badges: {resource: number}}`, see Menu badges |
 | `GET {p}/api/dashboard/{widget}?from&to&filter.{name}` | What a widget shows, see Dashboard |
-| `GET {p}/api/plugins/{id}/pages/{page}` | What a plugin's page shows, see Pages |
 | `GET {p}/api/{page}/widgets/{widget}` | What a widget of a page of the panel shows, see Pages of the panel |
 | `POST {p}/api/{page}/actions/{action}` | 200 `{message}`, a button of a page of the panel, see Pages of the panel |
 | `GET {p}/api/{resource}?page&perPage&search&sort&tab&group&groupDir&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage, summaries?, tabCounts?}`, see Tables |
@@ -197,8 +196,8 @@ Rules every backend must follow:
 11. The version check and the write happen in one transaction, on a locked row.
     Order of answers: 404, 403, 428, 422, 409.
 12. When multi-tenancy is enabled, every panel request, pages included, is answered for the tenant chosen with
-    `POST {p}/tenant` and kept in the session, or the first tenant. An API request may name another one with
-    `X-Larakit-Tenant`; invalid or unauthorized tenant ids answer 403.
+    `POST {p}/tenant` and kept in the session, or the first tenant. `POST {p}/tenant` answers 403 for a tenant the
+    visitor doesn't belong to.
 
 ## Signing in again
 
@@ -225,10 +224,9 @@ the application's sign-out route (`.Logout("/logout")`, `.logout("/logout")`), p
 
 | Request | Answer |
 |---|---|
-| `GET {login}` | HTML shell with `data-auth="login"`. A visitor who is signed in is sent to `{p}` |
-| `GET {p}/forgot-password` | HTML shell with `data-auth="forgot"` |
-| `GET {p}/reset-password/{token}?email=` | HTML shell with `data-auth="reset"`, the page a reset link opens |
-| `GET {p}/api/auth` | `{protocol, name, logo, logoDark, theme, locale, dir, messages, login, home, reset}`. `reset` is false without password reset |
+| `GET {login}` | The Inertia page `larakit/Auth/Login`, its props `auth` (see `pages.schema.json`). A visitor who is signed in is sent to `{p}` |
+| `GET {p}/forgot-password` | The Inertia page `larakit/Auth/ForgotPassword` |
+| `GET {p}/reset-password/{token}?email=` | The Inertia page `larakit/Auth/ResetPassword`, the page a reset link opens |
 | `POST {p}/api/auth/login` | `{email, password, remember}`. `200 {redirect}`: the intended URL, which the session then forgets, or `{p}`; 422 on `email` or `password`, 429 `{message, errors}` after 5 wrong tries a minute |
 | `POST {p}/api/auth/forgot` | `{email}`. `200 {message}`, the same whether or not the email has an account; 422, or 429 |
 | `POST {p}/api/auth/reset` | `{email, token, password, password_confirmation}`. `200 {message, redirect}`, or 422 on `password` or `password_confirmation` |
@@ -236,7 +234,7 @@ the application's sign-out route (`.Logout("/logout")`, `.logout("/logout")`), p
 | `POST {p}/api/profile` | `{name, email}`. `200 {message, name, email}`, or 422 on `name` or `email` |
 | `POST {p}/api/profile/password` | `{current_password, password, password_confirmation}`. `200 {message}`, 422, or 429 |
 
-The UI shows the sign-in pages when its root element has `data-auth`. Without password reset, its pages and requests
+Without password reset, its pages and requests
 are not there. With the profile, the panel's JSON has `profile: true`, the user menu starts with a link to `#/profile`,
 and the UI shows the profile there. A new password has 8 to 200 characters. The texts are the `auth.*` texts of the
 locales. See `conformance/auth.json`.
@@ -653,7 +651,8 @@ crate `larakit-stars` and its `ui`. `bun run build` in `ui/` copies its `larakit
 A plugin lists its page components in `pages` and adds the pages in its server code. `pages` in the panel definition
 has `{type, label}` for each page this visitor may open, such as `stars/ratings`. They follow the screens in the menu.
 A page without permission answers 403, an unknown one 404. The permission covers the page and its data, not the
-plugin's own routes: those check for themselves. Routes below `{p}/api/plugins/{id}/pages` are Larakit's.
+plugin's own routes: those check for themselves. A page is the Inertia page at `GET {p}/{plugin}/{page}`, with what
+its server code loads as `data`.
 
 A page lives at `#/stars/ratings`. What follows, as in `#/stars/ratings/42`, is its `path`, here `42` (empty without one).
 It is as in the address, so encode what you put in. `href('42')` makes such a link, `href()` the page's own.
@@ -806,9 +805,8 @@ its permissions), the preview ends by itself on the next request instead of refu
 `larakit` prop then have `preview: {role, label}`, which the kit draws as a bar on the server's first render. A role
 the visitor may see as has `can.preview: <role key>` in the list, but not during a preview.
 
-An `/api/` request may also name the role with `X-Larakit-As: <role key>` (the embedded UI does, until it is
-removed); it is checked the same way but kept for that request only, and a role the visitor may not see as is 403
-or 404. Pages ignore the header, and `@larakit/react` never sends it.
+The preview is kept only in the session. The `X-Larakit-As` header that Larakit 0.4's embedded UI sent names no role
+any more: requests that carry it are answered as without it.
 
 A `checkboxes` field with `RolesField` (Go) / `roles_field` (Rust) gives a person roles in their own form. Its
 `options` are the roles; one that has a permission the visitor lacks has `disabled: true` and is kept as it was. It is
@@ -840,9 +838,7 @@ The tenant is kept in the session. The switcher sends `POST {p}/tenant` with `{t
 the server answers `{tenant}`, or 403 when the visitor may not see that tenant, and nothing changes. A role's preview
 ends with it, since roles belong to a tenant. Every panel request after it, pages and JSON endpoints alike, is
 answered for that tenant. When none was chosen, or the visitor may no longer see the chosen one, it is the first of
-their tenants. A request under `{p}/api/` may still name a tenant for itself with the `X-Larakit-Tenant` header (or
-`?tenant=` in Go); pages don't read the header. The server answers `403` when the visitor doesn't belong to the tenant
-named. All resource queries, writes, relation managers, dashboard widgets, badges, global search, notifications, and
+their tenants. The `X-Larakit-Tenant` header and Go's `?tenant=` of Larakit 0.4 name no tenant any more. All resource queries, writes, relation managers, dashboard widgets, badges, global search, notifications, and
 tenant-scoped `larakit_roles` are isolated to the active tenant, so a record of another tenant is 404, on a page as
 `larakit/Error`. See `conformance/tenant.json`.
 

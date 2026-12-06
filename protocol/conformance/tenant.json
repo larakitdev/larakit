@@ -84,23 +84,15 @@
     "expect": { "groups.0": null }
   },
   {
-    "name": "api: the header still names a tenant for one request",
+    "name": "api: the X-Larakit-Tenant header of Larakit 0.4 names no tenant",
     "method": "GET",
     "path": "/api/posts",
     "headers": { "X-Larakit-Tenant": "acme" },
     "status": 200,
-    "expect": { "total": 15, "data.0.cells.status": "draft" }
+    "expect": { "data.0.cells.status": "published" }
   },
   {
-    "name": "api: not a tenant the visitor may not see",
-    "method": "GET",
-    "path": "/api/posts",
-    "headers": { "X-Larakit-Tenant": "nope" },
-    "status": 403,
-    "expect": { "message": "You do not have access to this tenant." }
-  },
-  {
-    "name": "page: the header is read on the JSON endpoints only",
+    "name": "page: nor does a page",
     "method": "GET",
     "path": "/posts",
     "inertia": true,

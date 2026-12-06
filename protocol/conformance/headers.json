@@ -93,20 +93,6 @@
    }
   },
   {
-   "name": "the embedded panel no longer has a policy of its own",
-   "apps": [
-    "plain"
-   ],
-   "method": "GET",
-   "path": "/admin/embedded",
-   "request": "page",
-   "status": 200,
-   "panel": true,
-   "absent": [
-    "Content-Security-Policy"
-   ]
-  },
-  {
    "name": "outside the panel the application decides",
    "apps": [
     "plain",
@@ -277,21 +263,6 @@
    "status": 200,
    "panel": true,
    "headers": {
-    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
-   }
-  },
-  {
-   "name": "what the sign-in page shows",
-   "apps": [
-    "guest"
-   ],
-   "method": "GET",
-   "path": "/admin/api/auth",
-   "request": "json",
-   "status": 200,
-   "panel": true,
-   "headers": {
-    "Cache-Control": "no-store",
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
    }
   },

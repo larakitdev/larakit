@@ -4,8 +4,6 @@
  {"name":"plugin definition","method":"GET","path":"/api/panel","status":200,"expect":{"plugins.0.id":"stars","plugins.0.name":"Stars","plugins.0.version":"0.1.0","plugins.1":null,"resources.0.columns.4.type":"stars/stars","resources.0.columns.4.props.max":5,"resources.0.columns.0.props":null,"resources.0.fields.7.type":"stars/stars","resources.0.fields.7.props.max":5}},
  {"name":"plugin widget","method":"GET","path":"/api/dashboard/stars-average","status":200,"expect":{"average":2,"max":5}},
  {"name":"plugin pages","method":"GET","path":"/api/panel","status":200,"expect":{"pages.0.name":"reports","pages.2.type":"stars/ratings","pages.2.label":"Ratings","pages.3":null}},
- {"name":"plugin page","method":"GET","path":"/api/plugins/stars/pages/ratings","status":200,"expect":{"average":2,"max":5}},
- {"name":"unknown plugin page","method":"GET","path":"/api/plugins/stars/pages/nope","status":404,"expect":{}},
  {"name":"panel page definition","method":"GET","path":"/api/panel","status":200,"expect":{"pages.0.name":"reports","pages.0.label":"Reports","pages.0.icon":"chart","pages.0.group":"Content","pages.0.description":"How the blog is doing.","pages.0.widgets.0.name":"totals","pages.0.widgets.0.type":"stats","pages.0.widgets.1":null,"pages.0.actions.0.name":"export","pages.0.actions.0.icon":"download","pages.0.actions.0.form.0.key":"text","pages.0.actions.1":null}},
  {"name":"panel page widget","method":"GET","path":"/api/reports/widgets/totals","status":200,"expect":{"stats.0.label":"Posts"}},
  {"name":"panel page: hidden widget","method":"GET","path":"/api/reports/widgets/secret","status":403,"expect":{}},

@@ -594,7 +594,7 @@
       "required": ["errors", "auth"],
       "properties": {
         "auth": {
-          "description": "The panel's name, look and language, as GET {p}/api/auth answers.",
+          "description": "The panel's name, look and language.",
           "type": "object",
           "required": ["name", "locale", "dir", "messages", "login", "home", "reset"],
           "properties": {
