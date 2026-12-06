@@ -12,11 +12,16 @@ import { createView } from './view.js';
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined);
 const bare = (version) => version?.replace(/^v/, '').replace(/\+.*$/, '');
 
+/** The version `go list -m -json` gives for larakit-go, or 'local' when a go.work or a replace points at a checkout. */
+export function goModuleVersion(m) {
+  if (m.Main || (m.Replace && !m.Replace.Version)) return 'local';
+  return bare(m.Replace?.Version ?? m.Version);
+}
+
 /** The Go module's or Rust crate's version, or 'local' when it is a checkout on this computer. */
 export async function serverVersion(dir, lang) {
   if (lang === 'go') {
-    const m = await runJSON(dir, 'go', ['list', '-m', '-json', 'github.com/larakitdev/larakit-go']);
-    return m.Replace && !m.Replace.Version ? 'local' : bare(m.Replace?.Version ?? m.Version);
+    return goModuleVersion(await runJSON(dir, 'go', ['list', '-m', '-json', 'github.com/larakitdev/larakit-go']));
   }
   const meta = await runJSON(dir, 'cargo', ['metadata', '--format-version', '1']);
   const used = new Set(meta.resolve?.nodes.map((n) => n.id));

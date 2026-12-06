@@ -2,6 +2,13 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Fixed
+
+- `npx larakit doctor` and `upgrade` take larakit-go from a `go.work` checkout as local. They reported "larakit-go
+  is undefined" and asked to install `@larakit/core@undefined`.
+
 ## 0.5.1 (2026-12-06)
 
 Fixes for 0.5.0. An application on 0.5.0 moves with `npx larakit@latest upgrade`, which changes no code.
