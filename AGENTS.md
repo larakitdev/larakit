@@ -39,6 +39,9 @@ cd go && go vet ./... && go test -count=1 ./...
 
 # Rust (run single-threaded to avoid SQLite/test-db lock contention, then strict clippy)
 cd rust && cargo test -- --test-threads=1 && cargo clippy --tests -- -D warnings
+
+# Docs (Go/Rust split, compiled examples, Turkish edition)
+node docs/languages.mjs check
 ```
 
 ---
