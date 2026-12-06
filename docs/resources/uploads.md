@@ -265,7 +265,7 @@ The view page of a record shows pictures, and links to the other files. See [inf
 | The form of a [relation manager](relation-managers.md) | Yes |
 | The form of an [action](actions.md#files-in-an-actions-form), on a row, above the table, on a page or in the topbar | Yes |
 | A field inside a [repeater](fields.md#repeater) | No |
-| The form of a [custom page](../panel/pages.md#a-form) | No |
+| The form of a [page of the panel](../panel/pages.md#a-form) | No |
 | A [bulk action](actions.md#bulk-actions) | No, a bulk action has no form |
 
 The panel refuses to start when a file field is somewhere it can't work, and the message names the field.

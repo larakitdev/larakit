@@ -252,7 +252,7 @@ Actions are in the module `larakit::action`: `Action` for one record or none, an
 | On each row, for one record | `action.New`, `larakit.Ask` | `Actions` |
 | On the chosen records | `action.NewBulk` | `BulkActions` |
 | Above the table, for no record | `larakit.HeaderAction`, `larakit.HeaderAsk` | `HeaderActions` |
-| On a [custom page](../panel/pages.md#buttons) | `larakit.HeaderAction`, `larakit.HeaderAsk` | the page's `Actions` |
+| On a [page of the panel](../panel/pages.md#buttons) | `larakit.HeaderAction`, `larakit.HeaderAsk` | the page's `Actions` |
 | In the topbar or a render hook | `larakit.HeaderAction`, `larakit.HeaderAsk` | `Panel.TopbarAction`, `larakit.HookAction` |
 <!-- /go -->
 <!-- rust -->
@@ -261,7 +261,7 @@ Actions are in the module `larakit::action`: `Action` for one record or none, an
 | On each row, for one record | `Action::new`, `Action::ask` | `actions` |
 | On the chosen records | `Bulk::new` | `bulk_actions` |
 | Above the table, for no record | `Action::new`, `Action::ask` on `()` | `header_actions` |
-| On a [custom page](../panel/pages.md#buttons) | `Action::new`, `Action::ask` on `()` | the page's `actions` |
+| On a [page of the panel](../panel/pages.md#buttons) | `Action::new`, `Action::ask` on `()` | the page's `actions` |
 | In the topbar or a render hook | `Action::new`, `Action::ask` on `()` | `Panel::topbar_action`, `HookItem::action` |
 <!-- /rust -->
 

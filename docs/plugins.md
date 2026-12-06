@@ -562,7 +562,7 @@ Page::new("ratings", "Ratings")
 <!-- /rust -->
 
 A plugin's page is drawn by its `ui` alone: widgets, forms and components of the panel's own pages are not for it.
-For a page of one application, see [Custom pages](panel/pages.md).
+For a page of one application, see [Pages](panel/pages.md).
 
 ### Looks
 
