@@ -1,6 +1,6 @@
 ---
 name: larakit-resources-and-tables
-description: Complete guide to Larakit Resource & DataScreen/DataResource tables in Go and Rust — columns, formatting, tabs with live tabCounts, summaries, inline editing, row grouping, drag-and-drop reordering, CSV import/export, filters & layouts, and bulk actions.
+description: Complete guide to Larakit Resource & DataScreen/DataResource tables in Go and Rust — columns, formatting, tabs with live tabCounts, summaries, inline editing, row grouping, drag-and-drop reordering, CSV import/export, filters & layouts, bulk actions, page addresses (/admin/posts/7/edit), and cells or whole resource pages drawn by your own React components.
 ---
 
 # Larakit Resources & Tables
@@ -41,6 +41,21 @@ let posts = Resource::new("posts", "Posts", || Post::query().with(Post::user))
         q.filter(Post::tenant_id.eq(tid))
     });
 ```
+
+### Addresses (0.5: real Inertia pages, no `#/`)
+The name is the address: `posts` lives at `/admin/posts` (lowercase letters, digits, dashes; unique among screens and pages).
+
+| Address | What it shows |
+|---|---|
+| `/admin/posts` | The table (Inertia page `larakit/Resource/Index`) |
+| `/admin/posts/create` | The form for a new record |
+| `/admin/posts/7/edit` | The form of record 7 |
+| `/admin/posts/7` | Record 7 read only with a view page (`Viewable`/`Infolist`), else redirects to `/edit` |
+| `/admin/posts/7/history` | A record page named `history` (`RecordPages` / `.record_pages(...)`) |
+
+The table's state is in the query string: `?tab=published&search=release&sort=-published_at&filter.status=draft&page=2&perPage=50&group=status&groupDir=desc`.
+Dashboard links give the part after the panel path (`posts?filter.status=draft`). An unknown tab/filter/value is refused; an unsortable sort is left out.
+Rows, actions, inline edits, reorder, CSV and relation managers use JSON under `/admin/api/posts/...`.
 
 ---
 
@@ -290,3 +305,25 @@ let audit = DataResource::new("audit", "Audit Log", || async { load_audit_rows()
     .tabs([Tab::new("errors", "Errors").filter(|r: &AuditRow| r.level == "error")])
     .exportable();
 ```
+
+---
+
+## 10. Drawing It Your Own Way
+
+- **One column's cells:** Go `larakit.Text("title", "Title").Component("posts/Title").Props(map[string]any{"max": 40})`,
+  Rust `text(...).component("posts/Title").props(serde_json::json!({ "max": 40 }))` →
+  `resources/js/larakit/components/posts/Title.tsx`:
+
+```tsx
+import type { ColumnCellProps } from '@larakit/react';
+
+export default function Title({ value, data }: ColumnCellProps<{ max: number }, string>) {
+    const title = value ?? '';
+    return <span title={title}>{title.length > data.max ? title.slice(0, data.max) + '…' : title}</span>;
+}
+```
+
+- **Every table:** replace the layout parts `table`, `cell`, `filters`, `pagination`, `tabs`, `empty`, `badge` (see `larakit-hooks-and-overrides`).
+- **A whole page of the resource:** Go `PageComponent("edit", "orders/Edit")`, Rust `.page_component("edit", "orders/Edit")` (`list`, `create`, `edit`, `view`); the component gets `ResourcePageProps` with `Default` (Larakit's page) and `run(action, id?)`. Scaffold: `npx larakit make page Edit --resource orders --type edit`. See `larakit-dashboards-and-widgets`.
+- `npx larakit doctor` checks that every component a screen names exists. Saving, permissions and tenancy always stay on the server.
+

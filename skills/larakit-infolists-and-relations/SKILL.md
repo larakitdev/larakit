@@ -84,13 +84,15 @@ orders.infolist_columns(2).infolist(infolist_items![
 
 ## 2. Relation Managers (`HasMany` / `Relation`)
 
-Relation managers embed a full child `Resource` (CRUD, search, filters, inline editing, row/bulk/header actions, CSV export, reorder) inside a parent record's view page under `/api/{parent}/{id}/relations/{rel}`.
+Relation managers embed a full child `Resource` (CRUD, search, filters, inline editing, row/bulk/header actions, CSV export, reorder) inside a parent record's page (`{path}/{parent}/{id}`), with JSON under `{path}/api/{parent}/{id}/relations/{rel}`.
 
 ### Security & Isolation Guarantees
 1. **Parent Check First:** Every relation request first checks `parent.visible` and loads the parent via `parent.found` (including `Query` and `AllowViewRecord`), returning `403`/`404` if the visitor cannot access that parent record.
 2. **Fail-Closed Query Scoping:** Child queries are automatically constrained to `child_table.{foreignKey} = parent_pk` (plus optional `.Scope` / `scope_query`). In Rust, `relation_manager` fails closed if queried without an authenticated `ParentContext`.
 3. **Server-Side Foreign Key Injection:** On create and update, the parent's foreign key is injected on the server (so visitors cannot reassign a child to another parent).
-4. **Permissions:** Child permissions use the child resource's permission prefix (`{child.name}.view`, `{child.name}.create`, `{child.name}.update`, `{child.name}.action.*`, etc.).
+4. **Permissions:** Child permissions use the child resource's prefix: `{child}.view` to see the card (no card otherwise), `{child}.create` for New, `{child}.update`, `{child}.action.delete`, `{child}.action.{name}`; the child's record rules apply too.
+
+Go: `HasMany[Parent, Child](name, label, foreignKey, child)` (or `Relation[...]`, the same) sets the foreign key on a new child after the form's function ran, so the input type has no field for it. `Scope(...)` narrows further; `PrepareSetParent(...)` sets the parent your own way (e.g. a key that isn't a whole number or text).
 
 ### Go (`HasMany` / `Relation`)
 ```go
@@ -109,28 +111,34 @@ orders.Relations(
 ```
 
 ### Rust (`has_many` / `relation_manager` + `parent_record`)
-In Rust, `attach_parent` runs before child form handlers, and `larakit::parent_record::<Parent>()` reads the verified parent record inside `create` / `update` / `action` handlers:
+`has_many::<Parent, Child, _>(name, label, foreign_key, child, attach)`: `attach(&mut Request, &Parent)` runs before
+every request of the child. Use it to put the parent's key into what the form sends, so a new child gets it from the
+page and never from the visitor:
 
 ```rust
-use larakit::{has_many, parent_record};
+use larakit::has_many;
+use serde_json::json;
 
-orders.relations([
-    has_many("items", "Line Items", "order_id", order_items_resource(), |req, parent: &Order| {
-        // Optional: attach metadata on req if needed, or read parent_record::<Order>() in form handlers
-        let _ = (req, parent);
-    })
-    .icon("list"),
-])
+orders.relations([has_many::<Order, OrderItem, _>(
+    "items",
+    "Line Items",
+    "order_id",
+    order_items_resource(),
+    // A new item belongs to the order whose page it is created on.
+    |request, order| {
+        let id = order.id;
+        request.transform_input(move |input| {
+            input.insert("order_id".into(), json!(id));
+        });
+    },
+)
+.icon("list")])
 ```
 
-Inside `order_items_resource()`'s `form`:
-```rust
-|input: OrderItemInput| async move {
-    let parent = parent_record::<Order>()?;
-    create!(OrderItem {
-        order_id: parent.id,
-        sku: input.sku,
-        quantity: input.quantity,
-    }).await
-}
-```
+To narrow the child's query yourself, use `relation_manager::<Parent, Child, _, _>(name, label, child, |_, parent, q| q.filter(...), |_, _| {})`.
+Inside any request of the child (form handlers, actions), `larakit::parent_record::<Order>()?` returns the verified parent record.
+
+### Where it shows (0.5)
+Relation managers are cards/tabs on the record's page, `/admin/orders/7` (an Inertia page); their table, forms and
+actions talk to JSON endpoints under `/admin/api/orders/7/relations/items`. Their forms always open in a dialog. A
+manager's name is unique among the parent's (lowercase letters, digits, dashes).

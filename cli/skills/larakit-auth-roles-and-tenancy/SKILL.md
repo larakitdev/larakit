@@ -1,6 +1,6 @@
 ---
 name: larakit-auth-roles-and-tenancy
-description: Guide to Larakit Access guards, sign-in (Auth: Larakit's own pages with password reset and profile, or the app's own sign-in via AppAuth), User/Visitor, Can vs DB-backed Roles, SuperAdmins, opt-in RolesScreen, Multi-Tenancy (X-Larakit-Tenant, CurrentTenant/tenant), Notifications, and GloballySearchable.
+description: Guide to Larakit Access guards, sign-in (Auth: Larakit's own pages with password reset and profile, or the app's own sign-in via AppAuth), User/Visitor, Can vs DB-backed Roles, SuperAdmins, opt-in RolesScreen, role preview, Multi-Tenancy (the tenant kept in the session, CurrentTenant/tenant), Notifications, and GloballySearchable.
 ---
 
 # Larakit Auth, Roles, Multi-Tenancy & Topbar Tools
@@ -22,7 +22,7 @@ description: Guide to Larakit Access guards, sign-in (Auth: Larakit's own pages 
     - The login may be a path or an `https://` URL; the logout must be a path. Larakit registers none of its sign-in, reset, profile or `{path}/logout` routes. "Log out" in the user menu POSTs (with CSRF) to the app's logout route; without `.Logout`/`.logout` there is no "Log out". The app's sign-in should end with Go `auth.RedirectIntended("/admin")` / Rust `Redirect::intended(...)` to land back on the panel page. The user menu (and so its "Log out") is drawn only with `User`/`.user(...)`.
   - Conformance: `protocol/conformance/signin.json` (both ways and none).
   - Routes: `GET {path}/login` (default; Inertia page `larakit/Auth/Login`, props `auth`), `GET {path}/forgot-password`, `GET {path}/reset-password/{token}` (Go: route name `password.reset`), JSON `POST {path}/api/auth/login|forgot|reset`, guarded `GET|POST {path}/api/profile`, `POST {path}/api/profile/password`, `POST {path}/logout`.
-  - User menu gets "Profile" (`#/profile`, panel JSON `profile: true`) and "Log out". Sign-in: 5 wrong tries/min per email+IP -> `429`. Reset email: `ResetPasswordEmail` queued; same answer for unknown emails.
+  - User menu gets "Profile" (`{path}/profile`, Inertia page `larakit/Profile`; panel JSON `profile: true`) and "Log out". Sign-in: 5 wrong tries/min per email+IP -> `429`. Reset email: `ResetPasswordEmail` queued; same answer for unknown emails.
   - Texts are `auth.*` locale keys. Conformance: `protocol/conformance/auth.json`.
   - Add a user from the terminal: `npx larakit make user [--name --email --password]`, which runs the panel's own `larakit:user` command (Go `go run . larakit:user`, Rust `cargo run -- larakit:user`). With `--password` left out it reads `LARAKIT_USER_PASSWORD` (a flag shows in the process list and the shell history), else asks. It hashes the password with the app's hasher, refuses a taken email or a password under 8 characters, honours `Columns`/`.columns`, and prints the new id (add it to `SuperAdmins`/`.super_admins` with roles on). Without `Auth` it exits 1.
   - `npx larakit doctor` / `larakit:doctor` checks `APP_KEY`, the database, the users'/roles'/`jobs` tables, that someone can sign in, production mail/session/`APP_DEBUG`, a panel without `Can`/`Roles`, and, in production, a panel without `CSP` / `.csp(...)`. Problems exit 1, warnings don't.
@@ -73,7 +73,7 @@ panel.roles(larakit::Roles::logged_in().super_admins(["1"]))
 
 ---
 
-## 3. Built-In `#/roles` Management Screen (`RolesScreen`)
+## 3. Built-In Roles Screen at `{path}/roles` (`RolesScreen`)
 
 Opt in to a ready-made UI screen for creating/editing/deleting DB roles and assigning permissions from `Panel.Permissions()`:
 
@@ -107,7 +107,7 @@ panel.roles_screen_with(
 - Escalation guards (server-side, Go and Rust): permissions the visitor lacks are dropped on save; unknown permissions → 422; a role holding a permission the visitor lacks can't be updated or deleted (403, bulk delete skips it). `PUT /api/roles/{id}` needs `X-Larakit-Version` (428 without, 409 when stale).
 - Give roles in a person's form with `RolesField("Roles")` (Go) / `larakit::roles_field("Roles")` (Rust). It needs `Roles` and the roles screen; only visitors with `{slug}.update` see it, roles stronger than the visitor are disabled, and nobody can change their own roles (422). Under the boxes it shows "What they can do": each permission the ticked roles give, with the roles that give it (field `props`: `grants`, `permissions`, `supers`).
 - The permission list is grouped by screen/page/widget (any checkbox list whose choices have `Group` is). Saving a changed role asks first and lists added/removed permissions plus how many people have the role (`ConfirmChanges()` / `.confirm_changes()`, `affects` in `GET /api/roles/{id}`).
-- "See the panel as this role" (row menu, `can.preview`) previews the panel with one role's permissions: `POST {path}/preview` keeps the role in the session (`DELETE {path}/preview` ends it; the 0.4 `X-Larakit-As` header is ignored), `/api/panel` answers `preview: {role, label}`, and every non-GET request gets 403. Only visitors who see the roles screen and hold every permission of the role may preview (403, 404 for an unknown role).
+- "See the panel as this role" (row menu, `can.preview`) previews the panel with one role's permissions: `POST {path}/preview` keeps the role in the session (`DELETE {path}/preview` ends it; the 0.4 `X-Larakit-As` header is ignored), `/api/panel` answers `preview: {role, label}`, and every panel write except `{path}/preview` and `{path}/tenant` is refused (JSON `403` "This is a preview; nothing is saved.", or a flash + `303` back on Inertia routes; plugin routes run only `GET`). A preview of a role that no longer exists, or that the visitor may no longer preview, ends by itself. Only visitors who see the roles screen and hold every permission of the role may preview (403, 404 for an unknown role).
 
 ---
 
@@ -116,7 +116,7 @@ panel.roles_screen_with(
 Enable workspace switching in the topbar/sidebar (`tenantSwitcher` slot) and request-scoped tenant resolution:
 
 1. Larakit runs your tenant resolver on authenticated requests to get allowed `[]Tenant` / `Vec<Tenant>`.
-2. Active tenant is the one kept in the session by `POST {path}/tenant` (`{tenant}`), defaulting to the first allowed tenant. The 0.4 `X-Larakit-Tenant` header and Go's `?tenant=` are ignored.
+2. Active tenant is the one kept in the session by `POST {path}/tenant` (`{"tenant": "2"}` + CSRF), while it is still in the visitor's list; otherwise the first allowed tenant (a tenant taken away ends quietly). Pages, reloads, new tabs and SSR all see it (`larakit.tenancy.active` in the page props; nothing in localStorage). Choosing a tenant ends a role preview. The 0.4 `X-Larakit-Tenant` header and Go's `?tenant=` are ignored.
 3. **403 Guard:** Choosing an unknown or unauthorized tenant ID with `POST {path}/tenant` answers `403 Forbidden` and changes nothing.
 4. Read the active tenant anywhere (queries, actions, widgets, badges, roles) via:
    - Go: `t, ok := larakit.CurrentTenant(ctx)` or `id := larakit.TenantID(ctx)`
@@ -164,7 +164,7 @@ panel.notifications(
         |req| async move { load_notifications(&req).await },
         |req, ids, all| async move { mark_read(&req, ids, all).await },
     )
-    .poll(30),
+    .poll(std::time::Duration::from_secs(30)),
 )
 ```
 

@@ -7,7 +7,7 @@ description: Complete npx larakit CLI reference (install, upgrade, roles, make, 
 
 ## 1. Complete CLI Reference (`npx larakit ...`)
 
-`npx larakit --version` / `-v` prints the CLI's Larakit version; `npx larakit help` / `--help` / `-h` prints every command. Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work identically). Production servers never need Node.
+`npx larakit --version` / `-v` prints the CLI's Larakit version; `npx larakit help` / `--help` / `-h` prints every command. Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work identically). Production needs Node only to run the app's Inertia SSR server, like any Inertia app.
 
 | Command | Purpose |
 |---|---|
@@ -15,9 +15,10 @@ description: Complete npx larakit CLI reference (install, upgrade, roles, make, 
 | `npx larakit upgrade [--dry-run] [--yes] [--local path] [--from 0.4.5] [--no-build] [--lang go\|rust]` | Moves the Go module / Rust crate and `@larakit/core` + `@larakit/react` together to the CLI's version, one version at a time, each with its own codemods. 0.4 → 0.5: Go `Login`/`Logout` → `Auth: larakit.AppAuth(...)`, Rust `.login(x)` → `.auth(larakit::app_auth(x))` (a logout setting goes to the manual list); `CSP: larakit.DefaultCSP` / `larakit::CSP` removed; favicon → `<link rel="icon">` in the root view; `Theme.Stylesheets` / `.stylesheet(...)` → `@import` in `resources/css/app.css`; `Plugin.Files` / `.files(...)` and their embeds removed; `larakit.json` `script`/`style` → `"ui": "ui"` with a stub `ui/index.tsx`; the embedded UI → the install frontend step; `panel-ui/` overrides → `resources/js/larakit/components/parts/*.tsx`; `theme publish` output → `resources/css/larakit-theme.css`. Changes code only where certain, shows each change (file:line, old → new) and asks "Continue?", warns on uncommitted git changes, lists the rest under "Do this yourself" with file:line. Refreshes thin pages and plugin `ui` copies (unchanged → replaced, edited → `<name>.new` beside it). Builds and runs the doctor; a failing step or build rolls every file back. Re-running is a no-op |
 | `npx larakit roles install [--super id,id] [--lang go\|rust] [--yes]` | Enables DB-backed roles in a generated panel file |
 | `npx larakit roles remove [--lang go\|rust] [--yes]` | Disables DB-backed roles (keeps DB tables/rows) |
-| `npx larakit make resource <Name>` | Scaffolds a Larakit `Resource` screen in Go or Rust; Go adds it to `Screens` in `admin/admin.go` |
-| `npx larakit make page <Name>` | Scaffolds a custom `Page` and registers it: Go `Pages: []*larakit.Page{...}` in `admin/admin.go`, Rust `.page(...)` in `src/admin.rs` |
-| `npx larakit make widget <Name>` | Scaffolds a dashboard `Widget` in Go or Rust |
+| `npx larakit make resource <Name> [--lang go\|rust] [--force]` | Scaffolds a `Resource` (`admin/<snake>.go` / `src/admin/<snake>.rs`); Go adds it to `Screens` in the `admin/admin.go` install made, Rust prints the `mod` line and `.screen(...)` to add |
+| `npx larakit make page <Name> [--lang go\|rust] [--force] [--dry-run]` | Writes a `Page` with `Component("pages/<Name>")` / `.component(...)`, a `Load` / `.load(...)` and a "Say hello" call, plus `resources/js/larakit/components/pages/<Name>.tsx`; registers it (Go `Pages`, Rust `.page(...)` + `mod` line) |
+| `npx larakit make page <Name> --resource <resource> --type list\|create\|edit\|view` | Writes only `resources/js/larakit/components/<resource>/<Name>.tsx` (wraps Larakit's page) and names it in the resource's file (`PageComponent` / `.page_component`) |
+| `npx larakit make widget <Name> [--lang go\|rust] [--force] [--dry-run] [--stats]` | Writes a `ComponentWidget` / `component_widget` sending `{"value": 0}` plus `resources/js/larakit/components/widgets/<Name>.tsx`, and puts it on the dashboard; `--stats` writes a stats widget drawn by Larakit, no component. An existing file is kept unless `--force` |
 | `npx larakit make user [--name --email --password] [--lang go\|rust]` | Adds a user who signs in to a panel with `Auth`, through the app's `larakit:user` command (`go run .` / `cargo run --`) |
 | `npx larakit doctor [--lang go\|rust]` | Checks `@larakit/core`/`@larakit/react` are the version of the Go module / Rust crate and the panel's pages and `app.tsx` call are there, then runs the app's `larakit:doctor`: components the screens name, plugins' `ui` copies (fix: `npx larakit plugin update <id>`), APP_KEY, database, tables, users, mail, session, `Can`/`Roles`; exit 1 on a problem |
 | `npx larakit hooks list` | Lists all 22 canonical UI render hook slots (filled by Go `RenderHook` / Rust `.render_hook(...)`, or a plugin ui's `hooks`). `hooks publish` is gone in 0.5 |
@@ -28,11 +29,11 @@ description: Complete npx larakit CLI reference (install, upgrade, roles, make, 
 | `npx larakit lang list` | Lists all 64 built-in languages (`*` marks RTL) |
 | `npx larakit lang publish [locale...] [--all] [--dir lang/vendor/larakit] [--force]` | Publishes editable `<locale>.json` translation overrides |
 | `npx larakit skills list` | Lists bundled AI skills for Larakit |
-| `npx larakit skills install` | Installs Larakit AI `SKILL.md` files into a project |
+| `npx larakit skills install [--dir <path>] [--target agents\|claude\|cursor\|all] [--force]` | Copies the bundled `SKILL.md` files to `.agents/skills` (default), `.claude/skills`, `.cursor/skills`, or `--dir`; existing ones are kept unless `--force` |
 | `npx larakit plugin add <module \| crate \| git URL \| folder> [--version v1.2.3] [--force]` | `go get` / `cargo add`, copies the plugin's `ui` to `resources/js/larakit/plugins/<id>/` with `larakit.json`, adds `plugins: [id()]` to `larakit()` in `app.tsx` and the plugin to Go `Plugins` / Rust `.plugin(...)` (prints the line when its function takes arguments), then runs the doctor. No npm step |
 | `npx larakit plugin update [id...] [--version v1.2.3] [--force]` | Updates plugins and copies their `ui` again when the version changed; a copy edited by hand is kept unless `--force` |
 | `npx larakit plugin new <id> [--lang go,rust] [--module path] [--local path]` | Creates `larakit-<id>` laid out like `plugins/stars`: Go module + Rust crate, `larakit.json` with `"ui": "ui"`, `ui/index.tsx` (`definePlugin`), `ui/<id>.css`, and a `package.json`/`tsconfig.json` only for type checks |
-| `npx larakit plugin test [directory] [--skip go,rust]` | Validates `larakit.json`, the `ui` folder (imports only react, react-dom, @inertiajs/react, @larakit/* and its own files; default export; draws the manifest's names; no remote CSS; `tsc --noEmit` after `npm install`), and Go/Rust tests. A 0.4 `script`/`style` in `larakit.json` fails |
+| `npx larakit plugin test [directory] [--skip go,rust]` | Runs the plugin's code (test only code you trust). Validates `larakit.json`, the `ui` folder (imports only react, react-dom, @inertiajs/react, @larakit/* and its own files; default export; draws the manifest's names; no remote CSS; `tsc --noEmit` after `npm install`), and Go/Rust tests. A 0.4 `script`/`style` in `larakit.json` fails |
 
 ---
 
@@ -88,7 +89,7 @@ import rating from './larakit/plugins/acme-rating';
 larakit({ components: import.meta.glob('./larakit/components/**/*.tsx'), plugins: [rating()] });
 ```
 
-The folder imports only `react`, `@larakit/react`, `@larakit/core` and its own files; the app's Vite builds it (SSR,
+The folder imports only `react`, `@inertiajs/react`, `@larakit/react`, `@larakit/core` and its own files (and its own CSS); the app's Vite builds it (SSR,
 HMR, types) with no Go/Rust toolchain at build time.
 
 ```tsx
@@ -116,7 +117,7 @@ export default function rating() {
 ```
 
 - Prop types: `PluginColumnProps`, `PluginFieldProps` (values are text), `PluginWidgetProps`, `PluginPageProps`
-  (`{data, path, href, reload}`), `PluginBarProps`, `PluginHookProps`, `PluginParts`, `LarakitPlugin`, `AppParts`.
+  (= `PageProps`: `{data, path, href, reload, run}`), `PluginBarProps`, `PluginHookProps`, `PluginParts`, `LarakitPlugin`, `AppParts`.
 - A plugin page is `larakit/Page` at `{panel}/{plugin}/{page}` and below it; `data` is the page's `Load`/`.load(...)`
   answer (drawn on the server too), `path` what follows the page in the address, still encoded. `reload()` is a partial
   reload of `data`.

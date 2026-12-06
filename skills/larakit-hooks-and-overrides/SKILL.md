@@ -1,6 +1,6 @@
 ---
 name: larakit-hooks-and-overrides
-description: Progressive customization ladder for Larakit panels — from zero-JS native Links/TopbarActions/RenderHooks and plugin JS hooks, to CSS theme tokens, locale overrides, and full 22-slot component replacement, plus the complete 22-hook reference table.
+description: Progressive customization ladder for Larakit 0.5 panels — native Links/TopbarActions/RenderHooks, plugin ui hooks, CSS theme tokens and your own CSS in app.css, locale overrides, the app's Vite + React frontend (larakit({ components, parts, plugins }) in app.tsx), the 24 replaceable layout parts (Go Parts, Rust .part(), app.tsx parts, item .component()/.props()) with their @larakit/react props types and precedence, plus the complete 22-hook reference table.
 ---
 
 # Larakit Hooks, Themes, Locales & UI Overrides
@@ -10,7 +10,7 @@ Always prefer the **lightest layer** on the customization ladder that solves you
 ## The Progressive Customization Ladder
 
 ### Level 1: Native Server APIs (Zero JS)
-Use Go or Rust directly — no JavaScript files, no plugin manifest, full server-side permissions & CSP safety:
+Use Go or Rust directly — no `.tsx` files, no plugin manifest, full server-side permissions:
 - **Topbar `Links`:** Styled links & POST actions (`Panel.Links` / `Panel::links`).
 - **Topbar `TopbarActions`:** Server actions & modal `Ask` forms (`Panel.TopbarAction` / `Panel::topbar_action`).
 - **Native `RenderHook` items:** Attach `HookButton`, `HookAction`, `HookBadge`, `HookBanner`, or `HookText` (`HookItem::button|action|badge|banner|text` in Rust) to any of the **22 canonical hooks**:
@@ -57,8 +57,9 @@ export default () => definePlugin({
 });
 ```
 
-Multiple plugins can mount into the same hook slot cleanly (unlike `replaces`, which allows only one plugin per slot).
-(`npx larakit hooks publish` was the 0.4 scaffold for a script plugin; 0.5 has no such command.)
+Several plugins can mount into the same hook. A hook component draws only if the plugin's `larakit.json` lists the hook and
+the app passes the plugin to `larakit({ plugins })`. (`npx larakit hooks publish` and `api.hook(...)` script plugins were
+0.4; 0.5 has neither. For your own app's React in a hook spot, use a small local plugin, or replace a layout part.)
 
 ### Level 3: CSS Theme Tokens & Your Own CSS (`larakit theme publish`)
 Customize colors, radii, fonts, shadows, and dark mode without touching React:
@@ -76,8 +77,9 @@ npx larakit theme publish ink   # writes resources/css/larakit-theme.css and imp
   - Chrome: `sidebar-bg`, `sidebar-text`, `sidebar-border`, `topbar-bg`, `topbar-border`
   - Charts: `chart`, `chart-2`, `chart-3`, `chart-4`
   - Radius & Typography: `radius`, `btn-radius`, `input-radius`, `card-radius`, `badge-radius`, `font`, `font-mono`, `space`
-- Larakit puts built-in CSS inside `@layer base` and `@layer components`, so custom rules in a CSS file you import in `resources/css/app.css` (after Larakit's) override cleanly without `!important` using `[data-lk="..."]`, `[data-variant="..."]`, `[data-color="..."]`, `[data-size="..."]`.
-- **Security rule:** Token values cannot contain `;`, `{`, `}`, `<`, `>`, or `url(`. (`Theme.Stylesheets` of 0.4 is gone: import your CSS in `app.css`.)
+- Larakit's styles are `@larakit/react/theme.css`, imported in `resources/css/app.css` after Tailwind and compiled by the app's Tailwind. They sit in `@layer base` and `@layer components`, so rules in your own CSS (imported in `app.css` after Larakit's) win without `!important`, e.g. on `[data-lk="..."]`, `[data-variant="..."]`, `[data-color="..."]`, `[data-size="..."]`.
+- Server side, the preset and mode are chosen with Go `Theme: larakit.Theme{...}` / Rust `.theme(Theme { ... })`.
+- **Security rule:** Token values cannot contain `;`, `{`, `}`, `<`, `>`, or `url(`. (`Theme.Stylesheets` / `Theme { stylesheets }` of 0.4 are gone: `@import` your CSS in `app.css`.)
 
 ### Level 4: Locale & String Overrides (`larakit lang publish`)
 Larakit ships **64 built-in languages** (including RTL: `ar`, `ckb`, `fa`, `he`, `ur`).
@@ -92,8 +94,10 @@ npx larakit lang publish en tr --dir lang/vendor/larakit
   - Go: `Locale`, `LocaleOf`, `LangDir`, `LangFS`, `Translations`, `TranslationsOf`.
   - Rust: `.locale(...)`, `.locale_by(...)`, `.lang_dir(...)`, `.lang_fs(...)`, `.translations(...)`, `.translations_by(...)`, `.no_lang_dir()`.
 
-### Level 5: Full Slot Component Override (`larakit ui publish`)
-Replace or wrap any part of the layout (like shadcn local components), keeping Larakit's error boundary fallback to `Default`:
+### Level 5: Layout Parts — Your Own `.tsx` Components (`larakit ui publish`)
+Every part of the layout (24: `brand`, the 22 below, `error`) can be drawn by the app's own React component in
+`resources/js/larakit/components/` (like shadcn local components). The component gets Larakit's own drawing as
+`props.Default`, so it can wrap it, change it, or draw everything itself.
 
 ```bash
 npx larakit ui list
@@ -101,10 +105,20 @@ npx larakit ui publish button tenantSwitcher
 ```
 
 This writes `resources/js/larakit/components/parts/Button.tsx` and `TenantSwitcher.tsx`, each drawing Larakit's own
-part until you change it, and registers them in the panel (Go `Parts: map[string]string{"button": "parts/Button", ...}`,
-Rust `.part("button", "parts/Button")`):
+part until you change it, and gives the parts to them in the panel:
+
+```go
+// Go, in the larakit.Panel literal (paths below resources/js/larakit/components, without .tsx)
+Parts: map[string]string{"button": "parts/Button", "tenantSwitcher": "parts/TenantSwitcher"},
+```
+
+```rust
+// Rust
+panel.part("button", "parts/Button").part("tenantSwitcher", "parts/TenantSwitcher")
+```
 
 ```tsx
+// resources/js/larakit/components/parts/TenantSwitcher.tsx
 import type { TenantSwitcherProps } from '@larakit/react';
 
 export default function TenantSwitcher(props: TenantSwitcherProps) {
@@ -112,19 +126,86 @@ export default function TenantSwitcher(props: TenantSwitcherProps) {
 }
 ```
 
-`ui publish` also offers `brand` and `error` (24 parts in all). A plugin replaces a slot through `replaces` in
-`larakit.json` and its ui instead.
+An unknown part name stops the app at startup; `larakit:doctor` / `npx larakit doctor` checks the files exist.
+A part can also be given in `resources/js/app.tsx`, for every panel and with no server change:
 
-When the side menu is narrowed to its icons, `brand` and `tenantSwitcher` get `rail: true` (`BrandProps.rail`,
-`TenantSwitcherProps.rail`): draw only the picture there. An app `nav` has no narrow form; the narrow button goes away.
+```tsx
+import { larakit } from '@larakit/react';
+import Empty from './larakit/components/parts/Empty';
 
-**All 22 Replaceable Slots (`larakit.Parts` / `larakit::PARTS`):**
-- **Layout & Chrome:** `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`
+larakit({ components: import.meta.glob('./larakit/components/**/*.tsx'), parts: { empty: Empty } });
+```
+
+**What a part's component gets:** the props of Larakit's drawing (typed per part in `@larakit/react`, all collected in
+`LayoutPartProps`), plus `data` (`{}` for layout parts; an item's `.props(...)` for `cell`/`field`/`section`),
+`partKey`, and `Default`. `<props.Default {...props} />` draws the layer under it.
+
+| Part | Props type | Gets (besides `data`, `partKey`, `Default`) |
+|---|---|---|
+| `brand` | `BrandProps` | `name`, `logo?`, `href`, `rail?` |
+| `nav` | `NavProps` | `items: NavItem[]` (`name`, `label`, `href`, `current`, `icon?`, `group?`) |
+| `topbar` | `TopbarProps` | `title`, `user?` (`name`, `email?`) |
+| `tenantSwitcher` | `TenantSwitcherProps` | `tenants`, `active?`, `choose(tenant)`, `rail?` |
+| `header` | `HeaderProps` | `title`, `actions` |
+| `breadcrumb` | `BreadcrumbProps` | `items` (`label`, `href?`; the last is the page) |
+| `table` | `TableProps` | `columns`, `rows`, `sort?`, `sortBy(column)`, `Cell`, `Actions` |
+| `cell` | `CellProps` (= `ColumnCellProps`) | `value`, `row`, `column` |
+| `badge` | `BadgeProps` | `color?`, `children` |
+| `empty` | `EmptyProps` | `text` |
+| `pagination` | `PaginationProps` | `page`, `lastPage`, `total`, `from`, `to`, `go(page)` |
+| `filters` | `FiltersProps` | `filters`, `values`, `set(filter, value)`, `Filter` |
+| `form` | `FormProps` | `fields`, `mode`, `values`, `errors`, `children` (the laid-out fields), `Field` |
+| `field` | `FieldProps` | `field`, `id`, `path`, `error?`, `required?`, `disabled?`, `children` (the input) |
+| `button` | `ButtonProps` | `<button>` attributes + `tone?` (`primary`, `plain`, `danger`) |
+| `section` | `SectionProps` | `heading?`, `description?`, `place`, `children` (section, fieldset, wizard step cards) |
+| `tabs` | `TabsProps` | `tabs` (`name`, `label`, `badge?`, `color?`, `wrong?`), `active`, `select(name)`, `children?` (list tabs and form tabs) |
+| `modal` | `ModalProps` | `title`, `width`, `close()`, `footer?`, `children` |
+| `dashboard` | `DashboardProps` | `widgets`, `Widget` |
+| `widget` | `WidgetProps` | `widget`, `children` |
+| `stat` | `StatProps` | `stat`, `href?` |
+| `toast` | `ToastProps` | `type` (`success`/`danger`), `message`, `close()` |
+| `loading` | `LoadingProps` | `kind` (`page`, `table`, `form`, `widget`) |
+| `error` | `ErrorProps` | `status`, `title`, `message`, `home`, `retry?` (only when the page failed); the body of `larakit/Error` |
+
+When the side menu is narrowed to its icons, `brand` and `tenantSwitcher` get `rail: true`: draw only the picture.
+An app `nav` has no narrow form, so the narrow button goes away.
+
+**One item of its own:** a column, field, form group or action can have its own component, which replaces every
+layer of the part for that item. Go `Component("posts/Title")` + `Props(map[string]any{"max": 40})`, Rust
+`.component("posts/Title")` + `.props(json!({"max": 40}))`; the component gets the props as `data`
+(`ColumnCellProps`, `FieldInputProps` — only the input, Larakit keeps the label/helper/error —, `SectionProps`,
+`ActionButtonProps`). Whole pages and widgets can be drawn by the app's components too: a panel page (Go `Page.Component(...)` +
+`Load` + `Calls`, Rust `.component(...)` + `.load(...)` + `.calls(...)`; props `PageProps`), one of a resource's pages
+(Go `PageComponent("edit", "orders/Edit")`, Rust `.page_component(...)`; props `ResourcePageProps` with `Default`), and
+a widget (Go `ComponentWidget(...)`, Rust `component_widget(...)`; props `ComponentWidgetProps`). `npx larakit make page`
+/ `make widget` scaffold them; see `larakit-dashboards-and-widgets`.
+
+**Who draws a part**, from the top: the item's own component → the server's Go `Parts` / Rust `.part(...)` →
+`larakit({ parts })` in `app.tsx` → plugins that list the part in `replaces` (the later in `larakit({ plugins })`
+above the earlier; several plugins may replace one part). Each layer's `Default` draws the one under it, down to
+Larakit's; a plugin component that throws falls back to the layer under it. `brand` and `error` are the app's only
+(plugins can't replace them).
+
+**Part name lists:** Go `larakit.Parts` / Rust `larakit::PARTS` (the 22 a plugin may replace), Go `larakit.LayoutParts`
+/ Rust `larakit::LAYOUT_PARTS` (all 24):
+- **Layout & Chrome:** `brand`*, `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`
 - **Data Display:** `table`, `cell`, `badge`, `empty`, `pagination`, `filters`
 - **Forms & Controls:** `form`, `field`, `button`, `section`, `tabs`, `modal`
-- **Dashboard & Feedback:** `dashboard`, `widget`, `stat`, `toast`, `loading`
+- **Dashboard & Feedback:** `dashboard`, `widget`, `stat`, `toast`, `loading`, `error`*
 
-*(Note: Only one installed plugin may replace a given slot; `Panel.Check()` rejects two plugins replacing the same slot.)*
+(* app only.) Docs: https://larakit.com/docs/latest/go/panel/parts and https://larakit.com/docs/latest/go/panel/frontend
+(swap `go` for `rust`).
+
+### The app's frontend in short
+- Pages are Inertia pages drawn by `@larakit/react`; the 8 thin pages in `resources/js/pages/larakit/` just re-export
+  them (`export { ResourceIndex as default } from '@larakit/react/pages';`). Don't edit them; replace parts instead.
+- `larakit({ components, parts, plugins })` in `app.tsx`, before `createInertiaApp`. The `import.meta.glob` must stay in
+  an app file so Vite finds the components. `larakitReady()` (from `@larakit/react`) resolves when the lazy components
+  are loaded; an SSR entry may await it before drawing the first page.
+- Development: `laravel dev` runs Vite (HMR for parts and plugin copies). Production: the app's normal `vite build`
+  (+ SSR build if it uses SSR). `@larakit/core`/`@larakit/react` must be the same version as the Go module / Rust
+  crate (`npx larakit doctor` checks).
+- `larakit.Version()` / `larakit::version()` give the Larakit version the server is built with.
 
 ---
 
@@ -152,5 +233,5 @@ When the side menu is narrowed to its icons, `brand` and `tenantSwitcher` get `r
 | `form.after` | Below form fields inside resource create/edit & page forms (not infolist view) | — |
 | `infolist.before` | Above standalone infolist entries on record view | — |
 | `infolist.after` | Below standalone infolist entries on record view | — |
-| `body.start` | Very top of the panel shell (`<div class="min-h-screen ...">`), above topbar/sidebar | — |
+| `body.start` | Very top of the panel shell, above topbar/sidebar | — |
 | `body.end` | Very bottom of the panel shell, below `<main>` | — |
