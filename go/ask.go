@@ -24,8 +24,10 @@ func Ask[T, In any](name, label string, run func(ctx context.Context, m *T, in I
 		if !ok {
 			return "", errors.New("larakit: an action with a form runs only for a request")
 		}
-		cleanRichInput(r, fields)
-		in, err := r.Validate[In]()
+		if err := checkActionFiles(r, fields); err != nil {
+			return "", err
+		}
+		in, err := validated[In](r, fields)
 		if err != nil {
 			return "", err
 		}
@@ -61,8 +63,8 @@ func checkAsk(name string, form any, types map[string]bool) error {
 		}
 		seen[f.Key] = true
 		errs = append(errs, checkFieldTypes(types, []Field{f}), f.checkLook(), f.checkChoices())
-		if f.Choosing.Remote || f.Choosing.New != nil || f.Type == "hidden" || f.Type == "file" {
-			errs = append(errs, fmt.Errorf("larakit: action %s: a field of an action's form can't be remote, create options, be hidden or upload files", name))
+		if f.Choosing.Remote || f.Choosing.New != nil || f.Type == "hidden" {
+			errs = append(errs, fmt.Errorf("larakit: action %s: a field of an action's form can't be remote, create options or be hidden", name))
 		}
 		if f.see != nil || f.change != nil || len(f.HiddenIn)+len(f.DisabledIn) > 0 {
 			errs = append(errs, fmt.Errorf("larakit: action %s: a field of an action's form is for everyone who may run it, so it can't have AllowSee, AllowChange, HiddenOn or DisabledOn", name))
@@ -98,8 +100,16 @@ func execAction[T any](r *web.Request, actions []action.Action[T], g gate, perm 
 	if !g.allows(r, perm+"."+name) {
 		return web.Abort(403)
 	}
-	if !slices.ContainsFunc(actions, func(a action.Action[T]) bool { return a.Name() == name }) {
+	i := slices.IndexFunc(actions, func(a action.Action[T]) bool { return a.Name() == name })
+	if i < 0 {
 		return web.Abort(404)
+	}
+	// The files of the action's form go to the action's own address, with the same checks as running it.
+	if r.PathValue("field") != "" {
+		if !actions[i].Allowed(r, target) {
+			return web.Abort(403)
+		}
+		return actionFiles(r, name, formFields(actions[i].Form))
 	}
 	msg, err := action.Execute(r, actions, name, target)
 	switch {
@@ -111,4 +121,23 @@ func execAction[T any](r *web.Request, actions []action.Action[T], g gate, perm 
 		return web.Fail(err)
 	}
 	return web.JSON(map[string]any{"message": msg})
+}
+
+// Call makes what a page's component runs on the server with run(name, payload), which is not a
+// button: [Page.Calls] puts it on a page. run gets the payload, decoded and validated by the
+// rules of In, and answers with a message, which the page shows:
+//
+//	larakit.Call("rename", "Rename", func(ctx context.Context, in Rename) (string, error) {...})
+func Call[In any](name, label string, run func(ctx context.Context, in In) (string, error)) action.Action[None] {
+	return action.New(name, label, func(ctx context.Context, _ *None) (string, error) {
+		r, ok := ctx.(*web.Request)
+		if !ok {
+			return "", errors.New("larakit: a call runs only for a request")
+		}
+		in, err := validated[In](r, nil)
+		if err != nil {
+			return "", err
+		}
+		return run(ctx, in)
+	})
 }

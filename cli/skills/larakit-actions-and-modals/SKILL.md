@@ -121,7 +121,21 @@ posts
 ```
 
 ### `Ask` Form Restrictions
-Action forms (`Ask` / `HeaderAsk` / `Action::ask`) validate input via your `In` struct rules and support regular fields + repeater subfields, but **cannot** contain `FileUpload`, `HiddenField`, remote selects (`SelectFrom` / `SelectMany` / `SelectSearch`), or `Creating` fields (`Panel.Check()` rejects them).
+Action forms (`Ask` / `HeaderAsk` / `Action::ask`) validate input via your `In` struct rules and support regular fields + repeater subfields, but **cannot** contain `HiddenField`, remote selects (`SelectFrom` / `SelectMany` / `SelectSearch`), or `Creating` fields (`Panel.Check()` rejects them). A `FileUpload` / `file_upload` inside a repeater is refused too.
+
+### Files in `Ask` forms
+`FileUpload(k, l)` (Go) / `file_upload(k, l, nothing)` (Rust) works at the top of an action form, with the same options (`Image`, `Accept`, `MaxSize`, `Directory`, `Disk`, `Multiple`, `MaxItems`). The UI uploads each file to the action's own address + `/uploads/{field}` (e.g. `{p}/api/orders/7/actions/attach/uploads/file`; also header, record-page, page, topbar, render-hook and relation-manager actions) and reads it back at `/files/{field}?path=`. The handler's `In` gets the stored path as a `string` (`String`), or `[]string` (`Vec<String>`) with `Multiple`. Default directory: `actions/{name}`.
+
+Security (same checks as running the action, 403/404): visibility, record in the current tenant, permission `{screen}.action.{name}`, `Authorize`, role preview refuses. At run time a file field's value must be a path this session uploaded for that field at that exact action address (session key `larakit.actionUploads`, last 50); anything else → 422 `Upload the file again.`. A form with a file field must be JSON (415 otherwise). Unused files stay on disk; the handler moves/deletes what it keeps.
+
+### Your own button component
+An action's button can be drawn by the app's React component (in `resources/js/larakit/components/`): Go `.Component("posts/PublishButton").Props(map[string]any{"pulse": true}).PartKey("publish")`, Rust `.component("posts/PublishButton").props(json!({"pulse": true})).part_key("publish")`. The component gets `ActionButtonProps` from `@larakit/react` with the props as `data`. To change every button or dialog of the panel, replace the `button` or `modal` layout part instead (see `larakit-hooks-and-overrides`). What runs and who may run it stays on the server.
+
+### Delete
+Deleting is built in: Go `Deletable()` (deletes with `model.Delete` and removes many-to-many links in the same transaction), Rust `.deletable(Post::delete)` or your own function (runs in a transaction). Rows get a Delete button and the table a bulk Delete, both confirmed ("This can't be undone."), danger, `trash` icon, permission `{screen}.action.delete`; uploaded files of the record go too. `AllowDelete` / `.allow_delete(...)` decides per record (others have no button, bulk skips them). A row or bulk action of your own named `delete` replaces Larakit's.
+
+### Calls of a page's component
+A custom page drawn by a component (`Page.Component` / `.component(...)`) runs server code with `run(name, payload)`, not a button: Go `larakit.Call("rename", "Rename", func(ctx context.Context, in Rename) (string, error) {...})` on `Page.Calls(...)`, Rust `Action::call("rename", "Rename", |input: Rename| async move {...})` on `Page::calls([...])`. The payload is validated by the rules of `In`; the message is shown. See `larakit-dashboards-and-widgets`.
 
 ---
 

@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://larakit.com/protocol/panel.schema.json",
   "title": "Larakit panel",
   "type": "object",
   "required": [
@@ -41,7 +42,7 @@
     },
     "theme": {
       "type": "object",
-      "required": ["preset", "mode", "tokens", "light", "dark", "stylesheets"]
+      "required": ["preset", "mode", "tokens", "light", "dark"]
     },
     "logo": {
       "type": "string"
@@ -57,14 +58,25 @@
     },
     "user": {
       "type": ["object", "null"],
-      "required": ["name", "detail", "avatar"]
+      "required": ["name", "detail", "avatar"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "avatar": {
+          "type": "string"
+        }
+      }
     },
     "userMenu": {
       "$ref": "#/$defs/links"
     },
     "profile": {
       "type": "boolean",
-      "description": "The panel has the built-in profile at #/profile."
+      "description": "The panel has the built-in profile at {path}/profile."
     },
     "links": {
       "$ref": "#/$defs/links"
@@ -94,6 +106,16 @@
           "type": "integer",
           "minimum": 0
         }
+      }
+    },
+    "parts": {
+      "description": "The application's components for parts of the layout, such as {\"brand\": \"PanelBrand\"}. Rust: Panel::part, Go: Panel.Parts. A part that isn't a layoutPart stops the panel from starting.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/layoutPart"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/component"
       }
     },
     "layout": {
@@ -168,6 +190,10 @@
           "widgets": {
             "type": "array"
           },
+          "component": {
+            "description": "The application's component that draws the page's body, under resources/js/larakit/components/ (Rust: Page::component, Go: Page.Component). It gets the answer of the page's load as data and runs the page's actions and calls with run(name, payload) at POST {p}/api/{page}/actions/{name}. A page with a component has no widgets and no form.",
+            "$ref": "#/$defs/component"
+          },
           "form": {
             "type": "object",
             "required": ["fields", "canSave"],
@@ -198,7 +224,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "version", "script", "style", "replaces", "bars"],
+        "required": ["id", "name", "version", "replaces", "bars"],
         "properties": {
           "hooks": {
             "type": "array",
@@ -218,6 +244,7 @@
     },
     "tenancy": {
       "type": "object",
+      "description": "The tenants the visitor may see and the one the request is answered for: the one chosen with POST {p}/tenant and kept in the session, else the first.",
       "required": ["enabled", "tenants"],
       "properties": {
         "enabled": {
@@ -228,12 +255,16 @@
           "items": {
             "$ref": "#/$defs/tenantInfo"
           }
+        },
+        "active": {
+          "type": "string",
+          "description": "The id of the tenant the request is answered for. Left out when the visitor may see no tenant."
         }
       }
     },
     "preview": {
       "type": "object",
-      "description": "The role the panel is seen as, when the request asked with X-Larakit-As. Nothing is saved during a preview.",
+      "description": "The role the panel is seen as: kept in the session by POST {p}/preview. Nothing is saved during a preview.",
       "required": ["role", "label"],
       "properties": { "role": { "type": "string" }, "label": { "type": "string" } }
     },
@@ -248,6 +279,43 @@
     }
   },
   "$defs": {
+    "layoutPart": {
+      "title": "LayoutPart",
+      "description": "A part of the panel's layout that the application can draw with its own component: the brand, every part a plugin can replace, and error (the body of larakit/Error, a page of the panel that is forbidden, not found or failed). Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other. The component's props are drawn in the browser, not sent: @larakit/react types them, one type for each part (LayoutPartProps: BrandProps, NavProps, TableProps, ...), and gives each data, partKey and Default.",
+      "enum": ["brand", "nav", "topbar", "tenantSwitcher", "header", "breadcrumb", "table", "cell", "badge", "empty", "pagination", "filters", "form", "field", "button", "section", "tabs", "modal", "dashboard", "widget", "stat", "toast", "loading", "error"]
+    },
+    "condition": {
+      "description": "A rule on another field's value, which the browser follows: the field's value is one of values, or not with not.",
+      "type": "object",
+      "required": ["field"],
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not": {
+          "type": "boolean"
+        }
+      }
+    },
+    "component": {
+      "description": "The application's React component that draws the part instead of Larakit, by its name under resources/js/larakit/components/. Rust: .component(...), Go: .Component(...).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$"
+    },
+    "data": {
+      "description": "What the server gives the part's component, which reads it as data. Rust: .props(...), Go: .Props(...).",
+      "type": "object"
+    },
+    "partKey": {
+      "description": "A fixed name of the part, for CSS (data-key) and for the component to tell parts apart. Rust: .part_key(...), Go: .PartKey(...).",
+      "type": "string"
+    },
     "resource": {
       "type": "object",
       "required": [
@@ -486,6 +554,16 @@
         "infolist": {
           "$ref": "#/$defs/infolist"
         },
+        "pageComponents": {
+          "description": "The resource's own pages that the application's component draws instead of Larakit, by page: list, create, edit or view. The component gets the page's props and Default, Larakit's own page. A custom create, edit or view page is a page of its own, also when the panel's forms are dialogs or drawers. Rust: .page_component(page, component), Go: .PageComponent(page, component).",
+          "type": "object",
+          "propertyNames": {
+            "enum": ["list", "create", "edit", "view"]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/component"
+          }
+        },
         "relations": {
           "type": "array",
           "items": {
@@ -539,8 +617,14 @@
                 "type": "string",
                 "pattern": "^(text|badge|boolean|image|color|[a-z0-9-]+/[a-z0-9-]+)$"
               },
+              "component": {
+                "$ref": "#/$defs/component"
+              },
               "props": {
-                "type": "object"
+                "$ref": "#/$defs/data"
+              },
+              "partKey": {
+                "$ref": "#/$defs/partKey"
               },
               "look": {
                 "type": "object",
@@ -912,6 +996,15 @@
       "type": "object",
       "required": ["name", "label", "confirm", "danger"],
       "properties": {
+        "component": {
+          "$ref": "#/$defs/component"
+        },
+        "props": {
+          "$ref": "#/$defs/data"
+        },
+        "partKey": {
+          "$ref": "#/$defs/partKey"
+        },
         "name": {
           "type": "string"
         },
@@ -963,8 +1056,7 @@
         "form": {
           "type": "array",
           "items": {
-            "type": "object",
-            "required": ["key", "label", "type"]
+            "$ref": "#/$defs/field"
           }
         }
       }
@@ -1039,13 +1131,140 @@
           "type": "string",
           "pattern": "^(text|textarea|rich|select|checkbox|toggle|radio|checkboxes|buttons|date|datetime|time|hidden|file|tags|keyvalue|repeater|slider|code|markdown|otp|[a-z0-9-]+/[a-z0-9-]+)$"
         },
+        "component": {
+          "$ref": "#/$defs/component"
+        },
         "props": {
-          "type": "object"
+          "$ref": "#/$defs/data"
+        },
+        "partKey": {
+          "$ref": "#/$defs/partKey"
         },
         "default": {},
         "look": {
           "type": "object",
           "properties": {
+            "helper": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "placeholder": {
+              "type": "string"
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            },
+            "hiddenLabel": {
+              "type": "boolean"
+            },
+            "inlineLabel": {
+              "type": "boolean"
+            },
+            "labelAbove": {
+              "type": "boolean"
+            },
+            "autofocus": {
+              "type": "boolean"
+            },
+            "readOnly": {
+              "type": "boolean"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "input": {
+              "type": "string"
+            },
+            "inputMode": {
+              "type": "string"
+            },
+            "autocomplete": {
+              "type": "string"
+            },
+            "autocapitalize": {
+              "type": "string"
+            },
+            "mask": {
+              "type": "string"
+            },
+            "datalist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "revealable": {
+              "type": "boolean"
+            },
+            "copyable": {
+              "type": "boolean"
+            },
+            "step": {
+              "type": ["number", "string"]
+            },
+            "min": {
+              "type": ["number", "string"]
+            },
+            "max": {
+              "type": ["number", "string"]
+            },
+            "minLength": {
+              "type": "integer"
+            },
+            "maxLength": {
+              "type": "integer"
+            },
+            "rows": {
+              "type": "integer"
+            },
+            "autosize": {
+              "type": "boolean"
+            },
+            "seconds": {
+              "type": "boolean"
+            },
+            "inline": {
+              "type": "boolean"
+            },
+            "grouped": {
+              "type": "boolean"
+            },
+            "selectAll": {
+              "type": "boolean"
+            },
+            "confirmChanges": {
+              "type": "boolean"
+            },
+            "columns": {
+              "type": "integer"
+            },
+            "colors": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "onColor": {
+              "type": "string"
+            },
+            "offColor": {
+              "type": "string"
+            },
+            "span": {
+              "description": "How many columns of the form's grid it takes; -1 is the whole row.",
+              "type": "integer"
+            },
+            "toolbar": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "variant": {
               "enum": ["solid", "soft", "outline"]
             },
@@ -1229,13 +1448,22 @@
           "$ref": "#/$defs/selectSettings"
         },
         "visibleWhen": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
         },
         "requiredWhen": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
         },
         "disabledWhen": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
         }
       }
     },
@@ -1257,8 +1485,17 @@
     },
     "group": {
       "type": "object",
-      "required": ["type"],
+      "required": ["type", "items"],
       "properties": {
+        "component": {
+          "$ref": "#/$defs/component"
+        },
+        "props": {
+          "$ref": "#/$defs/data"
+        },
+        "partKey": {
+          "$ref": "#/$defs/partKey"
+        },
         "type": {
           "enum": ["section", "fieldset", "grid", "tabs", "tab", "callout", "wizard", "step"]
         },
@@ -1306,7 +1543,10 @@
           "type": "boolean"
         },
         "visibleWhen": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
         },
         "items": {
           "type": "array",
@@ -1408,6 +1648,18 @@
                 "$ref": "#/$defs/tone"
               }
             },
+            "iconColor": {
+              "$ref": "#/$defs/tone"
+            },
+            "icons": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "bulleted": {
+              "type": "boolean"
+            },
             "size": {
               "type": "integer",
               "minimum": 0,
@@ -1420,6 +1672,17 @@
               "type": "integer",
               "minimum": -1,
               "maximum": 12
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/infolistEntry"
+              }
             },
             "fullWidth": {
               "type": "boolean"
@@ -1465,7 +1728,10 @@
           }
         },
         "visibleWhen": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
         },
         "items": {
           "type": "array",
@@ -1551,7 +1817,11 @@
         },
         "type": {
           "type": "string",
-          "pattern": "^(stats|bar|line|column|doughnut|pie|area|list|[a-z0-9-]+/[a-z0-9-]+)$"
+          "pattern": "^(stats|bar|line|column|doughnut|pie|area|list|component|[a-z0-9-]+/[a-z0-9-]+)$"
+        },
+        "component": {
+          "description": "For a widget of type component (Go: ComponentWidget, Rust: component_widget): the application's component that draws its body, under resources/js/larakit/components/, such as widgets/Revenue. It gets the widget's data and reload; Larakit draws the card, title, links, filters, loading and errors.",
+          "$ref": "#/$defs/component"
         },
         "wide": {
           "type": "boolean"

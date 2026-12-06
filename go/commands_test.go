@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	larakit "github.com/larakitdev/larakit-go"
+	"github.com/larakitdev/larakit-go/internal/testapp/app"
 )
 
 func TestMakeUserAsks(t *testing.T) {
@@ -25,6 +26,14 @@ func TestMakeUserTakesFlags(t *testing.T) {
 	c, _ := authClient(t, nil)
 	c.Command("larakit:user --name Di --email di@example.com --password long-enough").AssertSuccessful()
 	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "di@example.com", "password": "long-enough"}).AssertOK()
+}
+
+func TestMakeUserTakesThePasswordFromTheEnvironment(t *testing.T) {
+	// larakit install hands the password over this way: a flag shows in the process list.
+	t.Setenv("LARAKIT_USER_PASSWORD", "from-the-env")
+	c, _ := authClient(t, nil)
+	c.Command("larakit:user --name Di --email di@example.com").AssertSuccessful()
+	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "di@example.com", "password": "from-the-env"}).AssertOK()
 }
 
 func TestMakeUserChecksTheAnswers(t *testing.T) {
@@ -69,4 +78,22 @@ func TestDoctorFindsAMissingTable(t *testing.T) {
 		o.Packages[0].(*larakit.Panel).Auth = larakit.Auth[Stranger]()
 	})
 	c.Command("larakit:doctor").AssertExitCode(1).AssertErrorOutputContains("The table larakit_strangers is missing")
+}
+
+// In production, larakit:doctor warns about a panel without a Content-Security-Policy of its own. It can't see a
+// policy that the application's middleware or a proxy adds, so the warning says so.
+func TestDoctorWarnsAboutAPanelWithoutAPolicy(t *testing.T) {
+	const warning = "The panel sends no Content-Security-Policy of its own"
+	doctor := func(env, csp string) *laraveltest.CommandResult {
+		o := app.Options()
+		workers(&o)
+		orderMigrations(&o)
+		o.Migrations = append(o.Migrations, larakit.RolesMigrations...)
+		o.Packages[0].(*larakit.Panel).CSP = csp
+		c := laraveltest.New(t, o, laraveltest.Env(map[string]string{"DATABASE_URL": database(), "APP_ENV": env, "APP_DEBUG": "false"}), laraveltest.RefreshDatabase)
+		return c.Command("larakit:doctor")
+	}
+	doctor("production", "").AssertErrorOutputContains(warning).AssertErrorOutputContains("If your application or a proxy sends one")
+	doctor("production", "default-src 'self'").AssertErrorOutputMissing(warning)
+	doctor("local", "").AssertErrorOutputMissing(warning)
 }

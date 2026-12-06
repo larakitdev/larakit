@@ -15,6 +15,13 @@ test('make user runs larakit:user in a Go app', () => {
     { program: 'go', args: ['run', '.', 'larakit:user', '--name', 'Ada', '--email', 'ada@example.com'] });
 });
 
+test('make user hands the password over in the environment, not as an argument', () => {
+  const run = appCommand(work, 'larakit:user', { lang: 'rust', email: 'ada@example.com', password: 'correct-horse-1' });
+  assert.deepEqual(run.args, ['run', '--quiet', '--', 'larakit:user', '--email', 'ada@example.com']);
+  assert.deepEqual(run.env, { LARAKIT_USER_PASSWORD: 'correct-horse-1' });
+  assert.ok(!run.args.includes('correct-horse-1'));
+});
+
 test('doctor runs larakit:doctor in a Rust app', () => {
   assert.deepEqual(appCommand(work, 'larakit:doctor', { lang: 'rust' }),
     { program: 'cargo', args: ['run', '--quiet', '--', 'larakit:doctor'] });

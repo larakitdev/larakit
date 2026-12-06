@@ -1,0 +1,31 @@
+[package]
+name = "larakit-stars"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Larakit's example plugin: ratings as stars. Its browser part is the ui folder, which the application copies."
+repository = "https://github.com/larakitdev/larakit"
+keywords = ["larakit", "laravel", "admin", "plugin"]
+categories = ["web-programming"]
+include = ["src/**", "ui/**", "larakit.json", "README.md"]
+
+[dependencies]
+larakit = "0.5.0"
+laravel-rust = { version = "0.2", default-features = false }
+serde_json = "1"
+
+[dev-dependencies]
+laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }
+
+# Inside the Larakit repository the plugin is built with the Larakit next to it. Cargo ignores this in an
+# application that adds the plugin, which keeps its own larakit: the plugin and the application share one.
+[patch.crates-io]
+larakit = { path = "../../rust" }
+
+# As in Larakit's own crate: line tables only, no debug info for dependencies.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

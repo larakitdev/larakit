@@ -49,7 +49,9 @@ func TestEveryAddressAsksCan(t *testing.T) {
 		switch {
 		case r.URI == "/admin", r.URI == "/admin/api/panel", r.URI == "/admin/api/search", r.URI == "/admin/api/badges":
 			continue // the page itself, the definition, the search and the badges, which are checked below
-		case strings.HasPrefix(r.URI, "/admin/api/plugins/") && !strings.Contains(r.URI, "/pages/"):
+		case r.URI == "/admin/preview", r.URI == "/admin/tenant", r.URI == "/admin/{rest...}":
+			continue // a preview needs the Roles screen, checked with roles; a tenant needs tenancy, checked in tenant.json; any other address is not found
+		case strings.HasPrefix(r.URI, "/admin/api/plugins/"):
 			continue // a plugin's own requests check for themselves
 		}
 		path := filled.Replace(r.URI)
@@ -131,7 +133,8 @@ var demoPermissions = []string{
 	"topics.view",
 	"page.reports", "page.reports.action.export", "page.reports.action.hidden",
 	"page.settings", "page.settings.save",
-	"page.stars/ratings",
+	"page.greeting", "page.greeting.action.wave", "page.greeting.action.greet", "page.greeting.action.never",
+	"page.stars/ratings", "page.stars/ratings.action.thank",
 	"widget.overview", "widget.by-status", "widget.per-day", "widget.trend", "widget.by-author", "widget.latest", "widget.secret", "widget.stars-average",
 	"notifications",
 }

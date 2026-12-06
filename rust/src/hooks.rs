@@ -307,7 +307,7 @@ impl HookItem {
             HookKind::Button { label, href, style } => {
                 if label.is_empty() || !good_href(href) {
                     return Err(format!(
-                        "larakit: hook button {label:?} needs a label, and an address that starts with /, #/ or https://"
+                        "larakit: hook button {label:?} needs a label, and an address that starts with / or https://"
                     ));
                 }
                 style.check("hook button", label, href, icons)
@@ -324,7 +324,7 @@ impl HookItem {
                 }
                 if !href.is_empty() && !good_href(href) {
                     return Err(format!(
-                        "larakit: hook badge {label:?} needs an address that starts with /, #/ or https://"
+                        "larakit: hook badge {label:?} needs an address that starts with / or https://"
                     ));
                 }
                 check_icon(icons, icon)?;
@@ -462,7 +462,7 @@ pub(crate) async fn execute_hook_action(
     gate: &Gate,
     name: &str,
     request: Request,
-) -> laravel::Result<Value> {
+) -> laravel::Result<laravel::http::Response> {
     let found = hooks.values().flatten().find_map(|item| {
         item.action_ref()
             .filter(|a| a.name == name)

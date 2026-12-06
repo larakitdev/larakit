@@ -1,0 +1,4155 @@
+[
+ {
+  "name": "list, first visit",
+  "path": "/posts?perPage=10\u0026sort=-title",
+  "page": {
+   "component": "larakit/Resource/Index",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    },
+    "screen:*": {
+     "expiresAt": null,
+     "prop": "screen"
+    }
+   },
+   "props": {
+    "errors": {},
+    "head": "*",
+    "larakit": {
+     "dates": 7,
+     "dir": "ltr",
+     "icons": {},
+     "layout": {
+      "form": "dialog",
+      "groups": "fixed",
+      "loadingDelay": 150,
+      "nav": "side",
+      "topbar": "on",
+      "width": "full"
+     },
+     "links": [
+      {
+       "href": "https://larakit.com",
+       "icon": "help",
+       "label": "Help",
+       "post": false
+      }
+     ],
+     "locale": "en",
+     "logo": "",
+     "logoDark": "",
+     "menu": [
+      {
+       "group": "",
+       "href": "/admin",
+       "icon": "home",
+       "label": "Dashboard",
+       "name": "dashboard"
+      },
+      {
+       "badge": true,
+       "group": "Content",
+       "href": "/admin/posts",
+       "icon": "file",
+       "label": "Posts",
+       "name": "posts"
+      },
+      {
+       "group": "Content",
+       "href": "/admin/reports",
+       "icon": "chart",
+       "label": "Reports",
+       "name": "reports"
+      },
+      {
+       "group": "",
+       "href": "/admin/settings",
+       "icon": "gear",
+       "label": "Settings",
+       "name": "settings"
+      },
+      {
+       "group": "",
+       "href": "/admin/greeting",
+       "icon": "file",
+       "label": "Greeting",
+       "name": "greeting"
+      },
+      {
+       "group": "Content",
+       "href": "/admin/stars/ratings",
+       "icon": "star",
+       "label": "Ratings",
+       "name": "stars/ratings"
+      }
+     ],
+     "messages": {
+      "auth.backToSignIn": "Back to sign in",
+      "auth.changePassword": "Change password",
+      "auth.changePasswordHint": "Other devices are signed out when the password changes.",
+      "auth.confirmPassword": "New password again",
+      "auth.currentPassword": "Current password",
+      "auth.currentWrong": "This is not your current password.",
+      "auth.email": "Email",
+      "auth.emailInvalid": "Enter an email address, such as name@example.com.",
+      "auth.emailRequired": "Enter your email.",
+      "auth.emailTaken": "Another account uses this email.",
+      "auth.failed": "This email and password don't match an account.",
+      "auth.forgot": "Forgot your password?",
+      "auth.forgotHint": "Enter the email of your account, and we will send you a link to choose a new password.",
+      "auth.forgotTitle": "Reset your password",
+      "auth.hidePassword": "Hide password",
+      "auth.linkSent": "If this email has an account, a link to reset its password is on its way.",
+      "auth.name": "Name",
+      "auth.nameLong": "Use at most 255 characters.",
+      "auth.nameRequired": "Enter your name.",
+      "auth.newPassword": "New password",
+      "auth.password": "Password",
+      "auth.passwordLong": "Use at most 200 characters.",
+      "auth.passwordMismatch": "The two passwords are not the same.",
+      "auth.passwordRequired": "Enter your password.",
+      "auth.passwordReset": "Your password is changed. Sign in with it.",
+      "auth.passwordSaved": "Your password is changed.",
+      "auth.passwordShort": "Use at least 8 characters.",
+      "auth.profile": "Profile",
+      "auth.profileHint": "Your name and email, as the panel shows them.",
+      "auth.profileSaved": "Your profile is saved.",
+      "auth.remember": "Keep me signed in",
+      "auth.resetButton": "Save the password",
+      "auth.resetInvalid": "This link doesn't work any more. Ask for a new one.",
+      "auth.resetTitle": "Choose a new password",
+      "auth.sendLink": "Send the link",
+      "auth.showPassword": "Show password",
+      "auth.signIn": "Sign in",
+      "auth.signInTo": "Sign in to {name}",
+      "auth.tooMany": "Too many tries. Try again in {seconds} seconds.",
+      "dashboard.label": "Label",
+      "dashboard.noData": "No data yet.",
+      "dashboard.open": "Open",
+      "dashboard.other": "Other",
+      "dashboard.share": "Share",
+      "dashboard.showTable": "Show as table",
+      "dashboard.total": "Total",
+      "dashboard.value": "Value",
+      "dates.custom": "Choose dates",
+      "dates.from": "First day",
+      "dates.label": "Dates",
+      "dates.lastDays": "Last {days} days",
+      "dates.show": "Show",
+      "dates.thisMonth": "This month",
+      "dates.thisYear": "This year",
+      "dates.to": "Last day",
+      "dates.today": "Today",
+      "filters.countOn": "{count} on",
+      "filters.from": "From",
+      "filters.fromDate": "From {date}",
+      "filters.until": "Until",
+      "filters.untilDate": "Until {date}",
+      "form.actionDenied": "You may not do this to any of these records.",
+      "form.add": "Add",
+      "form.addItem": "Add item",
+      "form.addRow": "Add row",
+      "form.added": "Added",
+      "form.all": "All",
+      "form.breadcrumb": "Breadcrumb",
+      "form.cancel": "Cancel",
+      "form.chooseFile": "Choose a file",
+      "form.chooseFiles": "Choose files",
+      "form.chosenCount": "{count} chosen",
+      "form.chosenOf": "{count} of {total}",
+      "form.cloneItem": "Duplicate",
+      "form.close": "Close",
+      "form.closeMessage": "Close message",
+      "form.collapseItem": "Collapse",
+      "form.conflictApplied": "Their changes are now in the form. Check it, then save again.",
+      "form.conflictCheckFields": "Check the marked fields, then save again.",
+      "form.create": "Create",
+      "form.createAnother": "Create \u0026 create another",
+      "form.createItem": "Create {label}",
+      "form.discard": "Discard",
+      "form.discardQuestion": "Discard your changes?",
+      "form.discardTitle": "Discard",
+      "form.done": "Done.",
+      "form.dragFile": "or drag it here",
+      "form.dragFiles": "or drag them here",
+      "form.edit": "Edit",
+      "form.editItem": "Edit {name}",
+      "form.empty": "(empty)",
+      "form.expandItem": "Expand",
+      "form.fileTooLarge": "{name} is larger than {max}.",
+      "form.hasErrors": "has errors",
+      "form.keyLabel": "Key",
+      "form.keyPlaceholder": "Key",
+      "form.markdownEmpty": "Nothing to preview.",
+      "form.markdownPreview": "Preview",
+      "form.markdownWrite": "Write",
+      "form.maxFiles": "At most {count} files.",
+      "form.maxFilesLimit": "Up to {count} files",
+      "form.maxSizeLimit": "Max {size}",
+      "form.moreAvailable": "More available",
+      "form.moreOptions": "Type to find more.",
+      "form.moveDown": "Move down",
+      "form.moveUp": "Move up",
+      "form.newOption": "New option",
+      "form.newQuoted": "New “{query}”",
+      "form.next": "Next",
+      "form.noOptions": "No options.",
+      "form.none": "None",
+      "form.options": "Options",
+      "form.optionsError": "Could not load the options.",
+      "form.otpDigit": "Digit {n} of {total}",
+      "form.previous": "Back",
+      "form.remove": "Remove",
+      "form.removeItem": "Remove {label}",
+      "form.removed": "Removed",
+      "form.repeaterItem": "Item #{n}",
+      "form.replaceFileNote": "Uploading replaces the current file.",
+      "form.requestFailed": "Request failed ({status})",
+      "form.save": "Save",
+      "form.saveChanges": "Save changes",
+      "form.saveSure": "Save these changes?",
+      "form.saved": "Saved.",
+      "form.savedCreateAnother": "Saved. Ready for the next one.",
+      "form.searchMore": "Type to search for more.",
+      "form.selectAll": "Select all",
+      "form.selectNone": "Select none",
+      "form.selectPlaceholder": "Select an option",
+      "form.showPassword": "Show password",
+      "form.sliderMax": "Maximum",
+      "form.sliderMin": "Minimum",
+      "form.tagsLimit": "Up to {count} tags",
+      "form.tagsPlaceholder": "Add a tag…",
+      "form.theySaved": "They saved:",
+      "form.uploading": "Uploading…",
+      "form.useTheirs": "Use theirs",
+      "form.valueLabel": "Value",
+      "form.valuePlaceholder": "Value",
+      "form.view": "View",
+      "form.wizardSteps": "Steps",
+      "form.wrapLines": "Wrap lines",
+      "infolist.empty": "—",
+      "infolist.title": "Details",
+      "nav.dashboard": "Dashboard",
+      "nav.logout": "Log out",
+      "nav.main": "Main",
+      "nav.narrow": "Narrow menu",
+      "nav.open": "Open menu",
+      "nav.widen": "Widen menu",
+      "notifications.empty": "No notifications",
+      "notifications.emptyHint": "New ones appear here.",
+      "notifications.markAll": "Mark all as read",
+      "notifications.markOne": "Mark as read",
+      "notifications.title": "Notifications",
+      "notifications.unread": "Notifications, {count} unread",
+      "notifications.unreadTag": "(unread)",
+      "page.goHome": "Go to the start",
+      "page.loading": "Loading…",
+      "page.noResources": "No resources yet.",
+      "page.notFound": "Page not found",
+      "page.notFoundBody": "This page does not exist, or you may not open it.",
+      "page.notFoundHint": "Nothing is at this address.",
+      "page.pluginError": "This plugin does not work right now.",
+      "page.serverError": "Something went wrong on the server. Please try again.",
+      "page.sessionExpired": "Your session has expired. Reload the page and try again.",
+      "page.signIn": "Sign in",
+      "page.signedOut": "Please sign in again.",
+      "page.tryAgain": "Try again",
+      "page.wentWrong": "Something went wrong.",
+      "picker.date": "Choose a date",
+      "picker.dateTime": "Choose a date and time",
+      "picker.done": "Done",
+      "picker.hour": "Hour",
+      "picker.minute": "Minute",
+      "picker.nextMonth": "Next month",
+      "picker.none": "none chosen",
+      "picker.prevMonth": "Previous month",
+      "picker.second": "Second",
+      "relations.empty": "No related records.",
+      "relations.tabs": "Related records",
+      "relations.title": "Relations",
+      "rich.bold": "Bold",
+      "rich.bulletList": "Bullet list",
+      "rich.clear": "Clear formatting",
+      "rich.code": "Code",
+      "rich.h2": "Heading 2",
+      "rich.h3": "Heading 3",
+      "rich.italic": "Italic",
+      "rich.link": "Link",
+      "rich.linkPrompt": "Enter URL",
+      "rich.orderedList": "Numbered list",
+      "rich.quote": "Blockquote",
+      "rich.redo": "Redo",
+      "rich.strike": "Strikethrough",
+      "rich.toolbar": "Formatting toolbar",
+      "rich.underline": "Underline",
+      "rich.undo": "Undo",
+      "roles.affects": "People with this role: {count}",
+      "roles.canDo": "What they can do ({count})",
+      "roles.chooseFromList": "Choose roles from the list.",
+      "roles.endPreview": "End preview",
+      "roles.key": "Key",
+      "roles.locked": "You can't change it",
+      "roles.lockedRole": "It has permissions you don't have.",
+      "roles.name": "Name",
+      "roles.nameTaken": "A role with this key already exists.",
+      "roles.needsLabel": "A role needs a label.",
+      "roles.needsName": "A role needs a name.",
+      "roles.none": "No roles yet.",
+      "roles.nothingHeld": "They can't do anything in the panel yet.",
+      "roles.ownRoles": "You can't change your own roles.",
+      "roles.people": "People",
+      "roles.permissions": "Permissions",
+      "roles.preview": "See the panel as this role",
+      "roles.previewOnly": "This is a preview; nothing is saved.",
+      "roles.previewing": "You are looking at the panel as {role}. This is a preview; nothing is saved.",
+      "roles.superAll": "A super admin: they can do everything, whatever their roles.",
+      "roles.title": "Roles",
+      "roles.unknownPermission": "There is no permission {name}.",
+      "search.empty": "Nothing found.",
+      "search.label": "Search",
+      "search.minChars": "Type at least two letters.",
+      "search.results": "Results",
+      "server.changed": "Someone else changed this record.",
+      "server.chooseAtMost": "Choose at most 500 records, or all of them.",
+      "server.chooseRecord": "Choose a record.",
+      "server.deleteManySure": "Delete the chosen records? This can't be undone.",
+      "server.deleteSure": "Delete this record? This can't be undone.",
+      "server.deleted": "Deleted.",
+      "server.deletedCount": "{count} deleted.",
+      "server.fileKind": "This kind of file is not accepted.",
+      "server.fileTooBig": "The file may be at most {size} KB.",
+      "server.formEmpty": "The form is empty.",
+      "server.hooks": "Hooks",
+      "server.lastBeforeFirst": "The last day is before the first.",
+      "server.manageRoles": "Manage roles",
+      "server.noFilter": "There is no such filter.",
+      "server.notDate": "This is not a date.",
+      "server.notFile": "This is not a file.",
+      "server.notJson": "The form must be sent as JSON.",
+      "server.notOption": "This is not one of the options.",
+      "server.notPage": "This is not a page.",
+      "server.notSize": "This is not one of the sizes.",
+      "server.notSortable": "This column can't be sorted.",
+      "server.onOrEmpty": "This is either on or empty.",
+      "server.searchTooLong": "Search for 100 letters at most.",
+      "server.tenYears": "This is more than 10 years.",
+      "server.tooManyFiles": "These are too many files.",
+      "server.tooManyRecords": "These are more than 5000 records. Filter them first.",
+      "server.tooManyValues": "These are too many values.",
+      "server.topbar": "Topbar",
+      "server.twoDates": "This needs two dates.",
+      "server.update": "Update",
+      "server.uploadAgain": "Upload the file again.",
+      "table.actions": "Actions",
+      "table.activeFilters": "Active filters",
+      "table.any": "Any",
+      "table.applyFilters": "Apply",
+      "table.bulkSkipped": "{count} skipped, because you may not do this to them.",
+      "table.chosenRegion": "Chosen records",
+      "table.clear": "Clear",
+      "table.columns": "Columns",
+      "table.copied": "Copied",
+      "table.copy": "Copy",
+      "table.copyFailed": "Could not copy",
+      "table.created": "Created.",
+      "table.delete": "Delete",
+      "table.dragRow": "Drag to reorder row {id}",
+      "table.edit": "Edit",
+      "table.empty": "Nothing found.",
+      "table.exportCsv": "Export CSV",
+      "table.filters": "Filters",
+      "table.groupAsc": "Ascending",
+      "table.groupBy": "Group by",
+      "table.groupCollapse": "Collapse group {name}",
+      "table.groupDesc": "Descending",
+      "table.groupEmpty": "(empty)",
+      "table.groupExpand": "Expand group {name}",
+      "table.groupNone": "None",
+      "table.importChooseFile": "Choose CSV file",
+      "table.importCsv": "Import CSV",
+      "table.importDropHint": "or drag and drop a .csv file here",
+      "table.importErrors": "Row errors",
+      "table.importExpectedColumns": "Expected columns",
+      "table.importFailed": "{count} failed",
+      "table.importImported": "{count} imported",
+      "table.importMessage": "Error",
+      "table.importRequired": "Required",
+      "table.importRow": "Row",
+      "table.importStart": "Import",
+      "table.importTitle": "Import {label}",
+      "table.importUploading": "Importing…",
+      "table.moreActions": "More actions",
+      "table.moveRowDown": "Move row down",
+      "table.moveRowUp": "Move row up",
+      "table.new": "New",
+      "table.nextPage": "Next page",
+      "table.no": "No",
+      "table.pageN": "Page {page}",
+      "table.pages": "Pages",
+      "table.perPage": "Per page",
+      "table.prevPage": "Previous page",
+      "table.removeAll": "Remove all",
+      "table.removeFilter": "Remove filter {label}",
+      "table.reorder": "Reorder",
+      "table.reorderDone": "Done reordering",
+      "table.reorderSaved": "Order updated.",
+      "table.reset": "Reset",
+      "table.selectAll": "Select all {total}",
+      "table.selectPage": "Select all on this page",
+      "table.selectRow": "Select record {id}",
+      "table.selected": "{count} selected",
+      "table.selectedAll": "All {total} records selected",
+      "table.showing": "Showing {from} to {to} of {total}",
+      "table.sorting": "Sorting",
+      "table.tabs": "Tabs",
+      "table.view": "View",
+      "table.yes": "Yes",
+      "tenant.label": "Workspace",
+      "tenant.switch": "Switch workspace",
+      "theme.dark": "Dark",
+      "theme.label": "Theme",
+      "theme.light": "Light",
+      "theme.system": "System",
+      "theme.toDark": "Dark mode",
+      "theme.toLight": "Light mode",
+      "user.menu": "User menu"
+     },
+     "name": "Larakit",
+     "notifications": {
+      "poll": 30
+     },
+     "parts": {},
+     "plugins": [
+      {
+       "bars": [
+        "ratings"
+       ],
+       "hooks": [],
+       "id": "stars",
+       "name": "Stars",
+       "replaces": [
+        "empty"
+       ],
+       "ui": true,
+       "version": "0.1.0"
+      }
+     ],
+     "protocol": 2,
+     "theme": {
+      "dark": {},
+      "light": {},
+      "mode": "system",
+      "preset": "ink",
+      "tokens": {}
+     },
+     "user": {
+      "avatar": "",
+      "detail": "ada@example.com",
+      "name": "Ada Lovelace"
+     },
+     "userMenu": [
+      {
+       "href": "https://larakit.com",
+       "icon": "globe",
+       "label": "Website",
+       "post": false
+      },
+      {
+       "href": "/admin/api/plugins/stars/thanks",
+       "icon": "heart",
+       "label": "Say thanks",
+       "post": true
+      }
+     ]
+    },
+    "modal": null,
+    "path": "/admin",
+    "query": {
+     "filters": {},
+     "perPage": "10",
+     "sort": "-title"
+    },
+    "screen": {
+     "actions": [
+      {
+       "confirm": "",
+       "danger": false,
+       "form": [
+        {
+         "key": "text",
+         "label": "Note",
+         "look": {
+          "required": true
+         },
+         "type": "textarea"
+        }
+       ],
+       "icon": "edit",
+       "label": "Note",
+       "name": "note"
+      },
+      {
+       "confirm": "Delete this record? This can't be undone.",
+       "danger": true,
+       "icon": "trash",
+       "label": "Delete",
+       "name": "delete"
+      }
+     ],
+     "badge": true,
+     "bulk": [
+      {
+       "confirm": "",
+       "danger": false,
+       "icon": "",
+       "label": "Publish",
+       "name": "publish"
+      },
+      {
+       "confirm": "Delete the chosen records? This can't be undone.",
+       "danger": true,
+       "icon": "trash",
+       "label": "Delete",
+       "name": "delete"
+      }
+     ],
+     "canCreate": true,
+     "columns": [
+      {
+       "key": "title",
+       "label": "Title",
+       "searchable": true,
+       "sortable": true,
+       "type": "text"
+      },
+      {
+       "key": "user.name",
+       "label": "Author",
+       "searchable": true,
+       "sortable": true,
+       "type": "text"
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "look": {
+        "colors": {
+         "draft": "warning",
+         "published": "success"
+        }
+       },
+       "searchable": false,
+       "sortable": true,
+       "type": "badge"
+      },
+      {
+       "key": "group",
+       "label": "Group",
+       "look": {
+        "toggleable": true
+       },
+       "searchable": true,
+       "sortable": true,
+       "type": "text"
+      },
+      {
+       "key": "rating",
+       "label": "Rating",
+       "props": {
+        "max": 5
+       },
+       "searchable": false,
+       "sortable": true,
+       "type": "stars/stars"
+      },
+      {
+       "key": "created_at",
+       "label": "Created",
+       "look": {
+        "format": "datetime",
+        "hidden": true,
+        "noWrap": true,
+        "toggleable": true
+       },
+       "searchable": false,
+       "sortable": false,
+       "type": "text"
+      },
+      {
+       "key": "category",
+       "label": "Category",
+       "look": {
+        "description": true,
+        "hidden": true,
+        "placeholder": "None",
+        "toggleable": true
+       },
+       "searchable": false,
+       "sortable": false,
+       "type": "text"
+      },
+      {
+       "key": "internal",
+       "label": "Internal",
+       "look": {
+        "hidden": true,
+        "toggleable": true
+       },
+       "searchable": false,
+       "sortable": false,
+       "type": "text"
+      },
+      {
+       "key": "cover",
+       "label": "Cover",
+       "look": {
+        "toggleable": true
+       },
+       "searchable": false,
+       "sortable": false,
+       "type": "image"
+      }
+     ],
+     "fields": [
+      {
+       "key": "title",
+       "label": "Title",
+       "type": "text"
+      },
+      {
+       "default": "1",
+       "key": "user_id",
+       "label": "Author",
+       "select": {
+        "remote": true,
+        "searchable": true
+       },
+       "type": "select"
+      },
+      {
+       "default": "draft",
+       "key": "status",
+       "label": "Status",
+       "options": [
+        {
+         "description": "Only you can see it",
+         "label": "Draft",
+         "value": "draft"
+        },
+        {
+         "description": "Everyone can read it",
+         "label": "Published",
+         "value": "published"
+        },
+        {
+         "description": "Not possible yet",
+         "disabled": true,
+         "label": "Archived",
+         "value": "archived"
+        }
+       ],
+       "type": "select"
+      },
+      {
+       "key": "category",
+       "label": "Category",
+       "options": [
+        {
+         "group": "Articles",
+         "label": "Guide",
+         "value": "guide"
+        },
+        {
+         "group": "Articles",
+         "label": "Story",
+         "value": "story"
+        },
+        {
+         "group": "Releases",
+         "label": "Bug fix",
+         "value": "fix"
+        },
+        {
+         "group": "Releases",
+         "label": "New feature",
+         "value": "feature"
+        }
+       ],
+       "select": {
+        "clearable": true,
+        "placeholder": "No category",
+        "searchable": true
+       },
+       "type": "select"
+      },
+      {
+       "key": "tags",
+       "label": "Tags",
+       "options": [
+        {
+         "label": "go",
+         "value": "go"
+        },
+        {
+         "label": "rust",
+         "value": "rust"
+        },
+        {
+         "label": "php",
+         "value": "php"
+        },
+        {
+         "label": "design",
+         "value": "design"
+        },
+        {
+         "label": "speed",
+         "value": "speed"
+        },
+        {
+         "label": "security",
+         "value": "security"
+        }
+       ],
+       "select": {
+        "maxItems": 3,
+        "multiple": true,
+        "searchable": true
+       },
+       "type": "select"
+      },
+      {
+       "key": "topics",
+       "label": "Topics",
+       "select": {
+        "create": {
+         "fields": [
+          {
+           "key": "name",
+           "label": "Name",
+           "type": "text"
+          }
+         ]
+        },
+        "maxItems": 5,
+        "multiple": true,
+        "remote": true,
+        "searchable": true
+       },
+       "type": "select"
+      },
+      {
+       "key": "note",
+       "label": "Publishing note",
+       "type": "textarea",
+       "visibleWhen": [
+        {
+         "field": "status",
+         "values": [
+          "published"
+         ]
+        }
+       ]
+      },
+      {
+       "key": "rating",
+       "label": "Rating",
+       "props": {
+        "max": 5
+       },
+       "type": "stars/stars"
+      },
+      {
+       "file": {
+        "accept": [
+         "image/jpeg",
+         "image/png",
+         "image/gif",
+         "image/webp"
+        ],
+        "image": true,
+        "maxSize": 2048
+       },
+       "key": "cover",
+       "label": "Cover",
+       "type": "file"
+      },
+      {
+       "key": "featured",
+       "label": "Featured",
+       "look": {
+        "helper": "Shown first on the home page.",
+        "onColor": "success"
+       },
+       "type": "toggle"
+      },
+      {
+       "default": 0,
+       "key": "priority",
+       "label": "Priority",
+       "look": {
+        "input": "number",
+        "max": 10,
+        "min": 0,
+        "step": 1,
+        "suffix": "of 10"
+       },
+       "type": "text",
+       "visibleWhen": [
+        {
+         "field": "featured",
+         "values": [
+          "true"
+         ]
+        }
+       ]
+      },
+      {
+       "default": "everyone",
+       "key": "visibility",
+       "label": "Visible to",
+       "options": [
+        {
+         "description": "Also without an account",
+         "label": "Everyone",
+         "value": "everyone"
+        },
+        {
+         "label": "Members",
+         "value": "members"
+        },
+        {
+         "disabled": true,
+         "label": "Nobody",
+         "value": "nobody"
+        }
+       ],
+       "type": "radio"
+      },
+      {
+       "default": "narrow",
+       "key": "layout",
+       "label": "Layout",
+       "look": {
+        "colors": {
+         "wide": "info"
+        },
+        "grouped": true
+       },
+       "options": [
+        {
+         "label": "narrow",
+         "value": "narrow"
+        },
+        {
+         "label": "wide",
+         "value": "wide"
+        }
+       ],
+       "type": "buttons"
+      },
+      {
+       "key": "publish_on",
+       "label": "Publish on",
+       "requiredWhen": [
+        {
+         "field": "featured",
+         "values": [
+          "true"
+         ]
+        }
+       ],
+       "type": "date"
+      },
+      {
+       "key": "remind_at",
+       "label": "Remind at",
+       "look": {
+        "hint": "Your time"
+       },
+       "type": "datetime"
+      },
+      {
+       "disabledOn": [
+        "edit"
+       ],
+       "key": "code",
+       "label": "Code",
+       "look": {
+        "copyable": true,
+        "mask": "aa-999",
+        "placeholder": "AB-123"
+       },
+       "type": "text"
+      },
+      {
+       "key": "pass",
+       "label": "Password",
+       "look": {
+        "autocomplete": "new-password",
+        "input": "password",
+        "revealable": true,
+        "span": -1
+       },
+       "type": "text"
+      }
+     ],
+     "filters": [
+      {
+       "key": "status",
+       "label": "Status",
+       "options": [
+        {
+         "label": "Draft",
+         "value": "draft"
+        },
+        {
+         "label": "Published",
+         "value": "published"
+        }
+       ],
+       "select": {
+        "clearable": true
+       },
+       "type": "select"
+      },
+      {
+       "key": "rating",
+       "label": "Rating",
+       "options": [
+        {
+         "label": "None",
+         "value": "0"
+        },
+        {
+         "label": "4 stars",
+         "value": "4"
+        },
+        {
+         "label": "5 stars",
+         "value": "5"
+        }
+       ],
+       "select": {
+        "clearable": true,
+        "multiple": true
+       },
+       "type": "select"
+      },
+      {
+       "key": "author",
+       "label": "Author",
+       "select": {
+        "clearable": true,
+        "remote": true,
+        "searchable": true
+       },
+       "type": "select"
+      },
+      {
+       "key": "created_at",
+       "label": "Created",
+       "type": "dates"
+      },
+      {
+       "key": "tags",
+       "label": "Tags",
+       "options": [
+        {
+         "label": "With tags",
+         "value": "yes"
+        },
+        {
+         "label": "Without tags",
+         "value": "no"
+        }
+       ],
+       "select": {
+        "clearable": true
+       },
+       "type": "select"
+      },
+      {
+       "key": "release",
+       "label": "Releases only",
+       "type": "toggle"
+      }
+     ],
+     "form": {
+      "items": [
+       {
+        "items": [
+         {
+          "heading": "Post",
+          "items": [
+           {
+            "field": "title"
+           },
+           {
+            "field": "user_id"
+           },
+           {
+            "field": "status"
+           },
+           {
+            "field": "category"
+           },
+           {
+            "field": "tags"
+           },
+           {
+            "field": "topics"
+           },
+           {
+            "field": "note"
+           },
+           {
+            "field": "rating"
+           },
+           {
+            "field": "cover"
+           }
+          ],
+          "type": "tab"
+         },
+         {
+          "heading": "Publishing",
+          "items": [
+           {
+            "collapsible": true,
+            "columns": 2,
+            "description": "When and to whom the post is shown",
+            "heading": "Publishing",
+            "items": [
+             {
+              "field": "featured"
+             },
+             {
+              "field": "priority"
+             },
+             {
+              "field": "visibility"
+             },
+             {
+              "field": "layout"
+             },
+             {
+              "field": "publish_on"
+             },
+             {
+              "field": "remind_at"
+             },
+             {
+              "field": "code"
+             },
+             {
+              "field": "pass"
+             },
+             {
+              "field": "internal"
+             }
+            ],
+            "span": -1,
+            "type": "section"
+           }
+          ],
+          "type": "tab"
+         }
+        ],
+        "type": "tabs"
+       }
+      ]
+     },
+     "group": "Content",
+     "headerActions": [
+      {
+       "confirm": "",
+       "danger": false,
+       "form": [
+        {
+         "key": "text",
+         "label": "Name",
+         "look": {
+          "required": true
+         },
+         "type": "text"
+        }
+       ],
+       "icon": "help",
+       "label": "Say hello",
+       "name": "hello"
+      }
+     ],
+     "icon": "file",
+     "label": "Posts",
+     "name": "posts",
+     "pageComponents": {
+      "edit": "posts/Edit"
+     },
+     "pages": [
+      {
+       "actions": [
+        {
+         "confirm": "",
+         "danger": false,
+         "icon": "",
+         "label": "Look",
+         "name": "look"
+        }
+       ],
+       "description": "What happened to the post.",
+       "group": "",
+       "icon": "clock",
+       "label": "History",
+       "name": "history",
+       "widgets": [
+        {
+         "label": "About",
+         "links": [],
+         "name": "about",
+         "poll": 0,
+         "screen": "",
+         "type": "stats",
+         "wide": false
+        }
+       ]
+      }
+     ],
+     "perPage": 25,
+     "perPages": [
+      10,
+      25,
+      50
+     ],
+     "sort": "",
+     "table": {
+      "empty": "No posts found",
+      "emptyDescription": "Try another search or fewer filters."
+     },
+     "view": true
+    },
+    "table": {
+     "data": [
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "release",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 30",
+        "user.name": "Linus"
+       },
+       "id": "30"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 29",
+        "user.name": "Ada"
+       },
+       "id": "29"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 28",
+        "user.name": "Ada"
+       },
+       "id": "28"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 27",
+        "user.name": "Ada"
+       },
+       "id": "27"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 26",
+        "user.name": "Ada"
+       },
+       "id": "26"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 25",
+        "user.name": "Ada"
+       },
+       "id": "25"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 24",
+        "user.name": "Ada"
+       },
+       "id": "24"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 23",
+        "user.name": "Ada"
+       },
+       "id": "23"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 22",
+        "user.name": "Ada"
+       },
+       "id": "22"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 21",
+        "user.name": "Ada"
+       },
+       "id": "21"
+      }
+     ],
+     "lastPage": 3,
+     "page": 1,
+     "total": 30
+    }
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/posts?perPage=10\u0026sort=-title",
+   "version": ""
+  }
+ },
+ {
+  "name": "edit modal, panel and screen held",
+  "path": "/posts/2/edit",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Resource/Index",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    },
+    "screen:*": {
+     "expiresAt": null,
+     "prop": "screen"
+    }
+   },
+   "props": {
+    "errors": {},
+    "head": "*",
+    "modal": {
+     "mode": "edit",
+     "record": {
+      "can": {
+       "actions": [
+        "note",
+        "delete"
+       ],
+       "bulk": [
+        "publish",
+        "delete"
+       ],
+       "update": true
+      },
+      "cells": {
+       "category": "",
+       "category:description": "",
+       "cover": "",
+       "created_at": "*",
+       "group": "news",
+       "internal": "kept",
+       "rating": "4",
+       "status": "published",
+       "title": "Post 02",
+       "user.name": "Ada"
+      },
+      "id": "2",
+      "values": {
+       "category": "",
+       "code": "",
+       "cover": "",
+       "featured": false,
+       "layout": "narrow",
+       "note": "",
+       "priority": 0,
+       "publish_on": null,
+       "rating": "4",
+       "remind_at": null,
+       "status": "published",
+       "tags": null,
+       "title": "Post 02",
+       "topics": [],
+       "user_id": 1,
+       "visibility": "everyone"
+      },
+      "version": "*"
+     }
+    },
+    "path": "/admin",
+    "query": {
+     "filters": {}
+    },
+    "table": {
+     "data": [
+      {
+       "can": {
+        "actions": [
+         "note"
+        ],
+        "bulk": [
+         "publish"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 01",
+        "user.name": "Ada"
+       },
+       "id": "1"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 02",
+        "user.name": "Ada"
+       },
+       "id": "2"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 03",
+        "user.name": "Ada"
+       },
+       "id": "3"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 04",
+        "user.name": "Ada"
+       },
+       "id": "4"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 05",
+        "user.name": "Ada"
+       },
+       "id": "5"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 06",
+        "user.name": "Ada"
+       },
+       "id": "6"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 07",
+        "user.name": "Ada"
+       },
+       "id": "7"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 08",
+        "user.name": "Ada"
+       },
+       "id": "8"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 09",
+        "user.name": "Ada"
+       },
+       "id": "9"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 10",
+        "user.name": "Ada"
+       },
+       "id": "10"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 11",
+        "user.name": "Ada"
+       },
+       "id": "11"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 12",
+        "user.name": "Ada"
+       },
+       "id": "12"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 13",
+        "user.name": "Ada"
+       },
+       "id": "13"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 14",
+        "user.name": "Ada"
+       },
+       "id": "14"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 15",
+        "user.name": "Ada"
+       },
+       "id": "15"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 16",
+        "user.name": "Ada"
+       },
+       "id": "16"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 17",
+        "user.name": "Ada"
+       },
+       "id": "17"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 18",
+        "user.name": "Ada"
+       },
+       "id": "18"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 19",
+        "user.name": "Ada"
+       },
+       "id": "19"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 20",
+        "user.name": "Ada"
+       },
+       "id": "20"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 21",
+        "user.name": "Ada"
+       },
+       "id": "21"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 22",
+        "user.name": "Ada"
+       },
+       "id": "22"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 23",
+        "user.name": "Ada"
+       },
+       "id": "23"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 24",
+        "user.name": "Ada"
+       },
+       "id": "24"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 25",
+        "user.name": "Ada"
+       },
+       "id": "25"
+      }
+     ],
+     "lastPage": 2,
+     "page": 1,
+     "total": 30
+    }
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/posts/2/edit",
+   "version": ""
+  }
+ },
+ {
+  "name": "table reload",
+  "path": "/posts?perPage=10\u0026search=Post+2",
+  "headers": {
+   "X-Inertia-Partial-Component": "larakit/Resource/Index",
+   "X-Inertia-Partial-Data": "table,query"
+  },
+  "page": {
+   "component": "larakit/Resource/Index",
+   "props": {
+    "errors": {},
+    "query": {
+     "filters": {},
+     "perPage": "10",
+     "search": "Post 2"
+    },
+    "table": {
+     "data": [
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 20",
+        "user.name": "Ada"
+       },
+       "id": "20"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 21",
+        "user.name": "Ada"
+       },
+       "id": "21"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 22",
+        "user.name": "Ada"
+       },
+       "id": "22"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 23",
+        "user.name": "Ada"
+       },
+       "id": "23"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 24",
+        "user.name": "Ada"
+       },
+       "id": "24"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 25",
+        "user.name": "Ada"
+       },
+       "id": "25"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 26",
+        "user.name": "Ada"
+       },
+       "id": "26"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 27",
+        "user.name": "Ada"
+       },
+       "id": "27"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 28",
+        "user.name": "Ada"
+       },
+       "id": "28"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 29",
+        "user.name": "Ada"
+       },
+       "id": "29"
+      }
+     ],
+     "lastPage": 1,
+     "page": 1,
+     "total": 10
+    }
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/posts?perPage=10\u0026search=Post+2",
+   "version": ""
+  }
+ },
+ {
+  "name": "dashboard",
+  "path": "",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Dashboard",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "dashboard": [
+     {
+      "label": "Overview",
+      "links": [],
+      "name": "overview",
+      "poll": 30,
+      "screen": "",
+      "type": "stats",
+      "wide": true
+     },
+     {
+      "label": "Posts by status",
+      "links": [],
+      "name": "by-status",
+      "poll": 0,
+      "screen": "",
+      "type": "bar",
+      "wide": false
+     },
+     {
+      "label": "New posts per day",
+      "links": [],
+      "name": "per-day",
+      "poll": 0,
+      "screen": "",
+      "type": "line",
+      "wide": false
+     },
+     {
+      "label": "New posts, this and the previous period",
+      "links": [],
+      "name": "trend",
+      "poll": 0,
+      "screen": "",
+      "type": "line",
+      "wide": false
+     },
+     {
+      "label": "Posts by author",
+      "links": [],
+      "name": "by-author",
+      "poll": 0,
+      "screen": "",
+      "type": "bar",
+      "wide": false
+     },
+     {
+      "label": "Latest posts",
+      "links": [],
+      "name": "latest",
+      "poll": 0,
+      "screen": "",
+      "type": "list",
+      "wide": true
+     },
+     {
+      "label": "Average rating",
+      "links": [],
+      "name": "stars-average",
+      "poll": 0,
+      "screen": "",
+      "type": "stars/average",
+      "wide": false
+     }
+    ],
+    "errors": {},
+    "head": "*",
+    "path": "/admin"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin",
+   "version": ""
+  }
+ },
+ {
+  "name": "view modal",
+  "path": "/posts/2",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Resource/Index",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    },
+    "screen:*": {
+     "expiresAt": null,
+     "prop": "screen"
+    }
+   },
+   "props": {
+    "errors": {},
+    "head": "*",
+    "modal": {
+     "mode": "view",
+     "record": {
+      "can": {
+       "actions": [
+        "note",
+        "delete"
+       ],
+       "bulk": [
+        "publish",
+        "delete"
+       ],
+       "update": true
+      },
+      "cells": {
+       "category": "",
+       "category:description": "",
+       "cover": "",
+       "created_at": "*",
+       "group": "news",
+       "internal": "kept",
+       "rating": "4",
+       "status": "published",
+       "title": "Post 02",
+       "user.name": "Ada"
+      },
+      "id": "2",
+      "values": {
+       "category": "",
+       "code": "",
+       "cover": "",
+       "featured": false,
+       "layout": "narrow",
+       "note": "",
+       "priority": 0,
+       "publish_on": null,
+       "rating": "4",
+       "remind_at": null,
+       "status": "published",
+       "tags": null,
+       "title": "Post 02",
+       "topics": [],
+       "user_id": 1,
+       "visibility": "everyone"
+      },
+      "version": "*"
+     }
+    },
+    "path": "/admin",
+    "query": {
+     "filters": {}
+    },
+    "table": {
+     "data": [
+      {
+       "can": {
+        "actions": [
+         "note"
+        ],
+        "bulk": [
+         "publish"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 01",
+        "user.name": "Ada"
+       },
+       "id": "1"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 02",
+        "user.name": "Ada"
+       },
+       "id": "2"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 03",
+        "user.name": "Ada"
+       },
+       "id": "3"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 04",
+        "user.name": "Ada"
+       },
+       "id": "4"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 05",
+        "user.name": "Ada"
+       },
+       "id": "5"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 06",
+        "user.name": "Ada"
+       },
+       "id": "6"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 07",
+        "user.name": "Ada"
+       },
+       "id": "7"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 08",
+        "user.name": "Ada"
+       },
+       "id": "8"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 09",
+        "user.name": "Ada"
+       },
+       "id": "9"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 10",
+        "user.name": "Ada"
+       },
+       "id": "10"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 11",
+        "user.name": "Ada"
+       },
+       "id": "11"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 12",
+        "user.name": "Ada"
+       },
+       "id": "12"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 13",
+        "user.name": "Ada"
+       },
+       "id": "13"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 14",
+        "user.name": "Ada"
+       },
+       "id": "14"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 15",
+        "user.name": "Ada"
+       },
+       "id": "15"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 16",
+        "user.name": "Ada"
+       },
+       "id": "16"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 17",
+        "user.name": "Ada"
+       },
+       "id": "17"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 18",
+        "user.name": "Ada"
+       },
+       "id": "18"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 19",
+        "user.name": "Ada"
+       },
+       "id": "19"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 20",
+        "user.name": "Ada"
+       },
+       "id": "20"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 21",
+        "user.name": "Ada"
+       },
+       "id": "21"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 22",
+        "user.name": "Ada"
+       },
+       "id": "22"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 23",
+        "user.name": "Ada"
+       },
+       "id": "23"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "4",
+        "status": "published",
+        "title": "Post 24",
+        "user.name": "Ada"
+       },
+       "id": "24"
+      },
+      {
+       "can": {
+        "actions": [
+         "note",
+         "delete"
+        ],
+        "bulk": [
+         "publish",
+         "delete"
+        ],
+        "update": true
+       },
+       "cells": {
+        "category": "",
+        "category:description": "",
+        "cover": "",
+        "created_at": "*",
+        "group": "news",
+        "internal": "kept",
+        "rating": "0",
+        "status": "draft",
+        "title": "Post 25",
+        "user.name": "Ada"
+       },
+       "id": "25"
+      }
+     ],
+     "lastPage": 2,
+     "page": 1,
+     "total": 30
+    }
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/posts/2",
+   "version": ""
+  }
+ },
+ {
+  "name": "page with widgets",
+  "path": "/reports",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "reports",
+    "errors": {},
+    "head": "*",
+    "page": {
+     "actions": [
+      {
+       "confirm": "",
+       "danger": false,
+       "form": [
+        {
+         "key": "text",
+         "label": "File name",
+         "look": {
+          "required": true
+         },
+         "type": "text"
+        }
+       ],
+       "icon": "download",
+       "label": "Export",
+       "name": "export"
+      }
+     ],
+     "description": "How the blog is doing.",
+     "group": "Content",
+     "icon": "chart",
+     "label": "Reports",
+     "name": "reports",
+     "widgets": [
+      {
+       "label": "Totals",
+       "links": [],
+       "name": "totals",
+       "poll": 0,
+       "screen": "",
+       "type": "stats",
+       "wide": false
+      },
+      {
+       "component": "widgets/Visits",
+       "label": "Visits",
+       "links": [],
+       "name": "visits",
+       "poll": 0,
+       "screen": "",
+       "type": "component",
+       "wide": true
+      }
+     ]
+    },
+    "path": "/admin"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/reports",
+   "version": ""
+  }
+ },
+ {
+  "name": "page with a form",
+  "path": "/settings",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "settings",
+    "errors": {},
+    "head": "*",
+    "page": {
+     "actions": [],
+     "description": "",
+     "form": {
+      "canSave": true,
+      "columns": 1,
+      "fields": [
+       {
+        "key": "name",
+        "label": "Blog name",
+        "look": {
+         "required": true
+        },
+        "type": "text"
+       },
+       {
+        "key": "open",
+        "label": "Open",
+        "type": "toggle"
+       },
+       {
+        "key": "about",
+        "label": "About",
+        "type": "rich"
+       },
+       {
+        "key": "links",
+        "label": "Links",
+        "look": {
+         "fields": [
+          {
+           "key": "title",
+           "label": "Link text",
+           "look": {
+            "required": true
+           },
+           "type": "text"
+          },
+          {
+           "key": "address",
+           "label": "Address",
+           "type": "text"
+          }
+         ]
+        },
+        "type": "repeater"
+       }
+      ],
+      "items": [
+       {
+        "columns": 2,
+        "heading": "General",
+        "items": [
+         {
+          "field": "name"
+         },
+         {
+          "field": "open"
+         }
+        ],
+        "type": "section"
+       },
+       {
+        "field": "about"
+       },
+       {
+        "field": "links"
+       }
+      ]
+     },
+     "group": "",
+     "icon": "gear",
+     "label": "Settings",
+     "name": "settings",
+     "widgets": []
+    },
+    "path": "/admin"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/settings",
+   "version": ""
+  }
+ },
+ {
+  "name": "page of a record",
+  "path": "/posts/2/history",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "posts/2/pages/history",
+    "back": {
+     "href": "/admin/posts",
+     "label": "Posts"
+    },
+    "errors": {},
+    "head": "*",
+    "page": {
+     "actions": [
+      {
+       "confirm": "",
+       "danger": false,
+       "icon": "",
+       "label": "Look",
+       "name": "look"
+      }
+     ],
+     "description": "What happened to the post.",
+     "group": "",
+     "icon": "clock",
+     "label": "History",
+     "name": "history",
+     "widgets": [
+      {
+       "label": "About",
+       "links": [],
+       "name": "about",
+       "poll": 0,
+       "screen": "",
+       "type": "stats",
+       "wide": false
+      }
+     ]
+    },
+    "path": "/admin",
+    "record": "2"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/posts/2/history",
+   "version": ""
+  }
+ },
+ {
+  "name": "page with a component",
+  "path": "/greeting",
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "greeting",
+    "data": {
+     "message": "Hello from the server"
+    },
+    "errors": {},
+    "head": "*",
+    "larakit": {
+     "dates": 7,
+     "dir": "ltr",
+     "icons": {},
+     "layout": {
+      "form": "dialog",
+      "groups": "fixed",
+      "loadingDelay": 150,
+      "nav": "side",
+      "topbar": "on",
+      "width": "full"
+     },
+     "links": [
+      {
+       "href": "https://larakit.com",
+       "icon": "help",
+       "label": "Help",
+       "post": false
+      }
+     ],
+     "locale": "en",
+     "logo": "",
+     "logoDark": "",
+     "menu": [
+      {
+       "group": "",
+       "href": "/admin",
+       "icon": "home",
+       "label": "Dashboard",
+       "name": "dashboard"
+      },
+      {
+       "badge": true,
+       "group": "Content",
+       "href": "/admin/posts",
+       "icon": "file",
+       "label": "Posts",
+       "name": "posts"
+      },
+      {
+       "group": "Content",
+       "href": "/admin/reports",
+       "icon": "chart",
+       "label": "Reports",
+       "name": "reports"
+      },
+      {
+       "group": "",
+       "href": "/admin/settings",
+       "icon": "gear",
+       "label": "Settings",
+       "name": "settings"
+      },
+      {
+       "group": "",
+       "href": "/admin/greeting",
+       "icon": "file",
+       "label": "Greeting",
+       "name": "greeting"
+      },
+      {
+       "group": "Content",
+       "href": "/admin/stars/ratings",
+       "icon": "star",
+       "label": "Ratings",
+       "name": "stars/ratings"
+      }
+     ],
+     "messages": {
+      "auth.backToSignIn": "Back to sign in",
+      "auth.changePassword": "Change password",
+      "auth.changePasswordHint": "Other devices are signed out when the password changes.",
+      "auth.confirmPassword": "New password again",
+      "auth.currentPassword": "Current password",
+      "auth.currentWrong": "This is not your current password.",
+      "auth.email": "Email",
+      "auth.emailInvalid": "Enter an email address, such as name@example.com.",
+      "auth.emailRequired": "Enter your email.",
+      "auth.emailTaken": "Another account uses this email.",
+      "auth.failed": "This email and password don't match an account.",
+      "auth.forgot": "Forgot your password?",
+      "auth.forgotHint": "Enter the email of your account, and we will send you a link to choose a new password.",
+      "auth.forgotTitle": "Reset your password",
+      "auth.hidePassword": "Hide password",
+      "auth.linkSent": "If this email has an account, a link to reset its password is on its way.",
+      "auth.name": "Name",
+      "auth.nameLong": "Use at most 255 characters.",
+      "auth.nameRequired": "Enter your name.",
+      "auth.newPassword": "New password",
+      "auth.password": "Password",
+      "auth.passwordLong": "Use at most 200 characters.",
+      "auth.passwordMismatch": "The two passwords are not the same.",
+      "auth.passwordRequired": "Enter your password.",
+      "auth.passwordReset": "Your password is changed. Sign in with it.",
+      "auth.passwordSaved": "Your password is changed.",
+      "auth.passwordShort": "Use at least 8 characters.",
+      "auth.profile": "Profile",
+      "auth.profileHint": "Your name and email, as the panel shows them.",
+      "auth.profileSaved": "Your profile is saved.",
+      "auth.remember": "Keep me signed in",
+      "auth.resetButton": "Save the password",
+      "auth.resetInvalid": "This link doesn't work any more. Ask for a new one.",
+      "auth.resetTitle": "Choose a new password",
+      "auth.sendLink": "Send the link",
+      "auth.showPassword": "Show password",
+      "auth.signIn": "Sign in",
+      "auth.signInTo": "Sign in to {name}",
+      "auth.tooMany": "Too many tries. Try again in {seconds} seconds.",
+      "dashboard.label": "Label",
+      "dashboard.noData": "No data yet.",
+      "dashboard.open": "Open",
+      "dashboard.other": "Other",
+      "dashboard.share": "Share",
+      "dashboard.showTable": "Show as table",
+      "dashboard.total": "Total",
+      "dashboard.value": "Value",
+      "dates.custom": "Choose dates",
+      "dates.from": "First day",
+      "dates.label": "Dates",
+      "dates.lastDays": "Last {days} days",
+      "dates.show": "Show",
+      "dates.thisMonth": "This month",
+      "dates.thisYear": "This year",
+      "dates.to": "Last day",
+      "dates.today": "Today",
+      "filters.countOn": "{count} on",
+      "filters.from": "From",
+      "filters.fromDate": "From {date}",
+      "filters.until": "Until",
+      "filters.untilDate": "Until {date}",
+      "form.actionDenied": "You may not do this to any of these records.",
+      "form.add": "Add",
+      "form.addItem": "Add item",
+      "form.addRow": "Add row",
+      "form.added": "Added",
+      "form.all": "All",
+      "form.breadcrumb": "Breadcrumb",
+      "form.cancel": "Cancel",
+      "form.chooseFile": "Choose a file",
+      "form.chooseFiles": "Choose files",
+      "form.chosenCount": "{count} chosen",
+      "form.chosenOf": "{count} of {total}",
+      "form.cloneItem": "Duplicate",
+      "form.close": "Close",
+      "form.closeMessage": "Close message",
+      "form.collapseItem": "Collapse",
+      "form.conflictApplied": "Their changes are now in the form. Check it, then save again.",
+      "form.conflictCheckFields": "Check the marked fields, then save again.",
+      "form.create": "Create",
+      "form.createAnother": "Create \u0026 create another",
+      "form.createItem": "Create {label}",
+      "form.discard": "Discard",
+      "form.discardQuestion": "Discard your changes?",
+      "form.discardTitle": "Discard",
+      "form.done": "Done.",
+      "form.dragFile": "or drag it here",
+      "form.dragFiles": "or drag them here",
+      "form.edit": "Edit",
+      "form.editItem": "Edit {name}",
+      "form.empty": "(empty)",
+      "form.expandItem": "Expand",
+      "form.fileTooLarge": "{name} is larger than {max}.",
+      "form.hasErrors": "has errors",
+      "form.keyLabel": "Key",
+      "form.keyPlaceholder": "Key",
+      "form.markdownEmpty": "Nothing to preview.",
+      "form.markdownPreview": "Preview",
+      "form.markdownWrite": "Write",
+      "form.maxFiles": "At most {count} files.",
+      "form.maxFilesLimit": "Up to {count} files",
+      "form.maxSizeLimit": "Max {size}",
+      "form.moreAvailable": "More available",
+      "form.moreOptions": "Type to find more.",
+      "form.moveDown": "Move down",
+      "form.moveUp": "Move up",
+      "form.newOption": "New option",
+      "form.newQuoted": "New “{query}”",
+      "form.next": "Next",
+      "form.noOptions": "No options.",
+      "form.none": "None",
+      "form.options": "Options",
+      "form.optionsError": "Could not load the options.",
+      "form.otpDigit": "Digit {n} of {total}",
+      "form.previous": "Back",
+      "form.remove": "Remove",
+      "form.removeItem": "Remove {label}",
+      "form.removed": "Removed",
+      "form.repeaterItem": "Item #{n}",
+      "form.replaceFileNote": "Uploading replaces the current file.",
+      "form.requestFailed": "Request failed ({status})",
+      "form.save": "Save",
+      "form.saveChanges": "Save changes",
+      "form.saveSure": "Save these changes?",
+      "form.saved": "Saved.",
+      "form.savedCreateAnother": "Saved. Ready for the next one.",
+      "form.searchMore": "Type to search for more.",
+      "form.selectAll": "Select all",
+      "form.selectNone": "Select none",
+      "form.selectPlaceholder": "Select an option",
+      "form.showPassword": "Show password",
+      "form.sliderMax": "Maximum",
+      "form.sliderMin": "Minimum",
+      "form.tagsLimit": "Up to {count} tags",
+      "form.tagsPlaceholder": "Add a tag…",
+      "form.theySaved": "They saved:",
+      "form.uploading": "Uploading…",
+      "form.useTheirs": "Use theirs",
+      "form.valueLabel": "Value",
+      "form.valuePlaceholder": "Value",
+      "form.view": "View",
+      "form.wizardSteps": "Steps",
+      "form.wrapLines": "Wrap lines",
+      "infolist.empty": "—",
+      "infolist.title": "Details",
+      "nav.dashboard": "Dashboard",
+      "nav.logout": "Log out",
+      "nav.main": "Main",
+      "nav.narrow": "Narrow menu",
+      "nav.open": "Open menu",
+      "nav.widen": "Widen menu",
+      "notifications.empty": "No notifications",
+      "notifications.emptyHint": "New ones appear here.",
+      "notifications.markAll": "Mark all as read",
+      "notifications.markOne": "Mark as read",
+      "notifications.title": "Notifications",
+      "notifications.unread": "Notifications, {count} unread",
+      "notifications.unreadTag": "(unread)",
+      "page.goHome": "Go to the start",
+      "page.loading": "Loading…",
+      "page.noResources": "No resources yet.",
+      "page.notFound": "Page not found",
+      "page.notFoundBody": "This page does not exist, or you may not open it.",
+      "page.notFoundHint": "Nothing is at this address.",
+      "page.pluginError": "This plugin does not work right now.",
+      "page.serverError": "Something went wrong on the server. Please try again.",
+      "page.sessionExpired": "Your session has expired. Reload the page and try again.",
+      "page.signIn": "Sign in",
+      "page.signedOut": "Please sign in again.",
+      "page.tryAgain": "Try again",
+      "page.wentWrong": "Something went wrong.",
+      "picker.date": "Choose a date",
+      "picker.dateTime": "Choose a date and time",
+      "picker.done": "Done",
+      "picker.hour": "Hour",
+      "picker.minute": "Minute",
+      "picker.nextMonth": "Next month",
+      "picker.none": "none chosen",
+      "picker.prevMonth": "Previous month",
+      "picker.second": "Second",
+      "relations.empty": "No related records.",
+      "relations.tabs": "Related records",
+      "relations.title": "Relations",
+      "rich.bold": "Bold",
+      "rich.bulletList": "Bullet list",
+      "rich.clear": "Clear formatting",
+      "rich.code": "Code",
+      "rich.h2": "Heading 2",
+      "rich.h3": "Heading 3",
+      "rich.italic": "Italic",
+      "rich.link": "Link",
+      "rich.linkPrompt": "Enter URL",
+      "rich.orderedList": "Numbered list",
+      "rich.quote": "Blockquote",
+      "rich.redo": "Redo",
+      "rich.strike": "Strikethrough",
+      "rich.toolbar": "Formatting toolbar",
+      "rich.underline": "Underline",
+      "rich.undo": "Undo",
+      "roles.affects": "People with this role: {count}",
+      "roles.canDo": "What they can do ({count})",
+      "roles.chooseFromList": "Choose roles from the list.",
+      "roles.endPreview": "End preview",
+      "roles.key": "Key",
+      "roles.locked": "You can't change it",
+      "roles.lockedRole": "It has permissions you don't have.",
+      "roles.name": "Name",
+      "roles.nameTaken": "A role with this key already exists.",
+      "roles.needsLabel": "A role needs a label.",
+      "roles.needsName": "A role needs a name.",
+      "roles.none": "No roles yet.",
+      "roles.nothingHeld": "They can't do anything in the panel yet.",
+      "roles.ownRoles": "You can't change your own roles.",
+      "roles.people": "People",
+      "roles.permissions": "Permissions",
+      "roles.preview": "See the panel as this role",
+      "roles.previewOnly": "This is a preview; nothing is saved.",
+      "roles.previewing": "You are looking at the panel as {role}. This is a preview; nothing is saved.",
+      "roles.superAll": "A super admin: they can do everything, whatever their roles.",
+      "roles.title": "Roles",
+      "roles.unknownPermission": "There is no permission {name}.",
+      "search.empty": "Nothing found.",
+      "search.label": "Search",
+      "search.minChars": "Type at least two letters.",
+      "search.results": "Results",
+      "server.changed": "Someone else changed this record.",
+      "server.chooseAtMost": "Choose at most 500 records, or all of them.",
+      "server.chooseRecord": "Choose a record.",
+      "server.deleteManySure": "Delete the chosen records? This can't be undone.",
+      "server.deleteSure": "Delete this record? This can't be undone.",
+      "server.deleted": "Deleted.",
+      "server.deletedCount": "{count} deleted.",
+      "server.fileKind": "This kind of file is not accepted.",
+      "server.fileTooBig": "The file may be at most {size} KB.",
+      "server.formEmpty": "The form is empty.",
+      "server.hooks": "Hooks",
+      "server.lastBeforeFirst": "The last day is before the first.",
+      "server.manageRoles": "Manage roles",
+      "server.noFilter": "There is no such filter.",
+      "server.notDate": "This is not a date.",
+      "server.notFile": "This is not a file.",
+      "server.notJson": "The form must be sent as JSON.",
+      "server.notOption": "This is not one of the options.",
+      "server.notPage": "This is not a page.",
+      "server.notSize": "This is not one of the sizes.",
+      "server.notSortable": "This column can't be sorted.",
+      "server.onOrEmpty": "This is either on or empty.",
+      "server.searchTooLong": "Search for 100 letters at most.",
+      "server.tenYears": "This is more than 10 years.",
+      "server.tooManyFiles": "These are too many files.",
+      "server.tooManyRecords": "These are more than 5000 records. Filter them first.",
+      "server.tooManyValues": "These are too many values.",
+      "server.topbar": "Topbar",
+      "server.twoDates": "This needs two dates.",
+      "server.update": "Update",
+      "server.uploadAgain": "Upload the file again.",
+      "table.actions": "Actions",
+      "table.activeFilters": "Active filters",
+      "table.any": "Any",
+      "table.applyFilters": "Apply",
+      "table.bulkSkipped": "{count} skipped, because you may not do this to them.",
+      "table.chosenRegion": "Chosen records",
+      "table.clear": "Clear",
+      "table.columns": "Columns",
+      "table.copied": "Copied",
+      "table.copy": "Copy",
+      "table.copyFailed": "Could not copy",
+      "table.created": "Created.",
+      "table.delete": "Delete",
+      "table.dragRow": "Drag to reorder row {id}",
+      "table.edit": "Edit",
+      "table.empty": "Nothing found.",
+      "table.exportCsv": "Export CSV",
+      "table.filters": "Filters",
+      "table.groupAsc": "Ascending",
+      "table.groupBy": "Group by",
+      "table.groupCollapse": "Collapse group {name}",
+      "table.groupDesc": "Descending",
+      "table.groupEmpty": "(empty)",
+      "table.groupExpand": "Expand group {name}",
+      "table.groupNone": "None",
+      "table.importChooseFile": "Choose CSV file",
+      "table.importCsv": "Import CSV",
+      "table.importDropHint": "or drag and drop a .csv file here",
+      "table.importErrors": "Row errors",
+      "table.importExpectedColumns": "Expected columns",
+      "table.importFailed": "{count} failed",
+      "table.importImported": "{count} imported",
+      "table.importMessage": "Error",
+      "table.importRequired": "Required",
+      "table.importRow": "Row",
+      "table.importStart": "Import",
+      "table.importTitle": "Import {label}",
+      "table.importUploading": "Importing…",
+      "table.moreActions": "More actions",
+      "table.moveRowDown": "Move row down",
+      "table.moveRowUp": "Move row up",
+      "table.new": "New",
+      "table.nextPage": "Next page",
+      "table.no": "No",
+      "table.pageN": "Page {page}",
+      "table.pages": "Pages",
+      "table.perPage": "Per page",
+      "table.prevPage": "Previous page",
+      "table.removeAll": "Remove all",
+      "table.removeFilter": "Remove filter {label}",
+      "table.reorder": "Reorder",
+      "table.reorderDone": "Done reordering",
+      "table.reorderSaved": "Order updated.",
+      "table.reset": "Reset",
+      "table.selectAll": "Select all {total}",
+      "table.selectPage": "Select all on this page",
+      "table.selectRow": "Select record {id}",
+      "table.selected": "{count} selected",
+      "table.selectedAll": "All {total} records selected",
+      "table.showing": "Showing {from} to {to} of {total}",
+      "table.sorting": "Sorting",
+      "table.tabs": "Tabs",
+      "table.view": "View",
+      "table.yes": "Yes",
+      "tenant.label": "Workspace",
+      "tenant.switch": "Switch workspace",
+      "theme.dark": "Dark",
+      "theme.label": "Theme",
+      "theme.light": "Light",
+      "theme.system": "System",
+      "theme.toDark": "Dark mode",
+      "theme.toLight": "Light mode",
+      "user.menu": "User menu"
+     },
+     "name": "Larakit",
+     "notifications": {
+      "poll": 30
+     },
+     "parts": {},
+     "plugins": [
+      {
+       "bars": [
+        "ratings"
+       ],
+       "hooks": [],
+       "id": "stars",
+       "name": "Stars",
+       "replaces": [
+        "empty"
+       ],
+       "ui": true,
+       "version": "0.1.0"
+      }
+     ],
+     "protocol": 2,
+     "theme": {
+      "dark": {},
+      "light": {},
+      "mode": "system",
+      "preset": "ink",
+      "tokens": {}
+     },
+     "user": {
+      "avatar": "",
+      "detail": "ada@example.com",
+      "name": "Ada Lovelace"
+     },
+     "userMenu": [
+      {
+       "href": "https://larakit.com",
+       "icon": "globe",
+       "label": "Website",
+       "post": false
+      },
+      {
+       "href": "/admin/api/plugins/stars/thanks",
+       "icon": "heart",
+       "label": "Say thanks",
+       "post": true
+      }
+     ]
+    },
+    "page": {
+     "actions": [
+      {
+       "confirm": "",
+       "danger": false,
+       "icon": "",
+       "label": "Wave",
+       "name": "wave"
+      }
+     ],
+     "component": "pages/Greeting",
+     "description": "",
+     "group": "",
+     "icon": "file",
+     "label": "Greeting",
+     "name": "greeting",
+     "widgets": []
+    },
+    "path": "/admin"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/greeting",
+   "version": ""
+  }
+ },
+ {
+  "name": "page with a component, data again",
+  "path": "/greeting",
+  "headers": {
+   "X-Inertia-Partial-Component": "larakit/Page",
+   "X-Inertia-Partial-Data": "data"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "props": {
+    "data": {
+     "message": "Hello from the server"
+    },
+    "errors": {}
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/greeting",
+   "version": ""
+  }
+ },
+ {
+  "name": "plugin page",
+  "path": "/stars/ratings",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "plugins/stars/ratings",
+    "data": {
+     "average": 2,
+     "max": 5
+    },
+    "errors": {},
+    "head": "*",
+    "page": {
+     "actions": [],
+     "group": "Content",
+     "icon": "star",
+     "label": "Ratings",
+     "type": "stars/ratings"
+    },
+    "path": "/admin",
+    "rest": ""
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/stars/ratings",
+   "version": ""
+  }
+ },
+ {
+  "name": "plugin page, below it",
+  "path": "/stars/ratings/about%20us",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "plugins/stars/ratings",
+    "data": {
+     "average": 2,
+     "max": 5
+    },
+    "errors": {},
+    "head": "*",
+    "page": {
+     "actions": [],
+     "group": "Content",
+     "icon": "star",
+     "label": "Ratings",
+     "type": "stars/ratings"
+    },
+    "path": "/admin",
+    "rest": "about%20us"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/stars/ratings/about%20us",
+   "version": ""
+  }
+ },
+ {
+  "name": "plugin page, data again",
+  "path": "/stars/ratings",
+  "headers": {
+   "X-Inertia-Partial-Component": "larakit/Page",
+   "X-Inertia-Partial-Data": "data"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "props": {
+    "data": {
+     "average": 2,
+     "max": 5
+    },
+    "errors": {}
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/stars/ratings",
+   "version": ""
+  }
+ },
+ {
+  "name": "not found",
+  "path": "/nope",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "status": 404,
+  "page": {
+   "component": "larakit/Error",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "errors": {},
+    "head": "*",
+    "path": "/admin",
+    "status": 404
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/nope",
+   "version": ""
+  }
+ }
+]

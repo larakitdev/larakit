@@ -2,7 +2,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laravel::container::Registrar;
-use laravel::embed::Embedded;
 use laravel::routing::Router;
 use serde::Deserialize;
 
@@ -16,12 +15,15 @@ type Boot = Arc<dyn Fn(&mut Registrar) + Send + Sync>;
 
 /// Adds to a panel.
 ///
+/// A plugin is a Rust crate. What it draws in the browser is React code in a folder of the crate that
+/// `larakit.json` names with `ui`. The application copies that folder to `resources/js/larakit/plugins/{id}`, with
+/// `larakit.json` beside it, and passes it to `larakit({ plugins })` in `app.tsx`; its Vite builds it with the rest.
+///
 /// A plugin is ordinary code: it can do whatever the application can. Install only
 /// plugins you trust. The permissions in a manifest inform people, they don't limit code.
 #[derive(Clone)]
 pub struct Plugin {
     source: &'static str,
-    pub(crate) files: Option<Embedded>,
     pub(crate) screens: Vec<Arc<dyn Screen>>,
     pub(crate) widgets: Vec<Widget>,
     pub(crate) pages: Vec<Page>,
@@ -50,9 +52,13 @@ pub(crate) struct Manifest {
     #[serde(default)]
     languages: Vec<String>,
     #[serde(default)]
-    pub script: String,
-    #[serde(default)]
-    pub style: String,
+    pub ui: String,
+    /// The plain script and style sheet of a plugin for the embedded UI of Larakit 0.4, which a manifest may still
+    /// name: such a plugin is refused.
+    #[serde(default, rename = "script")]
+    old_script: Option<serde_json::Value>,
+    #[serde(default, rename = "style")]
+    old_style: Option<serde_json::Value>,
     #[serde(default)]
     columns: Vec<String>,
     #[serde(default)]
@@ -75,10 +81,17 @@ pub(crate) fn segment(s: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-fn file_name(s: &str) -> bool {
-    !s.starts_with('.')
-        && s.chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+/// A folder below the plugin's `larakit.json`, such as `ui` or `web/ui`: no `..`, no leading `/`.
+fn ui_folder(s: &str) -> bool {
+    s.len() <= 200
+        && s.split('/').all(|part| {
+            part.chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        })
 }
 
 impl Plugin {
@@ -86,7 +99,6 @@ impl Plugin {
     pub fn new(manifest: &'static str) -> Self {
         Self {
             source: manifest,
-            files: None,
             screens: Vec::new(),
             widgets: Vec::new(),
             pages: Vec::new(),
@@ -94,12 +106,6 @@ impl Plugin {
             routes: None,
             boot: None,
         }
-    }
-
-    /// Sets the directory with the script and style that the manifest names.
-    pub fn files(mut self, files: Embedded) -> Self {
-        self.files = Some(files);
-        self
     }
 
     pub fn screen(mut self, screen: impl Screen) -> Self {
@@ -125,7 +131,7 @@ impl Plugin {
     }
 
     /// Adds requests, which only people allowed in the panel can make. Their paths must start
-    /// with the prefix, which is `{panel}/api/plugins/{id}`. Paths below `{prefix}/pages` are Larakit's.
+    /// with the prefix, which is `{panel}/api/plugins/{id}`.
     pub fn routes(mut self, routes: impl Fn(&mut Router, &str) + Send + Sync + 'static) -> Self {
         self.routes = Some(Arc::new(routes));
         self
@@ -174,21 +180,17 @@ impl Plugin {
         if !m.languages.iter().any(|l| l == "rust") {
             return fail("larakit.json does not list rust as a language".into());
         }
-        for file in [&m.script, &m.style] {
-            if file.is_empty() {
-                continue;
-            }
-            if !file_name(file) {
-                return fail(format!("{file:?} is not a file name"));
-            }
-            match &self.files {
-                None => return fail(format!("larakit.json names {file}, but files is not set")),
-                Some(files) if files.get(file).is_none() => {
-                    return fail(format!("the file {file} is missing"));
-                }
-                Some(_) => {}
-            }
+        if m.old_script.is_some() || m.old_style.is_some() {
+            return fail("larakit.json names a script or style, which only the embedded UI of Larakit 0.4 loaded: draw with a ui folder instead (ui in larakit.json)".into());
         }
+        if !m.ui.is_empty() && !ui_folder(&m.ui) {
+            return fail(format!(
+                "ui {:?} is not a folder below larakit.json, such as ui",
+                m.ui
+            ));
+        }
+        // What the plugin draws comes with its ui folder.
+        let drawn = !m.ui.is_empty();
         let components: Vec<&String> = m
             .columns
             .iter()
@@ -197,13 +199,13 @@ impl Plugin {
             .chain(&m.pages)
             .chain(&m.bars)
             .collect();
-        if !components.is_empty() && m.script.is_empty() {
+        if !components.is_empty() && !drawn {
             return fail(
-                "larakit.json has columns, fields, widgets, pages or bars, but no script".into(),
+                "larakit.json has columns, fields, widgets, pages or bars, but no ui".into(),
             );
         }
-        if !m.replaces.is_empty() && m.script.is_empty() {
-            return fail("larakit.json replaces parts, but has no script".into());
+        if !m.replaces.is_empty() && !drawn {
+            return fail("larakit.json replaces parts, but has no ui".into());
         }
         for (i, part) in m.replaces.iter().enumerate() {
             if !crate::PARTS.contains(&part.as_str()) {
@@ -213,8 +215,8 @@ impl Plugin {
                 return fail(format!("it replaces {part} twice"));
             }
         }
-        if !m.hooks.is_empty() && m.script.is_empty() {
-            return fail("larakit.json has hooks, but no script".into());
+        if !m.hooks.is_empty() && !drawn {
+            return fail("larakit.json has hooks, but no ui".into());
         }
         for (i, hook) in m.hooks.iter().enumerate() {
             if !crate::hooks::HOOKS.contains(&hook.as_str()) {
@@ -242,9 +244,9 @@ impl Plugin {
             if page.load.is_none() {
                 return fail(format!("the page {name} has no load"));
             }
-            if !page.widgets.is_empty() || !page.actions.is_empty() || page.form.is_some() {
+            if !page.widgets.is_empty() || page.form.is_some() || !page.component.is_empty() {
                 return fail(format!(
-                    "the page {name} has widgets, actions or a form, which are for a page of the panel"
+                    "the page {name} has widgets, a form or a component, which are for a page of the panel; the plugin's ui draws it"
                 ));
             }
         }
@@ -286,14 +288,7 @@ impl Installed {
             if all.manifests.iter().any(|other| other.id == m.id) {
                 return Err(format!("larakit: plugin {} is installed twice", m.id));
             }
-            for other in &all.manifests {
-                if let Some(part) = m.replaces.iter().find(|p| other.replaces.contains(p)) {
-                    return Err(format!(
-                        "larakit: the plugins {} and {} both replace {part}",
-                        other.id, m.id
-                    ));
-                }
-            }
+            // Plugins may replace the same part: the application's larakit({ plugins }) says which one draws it.
             for (place, names) in [
                 ("column", &m.columns),
                 ("field", &m.fields),
@@ -317,7 +312,15 @@ impl Installed {
             "column" => &["text", "badge", "boolean", "image", "color"],
             "field" => crate::resource::FIELD_TYPES,
             _ => &[
-                "stats", "bar", "line", "column", "doughnut", "pie", "area", "list",
+                "stats",
+                "bar",
+                "line",
+                "column",
+                "doughnut",
+                "pie",
+                "area",
+                "list",
+                "component",
             ],
         };
         if self.any || built_in.contains(&kind) || self.types.contains(&format!("{place} {kind}")) {

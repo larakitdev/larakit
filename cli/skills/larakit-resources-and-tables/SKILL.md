@@ -1,6 +1,6 @@
 ---
 name: larakit-resources-and-tables
-description: Complete guide to Larakit Resource & DataScreen/DataResource tables in Go and Rust — columns, formatting, tabs with live tabCounts, summaries, inline editing, row grouping, drag-and-drop reordering, CSV import/export, filters & layouts, and bulk actions.
+description: Complete guide to Larakit Resource & DataScreen/DataResource tables in Go and Rust — columns, formatting, tabs with live tabCounts, summaries, inline editing, row grouping, drag-and-drop reordering, CSV import/export, filters & layouts, bulk actions, page addresses (/admin/posts/7/edit), and cells or whole resource pages drawn by your own React components.
 ---
 
 # Larakit Resources & Tables
@@ -41,6 +41,21 @@ let posts = Resource::new("posts", "Posts", || Post::query().with(Post::user))
         q.filter(Post::tenant_id.eq(tid))
     });
 ```
+
+### Addresses (0.5: real Inertia pages, no `#/`)
+The name is the address: `posts` lives at `/admin/posts` (lowercase letters, digits, dashes; unique among screens and pages).
+
+| Address | What it shows |
+|---|---|
+| `/admin/posts` | The table (Inertia page `larakit/Resource/Index`) |
+| `/admin/posts/create` | The form for a new record |
+| `/admin/posts/7/edit` | The form of record 7 |
+| `/admin/posts/7` | Record 7 read only with a view page (`Viewable`/`Infolist`), else redirects to `/edit` |
+| `/admin/posts/7/history` | A record page named `history` (`RecordPages` / `.record_pages(...)`) |
+
+The table's state is in the query string: `?tab=published&search=release&sort=-published_at&filter.status=draft&page=2&perPage=50&group=status&groupDir=desc`.
+Dashboard links give the part after the panel path (`posts?filter.status=draft`). An unknown tab/filter/value is refused; an unsortable sort is left out.
+Rows, actions, inline edits, reorder, CSV and relation managers use JSON under `/admin/api/posts/...`.
 
 ---
 
@@ -99,6 +114,10 @@ posts.tabs([
 ## 4. Column Summaries (`Summarize`)
 
 Aggregate calculations (`Sum`, `Avg`, `Min`, `Max`, `Count`) render in the table footer across all matching rows.
+`Count` / `Summary::count()` counts the rows whose value is not null (both languages, resources and data screens).
+On a resource the database computes them, so the key must be a model column; both check this at startup (Rust: a
+non-dotted key must be in `M::META.columns`). Duplicate summary kinds on one column are refused. Go also refuses
+`Sum`/`Avg` on a non-numeric field at startup; Rust data screens skip values that are not numbers.
 
 ```go
 // Go
@@ -290,3 +309,39 @@ let audit = DataResource::new("audit", "Audit Log", || async { load_audit_rows()
     .tabs([Tab::new("errors", "Errors").filter(|r: &AuditRow| r.level == "error")])
     .exportable();
 ```
+
+Both sides have the same features (names follow each language):
+
+| Feature | Go (`*DataScreen[Row]`) | Rust (`DataResource<R>`) |
+| --- | --- | --- |
+| Row actions (get the row load returns for the key; perm `{screen}.action.{name}`) | `Actions(action.New(...))` | `actions([Action::new(...)])`, `Action::ask` |
+| Header actions (no row; names differ from row actions) | `HeaderActions(larakit.HeaderAction(...))` | `header_actions([Action::new(.., \|_: ()\| ..)])` |
+| Grouping (in memory; server orders by group then sort) | `Groups(larakit.GroupBy{Key, Label})`, `DefaultGroup(key, "desc")` | `groups([GroupBy::new(key, label)])`, `default_group(key, "desc")` |
+| Looks | `Striped()`, `IconActions()`, `TextButtons()`, `Poll(d)`, `Empty(h, t)` | `striped()`, `icon_actions()`, `text_buttons()`, `poll(d)`, `empty(h, t)` |
+| Global search (needs a searchable column) | `GloballySearchable()` | `globally_searchable()` |
+| JSON rows | `larakit.Data[map[string]any](...)`: column keys are map keys, dots go into nested maps | `json_column(key, label)`, `.json_columns([(key, label)])` on `Serialize` rows |
+| Row key | `Key(fn)`, else an `ID` field / `id` map key, else place from 1 | `row_key(fn)`, else an `id` column, else place from 1 |
+
+Rows answer `can: {update: false, actions: [...], bulk: []}`; the list answer includes `group: {key, dir}` when grouped.
+
+---
+
+## 10. Drawing It Your Own Way
+
+- **One column's cells:** Go `larakit.Text("title", "Title").Component("posts/Title").Props(map[string]any{"max": 40})`,
+  Rust `text(...).component("posts/Title").props(serde_json::json!({ "max": 40 }))` →
+  `resources/js/larakit/components/posts/Title.tsx`:
+
+```tsx
+import type { ColumnCellProps } from '@larakit/react';
+
+export default function Title({ value, data }: ColumnCellProps<{ max: number }, string>) {
+    const title = value ?? '';
+    return <span title={title}>{title.length > data.max ? title.slice(0, data.max) + '…' : title}</span>;
+}
+```
+
+- **Every table:** replace the layout parts `table`, `cell`, `filters`, `pagination`, `tabs`, `empty`, `badge` (see `larakit-hooks-and-overrides`).
+- **A whole page of the resource:** Go `PageComponent("edit", "orders/Edit")`, Rust `.page_component("edit", "orders/Edit")` (`list`, `create`, `edit`, `view`); the component gets `ResourcePageProps` with `Default` (Larakit's page) and `run(action, id?)`. Scaffold: `npx larakit make page Edit --resource orders --type edit`. See `larakit-dashboards-and-widgets`.
+- `npx larakit doctor` checks that every component a screen names exists. Saving, permissions and tenancy always stay on the server.
+

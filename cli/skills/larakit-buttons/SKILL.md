@@ -1,6 +1,6 @@
 ---
 name: larakit-buttons
-description: Complete guide to Larakit button styling (12 tones, 5 variants, 4 sizes, IconOnly), ToggleButtons, and every native placement (topbar links, topbar actions, 22 render hooks, page/header/row/bulk actions, ViewButton/EditButton, and UI button slot overrides).
+description: Complete guide to Larakit button styling (12 tones, 5 variants, 4 sizes, IconOnly), ToggleButtons, and every native placement (topbar links, topbar actions, 22 render hooks, page/header/row/bulk actions, ViewButton/EditButton, and the replaceable `button` layout part).
 ---
 
 # Larakit Buttons & Placement
@@ -78,7 +78,7 @@ toggle_buttons("status", "Status", &[], |p: &Post| p.status.clone())
 
 ### A. Topbar Styled Links (`Panel.Links` / `Panel::links`)
 
-Use `Link` for navigation (`/path`, `#/posts`, `https://...`) or POST endpoints (`/sync` with `Post: true` / `.post()`).
+Use `Link` for navigation (a path on this site such as `/` or `/admin/posts`, or `https://...`) or POST endpoints (`/sync` with `Post: true` / `.post()`).
 
 ```go
 // Go
@@ -95,7 +95,7 @@ Panel.Links = []larakit.Link{
 	},
 	{
 		Label:    "Quick Help",
-		Href:     "#/help",
+		Href:     "/admin/help",
 		Icon:     "help",
 		Variant:  "ghost",
 		IconOnly: true,
@@ -113,7 +113,7 @@ panel.links([
         .size("sm")
         .badge("New")
         .badge_color("success"),
-    Link::new("Quick Help", "#/help")
+    Link::new("Quick Help", "/admin/help")
         .icon("help")
         .ghost()
         .icon_only(),
@@ -226,7 +226,7 @@ panel
   - `Resource.IconActions()` / `Resource::icon_actions()` renders row buttons as icons only when an icon is present.
 - **Bulk actions:** `Resource.BulkActions(...)` / `Resource::bulk_actions([...])` (`action.NewBulk` / `Bulk::new`). Support full `.Color()`, `.Variant()` (`.Solid()`, `.Soft()`, `.Outline()`, `.Ghost()`, `.Link()`), `.Size()`, `.Icon()`, `.IconOnly()`.
 
-### F. Built-In Resource Buttons (`ViewButton`, `EditButton`, New/Create, and `button` Slot Override)
+### F. Built-In Resource Buttons (`ViewButton`, `EditButton`, New/Create, and the `button` Part)
 
 - **`ViewButton` / `EditButton`:** Customize the built-in row View and Edit buttons using `larakit.Button` (Go) or `larakit::Button` (Rust):
 
@@ -258,9 +258,18 @@ posts
 ```
 
 - **Built-in New / Create button:** Rendered automatically whenever the resource has a `Form` and `AllowCreate` / `{screen}.create` permits it (`data-lk="new"`, `solid` `primary` with `plus` icon and `table.new` translation key). To change its text, override `table.new` via `npx larakit lang publish`.
-- **Full button slot override (`button`):** To customize all panel & action buttons globally in React (e.g., adding custom animations or Tailwind classes around `Default`):
+- **The `button` layout part:** To draw the panel's buttons with your own React component (e.g. extra Tailwind classes or an animation around `Default`):
 
 ```bash
 npx larakit ui publish button
 ```
-Then wrap `Default` in `panel-ui/assets/components.js` (you can inspect `props.dataLk`, `props.variant`, `props.color`, `props.size`, e.g., `props.dataLk === 'new'`).
+Then change `resources/js/larakit/components/parts/Button.tsx`, which draws `<props.Default {...props} />` until you do. It gets `ButtonProps` (from `@larakit/react`): the `<button>` attributes (`type`, `disabled`, `onClick`, `title`, `aria-label`, `children`) plus `tone?` (`primary` for a solid button, `danger`, `plain`), the button's `color?`, `variant?`, `size?`, `icon?`, `iconOnly?`, `data-lk` (which button: `save`, `new`, `action-<name>`...), and `data`, `partKey`, `Default`. The command also gives the part to the panel: Go `Parts: map[string]string{"button": "parts/Button"}`, Rust `.part("button", "parts/Button")`; or pass it for every panel with `larakit({ parts: { button: Button } })` in `resources/js/app.tsx`. Only the look changes: what a button does, and who may press it, stays on the server.
+
+```tsx
+// resources/js/larakit/components/parts/Button.tsx
+import type { ButtonProps } from '@larakit/react';
+
+export default function Button(props: ButtonProps) {
+    return <props.Default {...props} className={`${props.className ?? ''} transition active:scale-95`} />;
+}
+```

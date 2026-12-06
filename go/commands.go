@@ -3,10 +3,17 @@ package larakit
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
+	"maps"
 	"net/mail"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 
 	laravel "go.laravel.com"
@@ -30,14 +37,17 @@ func (*userCommand) Description() string {
 	return "Add someone who signs in to the panel with an email and a password"
 }
 
+// userPasswordEnv is where larakit:user takes the password from when --password is left out.
+const userPasswordEnv = "LARAKIT_USER_PASSWORD"
+
 func (u *userCommand) Flags(flags *flag.FlagSet) {
 	flags.StringVar(&u.name, "name", "", "The user's `name`; asked when left out")
 	flags.StringVar(&u.email, "email", "", "The user's `email`; asked when left out")
-	flags.StringVar(&u.password, "password", "", "The user's `password`; asked, hidden, when left out")
+	flags.StringVar(&u.password, "password", "", "The user's `password`; read from LARAKIT_USER_PASSWORD, or asked, hidden, when left out. A flag shows in the process list, the environment doesn't")
 }
 
 func (u *userCommand) Run(ctx context.Context, c *console.Console) error {
-	p, a := u.panel, u.panel.Auth
+	p, a := u.panel, u.panel.pages()
 	if a == nil {
 		return errors.New("the panel has no sign-in page of its own: give it Auth, such as larakit.Auth[models.User]()")
 	}
@@ -79,6 +89,11 @@ func (u *userCommand) Run(ctx context.Context, c *console.Console) error {
 	})
 	if err != nil {
 		return err
+	}
+	if u.password == "" {
+		// Programs that make users, such as larakit install, hand the password over here: unlike a flag, the
+		// environment doesn't show in the process list.
+		u.password = os.Getenv(userPasswordEnv)
 	}
 	password, err := ask(u.password, "Password", true, func(v string) error {
 		if len([]rune(v)) < 8 {
@@ -169,9 +184,15 @@ func doctor(ctx context.Context, p *Panel) []finding {
 	if p.Can == nil && p.Roles == nil {
 		warn("Everyone whom Access lets in may do everything. Give the panel Can or Roles to limit it.")
 	}
-	if p.CSP == "-" {
-		warn("The panel's page sends no Content-Security-Policy.")
+	if production && p.CSP == "" {
+		// Only Larakit's own option can be seen from here: a policy that the application's middleware or a proxy
+		// adds is invisible to a command, so the warning says so.
+		warn("The panel sends no Content-Security-Policy of its own (Panel.CSP is empty). If your application or " +
+			"a proxy sends one on the panel's pages, this is fine; else set Panel.CSP: see docs/security.md.")
 	}
+
+	out = append(out, componentFiles(p, componentsDir)...)
+	out = append(out, pluginCopies(p, ".")...)
 
 	conn := db.From(ctx)
 	reachable := conn != nil
@@ -203,7 +224,7 @@ func doctor(ctx context.Context, p *Panel) []finding {
 	if p.Roles != nil && migrate(rolesTable, "which keeps the roles") && migrate(permissionsTable, "which keeps the roles' permissions") && migrate(membersTable, "which keeps who has which role") {
 		ok("The tables of the roles are there.")
 	}
-	a := p.Auth
+	a := p.pages()
 	if a == nil || !migrate(a.table(), "where the people who sign in are kept") {
 		return out
 	}
@@ -232,10 +253,160 @@ func doctor(ctx context.Context, p *Panel) []finding {
 	return out
 }
 
+// componentFiles is whether every component that a screen names is a file of the application.
+func componentFiles(p *Panel, dir string) []finding {
+	var names, pages []string
+	for _, s := range p.screens {
+		if s, ok := s.(interface{ components() []string }); ok {
+			names = append(names, s.components()...)
+		}
+	}
+	for _, part := range slices.Sorted(maps.Keys(p.Parts)) {
+		names = append(names, p.Parts[part])
+	}
+	// A page's component draws all of the page: without its file the page is empty.
+	for _, pg := range p.Pages {
+		if pg.component != "" {
+			names, pages = append(names, pg.component), append(pages, "page "+pg.name)
+		}
+	}
+	// A resource's page component draws that page of the resource.
+	for _, s := range p.screens {
+		if s, ok := s.(interface{ ownPages() map[string]string }); ok {
+			own := s.ownPages()
+			for _, page := range ResourcePages {
+				if own[page] != "" {
+					names, pages = append(names, own[page]), append(pages, page+" page of "+s.(interface{ key() string }).key())
+				}
+			}
+		}
+	}
+	// A widget's component draws all of the widget.
+	widgets := slices.Clone(p.widgets)
+	for _, pg := range p.Pages {
+		widgets = append(widgets, pg.widgets...)
+	}
+	for _, w := range widgets {
+		if w.component != "" {
+			names, pages = append(names, w.component), append(pages, "widget "+w.name)
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	var out []finding
+	first := len(names) - len(pages)
+	for i, name := range names {
+		found := false
+		for _, ext := range []string{".tsx", ".jsx", ".ts", ".js"} {
+			if info, err := os.Stat(filepath.Join(dir, name+ext)); err == nil && !info.IsDir() {
+				found = true
+				break
+			}
+		}
+		switch {
+		case found:
+		case i >= first:
+			out = append(out, finding{2, fmt.Sprintf("%s/%s.tsx is missing, which draws the %s.", dir, name, pages[i-first])})
+		default:
+			out = append(out, finding{2, fmt.Sprintf("%s/%s.tsx is missing, which a screen names with Component.", dir, name)})
+		}
+	}
+	if out == nil {
+		said := fmt.Sprintf("The %d components that the screens name are in", len(names))
+		if len(names) == 1 {
+			said = "The component that a screen names is in"
+		}
+		out = append(out, finding{0, fmt.Sprintf("%s %s.", said, dir)})
+	}
+	return out
+}
+
 // plural is "1 person" or "2 people".
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return "1 " + one
 	}
 	return fmt.Sprintf("%d %s", n, many)
+}
+
+// pluginCopies is whether the application has a copy of the ui of every plugin that draws with one, at
+// resources/js/larakit/plugins/{id}, of the plugin's version, and imports it (where app.tsx passes it to
+// larakit({ plugins })). The copy's version is that of the larakit.json copied beside it. Whether the import really
+// reaches larakit({ plugins }) is seen only in the browser: a plugin's page then says what is missing. A copy that was
+// changed by hand, or a ui changed without a new version, is not seen.
+func pluginCopies(p *Panel, root string) []finding {
+	var plugins []manifest
+	var out []finding
+	for _, plugin := range p.Plugins {
+		switch m := plugin.manifest; {
+		case plugin == nil:
+		case m.UI != "":
+			plugins = append(plugins, m)
+		}
+	}
+	if len(plugins) == 0 {
+		return out
+	}
+	js := filepath.Join(root, "resources", "js")
+	copies := filepath.Join(js, "larakit", "plugins")
+	sources := frontendSources(js, copies)
+	warned := len(out)
+	for _, m := range plugins {
+		at := "resources/js/larakit/plugins/" + m.ID
+		raw, err := os.ReadFile(filepath.Join(copies, m.ID, "larakit.json"))
+		if err != nil {
+			out = append(out, finding{1, fmt.Sprintf("The plugin %s has no copy of its ui at %s. Copy its ui folder there, with its larakit.json beside it: npx larakit plugin update %s", m.Name, at, m.ID)})
+			continue
+		}
+		var copied struct {
+			ID      string `json:"id"`
+			Version string `json:"version"`
+		}
+		if json.Unmarshal(raw, &copied) != nil || copied.ID != m.ID {
+			out = append(out, finding{1, fmt.Sprintf("%s/larakit.json is not the plugin %s's. Copy its ui folder there again, with its larakit.json beside it: npx larakit plugin update %s --force", at, m.Name, m.ID)})
+			continue
+		}
+		if copied.Version != m.Version {
+			out = append(out, finding{1, fmt.Sprintf("The copy of the plugin %s's ui at %s is version %s, the plugin is %s. Copy its ui folder there again: npx larakit plugin update %s", m.Name, at, copied.Version, m.Version, m.ID)})
+		}
+		imported := regexp.MustCompile(`larakit/plugins/` + regexp.QuoteMeta(m.ID) + `(/index(\.[jt]sx?)?)?['"]`)
+		if !slices.ContainsFunc(sources, imported.MatchString) {
+			out = append(out, finding{2, fmt.Sprintf("No file in resources/js imports ./larakit/plugins/%s: pass the plugin %s to larakit({ plugins: [...] }) in app.tsx.", m.ID, m.Name)})
+		}
+	}
+	if len(out) == warned {
+		said := fmt.Sprintf("The ui of the %d plugins is copied and imported.", len(plugins))
+		if len(plugins) == 1 {
+			said = "The ui of the plugin is copied and imported."
+		}
+		out = append(out, finding{0, said})
+	}
+	return out
+}
+
+// frontendSources are the TypeScript and JavaScript files under dir but not under skip, at most 2 MB in all.
+func frontendSources(dir, skip string) []string {
+	var out []string
+	size := 0
+	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || size > 2<<20 {
+			return filepath.SkipDir
+		}
+		if d.IsDir() {
+			if path == skip {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		switch filepath.Ext(path) {
+		case ".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs":
+			if raw, err := os.ReadFile(path); err == nil {
+				size += len(raw)
+				out = append(out, string(raw))
+			}
+		}
+		return nil
+	})
+	return out
 }

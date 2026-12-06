@@ -43,7 +43,7 @@ func TestLocalizationAndOverrides(t *testing.T) {
 	c := client(t, func(o *laravel.Options) {
 		p := o.Packages[0].(*larakit.Panel)
 		p.LangDir = "-"
-		p.Logout = func(*web.Request) error { return nil }
+		p.Auth = larakit.AppAuth("/login").Logout("/logout")
 		p.LocaleOf = func(r *web.Request) string {
 			if q := r.URL.Query().Get("lang"); q != "" {
 				return q
@@ -62,9 +62,6 @@ func TestLocalizationAndOverrides(t *testing.T) {
 	ar := c.GetJSON("/admin/api/panel?lang=ar").AssertOK().JSON[map[string]any]()
 	if ar["locale"] != "ar" || ar["dir"] != "rtl" {
 		t.Fatalf("ar resolved to %v / %v", ar["locale"], ar["dir"])
-	}
-	if got := c.Get("/admin?lang=ar").AssertOK().Body; !strings.Contains(got, `<html lang="ar" dir="rtl"`) {
-		t.Fatalf("shell HTML missing RTL attrs: %s", got)
 	}
 
 	// Turkish ("tr-TR" -> "tr", localized nav.logout)
@@ -207,24 +204,20 @@ func TestLoadingDelayAndRichEditorAndPageFormLayout(t *testing.T) {
 		p.Pages = append(p.Pages, page)
 	})
 
-	html := c.Get("/admin").AssertOK().Body
-	if !strings.Contains(html, `data-loading-delay="0"`) {
-		t.Fatalf("expected data-loading-delay=\"0\" in shell HTML: %s", html)
-	}
 	body := c.GetJSON("/admin/api/panel").AssertOK().JSON[map[string]any]()
 	if got := dig(body, "layout.loadingDelay"); got != float64(0) {
 		t.Fatalf("layout.loadingDelay = %v, want 0", got)
 	}
-	if got := dig(body, "pages.2.form.columns"); got != float64(2) {
+	if got := dig(body, "pages.3.form.columns"); got != float64(2) {
 		t.Fatalf("page form columns = %v, want 2", got)
 	}
-	if got := dig(body, "pages.2.form.items.0.type"); got != "section" {
+	if got := dig(body, "pages.3.form.items.0.type"); got != "section" {
 		t.Fatalf("page form items.0.type = %v, want section", got)
 	}
-	if got := dig(body, "pages.2.form.fields.0.type"); got != "rich" {
+	if got := dig(body, "pages.3.form.fields.0.type"); got != "rich" {
 		t.Fatalf("page form fields.0.type = %v, want rich", got)
 	}
-	if got := dig(body, "pages.2.form.fields.1.look.input"); got != "color" {
+	if got := dig(body, "pages.3.form.fields.1.look.input"); got != "color" {
 		t.Fatalf("page form fields.1.look.input = %v, want color", got)
 	}
 	// Invalid toolbar on non-rich field rejected

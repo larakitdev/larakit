@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -184,6 +185,7 @@ func Posts() *larakit.Resource[Post] {
 			larakit.Image("cover", "Cover").Toggleable(),
 		).
 		Viewable().
+		PageComponent("edit", "posts/Edit").
 		Form(fill, larakit.Tabs(larakit.Tab("Post",
 			larakit.TextInput("title", "Title"),
 			larakit.SelectFrom[User]("user_id", "Author", "name", nil).Default("1").
@@ -238,6 +240,10 @@ func Posts() *larakit.Resource[Post] {
 		Empty("No posts found", "Try another search or fewer filters.").
 		Deletable().AllowDelete(mayDelete).
 		Actions(larakit.Ask("note", "Note", func(_ context.Context, p *Post, in NoteInput) (string, error) {
+			// A note that fails, for the error pages (conformance/errors.json).
+			if in.Text == "boom" {
+				return "", errors.New("the note failed")
+			}
 			return "Noted on " + p.Title + ": " + in.Text, nil
 		}, larakit.Textarea("text", "Note").Required()).Icon("edit")).
 		HeaderActions(larakit.HeaderAsk("hello", "Say hello", func(_ context.Context, in NoteInput) (string, error) {
@@ -323,12 +329,32 @@ func reports() *larakit.Page {
 				return []larakit.Stat{{Label: "Posts", Value: all}}, err
 			}),
 			larakit.Stats("secret", "Secret", func(context.Context) ([]larakit.Stat, error) { return nil, nil }).Allow(never),
+			larakit.ComponentWidget("visits", "Visits", "widgets/Visits", func(context.Context) (map[string]any, error) {
+				return map[string]any{"today": 12}, nil
+			}).Wide(),
 		).
 		Actions(
 			larakit.HeaderAsk("export", "Export", func(_ context.Context, in NoteInput) (string, error) {
 				return "Exported " + in.Text + ".", nil
 			}, larakit.TextInput("text", "File name").Required()).Icon("download"),
 			larakit.HeaderAction("hidden", "Hidden", func(context.Context) (string, error) { return "", nil }).
+				Authorize(func(context.Context, *larakit.None) bool { return false }),
+		)
+}
+
+// greeting is a page that the application's own component draws, with what Load answers, a button and calls
+// that the component runs, and one call that nobody may run.
+func greeting() *larakit.Page {
+	return larakit.NewPage("greeting", "Greeting").Icon("file").Component("pages/Greeting").
+		Load(func(context.Context) (map[string]any, error) {
+			return map[string]any{"message": "Hello from the server"}, nil
+		}).
+		Actions(larakit.HeaderAction("wave", "Wave", func(context.Context) (string, error) { return "Waved.", nil })).
+		Calls(
+			larakit.Call("greet", "Greet", func(_ context.Context, in NoteInput) (string, error) {
+				return "Hello, " + in.Text + ".", nil
+			}),
+			larakit.Call("never", "Never", func(context.Context, NoteInput) (string, error) { return "", nil }).
 				Authorize(func(context.Context, *larakit.None) bool { return false }),
 		)
 }
@@ -347,13 +373,24 @@ func history() *larakit.Page {
 
 // SettingsInput is the form of the settings page.
 type SettingsInput struct {
-	Name  string `json:"name"`
-	Open  bool   `json:"open"`
-	About string `json:"about"`
+	Name  string      `json:"name"`
+	Open  bool        `json:"open"`
+	About string      `json:"about"`
+	Links []LinkInput `json:"links"`
 }
 
 func (f *SettingsInput) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Name, rule.Required, rule.Max(50)))
+}
+
+// LinkInput is a row of the settings page's links. Its error names it by the field's label.
+type LinkInput struct {
+	Title   string `json:"title"`
+	Address string `json:"address"`
+}
+
+func (f *LinkInput) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Title, rule.Required))
 }
 
 // The settings are kept in memory: the test application has no table for them.
@@ -382,6 +419,7 @@ func settings() *larakit.Page {
 				larakit.Toggle("open", "Open"),
 			).Columns(2),
 			larakit.RichEditor("about", "About"),
+			larakit.Repeater("links", "Links", larakit.TextInput("title", "Link text").Required(), larakit.TextInput("address", "Address")),
 		))
 }
 
@@ -601,7 +639,7 @@ func Options() laravel.Options {
 			Plugins:   []*larakit.Plugin{stars.Plugin(average)},
 			Screens:   []larakit.Screen{Posts(), Topics()},
 			Dashboard: dashboard(),
-			Pages:     []*larakit.Page{reports(), settings()},
+			Pages:     []*larakit.Page{reports(), settings(), greeting()},
 			Dates:     7,
 			// Tests pick the language with a header; a real app reads the user or session.
 			LocaleOf:     func(r *web.Request) string { return r.Header.Get("X-Lang") },
@@ -629,7 +667,7 @@ func notifications() *larakit.Notifications {
 	start := time.Now()
 	var lock sync.Mutex
 	list := []larakit.Notification{
-		{ID: "2", Title: "Post 30 was published", Body: "Linus published it.", Icon: "check", Color: "success", Href: "#/posts", At: start},
+		{ID: "2", Title: "Post 30 was published", Body: "Linus published it.", Icon: "check", Color: "success", Href: "/admin/posts", At: start},
 		{ID: "1", Title: "Welcome to Larakit", Icon: "star", At: start.Add(-24 * time.Hour), Read: true},
 	}
 	return &larakit.Notifications{
@@ -650,14 +688,11 @@ func notifications() *larakit.Notifications {
 	}
 }
 
-// theme lets you try looks without editing code: LARAKIT_PRESET=ocean LARAKIT_PRIMARY=#7c3aed LARAKIT_STYLESHEET=/css/panel.css.
+// theme lets you try looks without editing code: LARAKIT_PRESET=ocean LARAKIT_PRIMARY=#7c3aed.
 func theme() larakit.Theme {
 	t := larakit.Theme{Preset: os.Getenv("LARAKIT_PRESET")}
 	if c := os.Getenv("LARAKIT_PRIMARY"); c != "" {
 		t.Tokens = map[string]string{"primary": c}
-	}
-	if css := os.Getenv("LARAKIT_STYLESHEET"); css != "" {
-		t.Stylesheets = []string{css}
 	}
 	return t
 }

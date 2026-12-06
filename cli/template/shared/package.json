@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "description": "Only for checking the ui folder's types with npx larakit plugin test. An application never installs this: it copies the ui folder.",
+  "type": "module",
+  "devDependencies": {
+    "@larakit/core": "@@NPM_CORE@@",
+    "@larakit/react": "@@NPM_REACT@@",
+    "@inertiajs/react": "^3.8.0",
+    "@types/react": "^19.3.0",
+    "react": "^19.3.0",
+    "typescript": "^5.9.3"
+  }
+}

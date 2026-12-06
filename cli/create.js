@@ -29,16 +29,20 @@ export function create(id, { lang = 'go,rust', module, local }) {
     MODULE: module, VERSION, LANGUAGES: langs.map((l) => JSON.stringify(l)).join(', '),
     GO_LOCAL: local ? `\nreplace github.com/larakitdev/larakit-go => ${JSON.stringify(join(local, 'go'))}\n` : '',
     RUST_LARAKIT: local ? `{ path = ${JSON.stringify(join(local, 'rust'))} }` : JSON.stringify(VERSION),
+    NPM_CORE: local ? 'file:' + join(local, 'ui', 'packages', 'core') : '^' + VERSION,
+    NPM_REACT: local ? 'file:' + join(local, 'ui', 'packages', 'react') : '^' + VERSION,
+    CAMEL: id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase()),
     INSTALL: langs.map((l) => install[l]).join('\n\n') };
   const fill = (from, at) => {
     mkdirSync(at, { recursive: true });
     for (const e of readdirSync(from, { withFileTypes: true })) {
       // npm leaves a .gitignore out, and Go and Cargo would read the template's own go.mod and Cargo.toml.
-      const name = e.name.replace(/^_/, '.').replace(/\.tmpl$/, '');
+      const name = e.name.replace(/^_/, '.').replace(/\.tmpl$/, '').replace(/@@ID@@/g, id);
       if (e.isDirectory()) fill(join(from, e.name), join(at, name));
       else writeFileSync(join(at, name), readFileSync(join(from, e.name), 'utf8').replace(/@@([A-Z_]+)@@/g, (_, k) => words[k]), { flag: 'wx' });
     }
   };
   for (const part of ['shared', ...langs]) fill(join(template, part), to);
-  return [`Created larakit-${id}. Next:`, '', `  cd larakit-${id}`, ...(langs.includes('go') ? ['  go mod tidy'] : []), '  npx larakit plugin test'].join('\n');
+  return [`Created larakit-${id}: a Go module and a Rust crate, with its browser part in ui/. Next:`, '', `  cd larakit-${id}`,
+    ...(langs.includes('go') ? ['  go mod tidy'] : []), '  npm install       # only to check the types of ui/', '  npx larakit plugin test'].join('\n');
 }

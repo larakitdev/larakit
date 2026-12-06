@@ -23,21 +23,28 @@ machine; the project itself never needs Node.
 | `larakit install` | Adds a panel to the Laravel Go or Rust project in this directory |
 | `larakit roles install` | Keeps roles and permissions in the database |
 | `larakit roles remove` | Goes back to permissions in code |
+| `larakit doctor` | Checks the `@larakit/*` packages, the panel's pages, its settings, plugins and database |
+| `larakit plugin add <plugin>` | Adds a plugin: its Go module or Rust crate, and a copy of its `ui` folder |
+| `larakit plugin update` | Updates plugins and their `ui` copies |
 | `larakit plugin new <id>` | Starts a plugin for Go and Rust, with a column, a field, a widget and a page |
-| `larakit plugin test` | Checks a plugin, also in a real browser |
+| `larakit plugin test` | Checks a plugin: its manifest, its `ui` folder and its code |
 
-Every command shows the files it will change and asks before changing them. `larakit --help` lists the options.
+`larakit --help` lists every command and option.
 
 ## What `install` does
 
-- Finds out whether the project is Go or Rust.
-- Asks for the panel's address, `/admin` by default, and whether to keep roles in the database.
-- Writes the panel to `admin/admin.go` or `src/admin.rs`, and registers it with one line.
-- Resolves the Larakit dependency and compiles the project with Go or Cargo.
-- Offers to run Laravel's pending migrations after the build. Use `--yes` for unattended installation and add
-  `--migrate` only when the job should change the configured database.
+- Asks three questions, each with a default: the panel's address (`/admin`), whether to keep roles in the database
+  (No), and the first admin. Answering is the approval; `--yes` takes the defaults.
+- Finds out the rest itself: Go or Rust, the package manager, the user model, `.env` and `APP_KEY`, and the address
+  from `APP_URL`.
+- Writes the panel to `admin/admin.go` or `src/admin.rs` and registers it, adds `@larakit/core` and `@larakit/react`,
+  the panel's pages and a line in `app.tsx` and `app.css`, and builds the project.
+- Runs the migrations (in production only when you say yes) and creates the first admin, a super admin when roles are on.
+- Rolls every change back when a step fails. When the database can't be reached, the panel stays installed: run the
+  command again later and it does only what is missing. `--dry-run` shows the files and commands without changing
+  anything.
 
-The new panel lets in people who are logged in. Its user menu shows who they are and has "Log out".
+Then run `laravel dev` and open the panel. Its user menu shows who is signed in and has "Log out".
 The [Larakit repository](https://github.com/larakitdev/larakit) shows how to add screens and widgets.
 
 MIT license. Laravel is a trademark of Laravel Holdings Inc. Larakit is an independent project.

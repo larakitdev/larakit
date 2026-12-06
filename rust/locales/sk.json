@@ -23,16 +23,12 @@
   "page.notFoundHint": "Na tejto adrese nič nie je.",
   "page.notFoundBody": "Táto stránka neexistuje alebo ju nemáte oprávnenie otvoriť.",
   "page.goHome": "Prejsť na začiatok",
-  "page.chooseScreen": "Vyberte obrazovku z menu.",
-  "page.nothingYet": "Zatiaľ tu pre vás nič nie je",
-  "page.nothingYetHint": "Môžete sa prihlásiť, ale nemáte otvorenú žiadnu obrazovku. Požiadajte administrátora o prístup.",
   "page.noResources": "Zatiaľ žiadne zdroje.",
   "page.signIn": "Prihlásiť sa",
   "page.signedOut": "Prihláste sa znova.",
   "page.loading": "Načítava sa…",
   "page.tryAgain": "Skúsiť znova",
   "page.pluginError": "Tento plugin momentálne nefunguje.",
-  "page.couldNotLoad": "Nepodarilo sa načítať: {names}.",
   "search.label": "Hľadať",
   "search.results": "Výsledky",
   "search.minChars": "Zadajte aspoň dve písmená.",
@@ -183,7 +179,6 @@
   "roles.people": "Ľudia",
   "roles.locked": "Nedá sa zmeniť",
   "page.wentWrong": "Niečo sa pokazilo.",
-  "page.tooLong": "Trvalo to príliš dlho.",
   "server.searchTooLong": "Hľadajte najviac 100 znakov.",
   "server.notJson": "Formulár musí byť odoslaný ako JSON.",
   "server.formEmpty": "Formulár je prázdny.",
@@ -330,5 +325,7 @@
   "auth.currentWrong": "Toto nie je vaše aktuálne heslo.",
   "auth.passwordSaved": "Vaše heslo bolo zmenené.",
   "auth.showPassword": "Zobraziť heslo",
-  "auth.hidePassword": "Skryť heslo"
+  "auth.hidePassword": "Skryť heslo",
+  "page.serverError": "Na serveri sa niečo pokazilo. Skúste to znova.",
+  "page.sessionExpired": "Vaša relácia vypršala. Znova načítajte stránku a skúste to znova."
 }

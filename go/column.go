@@ -17,6 +17,8 @@ type Column struct {
 	CanSort   bool           `json:"sortable"`
 	CanSearch bool           `json:"searchable"`
 	Settings  map[string]any `json:"props,omitempty"`
+	Comp      string         `json:"component,omitempty"`
+	PartName  string         `json:"partKey,omitempty"`
 	Look      Look           `json:"look,omitzero"`
 	Edit      *Editable      `json:"editable,omitempty"`
 	Summaries []Summary      `json:"summaries,omitempty"`
@@ -35,8 +37,16 @@ func Badge(key, label string) Column { return Column{Key: key, Label: label, Typ
 // Custom shows a column with a plugin's component. kind is "plugin/name".
 func Custom(kind, key, label string) Column { return Column{Key: key, Label: label, Type: kind} }
 
-// Props sets what the component gets besides the value.
-func (c Column) Props(props map[string]any) Column { c.Settings = props; return c }
+// Component draws the column's cells with the application's own React component instead of Larakit's:
+// Component("OrderStatus") is resources/js/larakit/components/OrderStatus.tsx. The component gets the value, the
+// row, [Column.Props] as data, and Larakit's drawing as Default. larakit:doctor checks that the file is there.
+func (c Column) Component(name string) Column { c.Comp = name; return c }
+
+// Props is data for the column's component, which gets it as data.
+func (c Column) Props(props map[string]any) Column { c.Settings = maps.Clone(props); return c }
+
+// PartKey is the column's data-key in the page, for CSS and tests. Without one it is the column's key.
+func (c Column) PartKey(key string) Column { c.PartName = key; return c }
 
 // Sortable lets users sort by the column.
 func (c Column) Sortable() Column { c.CanSort = true; return c }
@@ -186,12 +196,15 @@ func (c Column) Summarize(s ...Summary) Column {
 	return c
 }
 
-func (c *Column) prepare(t reflect.Type) (err error) {
-	if c.path, err = resolve(t, c.Key); err != nil {
+func (c *Column) prepare(t reflect.Type) error { return c.prepareWith(t, resolve) }
+
+// prepareWith is prepare with the function that finds the column's key on t.
+func (c *Column) prepareWith(t reflect.Type, find func(reflect.Type, string) (path, error)) (err error) {
+	if c.path, err = find(t, c.Key); err != nil {
 		return err
 	}
 	if c.below != "" {
-		if c.under, err = resolve(t, c.below); err != nil {
+		if c.under, err = find(t, c.below); err != nil {
 			return err
 		}
 	}

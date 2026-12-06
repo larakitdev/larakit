@@ -16,7 +16,7 @@ func Record[T any](ctx context.Context) *T {
 	return m
 }
 
-// RecordPages gives each record pages of its own, such as its history: #/posts/7/history.
+// RecordPages gives each record pages of its own, such as its history: /admin/posts/7/history.
 // [NewPage] creates them, with widgets and buttons, which read the record with [Record].
 // They are in the ⋮ menu of each row. Their permissions are {screen}.page.{name} and
 // {screen}.page.{name}.action.{action}.
@@ -31,6 +31,9 @@ func (s *Resource[T]) checkPages(types map[string]bool) error {
 		seen[p.name] = true
 		if p.form != nil {
 			return fmt.Errorf("larakit: the record page %s of %s has a form, which only a page of the panel has", p.name, s.name)
+		}
+		if p.component != "" {
+			return fmt.Errorf("larakit: the record page %s of %s has a component, which only a page of the panel has", p.name, s.name)
 		}
 		if err := p.prepare(types); err != nil {
 			return err

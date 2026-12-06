@@ -1,0 +1,768 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://larakit.com/protocol/pages.schema.json",
+  "title": "Larakit Inertia page",
+  "description": "Protocol 2: the Inertia pages that Larakit's screens answer with at their own addresses, drawn by @larakit/react. The page object is Inertia's; Larakit's part is props. The application's own shared props, such as head or auth, may come along.",
+  "type": "object",
+  "required": ["component", "props", "url", "version"],
+  "properties": {
+    "component": {
+      "enum": ["larakit/Resource/Index", "larakit/Dashboard", "larakit/Page", "larakit/Profile", "larakit/Error", "larakit/Auth/Login", "larakit/Auth/ForgotPassword", "larakit/Auth/ResetPassword"]
+    },
+    "url": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "onceProps": {
+      "description": "The props the browser keeps across visits. A key is the prop's name and a fingerprint of its value, the first 16 hex digits of its SHA-256, so a browser that holds another value is sent it again.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(larakit|screen):[0-9a-f]{16}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["prop"],
+        "properties": {
+          "prop": {
+            "enum": ["larakit", "screen"]
+          },
+          "expiresAt": {
+            "type": ["integer", "null"]
+          }
+        }
+      }
+    },
+    "flash": {
+      "$ref": "#/$defs/flash"
+    },
+    "props": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "indexProps": {
+      "title": "IndexProps",
+      "description": "The props of larakit/Resource/Index: a screen's list, with its form open over it when modal is set. GET {p}/{screen}, {p}/{screen}/create and {p}/{screen}/{id}/edit. A partial reload (X-Inertia-Partial-Data) carries only the props it names; larakit and screen are left out when the browser holds them (onceProps).",
+      "type": "object",
+      "required": ["errors"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "screen": {
+          "$ref": "#/$defs/screen"
+        },
+        "table": {
+          "$ref": "#/$defs/table"
+        },
+        "query": {
+          "$ref": "#/$defs/listQuery"
+        },
+        "modal": {
+          "$ref": "#/$defs/modal"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        }
+      }
+    },
+    "panel": {
+      "title": "Panel",
+      "description": "The panel, as larakit on every page: what draws the layout around a page, who is signed in, the texts and the menu. A screen's own definition is only in screen.",
+      "type": "object",
+      "required": ["protocol", "name", "logo", "logoDark", "icons", "locale", "dir", "messages", "dates", "theme", "layout", "parts", "user", "userMenu", "links", "plugins", "menu"],
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": 2
+        },
+        "name": {
+          "type": "string"
+        },
+        "logo": {
+          "type": "string"
+        },
+        "logoDark": {
+          "type": "string"
+        },
+        "icons": {
+          "description": "The application's own icons by name, as SVG.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "locale": {
+          "type": "string"
+        },
+        "dir": {
+          "enum": ["ltr", "rtl"]
+        },
+        "messages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "dates": {
+          "description": "How many days a dashboard's dates go back by default.",
+          "type": "integer"
+        },
+        "theme": {
+          "$ref": "panel.schema.json#/properties/theme"
+        },
+        "layout": {
+          "$ref": "panel.schema.json#/properties/layout"
+        },
+        "parts": {
+          "$ref": "panel.schema.json#/properties/parts"
+        },
+        "user": {
+          "$ref": "panel.schema.json#/properties/user"
+        },
+        "userMenu": {
+          "$ref": "panel.schema.json#/$defs/links"
+        },
+        "links": {
+          "$ref": "panel.schema.json#/$defs/links"
+        },
+        "notifications": {
+          "$ref": "panel.schema.json#/properties/notifications"
+        },
+        "profile": {
+          "const": true
+        },
+        "topbarActions": {
+          "$ref": "panel.schema.json#/properties/topbarActions"
+        },
+        "preview": {
+          "$ref": "panel.schema.json#/properties/preview"
+        },
+        "hooks": {
+          "$ref": "panel.schema.json#/properties/hooks"
+        },
+        "tenancy": {
+          "$ref": "panel.schema.json#/properties/tenancy"
+        },
+        "plugins": {
+          "description": "The panel's plugins, in the order the panel has them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/plugin"
+          }
+        },
+        "menu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/menuItem"
+          }
+        }
+      }
+    },
+    "menuItem": {
+      "title": "MenuItem",
+      "description": "A line of the menu, in order: the dashboard first when the panel has one, then the screens, then the pages of the panel and of its plugins.",
+      "type": "object",
+      "required": ["name", "label", "icon", "group", "href"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The screen's or the page's name; a plugin's page is plugin/page.",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        },
+        "href": {
+          "description": "Its address, such as /admin/orders.",
+          "type": "string"
+        },
+        "badge": {
+          "description": "The screen has a number next to it, from GET {p}/api/badges.",
+          "const": true
+        },
+        "globalSearch": {
+          "description": "The screen is searched from the box at the top of the panel.",
+          "const": true
+        }
+      }
+    },
+    "plugin": {
+      "title": "PanelPlugin",
+      "description": "A plugin of the panel. Its ui, which the application copies to resources/js/larakit/plugins/{id} and passes to larakit({ plugins }) in app.tsx, draws its columns, fields, widgets, pages, bars and hooks, and the parts in replaces; when several replace one part, the one later in larakit({ plugins }) draws it.",
+      "type": "object",
+      "required": ["id", "name", "version", "ui", "replaces", "bars", "hooks"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "ui": {
+          "description": "Whether the plugin has browser code (ui in its larakit.json). One without draws nothing in the browser.",
+          "type": "boolean"
+        },
+        "replaces": {
+          "type": "array",
+          "items": {
+            "$ref": "panel.schema.json#/$defs/layoutPart"
+          }
+        },
+        "bars": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hooks": {
+          "type": "array",
+          "items": {
+            "$ref": "panel.schema.json#/$defs/hookName"
+          }
+        }
+      }
+    },
+    "screen": {
+      "title": "Screen",
+      "description": "A screen's whole definition: its columns, fields, form, filters and actions.",
+      "$ref": "panel.schema.json#/$defs/resource"
+    },
+    "row": {
+      "title": "Row",
+      "type": "object",
+      "required": ["id", "cells", "can"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "cells": {
+          "description": "Each column's value, by its key.",
+          "type": "object"
+        },
+        "can": {
+          "$ref": "#/$defs/can"
+        }
+      }
+    },
+    "can": {
+      "title": "Can",
+      "description": "What the visitor may do with a record.",
+      "type": "object",
+      "required": ["update", "actions"],
+      "properties": {
+        "update": {
+          "type": "boolean"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bulk": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "editColumns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "table": {
+      "title": "Table",
+      "description": "A page of rows, as the JSON GET {p}/api/{screen} answers.",
+      "type": "object",
+      "required": ["data", "total", "page", "lastPage"],
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lastPage": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "summaries": {
+          "type": "object"
+        },
+        "tabCounts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "listQuery": {
+      "title": "ListQuery",
+      "description": "What the list was asked for: the address, read back. filter.{name} goes into filters; a filter given more than once is a list.",
+      "type": "object",
+      "required": ["filters"],
+      "properties": {
+        "search": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        },
+        "tab": {
+          "type": "string"
+        },
+        "page": {
+          "type": "string"
+        },
+        "perPage": {
+          "type": "string"
+        },
+        "filters": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "record": {
+      "title": "FormRecord",
+      "description": "A record in its form, as the JSON GET {p}/api/{screen}/{id} answers. version goes back with the update, so a change in between is noticed (409).",
+      "type": "object",
+      "required": ["id", "version", "values", "cells", "can"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "values": {
+          "description": "Each field's value, by its key.",
+          "type": "object"
+        },
+        "cells": {
+          "type": "object"
+        },
+        "can": {
+          "$ref": "#/$defs/can"
+        },
+        "infolist": {
+          "type": "object"
+        }
+      }
+    },
+    "modal": {
+      "title": "Modal",
+      "description": "The record open over the list: null for none, create at {p}/{screen}/create, edit at {p}/{screen}/{id}/edit, view at {p}/{screen}/{id} when the screen has a view (otherwise that address goes to the edit form).",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": ["mode"],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "create"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["mode", "record"],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "edit"
+            },
+            "record": {
+              "$ref": "#/$defs/record"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["mode", "record"],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "view"
+            },
+            "record": {
+              "$ref": "#/$defs/record"
+            }
+          }
+        }
+      ]
+    },
+    "errors": {
+      "title": "Errors",
+      "description": "Inertia's field errors, after a store or an update that failed. A nested field's key is its path, such as items.0.sku.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "flash": {
+      "title": "PageFlash",
+      "description": "What the server flashes after a save or an action, as flash.larakit on the next page.",
+      "type": "object",
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/flashMessage"
+        }
+      }
+    },
+    "flashMessage": {
+      "title": "Flash",
+      "type": "object",
+      "required": ["type", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": ["success", "danger"]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "dashboardProps": {
+      "title": "DashboardProps",
+      "description": "The props of larakit/Dashboard, the panel's start at GET {p}: its widgets, as the dashboard of GET {p}/api/panel. A panel without widgets sends the visitor to the first item of its menu instead.",
+      "type": "object",
+      "required": ["errors", "dashboard"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        },
+        "dashboard": {
+          "description": "The widgets, as panel.schema.json's dashboard.",
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "pageProps": {
+      "title": "PageProps",
+      "description": "The props of larakit/Page: one of the panel's own pages at GET {p}/{page}, a page of a record at GET {p}/{screen}/{id}/{page}, or a plugin's page at GET {p}/{plugin}/{page}. page and at come with every visit; a partial reload (X-Inertia-Partial-Data) carries only the props it names, such as data.",
+      "type": "object",
+      "required": ["errors"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        },
+        "page": {
+          "description": "The page, as an item of pages in GET {p}/api/panel. A page with a component is drawn by the application's component that it names. A plugin's page has only type, label, icon, group and actions (its buttons): the plugin's ui draws it.",
+          "type": "object"
+        },
+        "at": {
+          "description": "Where the page is: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}. Its own JSON requests go under {p}/api/{at}, or {p}/api/{plugin}/{page} for a plugin's page: its buttons and calls run at POST …/actions/{name}.",
+          "type": "string"
+        },
+        "back": {
+          "description": "For a page of a record: the list it belongs to.",
+          "type": "object",
+          "required": ["href", "label"],
+          "additionalProperties": false,
+          "properties": {
+            "href": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "record": {
+          "description": "For a page of a record: the record's key.",
+          "type": "string"
+        },
+        "data": {
+          "description": "For a page with a component and a plugin's page: what its Load (Go) or load (Rust) answered, {} without one, which the component draws. A page of widgets has none. A partial reload of data loads it again.",
+          "type": "object"
+        },
+        "rest": {
+          "description": "For a plugin's page: what follows the page in the address, 42 in /admin/stars/ratings/42, still encoded; empty without one.",
+          "type": "string"
+        }
+      }
+    },
+    "profileProps": {
+      "title": "ProfileProps",
+      "description": "The props of larakit/Profile, the signed-in user's own page at GET {p}/profile. The form loads from GET {p}/api/profile.",
+      "type": "object",
+      "required": ["errors"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        }
+      }
+    },
+    "errorProps": {
+      "title": "ErrorProps",
+      "description": "The props of larakit/Error: a page in the panel that is forbidden (403), not found (404) or failed (500), drawn with the panel's menu and the layout part error. Every Inertia visit inside the panel, of any method, gets it; a whole page gets the application's own error page when it has one; JSON requests and failures in debug mode answer as before. See README, Error pages, and conformance/errors.json.",
+      "type": "object",
+      "required": ["errors", "status"],
+      "properties": {
+        "larakit": {
+          "$ref": "#/$defs/panel"
+        },
+        "path": {
+          "description": "Where the panel lives, such as /admin.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        },
+        "status": {
+          "enum": [403, 404, 500]
+        }
+      }
+    },
+    "authProps": {
+      "title": "AuthProps",
+      "description": "The props of the panel's own sign-in pages: larakit/Auth/Login at GET {p}/login, larakit/Auth/ForgotPassword at GET {p}/forgot-password and larakit/Auth/ResetPassword at GET {p}/reset-password/{token}?email=. They post to {p}/api/auth/.",
+      "type": "object",
+      "required": ["errors", "auth"],
+      "properties": {
+        "auth": {
+          "description": "The panel's name, look and language.",
+          "type": "object",
+          "required": ["name", "locale", "dir", "messages", "login", "home", "reset"],
+          "properties": {
+            "login": {
+              "type": "string"
+            },
+            "home": {
+              "type": "string"
+            },
+            "reset": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "locale": {
+              "type": "string"
+            },
+            "dir": {
+              "enum": ["ltr", "rtl"]
+            },
+            "messages": {
+              "type": "object"
+            }
+          }
+        },
+        "token": {
+          "description": "For the reset page: the token from the link.",
+          "type": "string"
+        },
+        "email": {
+          "description": "For the reset page: the address the link was sent to.",
+          "type": "string"
+        },
+        "errors": {
+          "$ref": "#/$defs/errors"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Resource/Index"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/indexProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Dashboard"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/dashboardProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Page"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/pageProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Profile"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/profileProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/errorProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Auth/Login"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/authProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Auth/ForgotPassword"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/authProps"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "component": {
+            "const": "larakit/Auth/ResetPassword"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/authProps"
+          }
+        }
+      }
+    }
+  ]
+}

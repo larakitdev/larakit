@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	larakit "github.com/larakitdev/larakit-go"
 	"github.com/larakitdev/larakit-go/action"
@@ -23,8 +22,7 @@ func TestTenantSwitcherInParts(t *testing.T) {
 		t.Fatalf("Parts missing tenantSwitcher: %v", larakit.Parts)
 	}
 	p := &larakit.Plugin{
-		Manifest: []byte(`{"id":"switcher","name":"Switcher","version":"1.0.0","protocol":1,"languages":["go"],"script":"ui.js","replaces":["tenantSwitcher"]}`),
-		Files:    fstest.MapFS{"ui.js": {Data: []byte("export default () => {}")}},
+		Manifest: []byte(`{"id":"switcher","name":"Switcher","version":"1.0.0","protocol":1,"languages":["go"],"ui":"ui","replaces":["tenantSwitcher"]}`),
 	}
 	if err := p.Check(); err != nil {
 		t.Fatalf("plugin replacing tenantSwitcher failed Check: %v", err)
@@ -184,10 +182,8 @@ func TestTopbarActionsExecutionPermissionsAndAskForm(t *testing.T) {
 		AssertOK().
 		AssertJSONPath("message", "Synced acme")
 
-	// Unauthorized tenant is rejected by tenant middleware.
-	c.WithHeader("X-Larakit-Tenant", "other").
-		PostJSON("/admin/api/topbar/actions/sync", map[string]any{}).
-		AssertStatus(http.StatusForbidden)
+	// A tenant the visitor may not see can't be chosen.
+	c.PostJSON("/admin/tenant", map[string]any{"tenant": "other"}).AssertStatus(http.StatusForbidden)
 
 	// HeaderAsk modal form validation & execution.
 	c.PostJSON("/admin/api/topbar/actions/announce", map[string]any{}).
@@ -223,7 +219,7 @@ func TestTopbarActionsValidationErrors(t *testing.T) {
 			larakit.HeaderAction("bad", "Bad", run).Color("pink"),
 		},
 		"invalid ask form": {
-			larakit.HeaderAsk("ask", "Ask", hrun, larakit.FileUpload("f", "File")),
+			larakit.HeaderAsk("ask", "Ask", hrun, larakit.HiddenField("f")),
 		},
 		"unknown icon": {
 			larakit.HeaderAction("ico", "Ico", run).Icon("nope"),
@@ -276,7 +272,7 @@ func TestRenderHooksBuildersPermissionsAndExecution(t *testing.T) {
 			larakit.HookBanner("Maintenance").Description("Window at 02:00 UTC").Icon("warning").Color("warning"),
 		)
 		p.RenderHook("table.toolbar.start",
-			larakit.HookBadge("Beta").Icon("star").Color("purple").Href("#/posts"),
+			larakit.HookBadge("Beta").Icon("star").Color("purple").Href("/admin/posts"),
 		)
 		p.RenderHook("sidebar.footer",
 			larakit.HookText("v1.0.0").Icon("code").Color("gray"),
@@ -320,7 +316,7 @@ func TestRenderHooksBuildersPermissionsAndExecution(t *testing.T) {
 	if dig(body, "hooks.content.start.0.type") != "banner" || dig(body, "hooks.content.start.0.title") != "Maintenance" || dig(body, "hooks.content.start.0.description") != "Window at 02:00 UTC" {
 		t.Fatalf("unexpected banner hook: %v", dig(body, "hooks.content.start"))
 	}
-	if dig(body, "hooks.table.toolbar.start.0.type") != "badge" || dig(body, "hooks.table.toolbar.start.0.href") != "#/posts" {
+	if dig(body, "hooks.table.toolbar.start.0.type") != "badge" || dig(body, "hooks.table.toolbar.start.0.href") != "/admin/posts" {
 		t.Fatalf("unexpected badge hook: %v", dig(body, "hooks.table.toolbar.start"))
 	}
 	if dig(body, "hooks.sidebar.footer.0.type") != "text" || dig(body, "hooks.sidebar.footer.0.text") != "v1.0.0" {
@@ -396,7 +392,7 @@ func TestRenderHooksValidationErrors(t *testing.T) {
 		},
 		"bad hook ask form": {
 			Hooks: []larakit.RenderHook{{Name: "form.after", Items: []larakit.HookItem{
-				larakit.HookAction(larakit.HeaderAsk("a", "A", hrun, larakit.FileUpload("f", "File"))),
+				larakit.HookAction(larakit.HeaderAsk("a", "A", hrun, larakit.HiddenField("f"))),
 			}}},
 		},
 	}
@@ -410,16 +406,14 @@ func TestRenderHooksValidationErrors(t *testing.T) {
 
 func TestPluginManifestHooks(t *testing.T) {
 	good := &larakit.Plugin{
-		Manifest: []byte(`{"id":"hooked","name":"Hooked","version":"1.0.0","protocol":1,"languages":["go"],"script":"ui.js","hooks":["topbar.end","table.before"]}`),
-		Files:    fstest.MapFS{"ui.js": {Data: []byte("export default () => {}")}},
+		Manifest: []byte(`{"id":"hooked","name":"Hooked","version":"1.0.0","protocol":1,"languages":["go"],"ui":"ui","hooks":["topbar.end","table.before"]}`),
 	}
 	if err := good.Check(); err != nil {
 		t.Fatalf("good plugin Check failed: %v", err)
 	}
 
 	bad := &larakit.Plugin{
-		Manifest: []byte(`{"id":"badhook","name":"Bad","version":"1.0.0","protocol":1,"languages":["go"],"script":"ui.js","hooks":["unknown.slot"]}`),
-		Files:    fstest.MapFS{"ui.js": {Data: []byte("export default () => {}")}},
+		Manifest: []byte(`{"id":"badhook","name":"Bad","version":"1.0.0","protocol":1,"languages":["go"],"ui":"ui","hooks":["unknown.slot"]}`),
 	}
 	if err := bad.Check(); err == nil || !strings.Contains(err.Error(), "render hook") {
 		t.Fatalf("expected render hook error, got: %v", err)

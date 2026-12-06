@@ -207,6 +207,7 @@ impl<M> Column<M> {
     }
 
     pub(crate) fn check(&self) -> Result<(), String> {
+        self.custom.check(&format!("column {}", self.key))?;
         let l = &self.look.settings;
         let fail = |problem: &str| Err(format!("larakit: column {}: {problem}", self.key));
         if let Some(code) = l.get("currency").and_then(Value::as_str)
@@ -245,8 +246,11 @@ impl<M> Column<M> {
         if let Some(color) = self.look.icon_colors.values().find(|c| !TONES.contains(c)) {
             return fail(&format!("there is no color {color:?}"));
         }
-        for summary in &self.summaries {
+        for (i, summary) in self.summaries.iter().enumerate() {
             summary.check(self.key)?;
+            if self.summaries[..i].iter().any(|s| s.kind == summary.kind) {
+                return fail(&format!("duplicate summary {:?}", summary.kind.as_str()));
+            }
         }
         if let Some(editable) = &self.editable {
             editable.check(self.key)?;
@@ -256,8 +260,8 @@ impl<M> Column<M> {
 
     pub(crate) fn define(&self) -> Value {
         let mut v = json!({ "key": self.key, "label": self.label, "type": self.kind });
-        if let Some(props) = &self.props {
-            v["props"] = props.clone();
+        if let Some(v) = v.as_object_mut() {
+            self.custom.define(v);
         }
         let mut look = self.look.settings.clone();
         if !self.look.labels.is_empty() {

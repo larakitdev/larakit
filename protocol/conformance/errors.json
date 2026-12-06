@@ -1,0 +1,341 @@
+{
+ "description": "Which page an error of the panel is drawn as (LA-313). apps: the test app without an error page of its own (plain) and with inertia.Middleware{ErrorPage: \"Error\"} / error_page() = Some(\"Error\") (errorPage); both register GET /outside/missing (404) and GET /outside/failing (500) outside the panel. request: inertia (X-Inertia, Accept text/html), page (a whole page: Accept text/html, no X-Inertia) or json (Accept application/json). debug: APP_DEBUG=true. component: the Inertia page that answers, or null when the answer is not an Inertia page (the framework's own page, or JSON with a message). props: dot paths of the page's props that must be equal. Rules: inside the panel an Inertia visit of any method always gets larakit/Error; a whole page gets the application's error page when it has one, else larakit/Error; outside the panel the application decides; JSON stays JSON; a 5xx in debug mode keeps the framework's page.",
+ "cases": [
+  {
+   "name": "a page that isn't there",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "inertia",
+   "status": 404,
+   "component": "larakit/Error",
+   "props": {
+    "status": 404
+   }
+  },
+  {
+   "name": "a screen nobody may see",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/topics",
+   "request": "inertia",
+   "status": 403,
+   "component": "larakit/Error",
+   "props": {
+    "status": 403
+   }
+  },
+  {
+   "name": "a record that isn't there",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/posts/999999/edit",
+   "request": "inertia",
+   "status": 404,
+   "component": "larakit/Error",
+   "props": {
+    "status": 404
+   }
+  },
+  {
+   "name": "a partial reload of a page that isn't there",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "inertia",
+   "headers": {
+    "X-Inertia-Partial-Component": "larakit/Resource/Index",
+    "X-Inertia-Partial-Data": "table"
+   },
+   "status": 404,
+   "component": "larakit/Error",
+   "props": {
+    "status": 404
+   }
+  },
+  {
+   "name": "an action that isn't there, posted",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "POST",
+   "path": "/admin/posts/2/actions/nope",
+   "request": "inertia",
+   "body": {},
+   "status": 404,
+   "component": "larakit/Error",
+   "props": {
+    "status": 404
+   }
+  },
+  {
+   "name": "an action that fails, posted",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "POST",
+   "path": "/admin/posts/2/actions/note",
+   "request": "inertia",
+   "body": {
+    "text": "boom"
+   },
+   "status": 500,
+   "component": "larakit/Error",
+   "props": {
+    "status": 500
+   }
+  },
+  {
+   "name": "a record that isn't there, saved",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "PUT",
+   "path": "/admin/posts/999999",
+   "request": "inertia",
+   "body": {
+    "title": "Gone",
+    "status": "draft"
+   },
+   "status": 404,
+   "component": "larakit/Error",
+   "props": {
+    "status": 404
+   }
+  },
+  {
+   "name": "a screen nobody may see, created",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "POST",
+   "path": "/admin/topics",
+   "request": "inertia",
+   "body": {
+    "name": "x"
+   },
+   "status": 403,
+   "component": "larakit/Error",
+   "props": {
+    "status": 403
+   }
+  },
+  {
+   "name": "an action that fails, as JSON",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "POST",
+   "path": "/admin/api/posts/2/actions/note",
+   "request": "json",
+   "body": {
+    "text": "boom"
+   },
+   "status": 500,
+   "component": null
+  },
+  {
+   "name": "a page that isn't there, as JSON",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "json",
+   "status": 404,
+   "component": null
+  },
+  {
+   "name": "a whole page that isn't there, no application error page",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "page",
+   "status": 404,
+   "component": "larakit/Error",
+   "props": {
+    "status": 404
+   }
+  },
+  {
+   "name": "a whole page that isn't there, the application's error page",
+   "apps": [
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "page",
+   "status": 404,
+   "component": "Error",
+   "props": {
+    "error.status": 404
+   }
+  },
+  {
+   "name": "a whole page nobody may see, the application's error page",
+   "apps": [
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/topics",
+   "request": "page",
+   "status": 403,
+   "component": "Error",
+   "props": {
+    "error.status": 403
+   }
+  },
+  {
+   "name": "a form posted without Inertia that fails, no application error page",
+   "apps": [
+    "plain"
+   ],
+   "method": "POST",
+   "path": "/admin/posts/2/actions/note",
+   "request": "page",
+   "body": {
+    "text": "boom"
+   },
+   "status": 500,
+   "component": "larakit/Error",
+   "props": {
+    "status": 500
+   }
+  },
+  {
+   "name": "a form posted without Inertia that fails, the application's error page",
+   "apps": [
+    "errorPage"
+   ],
+   "method": "POST",
+   "path": "/admin/posts/2/actions/note",
+   "request": "page",
+   "body": {
+    "text": "boom"
+   },
+   "status": 500,
+   "component": "Error",
+   "props": {
+    "error.status": 500
+   }
+  },
+  {
+   "name": "outside the panel, no application error page",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/outside/missing",
+   "request": "inertia",
+   "status": 404,
+   "component": null
+  },
+  {
+   "name": "outside the panel, the application's error page",
+   "apps": [
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/outside/missing",
+   "request": "inertia",
+   "status": 404,
+   "component": "Error",
+   "props": {
+    "error.status": 404
+   }
+  },
+  {
+   "name": "a whole page outside the panel that fails, no application error page",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/outside/failing",
+   "request": "page",
+   "status": 500,
+   "component": null
+  },
+  {
+   "name": "a whole page outside the panel that fails, the application's error page",
+   "apps": [
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/outside/failing",
+   "request": "page",
+   "status": 500,
+   "component": "Error",
+   "props": {
+    "error.status": 500
+   }
+  },
+  {
+   "name": "a failure in debug mode keeps the framework's page",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "POST",
+   "path": "/admin/posts/2/actions/note",
+   "request": "inertia",
+   "debug": true,
+   "body": {
+    "text": "boom"
+   },
+   "status": 500,
+   "component": null
+  },
+  {
+   "name": "a whole page that fails in debug mode keeps the framework's page",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "POST",
+   "path": "/admin/posts/2/actions/note",
+   "request": "page",
+   "debug": true,
+   "body": {
+    "text": "boom"
+   },
+   "status": 500,
+   "component": null
+  },
+  {
+   "name": "a page that isn't there in debug mode",
+   "apps": [
+    "plain",
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "inertia",
+   "debug": true,
+   "status": 404,
+   "component": "larakit/Error",
+   "props": {
+    "status": 404
+   }
+  }
+ ]
+}

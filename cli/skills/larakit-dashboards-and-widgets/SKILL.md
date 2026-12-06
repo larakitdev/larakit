@@ -1,6 +1,6 @@
 ---
 name: larakit-dashboards-and-widgets
-description: Guide to Larakit Dashboards, custom Pages, PageForms, RecordPages, all widget constructors (Stats, List, 6 single-series charts, 4 multi-series charts, CustomWidget), widget Filters/DeferFilters/Empty/Assistive, DateRange, and Rust *_with_request variants.
+description: Guide to Larakit Dashboards, custom Pages (widgets, buttons, PageForm, or the app's own React component with Load and Calls), RecordPages, resource pages drawn by your component (PageComponent), all widget constructors (Stats, List, 6 single-series charts, 4 multi-series charts, ComponentWidget, CustomWidget), widget Filters/DeferFilters/Empty/Assistive, DateRange, and Rust *_with_request variants.
 ---
 
 # Larakit Dashboards, Pages & Widgets
@@ -34,11 +34,13 @@ Attach widgets to `Panel.Dashboard` (Go) or `Panel::dashboard([...])` (Rust). Wi
 | **Line Series** | `LineSeries(name, label, fn)` | `line_series` / `line_series_with_request` | `(labels, series)` (up to 4 `Series`) |
 | **Area Series** | `AreaSeries(name, label, fn)` | `area_series` / `area_series_with_request` | `(labels, series)` (up to 4 `Series`; Rust `.stacked(true)`) |
 | **Custom Widget** | `CustomWidget(kind, name, label, fn)` | `custom_widget` / `custom_widget_with_request` | Plugin `"plugin/name"` + JSON map |
+| **Component Widget** | `ComponentWidget(name, label, "widgets/Revenue", fn)` | `component_widget` / `component_widget_with_request` | JSON map, drawn by the app's `resources/js/larakit/components/widgets/Revenue.tsx` (props `ComponentWidgetProps`: `data`, `reload`; no `run`); Larakit draws the card, title, links, filters, loading and errors. `CustomWidget("component", ...)` / `custom_widget("component", ...)` is refused at start |
 
 ### Widget Options, Filters & `WidgetFilter`
 - `.Wide()` / `.wide()` — spans full dashboard grid width.
 - `.Poll(10 * time.Second)` / `.poll(10)` — auto-refreshes (minimum 5 seconds).
-- `.Link("View all", "orders")` / `.link("View all", "orders")` — header corner links.
+- `.Link("View all", "orders")` / `.link("View all", "orders")` — header corner links; `https://` links open in a new tab.
+- `larakit.Version()` / `larakit::version()` — the Larakit version the app is built with (Go: `dev` for a local replace), e.g. for a welcome stat.
 - `.Screen("posts")` / `.screen("posts")` — makes `List` rows navigate to that screen's record.
 - `.Empty("No orders in period")` / `.empty(...)` — custom empty-state text.
 - `.Assistive("Monthly revenue breakdown")` / `.assistive(...)` — screen-reader / assistive helper text.
@@ -96,8 +98,8 @@ column_chart_with_request("orders-chart", "Orders", |req| {
 
 ## 3. Custom Pages (`Page`), `PageForm` & `RecordPages`
 
-### Custom Panel Pages (`#/{name}`)
-Panel pages live in `Panel.Pages` / `Panel::page(...)` (permission `page.{name}`). They support `.Description`, `.Icon`, `.Group`, `.Widgets`, `.Actions` (`page.{name}.action.{action}`), `.Allow`, and `.Form(...)` (`page.{name}.save`).
+### Custom Panel Pages (`{path}/{name}`, e.g. `/admin/settings`)
+Panel pages live in `Panel.Pages` / `Panel::page(...)` (permission `page.{name}`), drawn as the Inertia page `larakit/Page`. They support `.Description`, `.Icon`, `.Group`, `.Widgets`, `.Actions` (`page.{name}.action.{action}`), `.Allow`, and `.Form(...)` (`page.{name}.save`).
 
 ```go
 // Go
@@ -132,5 +134,65 @@ let settings = Page::new("settings", "Settings")
     .form_columns(2);
 ```
 
-### Record Pages (`#/{resource}/{id}/{page}`)
-Attach per-record subpages (e.g., `#/posts/42/history`) via `Resource.RecordPages(...)` (Go) or `Resource::record_pages([...])` (Rust). Read the current record inside widgets and actions with `larakit.Record[M](ctx)` (Go) or `larakit::record::<M>()` (Rust). Permissions: `{screen}.page.{name}` and `{screen}.page.{name}.action.{action}`.
+### A page drawn by your own component (`Component` + `Load` + `Calls`)
+`npx larakit make page Report` writes the server file and `resources/js/larakit/components/pages/Report.tsx`. Larakit
+draws the menu, heading, description and the buttons of `Actions`; the component draws the body (a page with a
+component has no widgets or form):
+
+```go
+// Go
+larakit.NewPage("report", "Report").
+	Component("pages/Report"). // resources/js/larakit/components/pages/Report.tsx
+	Load(func(ctx context.Context) (map[string]any, error) { return map[string]any{"total": 42}, nil }).
+	Calls(larakit.Call("recount", "Recount", func(ctx context.Context, in RecountInput) (string, error) {
+		return "Recounted.", nil
+	}))
+```
+
+```rust
+// Rust
+Page::new("report", "Report")
+    .component("pages/Report")
+    .load(|| async { Ok(json!({ "total": 42 })) })
+    .calls([Action::call("recount", "Recount", |_: RecountInput| async { Ok("Recounted.".to_owned()) })])
+```
+
+```tsx
+// resources/js/larakit/components/pages/Report.tsx
+import type { PageProps } from '@larakit/react';
+
+export default function Report({ data, run }: PageProps<{ total: number }>) {
+  return <button onClick={() => run('recount')}>{data.total}</button>;
+}
+```
+
+`PageProps`: `data` (the `Load`/`.load(...)` answer, drawn on the server too), `run(name, payload?)` (runs an action or
+call with CSRF, shows the message as a toast, reloads `data`; never throws), `reload()`, `path`/`href` (for plugin
+pages). `run` answers `RunResult` (`{ ok: true, message }` or `{ ok: false, status, message, errors }`, 422 field
+errors) and asks no confirmation. Calls and buttons share one namespace and the permission
+`page.{page}.action.{name}`; a call runs at `POST {path}/api/{page}/actions/{name}`, not during a role preview. A call
+without a payload can be any `HeaderAction` / `Action::new(name, label, |_: ()| async {...})`. Rust also has
+`.load_with_request(...)` and `Action::call_with_request(...)`.
+
+Refused at start: a component path outside `resources/js/larakit/components` (such as `../P`); a page with a
+component and widgets or a form; `Load`/`.load` or `Calls`/`.calls` without a component; two actions/calls with one
+name; a component on a record page (`RecordPages`/`.record_pages`). A missing `.tsx` shows a red box naming it, and
+`larakit:doctor` reports it.
+
+A plugin's page lives at `{path}/{plugin}/{page}` (permission `page.{plugin}/{page}`); see `larakit-plugins-and-cli`.
+
+### A resource's own pages drawn by your component (`PageComponent`)
+Go `PageComponent("edit", "orders/Edit")`, Rust `.page_component("edit", "orders/Edit")` on a `Resource`; pages are
+`list`, `create`, `edit`, `view` (Go `larakit.ResourcePages`, Rust `larakit::RESOURCE_PAGES`). Scaffold with
+`npx larakit make page Edit --resource orders --type edit`. The component gets `ResourcePageProps` (`page`, `screen`,
+`table`, `query`, `id`, `record`, `errors`, `path`, `href`, `Default`, `run(action, id?)`, `reload`) and usually draws
+`<Default />` with its own additions; saving, validation, permissions and tenancy stay on the server. A custom create,
+edit or view page is always a page of its own, even when the panel's forms open in a dialog or drawer. Building blocks
+exported by `@larakit/react` for laying it out yourself: `ResourceTable` (Larakit's list), `RecordForm` (a record's
+form/view), `InfolistView`, plus `PageHeader`, `Breadcrumb`, `Table`, `Filters`, `Form`, `Section`, `ActionButton`.
+`Default` on edit/view includes the relation managers; custom relation managers are not in 0.5. Refused at start: a
+page other than `list|create|edit|view`, an empty component name, a path outside `resources/js/larakit/components`,
+and a `view` component on a resource that isn't `Viewable`/`.viewable()`.
+
+### Record Pages (`{path}/{resource}/{id}/{page}`)
+Attach per-record subpages (e.g., `/admin/posts/42/history`) via `Resource.RecordPages(...)` (Go) or `Resource::record_pages([...])` (Rust). Read the current record inside widgets and actions with `larakit.Record[M](ctx)` (Go) or `larakit::record::<M>()` (Rust). Permissions: `{screen}.page.{name}` and `{screen}.page.{name}.action.{action}`.

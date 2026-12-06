@@ -2,7 +2,6 @@ package larakit_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	larakit "github.com/larakitdev/larakit-go"
@@ -40,7 +39,7 @@ func TestBarIsChecked(t *testing.T) {
 func TestBarCanBeEmpty(t *testing.T) {
 	c := client(t, func(o *laravel.Options) {
 		p := o.Packages[0].(*larakit.Panel)
-		p.User, p.UserMenu, p.Links, p.Favicon = nil, nil, nil, "/a&b.png"
+		p.User, p.UserMenu, p.Links = nil, nil, nil
 		p.Notifications.List = func(context.Context) ([]larakit.Notification, error) {
 			return []larakit.Notification{{ID: "1", Href: "javascript:alert(1)"}}, nil
 		}
@@ -52,24 +51,25 @@ func TestBarCanBeEmpty(t *testing.T) {
 	if got := dig(c.GetJSON("/admin/api/notifications").AssertOK().JSON[any](), "data.0.href"); got != "" {
 		t.Error(got)
 	}
-	if page := string(c.Get("/admin").AssertOK().Body); !strings.Contains(page, `<link rel="icon" href="/a&amp;b.png">`) {
-		t.Error(page)
-	}
 }
 
-func TestLogout(t *testing.T) {
-	out := 0
+func TestTheApplicationsLogout(t *testing.T) {
 	c := client(t, func(o *laravel.Options) {
 		p := o.Packages[0].(*larakit.Panel)
-		p.Login, p.Logout = "/login", func(*web.Request) error { out++; return nil }
+		p.Auth = larakit.AppAuth("/login").Logout("/logout")
 	})
 	menu := dig(c.GetJSON("/admin/api/panel").AssertOK().JSON[any](), "userMenu").([]any)
 	last := menu[len(menu)-1].(map[string]any)
-	if last["label"] != "Log out" || last["href"] != "/admin/logout" || last["post"] != true {
+	if last["label"] != "Log out" || last["href"] != "/logout" || last["post"] != true {
 		t.Errorf("last line: %v", last)
 	}
-	c.PostJSON("/admin/logout", nil).AssertRedirect("/login")
-	if out != 1 {
-		t.Errorf("logged out %d times", out)
+	// The application signs people out, so the panel has no route of its own for it.
+	c.PostJSON("/admin/logout", nil).AssertNotFound()
+	// Without its sign-out route, the menu has no "Log out".
+	c = client(t, func(o *laravel.Options) { o.Packages[0].(*larakit.Panel).Auth = larakit.AppAuth("/login") })
+	for _, line := range dig(c.GetJSON("/admin/api/panel").AssertOK().JSON[any](), "userMenu").([]any) {
+		if line.(map[string]any)["icon"] == "logout" {
+			t.Errorf("a line to log out: %v", line)
+		}
 	}
 }

@@ -8,9 +8,9 @@ use larakit::{
     Choice, DateRange, EDIT, Layout, Link, Notification, Notifications, Page, Panel, Point,
     Resource, Series, Stat, Theme, Visitor, Widget, badge, bar_chart, bar_series, contains, custom,
     custom_field, date_filter, date_picker, date_time_picker, dates, file_upload, image, items,
-    line_chart, line_series, list, nothing, radio, rich_editor, section, select, select_filter,
-    select_filter_from, select_from, select_many, stats, tab, tabs, text, text_input, textarea,
-    toggle, toggle_buttons, toggle_filter, yes_no_filter,
+    line_chart, line_series, list, nothing, radio, repeater, rich_editor, section, select,
+    select_filter, select_filter_from, select_from, select_many, stats, tab, tabs, text,
+    text_input, textarea, toggle, toggle_buttons, toggle_filter, yes_no_filter,
 };
 use laravel::Application;
 use laravel::db;
@@ -207,6 +207,7 @@ pub fn posts() -> Resource<Post> {
     .default_per_page(25)
     .empty("No posts found", "Try another search or fewer filters.")
     .viewable()
+    .page_component("edit", "posts/Edit")
     .form(
         items![tabs([
             tab(
@@ -394,6 +395,10 @@ pub fn posts() -> Resource<Post> {
         "Note",
         [textarea("text", "Note", nothing).required()],
         |post: Post, input: NoteInput| async move {
+            // A note that fails, for the error pages (conformance/errors.json).
+            if input.text == "boom" {
+                return Err(std::io::Error::other("the note failed").into());
+            }
             Ok(format!("Noted on {}: {}", post.title, input.text))
         },
     )
@@ -565,7 +570,7 @@ fn notifications() -> Notifications {
         body: "Linus published it.".into(),
         icon: "check".into(),
         color: "success".into(),
-        href: "#/posts".into(),
+        href: "/admin/posts".into(),
         at: now,
         read: false,
     };
@@ -641,6 +646,26 @@ pub fn panel_of(access: impl Fn(&Request) -> bool + Send + Sync + 'static, known
         .screen(topics())
         .page(reports())
         .page(settings())
+        .page(greeting())
+}
+
+/// A page that the application's own component draws, with what load answers, a button and calls that the
+/// component runs, and one call that nobody may run.
+fn greeting() -> Page {
+    Page::new("greeting", "Greeting")
+        .icon("file")
+        .component("pages/Greeting")
+        .load(|| async { Ok(serde_json::json!({ "message": "Hello from the server" })) })
+        .actions([Action::new("wave", "Wave", |_: ()| async {
+            Ok("Waved.".to_owned())
+        })])
+        .calls([
+            Action::call("greet", "Greet", |input: NoteInput| async move {
+                Ok(format!("Hello, {}.", input.text))
+            }),
+            Action::call("never", "Never", |_: NoteInput| async { Ok(String::new()) })
+                .authorize(|_, _| false),
+        ])
 }
 
 /// A page of each post, whose widget and button read the post.
@@ -670,6 +695,17 @@ pub struct SettingsInput {
     pub open: bool,
     #[serde(default)]
     pub about: String,
+    #[serde(default)]
+    pub links: Vec<LinkInput>,
+}
+
+/// A row of the settings page's links. Its error names it by the field's label.
+#[laravel::input]
+pub struct LinkInput {
+    #[validate(required)]
+    pub title: String,
+    #[serde(default)]
+    pub address: String,
 }
 
 /// The settings are kept in memory: the test application has no table for them.
@@ -688,6 +724,15 @@ fn settings() -> Page {
             )
             .columns(2),
             rich_editor("about", "About", nothing),
+            repeater(
+                "links",
+                "Links",
+                [
+                    text_input("title", "Link text", nothing).required(),
+                    text_input("address", "Address", nothing),
+                ],
+                nothing,
+            ),
         ],
         || async {
             let kept = KEPT.lock().unwrap().clone();
@@ -713,6 +758,10 @@ fn reports() -> Page {
                 Ok(vec![Stat::new("Posts", all)])
             }),
             stats("secret", "Secret", || async { Ok(vec![]) }).allow(|_| false),
+            larakit::component_widget("visits", "Visits", "widgets/Visits", || async {
+                Ok(serde_json::json!({ "today": 12 }))
+            })
+            .wide(),
         ])
         .actions([
             Action::ask(
@@ -768,7 +817,7 @@ fn layout() -> Layout {
     layout
 }
 
-/// Try looks without editing code: `LARAKIT_PRESET=ocean LARAKIT_PRIMARY=#7c3aed LARAKIT_STYLESHEET=/css/panel.css`.
+/// Try looks without editing code: `LARAKIT_PRESET=ocean LARAKIT_PRIMARY=#7c3aed`.
 fn theme() -> Theme {
     let mut theme = Theme::default();
     if let Ok(preset) = std::env::var("LARAKIT_PRESET") {
@@ -776,9 +825,6 @@ fn theme() -> Theme {
     }
     if let Ok(color) = std::env::var("LARAKIT_PRIMARY") {
         theme.tokens.insert("primary".into(), color);
-    }
-    if let Ok(css) = std::env::var("LARAKIT_STYLESHEET") {
-        theme.stylesheets.push(css);
     }
     theme
 }

@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,13 +16,14 @@ import (
 	larakit "github.com/larakitdev/larakit-go"
 	"github.com/larakitdev/larakit-go/internal/testapp/app"
 	laravel "go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 	"go.laravel.com/webtest"
 )
 
-func client(t testing.TB, change func(o *laravel.Options)) *laraveltest.Client {
+func client(t testing.TB, change func(o *laravel.Options), options ...laraveltest.Option) *laraveltest.Client {
 	t.Helper()
 	o := app.Options()
 	workers(&o)
@@ -35,7 +35,8 @@ func client(t testing.TB, change func(o *laravel.Options)) *laraveltest.Client {
 		// With roles on, the panel brings this migration itself.
 		o.Migrations = append(o.Migrations, larakit.RolesMigrations...)
 	}
-	return laraveltest.New(t, o, laraveltest.Env(map[string]string{"DATABASE_URL": database()}), laraveltest.RefreshDatabase)
+	options = append([]laraveltest.Option{laraveltest.Env(map[string]string{"DATABASE_URL": database()}), laraveltest.RefreshDatabase}, options...)
+	return laraveltest.New(t, o, options...)
 }
 
 // database is the test database. Everything in it is deleted.
@@ -69,13 +70,31 @@ func dig(v any, path string) any {
 }
 
 func TestConformance(t *testing.T) {
-	runCases(t, "../protocol/conformance/cases.json", client(t, nil))
+	runCases(t, "../protocol/conformance/cases.json", client(t, withInertia))
 }
 
 // TestRoleConformance runs the cases of the role screen. The visitor is the X-User header, and
 // X-Super makes them a super admin.
 func TestRoleConformance(t *testing.T) {
 	runCases(t, "../protocol/conformance/roles.json", roleClient(t))
+}
+
+// A role's preview is kept in the session: started and ended at {p}/preview, it holds for every request between, and
+// nothing is saved on any address that would save. The panel has every kind of such address: a relation manager, a
+// topbar action and a render hook's action besides the screens, pages and plugin of the test app.
+func TestPreviewConformance(t *testing.T) {
+	runCases(t, "../protocol/conformance/preview.json", client(t, func(o *laravel.Options) {
+		withInertia(o)
+		p := o.Packages[0].(*larakit.Panel)
+		p.Screens = append(p.Screens, app.Users().Relations(larakit.HasMany[app.User, app.Post]("posts", "Posts", "user_id", app.Posts())))
+		p.Roles = &larakit.Roles{
+			User:  func(ctx context.Context) string { return ctx.(*web.Request).Header.Get("X-User") },
+			Super: func(ctx context.Context) bool { return ctx.(*web.Request).Header.Get("X-Super") == "1" },
+		}
+		p.RolesScreen()
+		p.TopbarAction(larakit.HeaderAction("ping", "Ping", func(context.Context) (string, error) { return "pong", nil }))
+		p.RenderHook("topbar.end", larakit.HookAction(larakit.HeaderAction("purge", "Purge", func(context.Context) (string, error) { return "purged", nil })))
+	}))
 }
 
 // TestAttacks tries what someone might do to get more than they were given.
@@ -85,6 +104,7 @@ func TestAttacks(t *testing.T) {
 
 func roleClient(t *testing.T) *laraveltest.Client {
 	return client(t, func(o *laravel.Options) {
+		withInertia(o)
 		o.Packages[0].(*larakit.Panel).Screens = append(o.Packages[0].(*larakit.Panel).Screens, app.Users())
 		o.Packages[0].(*larakit.Panel).Roles = &larakit.Roles{
 			User:        func(ctx context.Context) string { return ctx.(*web.Request).Header.Get("X-User") },
@@ -106,6 +126,19 @@ func runCases(t *testing.T, file string, base *laraveltest.Client) {
 		Status             int
 		Expect             map[string]any
 		Headers, Save      map[string]string
+		// Schema is the protocol's schema that the answer follows, such as "endpoints.schema.json#/$defs/upload".
+		Schema string
+		// Inertia sends the request as Inertia's client does, and Location is where the answer then redirects.
+		Inertia  bool
+		Location string
+		// Upload sends a file as multipart, under "file": a small PNG (Image), Text, or KB kilobytes of zeros.
+		Upload *struct {
+			Name, Text string
+			Image      bool
+			KB         int
+		}
+		// Browser "other" sends the case from a second browser, with a session of its own.
+		Browser string
 	}
 	if err := json.Unmarshal(raw, &cases); err != nil {
 		t.Fatal(err)
@@ -141,26 +174,62 @@ func runCases(t *testing.T, file string, base *laraveltest.Client) {
 		}
 		return v
 	}
+	other := base.NewBrowser()
 	for _, tc := range cases {
 		c := base
+		if tc.Browser == "other" {
+			c = other
+		}
+		if tc.Inertia {
+			c = c.WithHeader("X-Inertia", "true").WithHeader("Accept", "text/html, application/xhtml+xml").WithoutRedirects()
+		}
 		for k, v := range tc.Headers {
 			c = c.WithHeader(k, fill(v))
 		}
 		path := "/admin" + fill(tc.Path)
 		var res *webtest.Response
-		switch tc.Method {
-		case "GET":
+		switch {
+		case tc.Upload != nil:
+			file := webtest.FakeFile("file", tc.Upload.Name, tc.Upload.KB)
+			if tc.Upload.Image {
+				file = webtest.FakeImage("file", tc.Upload.Name, 2, 2)
+			} else if tc.Upload.Text != "" {
+				file.Content = []byte(tc.Upload.Text)
+			}
+			res = c.WithHeader("Accept", "application/json").Upload(path, nil, file)
+		case tc.Inertia && tc.Method == "GET":
+			res = c.Get(path)
+		case tc.Inertia && tc.Method == "POST":
+			res = c.PostBody(path, "application/json", mustJSON(value(tc.Body)))
+		case tc.Inertia && tc.Method == "PUT":
+			res = c.PutBody(path, "application/json", mustJSON(value(tc.Body)))
+		case tc.Method == "GET":
 			res = c.GetJSON(path)
-		case "POST":
+		case tc.Method == "POST":
 			res = c.PostJSON(path, value(tc.Body))
-		case "PUT":
+		case tc.Method == "PUT":
 			res = c.PutJSON(path, value(tc.Body))
-		case "DELETE":
+		case tc.Method == "PATCH":
+			res = c.PatchJSON(path, value(tc.Body))
+		case tc.Method == "DELETE":
 			res = c.DeleteJSON(path)
+		}
+		if res == nil {
+			t.Fatalf("%s: no client for %s", tc.Name, tc.Method)
 		}
 		if res.Status != tc.Status {
 			t.Errorf("%s: status %d, want %d", tc.Name, res.Status, tc.Status)
 			continue
+		}
+		if tc.Location != "" {
+			if got := strings.TrimPrefix(res.Header.Get("Location"), "http://example.com"); got != "/admin"+fill(tc.Location) {
+				t.Errorf("%s: goes to %q, want %q", tc.Name, got, "/admin"+fill(tc.Location))
+			}
+		}
+		if tc.Schema != "" {
+			if err := conforms(t, tc.Schema, []byte(res.Body)); err != nil {
+				t.Errorf("%s: the answer doesn't follow %s: %v", tc.Name, tc.Schema, err)
+			}
 		}
 		if len(tc.Expect)+len(tc.Save) == 0 {
 			continue
@@ -171,6 +240,9 @@ func runCases(t *testing.T, file string, base *laraveltest.Client) {
 		}
 		for path, want := range tc.Expect {
 			want = value(want)
+			if text, ok := want.(string); ok {
+				want = fill(text)
+			}
 			if got := dig(body, path); got != want {
 				t.Errorf("%s: %s = %v, want %v", tc.Name, path, got, want)
 			}
@@ -182,7 +254,7 @@ func TestAccessIsEnforcedOnEveryRoute(t *testing.T) {
 	c := client(t, func(o *laravel.Options) {
 		o.Packages[0].(*larakit.Panel).Access = func(*web.Request) bool { return false }
 	})
-	for _, p := range []string{"", "/api/panel", "/api/dashboard/overview", "/api/plugins/stars/about", "/api/plugins/stars/pages/ratings", "/api/posts", "/api/posts/1", "/api/posts/options/user_id", "/api/posts/filters/author"} {
+	for _, p := range []string{"", "/api/panel", "/api/dashboard/overview", "/api/plugins/stars/about", "/stars/ratings", "/api/posts", "/api/posts/1", "/api/posts/options/user_id", "/api/posts/filters/author"} {
 		c.GetJSON("/admin" + p).AssertStatus(http.StatusForbidden)
 	}
 	c.PostJSON("/admin/api/posts/bulk/publish", map[string]any{"all": true}).AssertStatus(http.StatusForbidden)
@@ -191,15 +263,27 @@ func TestAccessIsEnforcedOnEveryRoute(t *testing.T) {
 	c.PostJSON("/admin/api/posts/2/actions/delete", map[string]any{}).AssertStatus(http.StatusForbidden)
 }
 
-func TestSecurityHeaders(t *testing.T) {
-	c := client(t, nil)
-	page := c.Get("/admin").AssertOK()
-	if csp := page.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") || !strings.Contains(csp, "script-src 'self'") {
-		t.Errorf("the page's policy is %q", csp)
-	}
-	api := c.GetJSON("/admin/api/posts").AssertOK()
-	for key, want := range map[string]string{"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Content-Security-Policy": ""} {
-		if got := api.Header.Get(key); got != want {
+// The panel's headers come with every answer (conformance/headers.json); a policy the application sets itself wins
+// over the panel's.
+func TestSecurityHeadersKeepTheApplicationsPolicy(t *testing.T) {
+	c := client(t, func(o *laravel.Options) {
+		withInertia(o)
+		o.Packages[0].(*larakit.Panel).CSP = "default-src 'self'"
+		before := o.Middleware
+		o.Middleware = func(m *laravel.Middleware, cfg *config.Config) {
+			if before != nil {
+				before(m, cfg)
+			}
+			m.Web.Append(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+				res := next(r)
+				res.Header.Set("Content-Security-Policy", "default-src 'none'")
+				return res
+			}))
+		}
+	})
+	res := c.WithHeader("X-Inertia", "true").Get("/admin/posts").AssertOK()
+	for key, want := range map[string]string{"Content-Security-Policy": "default-src 'none'", "X-Frame-Options": "DENY", "X-Robots-Tag": "noindex"} {
+		if got := res.Header.Get(key); got != want {
 			t.Errorf("%s is %q, want %q", key, got, want)
 		}
 	}
@@ -208,7 +292,7 @@ func TestSecurityHeaders(t *testing.T) {
 func TestLoginKeepsTheFormOpen(t *testing.T) {
 	c := client(t, func(o *laravel.Options) {
 		p := o.Packages[0].(*larakit.Panel)
-		p.Access, p.Login = func(*web.Request) bool { return false }, "/login"
+		p.Access, p.Auth = func(*web.Request) bool { return false }, larakit.AppAuth("/login")
 	})
 	c.Get("/admin").AssertRedirect("/login")
 	c.PutJSON("/admin/api/posts/1", map[string]any{}).AssertUnauthorized().AssertJSONPath("login", "/login")
@@ -233,12 +317,11 @@ func TestMissingAccessStopsTheApplication(t *testing.T) {
 
 func TestThemeIsChecked(t *testing.T) {
 	for name, theme := range map[string]larakit.Theme{
-		"preset":     {Preset: "nope"},
-		"mode":       {Mode: "nope"},
-		"token":      {Tokens: map[string]string{"nope": "red"}},
-		"value":      {Dark: map[string]string{"bg": "red; } body { display: none"}},
-		"url":        {Light: map[string]string{"bg": "URL(https://example.com)"}},
-		"stylesheet": {Stylesheets: []string{"//example.com/a.css"}},
+		"preset": {Preset: "nope"},
+		"mode":   {Mode: "nope"},
+		"token":  {Tokens: map[string]string{"nope": "red"}},
+		"value":  {Dark: map[string]string{"bg": "red; } body { display: none"}},
+		"url":    {Light: map[string]string{"bg": "URL(https://example.com)"}},
 	} {
 		p := &larakit.Panel{Path: "/admin", Access: func(*web.Request) bool { return true }, Theme: theme}
 		if err := p.Register(nil); err == nil || !strings.HasPrefix(err.Error(), "larakit: ") {
@@ -258,25 +341,6 @@ func TestThemeNamesMatchTheProtocol(t *testing.T) {
 	}
 	if !slices.Equal(want.Presets, larakit.Presets) || !slices.Equal(want.Tokens, larakit.TokenNames) {
 		t.Error("theme names differ from protocol/theme.json")
-	}
-}
-
-func TestFilesHaveVersionedAddresses(t *testing.T) {
-	c := client(t, nil)
-	page := c.Get("/admin").AssertOK()
-	if got := page.Header.Get("Cache-Control"); got != "no-cache" {
-		t.Errorf("page: Cache-Control %q", got)
-	}
-	found := regexp.MustCompile(`"(/vendor/larakit/(?:app\.js|style\.css)\?id=[0-9a-f]+)"`).FindAllStringSubmatch(string(page.Body), -1)
-	if len(found) != 2 {
-		t.Fatalf("addresses: %v in %s", found, page.Body)
-	}
-	for _, f := range found {
-		for _, encoding := range []string{"br", "identity"} {
-			if got := c.WithHeader("Accept-Encoding", encoding).Get(f[1]).AssertOK().Header.Get("Cache-Control"); !strings.Contains(got, "immutable") {
-				t.Errorf("%s: Cache-Control %q", f[1], got)
-			}
-		}
 	}
 }
 

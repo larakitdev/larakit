@@ -1,12 +1,26 @@
 #[path = "../tests/testapp/app.rs"]
 mod app;
+#[path = "support/schema.rs"]
+mod schema;
 
 use larakit::{
     Panel, Point, Series, Stat, Theme, Widget, bar_chart, bar_series, column_chart, dates,
     doughnut_chart, line_series, list, stats, text,
 };
+use laravel::inertia;
 use laravel::testing::prelude::*;
 use serde_json::Value;
+
+struct Pages;
+
+impl inertia::Middleware for Pages {}
+
+/// Inertia's middleware in the web group, as a new Laravel app has it, so cases can visit the pages too.
+fn with_inertia(middleware: &mut laravel::http::MiddlewareConfig) {
+    middleware.web(|web| {
+        web.append(inertia::middleware(Pages));
+    });
+}
 
 /// The test database. Everything in it is deleted.
 fn database() -> String {
@@ -15,6 +29,7 @@ fn database() -> String {
 
 fn create() -> Application {
     app::configure(|_| true)
+        .with_middleware(|middleware, _| with_inertia(middleware))
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", database())
         .refresh_database()
@@ -81,6 +96,7 @@ fn with_role_screen() -> Application {
             .roles(roles)
             .roles_screen(),
     )
+    .with_middleware(|middleware, _| with_inertia(middleware))
     .for_testing(env!("CARGO_MANIFEST_DIR"))
     .with_env("DATABASE_URL", database())
     .refresh_database()
@@ -109,6 +125,211 @@ async fn role_conformance(app: Application) {
     run_cases(&app, "../protocol/conformance/roles.json").await;
 }
 
+/// The role screen, with every kind of address that would save: a relation manager, a topbar action and a render
+/// hook's action besides the screens, pages and plugin of the test app.
+fn with_preview() -> Application {
+    let roles = larakit::Roles::new(|request: Request| async move {
+        Ok(request.header("x-user").map(str::to_owned))
+    })
+    .super_admin(|request: Request| async move { Ok(request.header("x-super") == Some("1")) });
+    let posts = larakit::has_many::<app::User, app::Post, _>(
+        "posts",
+        "Posts",
+        "user_id",
+        app::posts(),
+        |_, _| {},
+    );
+    app::configure_with(
+        app::panel(|_| true)
+            .screen(app::users().relations([posts]))
+            .roles(roles)
+            .roles_screen()
+            .topbar_action(larakit::action::Action::new(
+                "ping",
+                "Ping",
+                |_: ()| async { Ok("pong".to_owned()) },
+            ))
+            .render_hook(
+                "topbar.end",
+                larakit::HookItem::action(larakit::action::Action::new(
+                    "purge",
+                    "Purge",
+                    |_: ()| async { Ok("purged".to_owned()) },
+                )),
+            ),
+    )
+    .with_middleware(|middleware, _| with_inertia(middleware))
+    .for_testing(env!("CARGO_MANIFEST_DIR"))
+    .with_env("DATABASE_URL", database())
+    .refresh_database()
+    .create()
+}
+
+/// A role's preview is kept in the session: started and ended at {p}/preview, it holds for every request between, and
+/// nothing is saved on any address that would save.
+#[laravel::test(app = with_preview)]
+async fn preview_conformance(app: Application) {
+    run_cases_keeping(&app, "../protocol/conformance/preview.json", true).await;
+}
+
+/// Tenants for the visitor in X-User: bob sees only Beta Labs, everyone else Acme Corp and Beta Labs.
+fn with_tenants() -> Application {
+    let tenants = |request: laravel::http::Request| async move {
+        let beta = larakit::Tenant::new("beta", "Beta Labs");
+        Ok(match request.header("x-user") {
+            Some("bob") => vec![beta],
+            _ => vec![larakit::Tenant::new("acme", "Acme Corp"), beta],
+        })
+    };
+    // Acme has the drafts, Beta the published posts.
+    let posts = app::posts().globally_searchable().query(|request, q| {
+        let status = match larakit::tenant_id(request) {
+            Some("acme") => "draft",
+            Some("beta") => "published",
+            _ => "",
+        };
+        q.filter(app::Post::status.eq(status))
+    });
+    app::configure_with(
+        Panel::new("Larakit", "/admin", |_| true)
+            .plugin(app::stars())
+            .tenancy(tenants)
+            .screen(posts),
+    )
+    .with_middleware(|middleware, _| with_inertia(middleware))
+    .for_testing(env!("CARGO_MANIFEST_DIR"))
+    .with_env("DATABASE_URL", database())
+    .refresh_database()
+    .create()
+}
+
+/// The tenant chosen with the switcher is kept in the session: pages, records, the JSON endpoints and the search
+/// all show it, and a record of another tenant is not found.
+#[laravel::test(app = with_tenants)]
+async fn tenant_conformance(app: Application) {
+    run_cases_keeping(&app, "../protocol/conformance/tenant.json", true).await;
+}
+
+/// What the action forms of conformance/action-uploads.json ask for.
+#[laravel::input]
+#[validate(anyone)]
+struct ProofInput {
+    #[validate(required)]
+    proof: String,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+struct DocsInput {
+    #[validate(required)]
+    docs: Vec<String>,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+struct LogoInput {
+    #[validate(required)]
+    logo: String,
+}
+
+/// The posts have a row action with a picture, which may not run on post 1, and a header action with up to two
+/// files of 1 KB; the topbar has an action with a picture; users have their posts as a relation manager. Tenants:
+/// Acme has the drafts, Beta the published posts.
+fn with_action_uploads() -> Application {
+    use larakit::action::Action;
+    let posts = || {
+        app::posts()
+            .query(|request, q| {
+                let status = match larakit::tenant_id(request) {
+                    Some("acme") => "draft",
+                    _ => "published",
+                };
+                q.filter(app::Post::status.eq(status))
+            })
+            .actions([Action::ask(
+                "attach",
+                "Attach",
+                [larakit::file_upload("proof", "Proof", larakit::nothing)
+                    .image()
+                    .max_size(2048)],
+                |post: app::Post, input: ProofInput| async move {
+                    Ok(format!("Attached {} to {}", input.proof, post.title))
+                },
+            )
+            .authorize(|_, post: &app::Post| post.id != 1)])
+            .header_actions([Action::ask(
+                "docs",
+                "Documents",
+                [larakit::file_upload("docs", "Documents", larakit::nothing)
+                    .multiple()
+                    .max_items(2)
+                    .max_size(1)],
+                |_: (), input: DocsInput| async move { Ok(format!("Got {}", input.docs.join(" "))) },
+            )])
+    };
+    let related = larakit::has_many::<app::User, app::Post, _>(
+        "posts",
+        "Posts",
+        "user_id",
+        posts(),
+        |_, _| {},
+    );
+    let users = larakit::Resource::new("users", "Users", app::User::query)
+        .columns([text("name", "Name", |u: &app::User| u.name.clone())])
+        .relations([related]);
+    app::configure_with(
+        Panel::new("Larakit", "/admin", |_| true)
+            .plugin(app::stars())
+            .tenancy(|_: laravel::http::Request| async move {
+                Ok(vec![
+                    larakit::Tenant::new("acme", "Acme Corp"),
+                    larakit::Tenant::new("beta", "Beta Labs"),
+                ])
+            })
+            .screen(posts())
+            .screen(users)
+            .topbar_action(Action::ask(
+                "logo",
+                "Logo",
+                [larakit::file_upload("logo", "Logo", larakit::nothing).image()],
+                |_: (), input: LogoInput| async move { Ok(format!("Logo {}", input.logo)) },
+            )),
+    )
+    .with_middleware(|middleware, _| with_inertia(middleware))
+    .for_testing(env!("CARGO_MANIFEST_DIR"))
+    .with_env("DATABASE_URL", database())
+    .refresh_database()
+    .create()
+}
+
+/// The files of an action's form go to the action's own address and come back to the action as stored paths.
+#[laravel::test(app = with_action_uploads)]
+async fn action_upload_conformance(app: Application) {
+    let _disk = laravel::storage::fake("local").unwrap();
+    run_cases_keeping(&app, "../protocol/conformance/action-uploads.json", true).await;
+}
+
+/// A file field of an action's form can't be inside a repeater, as in a screen's form.
+#[test]
+fn action_form_file_in_repeater_is_refused() {
+    let action = larakit::action::Action::ask(
+        "x",
+        "X",
+        [larakit::repeater(
+            "rows",
+            "Rows",
+            [larakit::file_upload("logo", "Logo", larakit::nothing)],
+            |_: &()| Value::Null,
+        )],
+        |_: (), _: LogoInput| async move { Ok(String::new()) },
+    );
+    let problem = Panel::new("Larakit", "/admin", |_| true)
+        .topbar_action(action)
+        .check()
+        .unwrap_err();
+    assert!(problem.contains("file"), "{problem}");
+}
+
 /// What someone might do to get more than they were given.
 #[laravel::test(app = with_role_screen)]
 async fn attacks(app: Application) {
@@ -122,6 +343,8 @@ async fn run_cases(app: &Application, file: &str) {
 /// Runs the cases, sending back the cookies of the answers when `keep` is set, as a browser does.
 async fn run_cases_keeping(app: &Application, file: &str, keep: bool) {
     let mut jar = std::collections::HashMap::<String, String>::new();
+    // `browser: "other"` sends a case from a second browser, with cookies of its own.
+    let mut other = std::collections::HashMap::<String, String>::new();
     let Some(cases) = protocol_file(file) else {
         return;
     };
@@ -144,15 +367,43 @@ async fn run_cases_keeping(app: &Application, file: &str, keep: bool) {
         };
         let value = |v: &Value| replace(v, &saved);
         let url = format!("/admin{}", fill(case["path"].as_str().unwrap()));
+        let jar = match case["browser"].as_str() {
+            Some("other") => &mut other,
+            _ => &mut jar,
+        };
+        // `upload` sends a file as multipart, under "file": a small PNG (`image`), `text`, or `kb`
+        // kilobytes of zeros.
+        let upload = &case["upload"];
         let request = match case["method"].as_str().unwrap() {
+            "POST" if upload.is_object() => {
+                use laravel::http::client::Attachment;
+                let name = upload["name"].as_str().unwrap();
+                let file = match (upload["image"].as_bool(), upload["text"].as_str()) {
+                    (Some(true), _) => Attachment::fake_image(name, 2, 2),
+                    (_, Some(text)) => Attachment::from_data(text.to_owned(), name),
+                    _ => {
+                        let kb = upload["kb"].as_u64().unwrap_or(0) as usize;
+                        Attachment::from_data(vec![0u8; kb * 1024], name)
+                    }
+                };
+                app.post(&url).attach("file", file)
+            }
             "GET" => app.get(&url),
             "POST" => app.post(&url).json(value(&case["body"])),
             "PUT" => app.put(&url).json(value(&case["body"])),
+            "PATCH" => app.patch(&url).json(value(&case["body"])),
             "DELETE" => app.delete(&url),
             other => panic!("{other}"),
         };
-        let mut request = request.header("accept", "application/json");
-        for (name, value) in &jar {
+        // An Inertia case is sent as Inertia's client sends it, and `location` is where its answer redirects.
+        let inertia = case["inertia"] == Value::Bool(true);
+        let mut request = match inertia {
+            true => request
+                .header("x-inertia", "true")
+                .header("accept", "text/html, application/xhtml+xml"),
+            false => request.header("accept", "application/json"),
+        };
+        for (name, value) in jar.iter() {
             request = request.cookie(name, value);
         }
         for (key, value) in case["headers"].as_object().into_iter().flatten() {
@@ -179,13 +430,37 @@ async fn run_cases_keeping(app: &Application, file: &str, keep: bool) {
             problems.push(format!("{name}: status {status}, want {}", case["status"]));
             continue;
         }
+        if let Some(want) = case["location"].as_str() {
+            let want = format!("/admin{}", fill(want));
+            let got = response
+                .headers()
+                .get("location")
+                .and_then(|l| l.to_str().ok())
+                .unwrap_or_default()
+                .trim_start_matches("http://localhost")
+                .to_owned();
+            if got != want {
+                problems.push(format!("{name}: goes to {got:?}, want {want:?}"));
+            }
+        }
+        if let Some(reference) = case["schema"].as_str() {
+            let body: Value = response.json();
+            if let Err(e) = schema::conforms(reference, &body) {
+                problems.push(format!(
+                    "{name}: the answer doesn't follow {reference}: {e}"
+                ));
+            }
+        }
         let expect = case["expect"].as_object().unwrap();
         if expect.is_empty() && case["save"].is_null() {
             continue;
         }
         let body: Value = response.json();
         for (path, want) in expect {
-            let want = &value(want);
+            let want = &match value(want) {
+                Value::String(text) => Value::String(fill(&text)),
+                want => want,
+            };
             let got = dig(&body, path).unwrap_or(&Value::Null);
             // 2 and 2.0 are the same number in JSON.
             let same = got.is_number() && got.as_f64() == want.as_f64();
@@ -211,7 +486,7 @@ async fn access_is_enforced_on_every_route(app: Application) {
         "/api/panel",
         "/api/dashboard/overview",
         "/api/plugins/stars/about",
-        "/api/plugins/stars/pages/ratings",
+        "/stars/ratings",
         "/api/posts",
         "/api/posts/1",
         "/api/posts/options/user_id",
@@ -278,7 +553,6 @@ fn themes_are_checked() {
         t.light
             .insert("bg".into(), "URL(https://example.com)".into())
     )));
-    assert!(bad(|t| t.stylesheets.push("//example.com/a.css".into())));
     assert!(!bad(|t| drop(
         t.tokens.insert("primary".into(), "#7c3aed".into())
     )));
@@ -292,147 +566,6 @@ fn theme_names_match_the_protocol() {
     let names: Value = serde_json::from_str(&names).unwrap();
     assert_eq!(names["presets"], serde_json::json!(larakit::PRESETS));
     assert_eq!(names["tokens"], serde_json::json!(larakit::TOKENS));
-}
-
-#[laravel::test(app = create)]
-async fn files_have_versioned_addresses(app: Application) {
-    let page = app.get("/admin").await;
-    assert_eq!(page.header("cache-control"), Some("no-cache"));
-    let html = page.text();
-    let found: Vec<&str> = html
-        .split('"')
-        .filter(|s| s.starts_with("/vendor/larakit/") && s.contains("?id="))
-        .collect();
-    assert_eq!(found.len(), 2, "{html}");
-    for url in found {
-        for encoding in ["br", "identity"] {
-            let file = app.get(url).header("accept-encoding", encoding).await;
-            assert_eq!(file.status().as_u16(), 200, "{url}");
-            let cache = file.header("cache-control").unwrap_or_default();
-            assert!(cache.contains("immutable"), "{url}: {cache}");
-        }
-    }
-}
-
-#[laravel::test(app = create)]
-async fn files_are_compressed(app: Application) {
-    for name in ["app.js", "style.css"] {
-        let url = format!("/vendor/larakit/{name}");
-        for (accept, want, suffix) in [
-            ("gzip, deflate, br, zstd", Some("br"), ".br"),
-            ("gzip, deflate", Some("gzip"), ".gz"),
-            ("br;q=0, GZIP", Some("gzip"), ".gz"),
-            ("br;q=0.5, gzip;q=0.8", Some("gzip"), ".gz"),
-            ("", None, ""),
-            ("identity", None, ""),
-            ("gzip;q=0, br; q=0", None, ""),
-            ("deflate", None, ""),
-        ] {
-            let file = app.get(&url).header("accept-encoding", accept).await;
-            assert_eq!(file.status().as_u16(), 200);
-            assert_eq!(file.header("content-encoding"), want, "{name}: {accept}");
-            assert_eq!(file.header("vary"), Some("accept-encoding"));
-            let dir = if want.is_some() { "packed" } else { "assets" };
-            let size = std::fs::metadata(format!("{dir}/{name}{suffix}"))
-                .unwrap()
-                .len();
-            assert_eq!(
-                file.header("content-length"),
-                Some(size.to_string().as_str())
-            );
-        }
-    }
-    let url = "/vendor/larakit/app.js";
-    let file = app.get(url).header("accept-encoding", "br").await;
-    assert_eq!(file.header("cache-control"), Some("no-cache"));
-    assert_eq!(file.header("content-type"), Some("text/javascript"));
-    let tag = file.header("etag").unwrap();
-    let same = app
-        .get(url)
-        .header("accept-encoding", "br")
-        .header("if-none-match", tag)
-        .await;
-    assert_eq!(same.status().as_u16(), 304);
-    let missing = app
-        .get("/vendor/larakit/nothing.js")
-        .header("accept-encoding", "br")
-        .await;
-    assert_eq!(missing.status().as_u16(), 404);
-}
-
-#[laravel::test(app = create)]
-async fn plugin_files_are_compressed(app: Application) {
-    let url = "/vendor/larakit-stars/plugin.js";
-    let plain = app.get(url).await;
-    assert_eq!(plain.header("content-encoding"), None);
-    assert_eq!(plain.header("vary"), Some("accept-encoding"));
-    let size: usize = plain.header("content-length").unwrap().parse().unwrap();
-    for (accept, want) in [
-        ("gzip, deflate, br, zstd", Some("gzip")),
-        ("", None),
-        ("br", None),
-        ("gzip;q=0", None),
-        ("identity", None),
-    ] {
-        // Twice, because the second answer comes from memory.
-        for _ in 0..2 {
-            let file = app.get(url).header("accept-encoding", accept).await;
-            assert_eq!(file.status().as_u16(), 200);
-            assert_eq!(file.header("content-encoding"), want, "{accept}");
-            assert_eq!(file.header("vary"), Some("accept-encoding"));
-            let got: usize = file.header("content-length").unwrap().parse().unwrap();
-            assert_eq!(got < size, want.is_some(), "{accept}: {got} of {size}");
-        }
-    }
-    let file = app.get(url).header("accept-encoding", "gzip").await;
-    let tag = file.header("etag").unwrap();
-    assert!(tag.starts_with("W/"));
-    let same = app
-        .get(url)
-        .header("accept-encoding", "gzip")
-        .header("if-none-match", tag)
-        .await;
-    assert_eq!(same.status().as_u16(), 304);
-    let gone = app
-        .get("/vendor/larakit-stars/gone.js")
-        .header("accept-encoding", "gzip")
-        .await;
-    assert_eq!(gone.status().as_u16(), 404);
-}
-
-fn replaced() -> Application {
-    let root = concat!(env!("CARGO_TARGET_TMPDIR"), "/replaced");
-    let dir = format!("{root}/public/vendor/larakit");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(format!("{dir}/app.js"), "mine()").unwrap();
-    std::fs::create_dir_all(format!("{dir}-stars")).unwrap();
-    std::fs::write(format!("{dir}-stars/plugin.js"), "mine()").unwrap();
-    app::configure(|_| true)
-        .for_testing(root)
-        .with_env("DATABASE_URL", database())
-        .refresh_database()
-        .create()
-}
-
-#[laravel::test(app = replaced)]
-async fn replaced_files_are_kept(app: Application) {
-    let file = app
-        .get("/vendor/larakit/app.js")
-        .header("accept-encoding", "br")
-        .await;
-    assert_eq!(file.text(), "mine()");
-    assert_eq!(file.header("content-encoding"), None);
-    let other = app
-        .get("/vendor/larakit/style.css")
-        .header("accept-encoding", "br")
-        .await;
-    assert_eq!(other.header("content-encoding"), Some("br"));
-    let plugin = app
-        .get("/vendor/larakit-stars/plugin.js")
-        .header("accept-encoding", "gzip")
-        .await;
-    assert_eq!(plugin.text(), "mine()");
-    assert_eq!(plugin.header("content-encoding"), None);
 }
 
 #[test]
@@ -649,16 +782,28 @@ fn plugins_are_checked() {
             r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["go"]}"#,
         ),
         (
-            "a file name",
-            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"script":"../a.js"}"#,
+            "only the embedded UI of Larakit 0.4 loaded",
+            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"ui","script":"plugin.js"}"#,
         ),
         (
-            "files is not set",
-            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"script":"a.js"}"#,
+            "only the embedded UI of Larakit 0.4 loaded",
+            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"ui","style":""}"#,
         ),
         (
-            "no script",
+            "but no ui",
             r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"fields":["a"]}"#,
+        ),
+        (
+            "is not a folder below larakit.json",
+            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"../ui","fields":["a"]}"#,
+        ),
+        (
+            "is not a folder below larakit.json",
+            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"/ui","fields":["a"]}"#,
+        ),
+        (
+            "is not a folder below larakit.json",
+            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"web/../../x","fields":["a"]}"#,
         ),
     ] {
         let got = bad(with(manifest));
@@ -667,16 +812,10 @@ fn plugins_are_checked() {
             "{problem}: {got}"
         );
     }
-    let gone = Plugin::new(
-        r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"script":"gone.js","columns":["a/b"]}"#,
-    );
-    let files = laravel::embed!("tests/testapp/stars/assets");
-    assert!(bad(panel().plugin(gone.files(files))).contains("gone.js is missing"));
     let name = Plugin::new(
-        r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"script":"plugin.js","columns":["a/b"]}"#,
+        r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"ui","columns":["a/b"]}"#,
     );
-    let files = laravel::embed!("tests/testapp/stars/assets");
-    assert!(bad(panel().plugin(name.files(files))).contains("a/b"));
+    assert!(bad(panel().plugin(name)).contains("a/b"));
     assert!(bad(panel().plugin(app::stars()).plugin(app::stars())).contains("twice"));
     assert!(bad(panel().plugin(app::stars().preset("A b", Preset::default()))).contains("preset"));
     let page = || larakit::Page::new("ratings", "x").load(|| async { Ok(Value::Null) });
@@ -688,16 +827,39 @@ fn plugins_are_checked() {
     let act = || larakit::action::Action::new("b", "B", |_: ()| async { Ok(String::new()) });
     let with_page = |page: larakit::Page| {
         Plugin::new(
-            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"script":"plugin.js","pages":["a"]}"#,
+            r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"ui","pages":["a"]}"#,
         )
-        .files(laravel::embed!("tests/testapp/stars/assets"))
         .page(page)
     };
     assert!(bad(panel().plugin(with_page(page()))).contains("no load"));
     let busy = page().load(|| async { Ok(Value::Null) }).widgets([chart()]);
     assert!(bad(panel().plugin(with_page(busy))).contains("for a page of the panel"));
     let loads = page().load(|| async { Ok(Value::Null) });
-    assert!(bad(panel().page(loads)).contains("only a plugin's page"));
+    assert!(bad(panel().page(loads)).contains("only a page with a component"));
+    // A page with a component draws all of it: it loads data and has calls, but no widgets or form.
+    let call = || larakit::action::Action::new("go", "Go", |_: ()| async { Ok(String::new()) });
+    let drawn = || larakit::Page::new("a", "A").component("pages/A");
+    assert!(
+        panel()
+            .page(drawn().load(|| async { Ok(Value::Null) }).calls([call()]))
+            .check()
+            .is_ok()
+    );
+    assert!(
+        bad(panel().page(larakit::Page::new("a", "A").component("../A"))).contains(
+            "page a: the component \"../A\" is not a path under resources/js/larakit/components"
+        )
+    );
+    assert!(bad(panel().page(drawn().widgets([chart()]))).contains("can't have widgets or a form"));
+    assert!(bad(panel().page(larakit::Page::new("a", "A").calls([call()]))).contains("has calls"));
+    assert!(
+        bad(panel().page(drawn().actions([call()]).calls([call()])))
+            .contains("two actions named go")
+    );
+    let busy = page()
+        .load(|| async { Ok(Value::Null) })
+        .component("pages/A");
+    assert!(bad(panel().plugin(with_page(busy))).contains("a form or a component"));
     assert!(bad(panel().page(larakit::Page::new("a", ""))).contains("no label"));
     assert!(bad(panel().page(larakit::Page::new("A b", "A"))).contains("page name"));
     assert!(bad(panel().page(larakit::Page::new("dashboard", "A"))).contains("page name"));
@@ -724,12 +886,44 @@ fn plugins_are_checked() {
         || async { Ok(Value::Null) },
         |_: app::SettingsInput| async { Ok(String::new()) },
     );
-    assert!(bad(panel().plugin(with_page(both))).contains("or a form"));
+    assert!(bad(panel().plugin(with_page(both))).contains("a form or a component"));
     let posts = || larakit::Resource::new("posts", "Posts", app::Post::query);
     let edit = posts().record_pages([larakit::Page::new("edit", "Edit")]);
     assert!(bad(panel().screen(edit)).contains("other than edit and new"));
     let formed = posts().record_pages([form(vec![text()])]);
     assert!(bad(panel().screen(formed)).contains("only a page of the panel"));
+    // A resource's own pages can each be drawn by the application's component, named like a part's.
+    let own = posts()
+        .page_component("list", "posts/List")
+        .page_component("edit", "posts/Edit");
+    assert!(
+        panel()
+            .screen(own)
+            .check()
+            .err()
+            .is_none_or(|e| !e.contains("page"))
+    );
+    for (page, component, problem) in [
+        (
+            "index",
+            "posts/List",
+            "posts: there is no page \"index\" of a resource; there are list, create, edit, view",
+        ),
+        ("edit", "", "posts: page edit: name its component"),
+        (
+            "edit",
+            "../Edit",
+            "posts: page edit: the component \"../Edit\" is not a path under resources/js/larakit/components",
+        ),
+        (
+            "view",
+            "posts/View",
+            "posts: page view: the resource has no view page; make it viewable",
+        ),
+    ] {
+        let got = bad(panel().screen(posts().page_component(page, component)));
+        assert!(got.contains(problem), "{got}");
+    }
     assert!(bad(panel().screen(app::posts())).contains("no installed plugin has the column"));
     let widget = larakit::custom_widget("stars/stars", "a", "", || async { Ok(Value::Null) });
     assert!(bad(panel().plugin(app::stars()).dashboard([widget])).contains("widget type"));
@@ -744,9 +938,9 @@ fn plugins_are_checked() {
     assert!(bad(screens).contains("used twice"));
     let replacing = |replaces: &str| {
         let manifest = format!(
-            r#"{{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"script":"plugin.js","replaces":{replaces}}}"#
+            r#"{{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"ui","replaces":{replaces}}}"#
         );
-        Plugin::new(manifest.leak()).files(laravel::embed!("tests/testapp/stars/assets"))
+        Plugin::new(manifest.leak())
     };
     assert_eq!(replacing(r#"["nav", "form"]"#).check(), Ok(()));
     let unknown = panel().plugin(replacing(r#"["footer"]"#));
@@ -754,13 +948,17 @@ fn plugins_are_checked() {
     let twice = panel().plugin(replacing(r#"["nav", "nav"]"#));
     assert!(bad(twice).contains("nav twice"));
     let other = Plugin::new(
-        r#"{"id":"y","name":"y","version":"1","protocol":1,"languages":["rust"],"script":"plugin.js","replaces":["nav"]}"#,
-    )
-    .files(laravel::embed!("tests/testapp/stars/assets"));
+        r#"{"id":"y","name":"y","version":"1","protocol":1,"languages":["rust"],"ui":"ui","replaces":["nav"]}"#,
+    );
+    // Plugins may replace the same part: the application's larakit({ plugins }) says which one draws it.
     let both = panel().plugin(replacing(r#"["nav"]"#)).plugin(other);
-    assert!(bad(both).contains("both replace nav"));
+    assert_eq!(both.check(), Ok(()));
+    let ui = Plugin::new(
+        r#"{"id":"z","name":"z","version":"1","protocol":1,"languages":["rust"],"ui":"web/ui","replaces":["nav"],"hooks":["topbar.end"]}"#,
+    );
+    assert_eq!(ui.check(), Ok(()));
     let no_code = r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"replaces":["nav"]}"#;
-    assert!(bad(with(no_code)).contains("no script"));
+    assert!(bad(with(no_code)).contains("has no ui"));
     for layout in [
         larakit::Layout {
             nav: "bottom".into(),
@@ -799,27 +997,64 @@ fn plugins_are_checked() {
     assert!(app::stars().preset("x", dark).check().is_err());
 }
 
-#[laravel::test(app = create)]
-async fn security_headers(app: Application) {
-    let page = app.get("/admin").await;
-    let csp = page.headers()["content-security-policy"]
-        .to_str()
-        .unwrap()
-        .to_string();
-    assert!(
-        csp.contains("frame-ancestors 'none'") && csp.contains("script-src 'self'"),
-        "{csp}"
+/// The application's own policy, which wins over the panel's.
+struct AppPolicy;
+
+impl laravel::http::Middleware for AppPolicy {
+    async fn handle(
+        &self,
+        request: laravel::http::Request,
+        next: laravel::http::Next,
+    ) -> laravel::Result<laravel::http::Response> {
+        let mut response = next.run(request).await;
+        response.headers_mut().insert(
+            "content-security-policy",
+            "default-src 'none'".parse().unwrap(),
+        );
+        Ok(response)
+    }
+}
+
+fn own_policy() -> Application {
+    app::configure_with(app::panel(|_| true).csp("default-src 'self'"))
+        .with_middleware(|middleware, _| {
+            with_inertia(middleware);
+            middleware.web(|web| {
+                web.append(AppPolicy);
+            });
+        })
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", database())
+        .refresh_database()
+        .create()
+}
+
+/// The panel's headers come with every answer (conformance/headers.json); a policy the application sets itself wins
+/// over the panel's.
+#[laravel::test(app = own_policy)]
+async fn security_headers_keep_the_applications_policy(app: Application) {
+    let res = app.get("/admin/posts").header("x-inertia", "true").await;
+    assert_eq!(res.status().as_u16(), 200);
+    assert_eq!(
+        res.header("content-security-policy"),
+        Some("default-src 'none'")
     );
-    let api = app.get("/admin/api/posts").await;
-    let headers = api.headers();
-    assert_eq!(headers["cache-control"], "no-store");
-    assert_eq!(headers["x-content-type-options"], "nosniff");
-    assert_eq!(headers["x-frame-options"], "DENY");
-    assert!(headers.get("content-security-policy").is_none());
+    assert_eq!(res.header("x-frame-options"), Some("DENY"));
+    assert_eq!(res.header("x-robots-tag"), Some("noindex"));
+}
+
+/// The test app with a policy of the panel's.
+fn with_csp() -> Application {
+    app::configure_with(app::panel(|_| true).csp("default-src 'self'"))
+        .with_middleware(|middleware, _| with_inertia(middleware))
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", database())
+        .refresh_database()
+        .create()
 }
 
 fn signed_out() -> Application {
-    app::configure_with(app::panel(|_| false).login("/login"))
+    app::configure_with(app::panel(|_| false).auth(larakit::app_auth("/login")))
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", database())
         .refresh_database()
@@ -868,18 +1103,12 @@ async fn plugin_presets_and_files(app: Application) {
     ] {
         assert_eq!(dig(&body, path), Some(&Value::from(want)), "{path}");
     }
-    for key in ["script", "style"] {
-        let url = body["plugins"][0][key].as_str().unwrap();
-        assert!(url.starts_with("/vendor/larakit-stars/plugin.") && url.contains("?id="));
-        assert_eq!(app.get(url).await.status().as_u16(), 200);
-    }
 }
 
 fn hidden() -> Application {
     let plugin = larakit::Plugin::new(
-        r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"script":"plugin.js","pages":["open","shut"]}"#,
+        r#"{"id":"x","name":"x","version":"1","protocol":1,"languages":["rust"],"ui":"ui","pages":["open","shut"]}"#,
     )
-    .files(laravel::embed!("tests/testapp/stars/assets"))
     .page(larakit::Page::new("open", "Open").load(|| async { Ok(serde_json::json!({})) }))
     .page(larakit::Page::new("shut", "Shut").load(|| async { Ok(serde_json::json!({})) }).allow(|_| false));
     let closed = larakit::Page::new("closed", "Closed")
@@ -889,6 +1118,7 @@ fn hidden() -> Application {
             Ok(String::new())
         })]);
     app::configure_with(app::panel(|_| true).plugin(plugin).page(closed))
+        .with_middleware(|middleware, _| with_inertia(middleware))
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", database())
         .refresh_database()
@@ -898,8 +1128,9 @@ fn hidden() -> Application {
 #[laravel::test(app = hidden)]
 async fn pages_are_guarded(app: Application) {
     for (name, status) in [("open", 200), ("shut", 403), ("gone", 404)] {
-        let url = format!("/admin/api/plugins/x/pages/{name}");
-        assert_eq!(app.get(url).await.status().as_u16(), status, "{name}");
+        let url = format!("/admin/x/{name}");
+        let res = app.get(url).header("x-inertia", "true").await;
+        assert_eq!(res.status().as_u16(), status, "{name}");
     }
     assert_eq!(
         app.get("/admin/api/closed/widgets/a")
@@ -914,8 +1145,8 @@ async fn pages_are_guarded(app: Application) {
         .await;
     assert_eq!(act.status().as_u16(), 403);
     let body: Value = app.get("/admin/api/panel").await.json();
-    assert_eq!(dig(&body, "pages.3.type"), Some(&Value::from("x/open")));
-    assert_eq!(dig(&body, "pages.4"), None);
+    assert_eq!(dig(&body, "pages.4.type"), Some(&Value::from("x/open")));
+    assert_eq!(dig(&body, "pages.5"), None);
 }
 
 #[test]
@@ -1057,7 +1288,18 @@ async fn every_address_asks_can(app: Application) {
                 .contains(&r.uri.as_str())
         })
         // A plugin's own requests check for themselves.
-        .filter(|r| !r.uri.starts_with("/admin/api/plugins/") || r.uri.contains("/pages/"))
+        .filter(|r| !r.uri.starts_with("/admin/api/plugins/"))
+        // The switch of the previewed role, the choice of tenant (tenant.json) and the catch-alls ask for
+        // themselves.
+        .filter(|r| {
+            ![
+                "/admin/preview",
+                "/admin/tenant",
+                "/admin/{*rest}",
+                "/admin/api/{*rest}",
+            ]
+            .contains(&r.uri.as_str())
+        })
         .map(|r| (r.methods.clone(), fill(&r.uri)))
         .collect();
     let mut checked = 0;
@@ -1065,7 +1307,7 @@ async fn every_address_asks_can(app: Application) {
     for (methods, path) in routes {
         for method in methods {
             let response = match method.as_str() {
-                "GET" => app.get(&path).await,
+                "GET" => app.get(&path).header("accept", "application/json").await,
                 "POST" => app.post(&path).json(body.clone()).await,
                 "PUT" => app.put(&path).json(body.clone()).await,
                 _ => continue,
@@ -1214,7 +1456,12 @@ fn permissions_come_from_the_panel() {
         "page.reports.action.hidden",
         "page.settings",
         "page.settings.save",
+        "page.greeting",
+        "page.greeting.action.wave",
+        "page.greeting.action.greet",
+        "page.greeting.action.never",
         "page.stars/ratings",
+        "page.stars/ratings.action.thank",
         "widget.overview",
         "widget.by-status",
         "widget.per-day",
@@ -1425,6 +1672,11 @@ async fn unreadable_roles_give_nothing(app: Application) {
         .await
         .unwrap();
     larakit::give_role("7", "editor").await.unwrap();
+    // Outside a tenanted request, the global roles.
+    assert_eq!(larakit::list_roles().await.unwrap().len(), 1);
+    let editor = larakit::get_role("editor").await.unwrap().unwrap();
+    assert_eq!(editor.permissions, ["posts.view"]);
+    assert!(larakit::get_role("nobody").await.unwrap().is_none());
     let status = |r: laravel::testing::TestResponse| r.status().as_u16();
     assert_eq!(
         status(app.get("/admin/api/posts").header("x-user", "7").await),
@@ -1440,7 +1692,8 @@ async fn unreadable_roles_give_nothing(app: Application) {
     );
 }
 
-#[laravel::test(app = create)]
+// The panel's own policy doesn't replace a file's sandbox.
+#[laravel::test(app = with_csp)]
 async fn uploads(app: Application) {
     use laravel::http::client::Attachment;
     let disk = laravel::storage::fake("local").unwrap();
@@ -1793,16 +2046,6 @@ async fn locales_are_checked_and_served(app: Application) {
             .is_err()
     );
 
-    let html = app.get("/admin?lang=ar").await.text();
-    assert!(
-        html.contains(r#"<html lang="ar" dir="rtl""#),
-        "missing RTL html attrs: {html}"
-    );
-    assert!(
-        html.contains(r#"data-loading-delay="0""#),
-        "missing data-loading-delay: {html}"
-    );
-
     let eo: Value = app.get("/admin/api/panel").await.json();
     assert_eq!(eo["locale"], "eo");
     assert_eq!(eo["dir"], "rtl");
@@ -2010,9 +2253,8 @@ fn extended_tones_variants_tokens_and_parts_are_checked() {
             .screen(post)
             .plugin(
                 larakit::Plugin::new(
-                    r#"{"id":"ui","name":"UI","version":"1.0.0","protocol":1,"languages":["rust"],"script":"plugin.js","replaces":["nav","topbar","header","breadcrumb","table","cell","badge","empty","pagination","filters","form","field","button","section","tabs","modal","dashboard","widget","stat","toast","loading"]}"#,
+                    r#"{"id":"ui","name":"UI","version":"1.0.0","protocol":1,"languages":["rust"],"ui":"ui","replaces":["nav","topbar","header","breadcrumb","table","cell","badge","empty","pagination","filters","form","field","button","section","tabs","modal","dashboard","widget","stat","toast","loading"]}"#,
                 )
-                .files(laravel::embed!("tests/testapp/stars/assets"))
             )
             .check()
             .is_ok()
@@ -2273,9 +2515,7 @@ async fn optimistic_lock_version_is_deterministic_sha256(app: Application) {
 #[test]
 fn action_ask_and_page_form_are_checked_at_panel_check() {
     use larakit::action::Action;
-    use larakit::{
-        Choice, Page, file_upload, hidden_field, nothing, select, select_from, text_input, textarea,
-    };
+    use larakit::{Choice, Page, hidden_field, nothing, select, select_from, text_input, textarea};
 
     // Constructing Action::ask with hidden or file fields must not panic.
     let make_row = |fields: Vec<larakit::Field<()>>| {
@@ -2295,7 +2535,6 @@ fn action_ask_and_page_form_are_checked_at_panel_check() {
     let bad_fields = || {
         vec![
             ("hidden", vec![hidden_field("h", nothing)]),
-            ("file", vec![file_upload("f", "File", nothing)]),
             (
                 "remote",
                 vec![select_from(
@@ -3121,6 +3360,7 @@ laravel::db::migrations!(fn member_migrations = "tests/auth_migrations");
 /// The test panel with its own sign-in page, for members.
 fn signing_in(pages: larakit::AuthPages) -> Application {
     app::configure_with(app::panel_of(|r| larakit::user_id(r).is_some(), false).auth(pages))
+        .with_middleware(|middleware, _| with_inertia(middleware))
         .with_migrations(member_migrations())
         .with_auth(|auth, _| {
             auth.session::<laravel::model::Users<members::Member>>();
@@ -3163,20 +3403,24 @@ async fn auth_conformance(app: Application) {
 async fn guests_go_to_the_sign_in_page(app: Application) {
     seed_members().await;
     app.get("/admin").await.assert_redirect_to("/admin/login");
-    let page = app.get("/admin/login").await;
-    page.assert_status(200)
-        .assert_see_html(r#"data-auth="login""#)
-        .assert_see_html(r#"data-path="/admin""#)
-        .assert_header_contains("content-security-policy", "frame-ancestors 'none'");
+    app.get("/admin/login")
+        .header("x-inertia", "true")
+        .await
+        .assert_inertia()
+        .component("larakit/Auth/Login")
+        .equals("auth.home", "/admin")
+        .equals("auth.login", "/admin/login");
     let signed = app
         .post("/admin/api/auth/login")
         .json(serde_json::json!({ "email": "ada@example.com", "password": "password" }))
         .await;
     signed.assert_status(200);
     app.get("/admin")
+        .header("x-inertia", "true")
         .with_cookies_from(&signed)
         .await
-        .assert_status(200);
+        .assert_inertia()
+        .component("larakit/Dashboard");
     // Signed in, the sign-in page goes to the panel.
     app.get("/admin/login")
         .with_cookies_from(&signed)
@@ -3197,7 +3441,11 @@ fn with_moved_auth() -> Application {
 #[laravel::test(app = with_moved_auth)]
 async fn the_sign_in_page_can_move(app: Application) {
     app.get("/admin").await.assert_redirect_to("/sign-in");
-    app.get("/sign-in").await.assert_status(200);
+    app.get("/sign-in")
+        .header("x-inertia", "true")
+        .await
+        .assert_inertia()
+        .component("larakit/Auth/Login");
     app.get("/admin/api/panel")
         .header("accept", "application/json")
         .await
@@ -3224,13 +3472,19 @@ async fn a_password_is_reset_by_email(app: Application) {
         path.starts_with("/admin/reset-password/") && path.ends_with("?email=ada%40example.com"),
         "{link}"
     );
-    app.get(&path).await.assert_status(200);
     let token = path
         .trim_start_matches("/admin/reset-password/")
         .split('?')
         .next()
         .unwrap()
         .to_owned();
+    app.get(&path)
+        .header("x-inertia", "true")
+        .await
+        .assert_inertia()
+        .component("larakit/Auth/ResetPassword")
+        .equals("email", "ada@example.com")
+        .equals("token", token.as_str());
     let reset = |password: &str| {
         app.post("/admin/api/auth/reset")
             .header("accept", "application/json")
@@ -3248,7 +3502,11 @@ async fn a_password_is_reset_by_email(app: Application) {
             .json(serde_json::json!({ "email": "ada@example.com", "password": password }))
     };
     sign_in("password").await.assert_status(422);
-    sign_in("new-password").await.assert_status(200);
+    let signed = sign_in("new-password").await;
+    signed.assert_status(200);
+    // The user menu opens the profile at its address.
+    let panel = app.get("/admin/api/panel").with_cookies_from(&signed).await;
+    assert_eq!(panel.json()["userMenu"][0]["href"], "/admin/profile");
     // An unknown email gets the same answer, and no email.
     app.post("/admin/api/auth/forgot")
         .json(serde_json::json!({ "email": "nobody@example.com" }))
@@ -3268,10 +3526,12 @@ fn with_plain_auth() -> Application {
 #[laravel::test(app = with_plain_auth)]
 async fn without_password_reset(app: Application) {
     seed_members().await;
-    app.get("/admin/api/auth")
+    app.get("/admin/login")
+        .header("x-inertia", "true")
         .await
-        .assert_status(200)
-        .assert_json_path("reset", false);
+        .assert_inertia()
+        .component("larakit/Auth/Login")
+        .equals("auth.reset", false);
     app.post("/admin/api/auth/forgot")
         .json(serde_json::json!({ "email": "ada@example.com" }))
         .await
@@ -3290,14 +3550,28 @@ async fn without_password_reset(app: Application) {
 }
 
 #[test]
-fn auth_takes_the_place_of_login() {
+fn the_sign_in_page_is_checked() {
     let panel = || Panel::new("x", "/admin", |_| true);
-    let problem = panel()
-        .login("/login")
-        .auth(larakit::auth::<members::Member>())
-        .check()
-        .unwrap_err();
-    assert!(problem.contains("login"), "{problem}");
+    for bad in [
+        larakit::app_auth(""),
+        larakit::app_auth("/admin"),
+        larakit::app_auth("login"),
+        larakit::app_auth("//evil.example/login"),
+        larakit::app_auth("/login").logout("logout"),
+        larakit::app_auth("/login").logout("/admin"),
+    ] {
+        assert!(panel().auth(bad).check().is_err());
+    }
+    for good in [
+        "/login",
+        "/admin/sign-in",
+        "https://accounts.example.com/login?app=shop",
+    ] {
+        let checked = panel()
+            .auth(larakit::app_auth(good).logout("/logout"))
+            .check();
+        assert!(checked.is_ok(), "{good}: {checked:?}");
+    }
     assert!(
         panel()
             .auth(larakit::auth::<members::Member>().path("/admin"))
@@ -3334,6 +3608,22 @@ async fn make_user_takes_options(app: Application) {
         .assert_successful();
     app.post("/admin/api/auth/login")
         .json(serde_json::json!({ "email": "di@example.com", "password": "long-enough" }))
+        .await
+        .assert_status(200);
+}
+
+#[laravel::test(app = with_auth)]
+async fn make_user_takes_the_password_from_the_environment(app: Application) {
+    // larakit install hands the password over this way: an option shows in the process list.
+    // SAFETY: the tests run on one thread (AGENTS.md), and no other test reads this variable.
+    unsafe { std::env::set_var("LARAKIT_USER_PASSWORD", "from-the-env") };
+    let made = app
+        .command("larakit:user --name Di --email di@example.com")
+        .await;
+    unsafe { std::env::remove_var("LARAKIT_USER_PASSWORD") };
+    made.assert_successful();
+    app.post("/admin/api/auth/login")
+        .json(serde_json::json!({ "email": "di@example.com", "password": "from-the-env" }))
         .await
         .assert_status(200);
 }
@@ -3384,6 +3674,36 @@ async fn doctor(app: Application) {
         .assert_error_output_contains("Nobody can sign in yet. Add someone with larakit:user.");
 }
 
+/// The doctor's test app, without tables: `refresh_database` runs only in `testing`.
+fn doctor_app(env: &str, csp: &str) -> Application {
+    app::configure_with(app::panel(|_| true).csp(csp))
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", database())
+        .with_env("APP_ENV", env)
+        .with_env("APP_DEBUG", "false")
+        .create()
+}
+
+/// In production, `larakit:doctor` warns about a panel without a Content-Security-Policy of its own. It can't see a
+/// policy that the application's middleware or a proxy adds, so the warning says so.
+#[laravel::test]
+async fn doctor_warns_about_a_panel_without_a_policy() {
+    let warning = "The panel sends no Content-Security-Policy of its own";
+    doctor_app("production", "")
+        .command("larakit:doctor")
+        .await
+        .assert_error_output_contains(warning)
+        .assert_error_output_contains("If your application or a proxy sends one");
+    doctor_app("production", "default-src 'self'")
+        .command("larakit:doctor")
+        .await
+        .assert_error_output_missing(warning);
+    doctor_app("local", "")
+        .command("larakit:doctor")
+        .await
+        .assert_error_output_missing(warning);
+}
+
 fn auth_without_its_table() -> Application {
     app::configure_with(
         app::panel_of(|r| larakit::user_id(r).is_some(), false)
@@ -3401,4 +3721,10 @@ async fn doctor_finds_a_missing_table(app: Application) {
         .await
         .assert_exit_code(1)
         .assert_error_output_contains("The table members is missing");
+}
+
+#[test]
+fn version_is_the_crate_version() {
+    assert_eq!(larakit::version(), env!("CARGO_PKG_VERSION"));
+    assert!(larakit::version().split('.').count() >= 3);
 }

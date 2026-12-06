@@ -6,17 +6,20 @@ mod bar;
 mod choice;
 mod column;
 mod commands;
+mod custom;
 mod dashboard;
 mod data;
 mod dates;
 mod filter;
 mod form;
 mod hash;
+mod headers;
 mod hooks;
+mod inertia_pages;
 mod infolist;
+mod labels;
 mod layout;
 mod locale;
-mod packed;
 mod page;
 mod permission;
 mod plugin;
@@ -33,7 +36,7 @@ mod words;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
-pub use auth::{AuthPages, auth};
+pub use auth::{AppSignIn, AuthPages, SignIn, app_auth, auth};
 use bar::FindVisitor;
 pub use bar::{ICONS, Link, Notification, Notifications, Visitor};
 pub use choice::{Choice, nothing, select, select_from, select_many, select_search};
@@ -41,10 +44,10 @@ pub use dashboard::{
     Point, Series, Stat, Widget, area_chart, area_chart_with_request, area_series,
     area_series_with_request, bar_chart, bar_chart_with_request, bar_series,
     bar_series_with_request, column_chart, column_chart_with_request, column_series,
-    column_series_with_request, custom_widget, custom_widget_with_request, doughnut_chart,
-    doughnut_chart_with_request, line_chart, line_chart_with_request, line_series,
-    line_series_with_request, list, list_with_request, pie_chart, pie_chart_with_request, stats,
-    stats_with_request, widget_filter,
+    column_series_with_request, component_widget, component_widget_with_request, custom_widget,
+    custom_widget_with_request, doughnut_chart, doughnut_chart_with_request, line_chart,
+    line_chart_with_request, line_series, line_series_with_request, list, list_with_request,
+    pie_chart, pie_chart_with_request, stats, stats_with_request, widget_filter,
 };
 pub use data::{DataResource, json_column};
 pub use dates::{DateRange, dates};
@@ -65,9 +68,8 @@ pub use infolist::{
 };
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
-use laravel::http::{IntoResponse, Json, Middleware, Next, Request, Response};
+use laravel::http::{IntoResponse, Json, Method, Middleware, Next, Request, Response, StatusCode};
 use laravel::routing::Params;
-use laravel::view::Html;
 pub use layout::{Layout, PARTS};
 pub use locale::LOCALES;
 pub use page::Page;
@@ -76,20 +78,25 @@ use plugin::{Installed, segment};
 pub use plugin::{Plugin, Preset};
 pub use relation_manager::{RelationManager, has_many, parent_record, relation_manager};
 pub use resource::{
-    Button, Column, ColumnName, Field, GroupBy, ImportColumn, Resource, Screen, Summary, Tab,
-    badge, boolean, color, contains, custom, custom_field, file_upload, image, record, rich_editor,
-    text, text_input, textarea,
+    Button, Column, ColumnName, Field, GroupBy, ImportColumn, RESOURCE_PAGES, Resource, Screen,
+    Summary, Tab, badge, boolean, color, contains, custom, custom_field, file_upload, image,
+    record, rich_editor, text, text_input, textarea,
 };
 pub use roles::{
-    Role, Roles, delete_role, delete_role_for_tenant, get_role_for_tenant, give_role,
-    give_role_for_tenant, list_roles, roles_of, roles_of_for_tenant, save_role,
-    save_role_for_tenant, take_role, take_role_for_tenant,
+    Role, Roles, delete_role, delete_role_for_tenant, get_role, get_role_for_tenant, give_role,
+    give_role_for_tenant, list_roles, list_roles_for_tenant, roles_of, roles_of_for_tenant,
+    save_role, save_role_for_tenant, take_role, take_role_for_tenant,
 };
 pub use roles_screen::RolesScreen;
 pub use rolesfield::roles_field;
 use serde_json::json;
 pub use tenancy::{IntoTenancy, Tenancy, Tenant, tenant, tenant_id};
 pub use theme::{PRESETS, TOKENS, Theme, Tokens};
+
+/// The version of Larakit the application is built with, such as `"0.5.0"`.
+pub fn version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
 
 /// Reads a text as a typed key or value. One that can't be read returns `None`.
 pub(crate) fn parse_key<T: serde::de::DeserializeOwned>(text: &str) -> Option<T> {
@@ -120,17 +127,16 @@ pub struct Panel {
     notifications: Option<Notifications>,
     logo: &'static str,
     logo_dark: &'static str,
-    favicon: &'static str,
     icons: bar::Icons,
     can: permission::Gate,
     roles: Option<Roles>,
     roles_screen: Option<RolesScreen>,
     tenancy: Option<Tenancy>,
-    login: Option<String>,
-    logout: Option<bar::SignOut>,
-    auth: Option<auth::AuthPages>,
+    auth: Option<auth::SignIn>,
     csp: String,
     locale: locale::LocaleConfig,
+    /// The application's components for parts of the layout, such as `brand` → `PanelBrand`.
+    parts: BTreeMap<&'static str, &'static str>,
 }
 
 #[derive(Clone)]
@@ -139,39 +145,43 @@ struct Guard {
     roles: Option<Roles>,
     tenancy: Option<Tenancy>,
     roles_screen: Option<RolesScreen>,
+    /// Where guests sign in, if anywhere.
     login: Option<Arc<str>>,
-    /// Whether the panel has its own sign-in page.
-    own_login: bool,
     /// The panel's own path, and its API's.
     page: Arc<str>,
     api: Arc<str>,
-    csp: Arc<str>,
     locale: locale::LocaleConfig,
 }
 
-/// The policy of the panel's page: only its own scripts, and nothing may frame it.
-pub const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-
-impl Guard {
-    fn apply_headers(&self, response: &mut Response, page: bool, api: bool) {
-        let headers = response.headers_mut();
-        let mut set = |name: &'static str, value: &str| {
-            if let Ok(value) = value.parse() {
-                headers.entry(name).or_insert(value);
-            }
-        };
-        set("x-content-type-options", "nosniff");
-        set("referrer-policy", "same-origin");
-        set("x-frame-options", "DENY");
-        if page && !self.csp.is_empty() {
-            set("content-security-policy", &self.csp);
-        }
-        if api {
-            // What an admin saw is not kept on a shared computer.
-            set("cache-control", "no-store");
-        }
-    }
-}
+/// The parts of the panel's layout that [`Panel::part`] can give to the application's own component:
+/// the brand, every part a plugin can replace ([`PARTS`]), and `error`, the body of `larakit/Error` (a page of
+/// the panel that is forbidden, not found or failed). Part of the protocol (`protocol/conformance/parts.json`).
+pub const LAYOUT_PARTS: [&str; 24] = [
+    "brand",
+    "nav",
+    "topbar",
+    "tenantSwitcher",
+    "header",
+    "breadcrumb",
+    "table",
+    "cell",
+    "badge",
+    "empty",
+    "pagination",
+    "filters",
+    "form",
+    "field",
+    "button",
+    "section",
+    "tabs",
+    "modal",
+    "dashboard",
+    "widget",
+    "stat",
+    "toast",
+    "loading",
+    "error",
+];
 
 impl Middleware for Guard {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
@@ -180,14 +190,10 @@ impl Middleware for Guard {
         request
             .extensions_mut()
             .insert(words::Words(Some(Arc::new(messages))));
-        let (api, page) = (
-            request.path().starts_with(&*self.api),
-            // The router takes "/admin/" for "/admin", so the page keeps its policy there too.
-            request.path().trim_end_matches('/') == &*self.page,
-        );
+        let api = request.path().starts_with(&*self.api);
         if !(self.access)(&request) {
             // Signed in, but `access` says no: the sign-in page would only send them back.
-            if self.own_login && permission::user_id(&request).is_some() {
+            if permission::user_id(&request).is_some() {
                 return Err(laravel::abort(403));
             }
             return match &self.login {
@@ -197,17 +203,31 @@ impl Middleware for Guard {
                 )
                 .into_response()
                 .with_status(401)),
-                Some(login) => Ok(laravel::http::Redirect::to(&**login).into_response()),
+                Some(login) => {
+                    // The sign-in goes back to the page.
+                    if *request.method() == Method::GET
+                        && let Ok(session) = request.session()
+                    {
+                        session.put(auth::INTENDED, request.full_url());
+                    }
+                    // An Inertia visit loads the sign-in page in full: it may be the application's, with
+                    // another root view.
+                    Ok(match request.header("x-inertia") {
+                        Some(_) => {
+                            ().into_response()
+                                .with_status(409)
+                                .with_header("x-inertia-location", &**login)
+                        }
+                        None => laravel::http::Redirect::to(&**login).into_response(),
+                    })
+                }
                 None => Err(laravel::abort(403)),
             };
         }
         let (request, active_tenant) = match &self.tenancy {
             Some(tenancy) => match tenancy.resolve(request).await {
                 Ok(resolved) => resolved,
-                Err(Ok(mut resp)) => {
-                    self.apply_headers(&mut resp, page, api);
-                    return Ok(resp);
-                }
+                Err(Ok(resp)) => return Ok(resp),
                 Err(Err(err)) => return Err(err),
             },
             None => (request, None),
@@ -220,29 +240,52 @@ impl Middleware for Guard {
         if let Some(screen) = &self.roles_screen {
             request.extensions_mut().insert(screen.clone());
         }
-        // The panel seen as a role: its permissions, and nothing saved.
-        if let (true, Some(_), Some(name)) = (
-            api,
-            &self.roles,
-            request.header("x-larakit-as").map(str::to_owned),
-        ) {
+        // The panel seen as a role: its permissions, and nothing saved. The session keeps the one chosen with "See the
+        // panel as this role" (POST {panel}/preview). Starting or ending a preview, or choosing a tenant (which ends
+        // it), is not a change the preview would refuse.
+        let previewing = match request.path() {
+            at if at == format!("{}/preview", self.page)
+                || at == format!("{}/tenant", self.page) =>
+            {
+                None
+            }
+            _ => request
+                .extension::<laravel::session::Session>()
+                .and_then(|s| s.get::<String>(roles::PREVIEW_KEY)),
+        };
+        if let (Some(_), Some(name)) = (&self.roles, previewing) {
             let Some(screen) = &self.roles_screen else {
                 return Err(laravel::abort(403));
             };
             match screen.preview(&request, &name).await {
                 Ok(as_role) => {
                     request.extensions_mut().insert(as_role);
+                    if !matches!(*request.method(), Method::GET | Method::HEAD) {
+                        let message = words::say(&request, "roles.previewOnly");
+                        let response = if api {
+                            Json(json!({ "message": message }))
+                                .into_response()
+                                .with_status(403)
+                        } else {
+                            inertia_pages::flash("danger", message)?;
+                            laravel::http::Redirect::back().status(303).into_response()
+                        };
+                        return Ok(response);
+                    }
                 }
-                Err(answer) => {
-                    let mut response = answer?;
-                    self.apply_headers(&mut response, page, api);
-                    return Ok(response);
+                // The role is gone, or the visitor no longer holds all of it: the preview ends by itself, as a
+                // tenant that was taken away does, instead of shutting the visitor out of the panel.
+                Err(Err(gone))
+                    if matches!(gone.status(), StatusCode::FORBIDDEN | StatusCode::NOT_FOUND) =>
+                {
+                    if let Some(session) = request.extension::<laravel::session::Session>() {
+                        session.forget(roles::PREVIEW_KEY);
+                    }
                 }
+                Err(answer) => return answer,
             }
         }
-        let mut response = roles::scope_tenant(active_tenant, next.run(request)).await;
-        self.apply_headers(&mut response, page, api);
-        Ok(response)
+        Ok(roles::scope_tenant(active_tenant, next.run(request)).await)
     }
 }
 
@@ -272,16 +315,14 @@ impl Panel {
             notifications: None,
             logo: "",
             logo_dark: "",
-            favicon: "",
             icons: bar::Icons::new(),
             can: None,
             roles: None,
             roles_screen: None,
             tenancy: None,
-            login: None,
-            logout: None,
             auth: None,
-            csp: CSP.into(),
+            csp: String::new(),
+            parts: BTreeMap::new(),
             locale: locale::LocaleConfig::default(),
         }
     }
@@ -347,18 +388,22 @@ impl Panel {
         self
     }
 
-    /// Replaces the Content-Security-Policy of the panel's page, which is [`CSP`]. An empty
-    /// one sends none. Widen it, such as for images of another site, rather than drop it.
-    pub fn csp(mut self, policy: impl Into<String>) -> Self {
-        self.csp = policy.into();
+    /// Draws a part of the panel's layout with the application's own React component:
+    /// `.part("brand", "PanelBrand")` is `resources/js/larakit/components/PanelBrand.tsx`. The parts are
+    /// [`LAYOUT_PARTS`]. The component gets what Larakit's own drawing gets, typed by `@larakit/react`
+    /// (`BrandProps`, `TableProps`, … one for each part, in `LayoutPartProps`), with `data`, `partKey` and that
+    /// drawing as `Default`. An item's own `.component(...)` comes before the `cell`, `field` and `section` parts,
+    /// which get the item's `.props(...)` as `data`. `larakit:doctor` checks that the file is there.
+    pub fn part(mut self, part: &'static str, component: &'static str) -> Self {
+        self.parts.insert(part, component);
         self
     }
 
-    /// Where people sign in, such as `/login`. A visitor that `access` refuses is sent
-    /// there from the panel, and the panel's requests answer 401, so that the UI keeps
-    /// an open form and asks them to sign in again in another tab.
-    pub fn login(mut self, path: impl Into<String>) -> Self {
-        self.login = Some(path.into());
+    /// A Content-Security-Policy that every answer of the panel carries, unless it has one already. Larakit sends
+    /// none by default: the panel's pages are drawn by the application's root view and Vite bundle, so the policy is
+    /// the application's, here or in its own middleware. `larakit:doctor` warns in production when there is none.
+    pub fn csp(mut self, policy: impl Into<String>) -> Self {
+        self.csp = policy.into();
         self
     }
 
@@ -377,13 +422,13 @@ impl Panel {
         self
     }
 
-    /// Enables the built-in `#/roles` management screen for database-backed roles and
+    /// Enables the built-in `{panel}/roles` management screen for database-backed roles and
     /// permissions (opt-in).
     pub fn roles_screen(self) -> Self {
         self.roles_screen_with(RolesScreen::new())
     }
 
-    /// Enables the built-in `#/roles` management screen with a custom [`RolesScreen`] config.
+    /// Enables the built-in `{panel}/roles` management screen with a custom [`RolesScreen`] config.
     pub fn roles_screen_with(mut self, screen: RolesScreen) -> Self {
         self.roles_screen = Some(screen);
         self
@@ -409,7 +454,7 @@ impl Panel {
         for (plugin, manifest) in self.plugins.iter().zip(&ids) {
             for page in &plugin.pages {
                 let name = format!("page.{}/{}", manifest.id, page.name);
-                list.push(Permission::new(name, page.label, "Pages"));
+                list.extend(page.permissions_as(name, "Pages", page.label));
             }
         }
         for w in self.all_widgets() {
@@ -454,23 +499,15 @@ impl Panel {
         self
     }
 
-    /// Puts "Log out" at the end of the user menu, for people who sign in as `U`. They sign out
-    /// with a POST to the panel's path and `/logout`, and go to [`Panel::login`], or to `/`.
-    pub fn logout<U: laravel::auth::Authenticatable>(mut self) -> Self {
-        self.logout = Some(Arc::new(|request: Request| {
-            Box::pin(async move {
-                let (parts, _) = request.into_http().into_parts();
-                laravel::auth::Auth::<U>::of(&parts).await?.logout().await
-            })
-        }));
-        self
-    }
-
-    /// Gives the panel its own sign-in page, password reset and profile, for the users of the
-    /// session guard: `.auth(larakit::auth::<User>())`. Guests then go to its sign-in page, so
-    /// [`Panel::login`] is not needed.
-    pub fn auth(mut self, pages: AuthPages) -> Self {
-        self.auth = Some(pages);
+    /// Who signs people in. `.auth(larakit::auth::<User>())` gives the panel its own sign-in page,
+    /// password reset, profile and "Log out", which `npx larakit install` sets up.
+    /// `.auth(larakit::app_auth("/login"))` sends guests to the application's own sign-in page
+    /// instead. Either way, a guest that `access` refuses goes to the sign-in page from the panel's
+    /// pages, and the panel's JSON requests answer 401, so that the UI keeps an open form and asks them
+    /// to sign in again in another tab; someone signed in whom `access` refuses gets 403. Without it,
+    /// every visitor that `access` refuses gets 403.
+    pub fn auth(mut self, sign_in: impl Into<SignIn>) -> Self {
+        self.auth = Some(sign_in.into());
         self
     }
 
@@ -520,12 +557,6 @@ impl Panel {
     /// The logo for dark mode.
     pub fn logo_dark(mut self, path: &'static str) -> Self {
         self.logo_dark = path;
-        self
-    }
-
-    /// The picture in the browser's tab.
-    pub fn favicon(mut self, path: &'static str) -> Self {
-        self.favicon = path;
         self
     }
 
@@ -585,6 +616,18 @@ impl Panel {
         {
             return Err(format!("larakit: invalid panel path {:?}", self.path));
         }
+        for (part, component) in &self.parts {
+            if !LAYOUT_PARTS.contains(part) {
+                return Err(format!(
+                    "larakit: there is no part {part:?} of the layout; there are {}",
+                    LAYOUT_PARTS.join(", ")
+                ));
+            }
+            custom::check(&format!("part {part}"), component, None, "")?;
+            if component.is_empty() {
+                return Err(format!("larakit: part {part}: name its component"));
+            }
+        }
         let installed = Installed::new(&self.plugins)?;
         self.theme.resolve(&installed.presets)?;
         self.layout.check()?;
@@ -596,11 +639,6 @@ impl Panel {
             return Err("larakit: a panel takes roles or can, not both".into());
         }
         if let Some(auth) = &self.auth {
-            if self.login.is_some() {
-                return Err(
-                    "larakit: auth has its own sign-in page, so it takes the place of login".into(),
-                );
-            }
             auth.check(&self.path)?;
         }
         bar::check_icons(&self.icons)?;
@@ -617,7 +655,7 @@ impl Panel {
             action::check_panel_action("topbar action", a, &self.icons, &installed)?;
         }
         hooks::check_hooks(&self.hooks, &self.icons, &installed)?;
-        for path in [self.logo, self.logo_dark, self.favicon] {
+        for path in [self.logo, self.logo_dark] {
             if !path.is_empty() && !bar::good_path(path) {
                 return Err(format!(
                     "larakit: {path:?} must be a path on this site, such as /img/logo.svg"
@@ -686,6 +724,14 @@ impl Panel {
                 bar::check_icon(&self.icons, icon)?;
             }
         }
+        for plugin in &self.plugins {
+            for page in &plugin.pages {
+                page.check_actions(&installed)?;
+                for icon in page.icons() {
+                    bar::check_icon(&self.icons, icon)?;
+                }
+            }
+        }
         Ok(())
     }
 
@@ -707,14 +753,6 @@ impl Panel {
             .chain(roles)
             .collect()
     }
-}
-
-/// The path of a file, with an id that changes when the file does. The host is left
-/// out, so it can't be wrong behind a proxy.
-fn asset(namespace: &str, name: &str) -> String {
-    let url = laravel::url::vendor_asset(namespace, name);
-    url.find("/vendor/")
-        .map_or(url.clone(), |at| url[at..].to_owned())
 }
 
 /// Finds records of every screen that may be searched, for the box at the top.
@@ -771,10 +809,45 @@ impl ServiceProvider for Panel {
         }
         app.instance(commands::Setup {
             login: self.login_path(),
-            auth: self.auth.clone(),
+            auth: self.pages().cloned(),
             gated: self.can.is_some(),
             roles: self.roles.is_some(),
             csp: self.csp.clone(),
+            components: self
+                .screens
+                .iter()
+                .flat_map(|s| s.components())
+                .chain(self.parts.values().map(|c| (*c).to_owned()))
+                .collect(),
+            pages: self
+                .pages
+                .iter()
+                .filter(|p| !p.component.is_empty())
+                .map(|p| (p.component.to_owned(), format!("page {}", p.name)))
+                .chain(self.screens.iter().flat_map(|s| {
+                    s.own_pages()
+                        .into_iter()
+                        .map(|(page, c)| (c.to_owned(), format!("{page} page of {}", s.name())))
+                }))
+                .chain(
+                    self.all_widgets()
+                        .iter()
+                        .chain(self.pages.iter().flat_map(|p| p.widgets.iter()))
+                        .filter(|w| !w.component().is_empty())
+                        .map(|w| (w.component().to_owned(), format!("widget {}", w.name))),
+                )
+                .collect(),
+            plugins: self
+                .plugins
+                .iter()
+                .filter_map(|p| p.manifest().ok())
+                .filter(|m| !m.ui.is_empty())
+                .map(|m| commands::PluginUi {
+                    id: m.id,
+                    name: m.name,
+                    version: m.version,
+                })
+                .collect(),
         });
         app.commands()
             .add::<commands::MakeUser>()
@@ -798,10 +871,8 @@ impl ServiceProvider for Panel {
             tenancy: self.tenancy.clone(),
             roles_screen: self.roles_screen.clone(),
             login: self.login_path().map(Into::into),
-            own_login: self.auth.is_some(),
             page: self.path.as_str().into(),
             api: format!("{}/api/", self.path).into(),
-            csp: self.csp.as_str().into(),
             locale: self.locale.clone(),
         };
         let gate = match &self.roles {
@@ -817,12 +888,6 @@ impl ServiceProvider for Panel {
         let mut plugin_routes = Vec::new();
         let mut pages = Vec::new();
         for (plugin, manifest) in self.plugins.iter().zip(manifests.iter()) {
-            if let Some(files) = &plugin.files {
-                app.routing()
-                    .assets(&format!("larakit-{}", manifest.id), *files);
-                app.middleware()
-                    .append(packed::Zipped::new(&manifest.id, *files));
-            }
             for page in &plugin.pages {
                 let mut page = page.clone();
                 page.permission = format!("page.{}/{}", manifest.id, page.name);
@@ -837,7 +902,7 @@ impl ServiceProvider for Panel {
                 plugin_routes.push((routes.clone(), prefix));
             }
         }
-        let auth_pages = self.auth.clone().map(Arc::new);
+        let auth_pages = self.pages().cloned().map(Arc::new);
         let user = self
             .user
             .clone()
@@ -850,20 +915,15 @@ impl ServiceProvider for Panel {
         let (user_menu, links) = (self.user_menu.clone(), self.links.clone());
         let topbar_actions = Arc::new(self.topbar_actions.clone());
         let hooks = Arc::new(self.hooks.clone());
+        // Larakit signs out of its own sign-in; the application's sign-out route is the application's.
         let (logout, gone) = (
-            self.logout
-                .clone()
-                .or_else(|| auth_pages.as_ref().map(|a| a.sign_out())),
+            auth_pages.as_ref().map(|a| a.sign_out()),
             self.login_path().unwrap_or_else(|| "/".into()),
         );
+        let logout_href = self.auth.as_ref().and_then(|a| a.logout_path(&self.path));
+        let profile_href = format!("{}/profile", self.path);
         let (logo, logo_dark, icons) = (self.logo, self.logo_dark, self.icons.clone());
-        let favicon = match self.favicon {
-            "" => String::new(),
-            path => format!(
-                r#"<link rel="icon" href="{}">"#,
-                path.replace('&', "&amp;").replace('"', "&quot;")
-            ),
-        };
+        let parts = json!(self.parts);
         let (layout, days) = (self.layout.clone(), self.dates);
         let all = self.all_screens();
         let sees: dashboard::Sees = Arc::new(move |request: &Request, name: &str| {
@@ -888,8 +948,13 @@ impl ServiceProvider for Panel {
         }
         let own = Arc::new(own);
         let locale = self.locale.clone();
-        app.routing().assets("larakit", laravel::embed!("assets"));
-        app.middleware().append(packed::Packed);
+        // Global, so that every answer of the panel has them, whoever drew it: see SecurityHeaders. Appended, so
+        // inside the framework's own security headers, whose x-frame-options: SAMEORIGIN would otherwise come first.
+        app.middleware().append(headers::SecurityHeaders {
+            path: self.path.as_str().into(),
+            login: self.pages().map(|a| a.login_path(&self.path).into()),
+            csp: self.csp.as_str().into(),
+        });
         let (auth_locale, auth_theme, auth_name) = (locale.clone(), theme.clone(), name.clone());
         app.routing().web(move |route| {
             if let Some(pages) = &auth_pages {
@@ -898,8 +963,6 @@ impl ServiceProvider for Panel {
                     theme: serde_json::to_value(&auth_theme).unwrap_or_default(),
                     logo,
                     logo_dark,
-                    favicon: favicon.clone(),
-                    delay: layout.loading_delay,
                     locale: auth_locale.clone(),
                 });
             }
@@ -913,22 +976,9 @@ impl ServiceProvider for Panel {
                     }
                 });
             }
+            // An address under the API that no handler answers is not found, for a guest too.
+            route.any(&format!("{path}/api/{{*rest}}"), |_: Request| async { Err::<Response, _>(laravel::abort(404)) });
             route.middleware(guard).group(|route| {
-                let title = name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-                let root = path.clone();
-                let (shell_locale, delay) = (locale.clone(), layout.loading_delay);
-                route.get(&path, move |request: Request| {
-                    let (title, path, icon) = (title.clone(), root.clone(), favicon.clone());
-                    let (_, lang, dir, _) = shell_locale.resolve(Some(&request));
-                    async move {
-                        let (style, script) = (asset("larakit", "style.css"), asset("larakit", "app.js"));
-                        Html::raw(format!(
-                            r#"<!doctype html><html lang="{lang}" dir="{dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>{icon}<link rel="stylesheet" href="{style}"></head><body><div id="larakit" data-path="{path}" data-loading-delay="{delay}"></div><script type="module" src="{script}"></script></body></html>"#
-                        ))
-                        .into_response()
-                        .with_header("cache-control", "no-cache")
-                    }
-                });
                 let found = widgets.clone();
                 route.get(
                     &format!("{path}/api/dashboard/{{widget}}"),
@@ -957,14 +1007,6 @@ impl ServiceProvider for Panel {
                         },
                     );
                 }
-                for (id, page) in &pages {
-                    let page = page.clone();
-                    let url = format!("{path}/api/plugins/{id}/pages/{}", page.name);
-                    route.get(&url, move |request: Request| {
-                        let page = page.clone();
-                        async move { page.data(&request).await.map(Json) }
-                    });
-                }
                 let counted = screens.clone();
                 route.get(&format!("{path}/api/badges"), move |request: Request| {
                     let screens = counted.clone();
@@ -977,9 +1019,10 @@ impl ServiceProvider for Panel {
                 });
                 let bar_actions = topbar_actions.clone();
                 let bar_gate = gate.clone();
-                route.post(
+                action::action_routes(
+                    route,
                     &format!("{path}/api/topbar/actions/{{action}}"),
-                    move |Params(name): Params<String>, request: Request| {
+                    move |Params((name, _)): Params<(String, Option<String>)>, request: Request| {
                         let actions = bar_actions.clone();
                         let gate = bar_gate.clone();
                         async move {
@@ -992,32 +1035,33 @@ impl ServiceProvider for Panel {
                                 request,
                             )
                             .await
-                            .map(Json)
                         }
                     },
                 );
                 let hook_map = hooks.clone();
                 let hook_gate = gate.clone();
-                route.post(
+                action::action_routes(
+                    route,
                     &format!("{path}/api/hooks/actions/{{action}}"),
-                    move |Params(name): Params<String>, request: Request| {
+                    move |Params((name, _)): Params<(String, Option<String>)>, request: Request| {
                         let hooks = hook_map.clone();
                         let gate = hook_gate.clone();
                         async move {
-                            hooks::execute_hook_action(&hooks, &gate, &name, request)
-                                .await
-                                .map(Json)
+                            hooks::execute_hook_action(&hooks, &gate, &name, request).await
                         }
                     },
                 );
                 let (name, theme, layout, all) = (name.clone(), theme.clone(), layout.clone(), screens.clone());
                 let listed = own.clone();
-                let (signs_out, base) = (logout.is_some(), path.clone());
+                let plugin_pages = pages.clone();
+                let plugin_page_actions = pages.clone();
+                let logout_href = logout_href.clone();
+                let profile_href = profile_href.clone();
                 let has_roles = roles_screen.is_some();
                 let panel_locale = locale.clone();
                 let (panel_topbar_actions, panel_hooks, panel_gate) =
                     (topbar_actions.clone(), hooks.clone(), gate.clone());
-                route.get(&format!("{path}/api/panel"), move |request: Request| {
+                let define: inertia_pages::Definition = Arc::new(move |request: Request| {
                     let (locale, _, dir, messages) = panel_locale.resolve(Some(&request));
                     let logout_label = messages
                         .get("nav.logout")
@@ -1026,13 +1070,10 @@ impl ServiceProvider for Panel {
                     let plugins: Vec<_> = manifests
                         .iter()
                         .map(|m| {
-                            let url = |file: &str| match file {
-                                "" => String::new(),
-                                file => asset(&format!("larakit-{}", m.id), file),
-                            };
+                            // ui is for the Inertia pages' larakit prop only: GET {p}/api/panel leaves it out.
                             let mut entry = json!({
                                 "id": m.id, "name": m.name, "version": m.version,
-                                "script": url(&m.script), "style": url(&m.style),
+                                "ui": !m.ui.is_empty(),
                                 "replaces": m.replaces, "bars": m.bars,
                             });
                             if !m.hooks.is_empty() {
@@ -1053,11 +1094,12 @@ impl ServiceProvider for Panel {
                     let mut body = json!({
                         "logo": logo, "logoDark": logo_dark, "icons": icons,
                         "locale": locale, "dir": dir, "messages": messages,
-                        "userMenu": profile.then(|| json!({ "label": messages.get("auth.profile").cloned().unwrap_or_else(|| "Profile".into()), "href": "#/profile", "icon": "user" })).into_iter().chain(Link::define(&user_menu, &request)).chain(signs_out.then(|| json!({ "label": logout_label, "href": format!("{base}/logout"), "icon": "logout", "post": true }))).collect::<Vec<_>>(), "links": Link::define(&links, &request),
+                        "userMenu": profile.then(|| json!({ "label": messages.get("auth.profile").cloned().unwrap_or_else(|| "Profile".into()), "href": profile_href, "icon": "user" })).into_iter().chain(Link::define(&user_menu, &request)).chain(logout_href.iter().map(|href| json!({ "label": logout_label, "href": href, "icon": "logout", "post": true }))).collect::<Vec<_>>(), "links": Link::define(&links, &request),
                         "notifications": notifications.as_ref().filter(|n| n.allowed(&request)).map(Notifications::define),
                         "pages": pages,
                         "plugins": plugins,
                         "protocol": 1, "name": name, "theme": theme, "layout": layout, "dates": days,
+                        "parts": parts,
                         "dashboard": widgets.iter().filter(|w| w.allowed(&request)).map(|w| w.define(&request)).collect::<Vec<_>>(),
                     });
                     let bar_actions: Vec<_> = panel_topbar_actions
@@ -1097,7 +1139,7 @@ impl ServiceProvider for Panel {
                     let all = all.clone();
                     // A roles field lists the roles, which are read from the database first.
                     let choose = has_roles && request.extension::<RolesScreen>().is_some_and(|s| s.can_update(&request));
-                    async move {
+                    Box::pin(async move {
                         let request = if choose {
                             let choices = rolesfield::choices(&request).await;
                             let mut request = request.into_http();
@@ -1111,33 +1153,60 @@ impl ServiceProvider for Panel {
                             Some(find) => json!(find(request).await?),
                             None => serde_json::Value::Null,
                         };
+                        Ok::<_, laravel::Error>(body)
+                    })
+                });
+                let panel = define.clone();
+                route.get(&format!("{path}/api/panel"), move |request: Request| {
+                    let panel = panel.clone();
+                    async move {
+                        let mut body = panel(request).await?;
+                        for plugin in body["plugins"].as_array_mut().into_iter().flatten() {
+                            plugin.as_object_mut().map(|p| p.remove("ui"));
+                        }
                         Ok::<_, laravel::Error>(Json(body))
                     }
                 });
                 if let Some(pages) = auth_pages.as_ref().filter(|a| !a.no_profile) {
                     profile_routes(route, pages, &path);
                 }
-                for screen in screens {
-                    screen.routes(route, &path);
+                for screen in &screens {
+                    screen.clone().routes(route, &path);
                 }
                 for page in own.iter() {
                     page.routes(route, &path);
                 }
+                // A plugin's page runs its buttons and calls at {p}/api/{plugin}/{page}/actions/{name}.
+                for (id, page) in &plugin_page_actions {
+                    page.action_routes(route, &format!("{path}/api/{id}/{}", page.name));
+                }
                 for (routes, prefix) in plugin_routes {
                     routes(route, &prefix);
                 }
+                // The Inertia pages, whose 403, 404 and 500 are the panel's own page.
+                let errors = inertia_pages::ErrorPages { path: path.as_str().into(), panel: Some(define.clone()) };
+                route.middleware(errors).group(|route| {
+                    inertia_pages::panel_routes(route, &path, define.clone(), &own, &plugin_pages, auth_pages.as_ref().is_some_and(|a| !a.no_profile), roles_screen.clone());
+                    for screen in &screens {
+                        screen.clone().pages(route, &path, define.clone());
+                    }
+                    // Any other address in the panel is not found.
+                    route.any(&format!("{path}/{{*rest}}"), |_: Request| async { Err::<Response, _>(laravel::abort(404)) });
+                });
             });
         });
     }
 }
 
 impl Panel {
-    /// Where guests sign in: the panel's own sign-in page, or [`Panel::login`].
+    /// Where guests sign in: the panel's own sign-in page, the application's, or nowhere.
     fn login_path(&self) -> Option<String> {
-        match &self.auth {
-            Some(auth) => Some(auth.login_path(&self.path)),
-            None => self.login.clone(),
-        }
+        self.auth.as_ref().map(|a| a.login_path(&self.path))
+    }
+
+    /// Larakit's own sign-in pages, if the panel has them.
+    fn pages(&self) -> Option<&AuthPages> {
+        self.auth.as_ref().and_then(auth::SignIn::pages)
     }
 }
 
@@ -1148,8 +1217,6 @@ struct AuthLook {
     theme: serde_json::Value,
     logo: &'static str,
     logo_dark: &'static str,
-    favicon: String,
-    delay: u32,
     locale: locale::LocaleConfig,
 }
 
@@ -1165,78 +1232,59 @@ fn auth_routes(
     let speak = auth::Speak(look.locale.clone());
     let path = path.to_owned();
     route.middleware(speak).group(|route| {
+        let reset = !pages.no_reset;
+        let info = {
+            let (look, home, login) = (look.clone(), path.clone(), login.clone());
+            Arc::new(move |request: &Request| {
+                let (locale, _, dir, messages) = look.locale.resolve(Some(request));
+                json!({
+                    "protocol": 1, "name": look.name, "logo": look.logo, "logoDark": look.logo_dark,
+                    "theme": look.theme, "locale": locale, "dir": dir, "messages": messages,
+                    "login": login, "home": home, "reset": reset,
+                })
+            })
+        };
         let page = |kind: &'static str| {
-            let (look, home) = (look.clone(), path.clone());
+            let (info, home) = (info.clone(), path.clone());
             move |request: Request| {
-                let (look, home) = (look.clone(), home.clone());
+                let (info, home) = (info.clone(), home.clone());
                 async move {
                     if kind == "login" && AuthPages::signed_in(&request).await {
                         return laravel::http::Redirect::to(&home).into_response();
                     }
-                    let (_, lang, dir, messages) = look.locale.resolve(Some(&request));
-                    let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
-                    let title = format!(
-                        "{} · {}",
-                        escape(messages.get(match kind { "forgot" => "auth.forgotTitle", "reset" => "auth.resetTitle", _ => "auth.signIn" }).map_or("Sign in", String::as_str)),
-                        escape(&look.name)
-                    );
-                    let (style, script) = (asset("larakit", "style.css"), asset("larakit", "app.js"));
-                    let mut response = Html::raw(format!(
-                        r#"<!doctype html><html lang="{lang}" dir="{dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>{icon}<link rel="stylesheet" href="{style}"></head><body><div id="larakit" data-path="{home}" data-auth="{kind}" data-loading-delay="{delay}"></div><script type="module" src="{script}"></script></body></html>"#,
-                        icon = look.favicon,
-                        delay = look.delay,
-                    ))
-                    .into_response();
-                    let headers = response.headers_mut();
-                    for (name, value) in [
-                        ("cache-control", "no-store"),
-                        ("content-security-policy", CSP),
-                        ("x-frame-options", "DENY"),
-                        ("referrer-policy", "same-origin"),
-                        ("x-content-type-options", "nosniff"),
-                    ] {
-                        if let Ok(value) = value.parse() {
-                            headers.insert(name, value);
-                        }
-                    }
-                    response
+                    inertia_pages::auth_page(kind, info(&request), &request)
+                        .with_header("cache-control", "no-store")
                 }
             }
         };
         route.get(&login, page("login"));
-        let (defined, home, reset) = (look.clone(), path.clone(), !pages.no_reset);
-        let signed = login.clone();
-        route.get(&format!("{path}/api/auth"), move |request: Request| {
-            let (look, home, login) = (defined.clone(), home.clone(), signed.clone());
-            async move {
-                let (locale, _, dir, messages) = look.locale.resolve(Some(&request));
-                Json(json!({
-                    "protocol": 1, "name": look.name, "logo": look.logo, "logoDark": look.logo_dark,
-                    "theme": look.theme, "locale": locale, "dir": dir, "messages": messages,
-                    "login": login, "home": home, "reset": reset,
-                }))
-                .into_response()
-                .with_header("cache-control", "no-store")
-            }
-        });
         let (signs, home) = (pages.clone(), path.clone());
-        route.post(&format!("{path}/api/auth/login"), move |request: Request| {
-            let (pages, home) = (signs.clone(), home.clone());
-            async move { pages.sign_in(&home, request).await }
-        });
+        route.post(
+            &format!("{path}/api/auth/login"),
+            move |request: Request| {
+                let (pages, home) = (signs.clone(), home.clone());
+                async move { pages.sign_in(&home, request).await }
+            },
+        );
         if !pages.no_reset {
             route.get(&format!("{path}/forgot-password"), page("forgot"));
             route.get(&format!("{path}/reset-password/{{token}}"), page("reset"));
             let (asks, home) = (pages.clone(), path.clone());
-            route.post(&format!("{path}/api/auth/forgot"), move |request: Request| {
-                let (pages, home) = (asks.clone(), home.clone());
-                async move { pages.forgot(&home, request).await }
-            });
+            route.post(
+                &format!("{path}/api/auth/forgot"),
+                move |request: Request| {
+                    let (pages, home) = (asks.clone(), home.clone());
+                    async move { pages.forgot(&home, request).await }
+                },
+            );
             let (resets, home) = (pages.clone(), path.clone());
-            route.post(&format!("{path}/api/auth/reset"), move |request: Request| {
-                let (pages, home) = (resets.clone(), home.clone());
-                async move { pages.reset(&home, request).await.map(Json) }
-            });
+            route.post(
+                &format!("{path}/api/auth/reset"),
+                move |request: Request| {
+                    let (pages, home) = (resets.clone(), home.clone());
+                    async move { pages.reset(&home, request).await.map(Json) }
+                },
+            );
         }
     });
 }

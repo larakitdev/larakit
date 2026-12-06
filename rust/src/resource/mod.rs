@@ -49,6 +49,7 @@ pub(crate) use summaries::{compute_memory_summaries, compute_summaries};
 pub use tabs::Tab;
 pub(crate) use upload::FileSettings;
 pub use upload::file_upload;
+pub(crate) use upload::{action_field, action_files, check_action_files};
 
 pub(crate) const FIELD_TYPES: &[&str] = &[
     "text",
@@ -159,7 +160,7 @@ pub struct Column<M> {
     pub(crate) key: &'static str,
     pub(crate) label: &'static str,
     pub(crate) kind: &'static str,
-    pub(crate) props: Option<Value>,
+    pub(crate) custom: crate::custom::Custom,
     pub(crate) read: Read<M>,
     pub(crate) look: Look<M>,
     pub(crate) sort: Option<Sort>,
@@ -180,7 +181,7 @@ pub fn text<M, V: Into<Value>>(
         key,
         label,
         kind: "text",
-        props: None,
+        custom: crate::custom::Custom::default(),
         read: Arc::new(move |m| read(m).into()),
         look: Look::default(),
         sort: None,
@@ -254,11 +255,7 @@ pub fn custom<M, V: Into<Value>>(
 }
 
 impl<M> Column<M> {
-    /// Sets what the component gets besides the value. `props` is a JSON object.
-    pub fn props(mut self, props: Value) -> Self {
-        self.props = Some(props);
-        self
-    }
+    crate::custom::custom_methods!(custom);
 }
 
 impl<M: Model> Column<M> {
@@ -310,7 +307,7 @@ pub struct Field<M> {
     pub(crate) kind: &'static str,
     pub(crate) choosing: Choosing,
     pub(crate) start: Option<Value>,
-    pub(crate) props: Option<Value>,
+    pub(crate) custom: crate::custom::Custom,
     pub(crate) form: Form,
     pub(crate) read: Read<M>,
     pub(crate) file: Option<FileSettings>,
@@ -331,7 +328,7 @@ pub(crate) fn field<M, V: Into<Value>>(
         kind,
         choosing: Choosing::default(),
         start: None,
-        props: None,
+        custom: crate::custom::Custom::default(),
         form: Form::default(),
         read: Arc::new(move |m| read(m).into()),
         file: None,
@@ -376,11 +373,7 @@ pub fn custom_field<M, V: Into<Value>>(
 }
 
 impl<M> Field<M> {
-    /// Sets what the component gets besides the value. `props` is a JSON object.
-    pub fn props(mut self, props: Value) -> Self {
-        self.props = Some(props);
-        self
-    }
+    crate::custom::custom_methods!(custom);
 
     pub(crate) fn icons(&self) -> Vec<&'static str> {
         let mut out: Vec<&'static str> = self
@@ -405,6 +398,7 @@ impl<M> Field<M> {
 
     pub(crate) fn check(&self) -> Result<(), String> {
         self.choosing.check(self.key, self.kind)?;
+        self.custom.check(&format!("field {}", self.key))?;
         self.form.check(self.key, self.kind, self.start.is_some())?;
         if self.kind == "repeater" || self.repeater.is_some() {
             if self.kind != "repeater" {
@@ -482,8 +476,8 @@ impl<M> Field<M> {
                 v["look"] = json!({ "fields": defined });
             }
         }
-        if let Some(props) = &self.props {
-            v["props"] = props.clone();
+        if let Some(v) = v.as_object_mut() {
+            self.custom.define(v);
         }
         v
     }
@@ -519,6 +513,7 @@ pub struct Resource<M: Model> {
     table: Map<String, Value>,
     buttons: Vec<(&'static str, Button)>,
     viewable: bool,
+    page_components: Vec<(&'static str, &'static str)>,
     global: bool,
     delete: Option<Remove<M>>,
     may_delete: Option<RecordRule<M>>,
@@ -576,6 +571,7 @@ impl<M: Model> Resource<M> {
             table: Map::new(),
             buttons: Vec::new(),
             viewable: false,
+            page_components: Vec::new(),
             global: false,
             delete: None,
             may_delete: None,
@@ -754,6 +750,47 @@ impl<M: Model> Resource<M> {
         self
     }
 
+    /// Draws one of the resource's own pages, `list`, `create`, `edit` or `view`, with the application's own React
+    /// component, such as `.page_component("edit", "orders/Edit")` for
+    /// `resources/js/larakit/components/orders/Edit.tsx`. The component gets everything Larakit's page gets and
+    /// `Default`, Larakit's own page, to wrap. Saving, validation, permissions and tenancy stay with the resource's
+    /// routes. A custom create, edit or view page is always a page of its own, also when the panel's forms open as a
+    /// dialog or a drawer over the list.
+    pub fn page_component(mut self, page: &'static str, component: &'static str) -> Self {
+        self.page_components.retain(|(p, _)| *p != page);
+        self.page_components.push((page, component));
+        self
+    }
+
+    /// Says what is wrong with the components that draw the resource's own pages.
+    fn check_page_components(&self) -> Result<(), String> {
+        let mut own = self.page_components.clone();
+        own.sort();
+        for (page, component) in own {
+            if !RESOURCE_PAGES.contains(&page) {
+                return Err(format!(
+                    "larakit: {}: there is no page {page:?} of a resource; there are {}",
+                    self.name,
+                    RESOURCE_PAGES.join(", ")
+                ));
+            }
+            if component.is_empty() {
+                return Err(format!(
+                    "larakit: {}: page {page}: name its component",
+                    self.name
+                ));
+            }
+            crate::custom::check(&format!("{}: page {page}", self.name), component, None, "")?;
+            if page == "view" && !self.viewable {
+                return Err(format!(
+                    "larakit: {}: page view: the resource has no view page; make it viewable",
+                    self.name
+                ));
+            }
+        }
+        Ok(())
+    }
+
     /// Lets the panel's search box find the screen's records, by its searchable columns. The
     /// first of them is the result's title, the others are below it.
     pub fn globally_searchable(mut self) -> Self {
@@ -837,22 +874,30 @@ impl<M: Model> Resource<M> {
         let (create, update) = (Arc::new(create), Arc::new(update));
         let rich = crate::rich::rich_keys(&self.fields);
         let keys = rich.clone();
+        let named = crate::labels::labels(&self.fields);
+        let names = named.clone();
         self.create = Some(Arc::new(move |mut request| {
-            let create = create.clone();
+            let (create, names) = (create.clone(), names.clone());
             crate::rich::clean_rich_input(&mut request, &keys);
             Box::pin(async move {
                 let (request, copy) = crate::permission::twice(request);
-                let input = request.validate::<In>().await?;
+                let input = request
+                    .validate::<In>()
+                    .await
+                    .map_err(|e| crate::labels::label_nested(e, &names))?;
                 let make: Make<M> = Box::new(move || Box::pin(create(&copy, input)));
                 Ok(make)
             })
         }));
         self.update = Some(Arc::new(move |mut request| {
-            let update = update.clone();
+            let (update, named) = (update.clone(), named.clone());
             crate::rich::clean_rich_input(&mut request, &rich);
             Box::pin(async move {
                 let (request, copy) = crate::permission::twice(request);
-                let input = request.validate::<In>().await?;
+                let input = request
+                    .validate::<In>()
+                    .await
+                    .map_err(|e| crate::labels::label_nested(e, &named))?;
                 let write: Write<M> = Box::new(move |model| Box::pin(update(&copy, model, input)));
                 Ok(write)
             })
@@ -949,6 +994,11 @@ impl<M: Model> Resource<M> {
         self.allows(request, "view") && (self.can_view)(request)
     }
 
+    /// Whether the visitor may make a record here: the screen has a form for it and they are allowed.
+    pub(crate) fn can_create(&self, request: &Request) -> bool {
+        self.create.is_some() && self.may_create(request)
+    }
+
     fn may_create(&self, request: &Request) -> bool {
         self.create.is_some() && self.allows(request, "create") && (self.can_create)(request)
     }
@@ -957,6 +1007,9 @@ impl<M: Model> Resource<M> {
         self.update.is_some() && self.allows(request, "update") && (self.can_update)(request, m)
     }
 }
+
+/// A resource's own pages, which `.page_component(...)` can give to the application's own component.
+pub const RESOURCE_PAGES: [&str; 4] = ["list", "create", "edit", "view"];
 
 /// A resource in a panel.
 pub trait Screen: Send + Sync + 'static {
@@ -967,6 +1020,14 @@ pub trait Screen: Send + Sync + 'static {
     /// The names of the icons that the screen uses.
     fn icons(&self) -> Vec<&'static str>;
     fn define(&self, request: &Request) -> Value;
+    /// The application's React components that the screen names, such as `OrderSection`.
+    fn components(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// The components that draw the screen's own pages, by page, such as `("edit", "orders/Edit")`.
+    fn own_pages(&self) -> Vec<(&'static str, &'static str)> {
+        Vec::new()
+    }
     /// Whether the form has a roles field, which needs the Roles screen.
     fn roles_field(&self) -> bool {
         false
@@ -978,6 +1039,16 @@ pub trait Screen: Send + Sync + 'static {
     /// What the screen lets people do.
     fn permissions(&self) -> Vec<Permission>;
     fn routes(self: Arc<Self>, route: &mut Router, prefix: &str);
+    /// Registers the screen's Inertia pages at their own addresses, such as `/admin/orders`.
+    #[doc(hidden)]
+    fn pages(
+        self: Arc<Self>,
+        route: &mut Router,
+        prefix: &str,
+        panel: crate::inertia_pages::Definition,
+    ) {
+        let _ = (route, prefix, panel);
+    }
     /// Finds a few records for the panel's search. It is `None` when the screen is not searched.
     fn lookup<'a>(
         &'a self,
@@ -1003,9 +1074,22 @@ impl<M: Model> Screen for Resource<M> {
     fn check(&self) -> Result<(), String> {
         let _ = self.kept.set(self.kept());
         let _ = self.auto_delete();
+        self.check_page_components()?;
         self.check_pages()?;
         for c in &self.columns {
             c.check()?;
+            // The database counts a summary, so its column is the model's, or a joined one.
+            if !c.summaries.is_empty()
+                && !c.key.contains('.')
+                && !M::META.columns.iter().any(|f| f.name == c.key)
+            {
+                return Err(format!(
+                    "larakit: column {}: {} has no column {:?} to summarize",
+                    c.key,
+                    M::META.name,
+                    c.key
+                ));
+            }
         }
         for f in &self.fields {
             f.choosing.check(f.key, f.kind)?;
@@ -1245,6 +1329,29 @@ impl<M: Model> Screen for Resource<M> {
             .collect()
     }
 
+    fn own_pages(&self) -> Vec<(&'static str, &'static str)> {
+        let mut out = self.page_components.clone();
+        out.sort_by_key(|(page, _)| RESOURCE_PAGES.iter().position(|p| p == page));
+        out
+    }
+
+    fn components(&self) -> Vec<String> {
+        let parts = self
+            .columns
+            .iter()
+            .map(|c| c.custom.component)
+            .chain(self.fields.iter().map(|f| f.custom.component))
+            .chain(self.all_actions().map(|a| a.custom.component))
+            .chain(self.all_bulk().map(|a| a.custom.component))
+            .chain(self.headers.iter().map(|a| a.custom.component))
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned);
+        let mut out: Vec<String> = parts.chain(Place::components(&self.places)).collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
     fn icons(&self) -> Vec<&'static str> {
         let actions = self.all_actions().map(|a| a.icon);
         let bulk = self.all_bulk().map(|a| a.icon);
@@ -1383,6 +1490,14 @@ impl<M: Model> Screen for Resource<M> {
         if !self.infolist_entries.is_empty() {
             v["infolist"] = self.define_infolist(request);
         }
+        if !self.page_components.is_empty() {
+            v["pageComponents"] = self
+                .page_components
+                .iter()
+                .map(|(page, component)| ((*page).to_owned(), json!(component)))
+                .collect::<Map<String, Value>>()
+                .into();
+        }
         if !self.relations.is_empty() {
             let rels: Vec<Value> = self
                 .relations
@@ -1463,5 +1578,14 @@ impl<M: Model> Screen for Resource<M> {
 
     fn routes(self: Arc<Self>, route: &mut Router, prefix: &str) {
         self.register_routes(route, prefix);
+    }
+
+    fn pages(
+        self: Arc<Self>,
+        route: &mut Router,
+        prefix: &str,
+        panel: crate::inertia_pages::Definition,
+    ) {
+        crate::inertia_pages::page_routes(self, route, prefix, panel);
     }
 }

@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://larakit.com/protocol/endpoints.schema.json",
+  "title": "Larakit JSON endpoints",
+  "description": "Protocol 2: the answers of the JSON endpoints under {p}/api/ that stay next to the Inertia pages, because they are small interactions, not visits to a page. Each definition names the requests that answer with it. conformance/cases.json and attacks.json check answers against these with schema.",
+  "$defs": {
+    "message": {
+      "title": "Done",
+      "description": "POST {p}/api/{screen}/{id}/actions/{action}, POST {p}/api/{screen}/actions/{action}, POST {p}/api/{page}/actions/{action}, POST {p}/api/topbar/actions/{action}, POST {p}/api/hooks/actions/{action}, POST {p}/api/{screen}/reorder: what the action did, for a toast.",
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "bulk": {
+      "title": "BulkDone",
+      "description": "POST {p}/api/{screen}/bulk/{action}: what a bulk action did, and to how many records.",
+      "type": "object",
+      "required": ["message", "done", "skipped"],
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "done": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "upload": {
+      "title": "Uploaded",
+      "description": "POST {p}/api/{screen}/uploads/{field}, and for an action's form POST {action}/uploads/{field} where {action} is the address the action runs at (such as {p}/api/{screen}/{id}/actions/{action}), multipart with file: the stored file. The form then sends value as the field's value.",
+      "type": "object",
+      "required": ["value", "name", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "Where the file is stored; only the visitor's own uploads are taken back, and for an action's form only those uploaded for that field at that action's address.",
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "options": {
+      "title": "Options",
+      "description": "GET {p}/api/{screen}/options/{field}?search&page and GET {p}/api/{screen}/filters/{filter}: a page of a select's options.",
+      "type": "object",
+      "required": ["options", "more"],
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "$ref": "panel.schema.json#/$defs/fieldOptions"
+        },
+        "more": {
+          "type": "boolean"
+        }
+      }
+    },
+    "createdOption": {
+      "title": "CreatedOption",
+      "description": "POST {p}/api/{screen}/options/{field}: the option that was made, 201.",
+      "type": "object",
+      "required": ["option"],
+      "additionalProperties": false,
+      "properties": {
+        "option": {
+          "type": "object",
+          "required": ["value", "label"]
+        }
+      }
+    },
+    "search": {
+      "title": "SearchResults",
+      "description": "GET {p}/api/search?q=: up to 5 records of each globally searched screen.",
+      "type": "object",
+      "required": ["groups"],
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["screen", "label", "results"],
+            "additionalProperties": false,
+            "properties": {
+              "screen": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "results": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "required": ["id", "title", "details"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "badges": {
+      "title": "Badges",
+      "description": "GET {p}/api/badges: the number next to each screen with a badge; 0 is left out.",
+      "type": "object",
+      "required": ["badges"],
+      "additionalProperties": false,
+      "properties": {
+        "badges": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "notifications": {
+      "title": "NotificationList",
+      "description": "GET {p}/api/notifications and POST {p}/api/notifications/read.",
+      "type": "object",
+      "required": ["data", "unread"],
+      "properties": {
+        "data": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object"
+          }
+        },
+        "unread": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "cell": {
+      "title": "CellSaved",
+      "description": "PATCH {p}/api/{screen}/{id}/cell: the row's cells after an inline edit.",
+      "type": "object",
+      "required": ["cells"],
+      "properties": {
+        "cells": {
+          "type": "object"
+        }
+      }
+    },
+    "table": {
+      "description": "GET {p}/api/{screen} and the rows of a relation manager: the same as the table prop of a page.",
+      "$ref": "pages.schema.json#/$defs/table"
+    },
+    "record": {
+      "description": "GET {p}/api/{screen}/{id}: the same as the record of the edit modal.",
+      "$ref": "pages.schema.json#/$defs/record"
+    },
+    "invalid": {
+      "title": "Invalid",
+      "description": "422 of any endpoint: the message and each field's errors.",
+      "type": "object",
+      "required": ["message", "errors"],
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "conflict": {
+      "title": "Conflict",
+      "description": "409 of PUT {p}/api/{screen}/{id}: someone else saved the record; nothing was written.",
+      "type": "object",
+      "required": ["message", "version", "values"],
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "values": {
+          "type": "object"
+        }
+      }
+    },
+    "tenant": {
+      "title": "TenantChosen",
+      "description": "POST {p}/tenant {tenant}: the tenant the visitor chose, kept in the session for pages and JSON endpoints alike. 403 {message} for a tenant the visitor may not see.",
+      "type": "object",
+      "required": ["tenant"],
+      "properties": {
+        "tenant": {
+          "type": "string"
+        }
+      }
+    },
+    "preview": {
+      "title": "PreviewStarted",
+      "description": "POST {p}/preview {role}: the role the panel is seen as from now on, kept in the session for pages and JSON endpoints alike. 403 when the visitor may not see the panel as that role, 404 for an unknown role. DELETE {p}/preview ends it (204).",
+      "type": "object",
+      "required": ["role"],
+      "properties": {
+        "role": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

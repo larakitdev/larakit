@@ -59,28 +59,34 @@ func seedMembers(t *testing.T, ctx context.Context) {
 // authClient is the test panel with its own sign-in page, for members.
 func authClient(t *testing.T, change func(p *larakit.Panel)) (*laraveltest.Client, *mailtest.Fake) {
 	c := client(t, func(o *laravel.Options) {
-		p := o.Packages[0].(*larakit.Panel)
-		p.Access = func(r *web.Request) bool { return auth.Check(r) }
-		p.User, p.Logout = nil, nil
-		p.Auth = larakit.Auth[Member]()
-		if change != nil {
-			change(p)
-		}
-		o.Migrations = append(o.Migrations, db.Migration{Name: "9999_create_members", Run: createMembers})
-		middleware := o.Middleware
-		o.Middleware = func(m *laravel.Middleware, cfg *config.Config) {
-			if middleware != nil {
-				middleware(m, cfg)
-			}
-			m.Web.Append(auth.Session[Member]{})
-		}
-		if o.Config == nil {
-			o.Config = laraveltest.Config()
-		}
-		o.Config.Hashing.Rounds = hash.MinRounds
+		withInertia(o)
+		withAuth(o, change)
 	})
 	seedMembers(t, c.Context())
 	return c, mailtest.New(c)
+}
+
+// withAuth gives the test panel its own sign-in page, for members.
+func withAuth(o *laravel.Options, change func(p *larakit.Panel)) {
+	p := o.Packages[0].(*larakit.Panel)
+	p.Access = func(r *web.Request) bool { return auth.Check(r) }
+	p.User = nil
+	p.Auth = larakit.Auth[Member]()
+	if change != nil {
+		change(p)
+	}
+	o.Migrations = append(o.Migrations, db.Migration{Name: "9999_create_members", Run: createMembers})
+	middleware := o.Middleware
+	o.Middleware = func(m *laravel.Middleware, cfg *config.Config) {
+		if middleware != nil {
+			middleware(m, cfg)
+		}
+		m.Web.Append(auth.Session[Member]{})
+	}
+	if o.Config == nil {
+		o.Config = laraveltest.Config()
+	}
+	o.Config.Hashing.Rounds = hash.MinRounds
 }
 
 func TestAuthConformance(t *testing.T) {
@@ -91,15 +97,10 @@ func TestAuthConformance(t *testing.T) {
 func TestGuestsGoToTheSignInPage(t *testing.T) {
 	c, _ := authClient(t, nil)
 	c.Get("/admin").AssertRedirect("/admin/login")
-	page := c.Get("/admin/login").AssertOK()
-	if body := page.Body; !strings.Contains(body, `data-auth="login"`) || !strings.Contains(body, `data-path="/admin"`) {
-		t.Errorf("the sign-in page is %s", body)
-	}
-	if csp := page.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") {
-		t.Errorf("the sign-in page's policy is %q", csp)
-	}
+	c.WithHeader("X-Inertia", "true").Get("/admin/login").AssertOK().AssertInertia(larakit.LoginPage).
+		AssertProp("auth.home", "/admin").AssertProp("auth.login", "/admin/login")
 	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertOK()
-	c.Get("/admin").AssertOK()
+	c.WithHeader("X-Inertia", "true").Get("/admin").AssertOK().AssertInertia(larakit.DashboardPage)
 	// Signed in, the sign-in page goes to the panel.
 	c.Get("/admin/login").AssertRedirect("/admin")
 	c.Post("/admin/logout", url.Values{}).AssertRedirect("/admin/login")
@@ -107,9 +108,9 @@ func TestGuestsGoToTheSignInPage(t *testing.T) {
 }
 
 func TestTheSignInPageCanMove(t *testing.T) {
-	c, _ := authClient(t, func(p *larakit.Panel) { p.Auth.Path("/sign-in") })
+	c, _ := authClient(t, func(p *larakit.Panel) { p.Auth.(*larakit.AuthPages).Path("/sign-in") })
 	c.Get("/admin").AssertRedirect("/sign-in")
-	c.Get("/sign-in").AssertOK()
+	c.WithHeader("X-Inertia", "true").Get("/sign-in").AssertOK().AssertInertia(larakit.LoginPage)
 	c.GetJSON("/admin/api/panel").AssertUnauthorized().AssertJSONPath("login", "/sign-in")
 }
 
@@ -127,7 +128,8 @@ func TestAPasswordIsResetByEmail(t *testing.T) {
 	if !strings.HasPrefix(link.Path, "/admin/reset-password/") || link.Query().Get("email") != "ada@example.com" {
 		t.Fatalf("the link is %s", link)
 	}
-	c.Get(link.RequestURI()).AssertOK()
+	c.WithHeader("X-Inertia", "true").Get(link.RequestURI()).AssertOK().AssertInertia(larakit.ResetPasswordPage).
+		AssertProp("email", "ada@example.com").AssertProp("token", strings.TrimPrefix(link.Path, "/admin/reset-password/"))
 	token := strings.TrimPrefix(link.Path, "/admin/reset-password/")
 	c.PostJSON("/admin/api/auth/reset", map[string]any{"email": "ada@example.com", "token": token, "password": "new-password", "password_confirmation": "new-password"}).
 		AssertOK().AssertJSONPath("redirect", "/admin/login")
@@ -136,6 +138,8 @@ func TestAPasswordIsResetByEmail(t *testing.T) {
 		AssertStatus(http.StatusUnprocessableEntity)
 	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertStatus(http.StatusUnprocessableEntity)
 	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "new-password"}).AssertOK()
+	// The user menu opens the profile at its address.
+	c.GetJSON("/admin/api/panel").AssertOK().AssertJSONPath("userMenu.0.href", "/admin/profile")
 	// An unknown email gets the same answer, and no email.
 	c.PostJSON("/admin/api/auth/forgot", map[string]any{"email": "nobody@example.com"}).AssertOK()
 	if n := len(resetEmails(mails)); n != 1 {
@@ -155,8 +159,8 @@ func resetEmails(mails *mailtest.Fake) []auth.ResetPasswordEmail {
 }
 
 func TestWithoutPasswordReset(t *testing.T) {
-	c, _ := authClient(t, func(p *larakit.Panel) { p.Auth.NoPasswordReset().NoProfile() })
-	c.GetJSON("/admin/api/auth").AssertOK().AssertJSONPath("reset", false)
+	c, _ := authClient(t, func(p *larakit.Panel) { p.Auth.(*larakit.AuthPages).NoPasswordReset().NoProfile() })
+	c.WithHeader("X-Inertia", "true").Get("/admin/login").AssertOK().AssertInertia(larakit.LoginPage).AssertProp("auth.reset", false)
 	c.PostJSON("/admin/api/auth/forgot", map[string]any{"email": "ada@example.com"}).AssertNotFound()
 	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertOK()
 	c.GetJSON("/admin/api/profile").AssertNotFound()
@@ -166,12 +170,21 @@ func TestWithoutPasswordReset(t *testing.T) {
 	}
 }
 
-func TestAuthTakesThePlaceOfLogin(t *testing.T) {
-	p := &larakit.Panel{Name: "Admin", Path: "/admin", Access: func(*web.Request) bool { return true }, Login: "/login", Auth: larakit.Auth[Member]()}
-	if err := p.Check(); err == nil || !strings.Contains(err.Error(), "Panel.Login") {
-		t.Errorf("Check() = %v", err)
+func TestTheSignInPageIsChecked(t *testing.T) {
+	for _, bad := range []*larakit.AppSignIn{larakit.AppAuth(""), larakit.AppAuth("/admin"), larakit.AppAuth("login"), larakit.AppAuth("//evil.example/login"),
+		larakit.AppAuth("/login").Logout("logout"), larakit.AppAuth("/login").Logout("/admin")} {
+		p := &larakit.Panel{Name: "Admin", Path: "/admin", Access: func(*web.Request) bool { return true }, Auth: bad}
+		if err := p.Check(); err == nil {
+			t.Errorf("%+v passed", bad)
+		}
 	}
-	p = &larakit.Panel{Name: "Admin", Path: "/admin", Access: func(*web.Request) bool { return true }, Auth: larakit.Auth[Member]().Path("/admin")}
+	for _, good := range []string{"/login", "/admin/sign-in", "https://accounts.example.com/login?app=shop"} {
+		p := &larakit.Panel{Name: "Admin", Path: "/admin", Access: func(*web.Request) bool { return true }, Auth: larakit.AppAuth(good).Logout("/logout")}
+		if err := p.Check(); err != nil {
+			t.Errorf("%s: %v", good, err)
+		}
+	}
+	p := &larakit.Panel{Name: "Admin", Path: "/admin", Access: func(*web.Request) bool { return true }, Auth: larakit.Auth[Member]().Path("/admin")}
 	if err := p.Check(); err == nil {
 		t.Error("the sign-in page can't be the panel")
 	}

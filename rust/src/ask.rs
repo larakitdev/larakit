@@ -19,9 +19,9 @@ fn check_fields(name: &str, fields: &[Field<()>]) -> Result<(), String> {
             return Err(format!("larakit: action {name}: a field needs a key"));
         }
         let odd = f.choosing.remote.is_some() || f.choosing.creating.is_some();
-        if odd || f.file.is_some() || f.kind == "hidden" {
+        if odd || f.kind == "hidden" {
             return Err(format!(
-                "larakit: action {name}: field {} of an action's form can't be remote, create options, be hidden or upload files",
+                "larakit: action {name}: field {} of an action's form can't be remote, create options or be hidden",
                 f.key
             ));
         }
@@ -29,7 +29,7 @@ fn check_fields(name: &str, fields: &[Field<()>]) -> Result<(), String> {
         if let Some(children) = &f.repeater {
             for child in children.iter() {
                 let odd = child.choosing.remote.is_some() || child.choosing.creating.is_some();
-                if odd || child.kind == "hidden" {
+                if odd || child.kind == "hidden" || child.file.is_some() {
                     return Err(format!(
                         "larakit: action {name}: field {} of an action's form can't be remote, create options, be hidden or upload files",
                         child.key
@@ -91,10 +91,12 @@ impl<M: Send + 'static> Action<M> {
         }
         let icons = fields.iter().flat_map(Field::icons).collect();
         let rich = rich_keys(&fields);
+        let named = crate::labels::labels(&fields);
         let run = Arc::new(run);
         let mut action = Self::new(name, label, |_: M| async { Err(laravel::abort(422)) });
         let shown = fields.clone();
-        let checked = fields;
+        let files = fields.clone();
+        let checked = fields.clone();
         action.form = Some(ActionForm {
             define: Arc::new(move |request: &Request| {
                 Value::Array(shown.iter().map(|f| f.define(request)).collect())
@@ -102,16 +104,51 @@ impl<M: Send + 'static> Action<M> {
             kinds,
             icons,
             run: Arc::new(move |m: M, mut request: Request| {
-                let run = run.clone();
+                let (run, named) = (run.clone(), named.clone());
+                let checked = crate::resource::check_action_files(&request, &files);
                 clean_rich_input(&mut request, &rich);
                 Box::pin(async move {
+                    checked?;
                     let (request, copy) = crate::permission::twice(request);
-                    let input = request.validate::<In>().await?;
+                    let input = request
+                        .validate::<In>()
+                        .await
+                        .map_err(|e| crate::labels::label_nested(e, &named))?;
                     run(&copy, m, input).await
                 })
             }),
             check: Arc::new(move || check_fields(name, &checked)),
+            fields,
         });
         action
+    }
+}
+
+impl Action<()> {
+    /// What a page's component runs on the server with `run(name, payload)`, which is not a
+    /// button: [`Page::calls`](crate::Page::calls) puts it on a page. `run` gets the payload,
+    /// decoded and validated by the rules of `In`, and answers with a message, which the page
+    /// shows: `Action::call("rename", "Rename", |input: Rename| async move { .. })`.
+    pub fn call<In, F, Fut>(name: &'static str, label: &'static str, run: F) -> Self
+    where
+        In: DeserializeOwned + ValidatesRequest + Send + 'static,
+        F: Fn(In) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = laravel::Result<String>> + Send + 'static,
+    {
+        Self::call_with_request(name, label, move |_, input| run(input))
+    }
+
+    /// Request-aware variant of [`Action::call`], passing `&Request` alongside the validated
+    /// payload.
+    pub fn call_with_request<In, F, Fut>(name: &'static str, label: &'static str, run: F) -> Self
+    where
+        In: DeserializeOwned + ValidatesRequest + Send + 'static,
+        F: Fn(&Request, In) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = laravel::Result<String>> + Send + 'static,
+    {
+        // An action whose form has no fields: what it gets is validated, as a form's.
+        Self::ask_with_request(name, label, [], move |request, (), input| {
+            run(request, input)
+        })
     }
 }

@@ -35,7 +35,8 @@ type Visitor struct {
 // Link is a button in the topbar or a line in the user menu.
 type Link struct {
 	Label string `json:"label"`
-	// Href is a path such as "/profile", a panel address such as "#/posts", or starts with https://.
+	// Href is a path on this site, such as "/admin/posts", or starts with https://. An address of the 0.4 panel such
+	// as "#/posts" still works: the panel sends it on to its page.
 	Href string `json:"href"`
 	Icon string `json:"icon"`
 	// Post sends a POST request, such as for logging out. Href must then be a path on this site.
@@ -58,7 +59,7 @@ type Link struct {
 
 func checkLinkSpec(kind, label, href string, post bool, color, variant, size, badgeColor, icon string, icons map[string]bool) error {
 	if label == "" || !goodHref.MatchString(href) {
-		return fmt.Errorf("larakit: the %s %q needs a label, and an address that starts with /, #/ or https://", kind, label)
+		return fmt.Errorf("larakit: the %s %q needs a label, and an address that starts with / or https://", kind, label)
 	}
 	if post && href[0] != '/' {
 		return fmt.Errorf("larakit: the %s %q can only post to a path on this site", kind, label)
@@ -218,8 +219,8 @@ func (p *Panel) checkBar(types map[string]bool) error {
 	if n := p.Notifications; n != nil && (n.List == nil || n.Read == nil || n.Poll < 0) {
 		return fmt.Errorf("larakit: Notifications needs List and Read")
 	}
-	for _, path := range []string{p.Logo, p.LogoDark, p.Favicon} {
-		if path != "" && !goodSheet.MatchString(path) {
+	for _, path := range []string{p.Logo, p.LogoDark} {
+		if path != "" && !sitePath.MatchString(path) {
 			return fmt.Errorf("larakit: %q must be a path on this site, such as /img/logo.svg", path)
 		}
 	}
@@ -239,8 +240,10 @@ func (p *Panel) checkBar(types map[string]bool) error {
 	}
 	for _, plugin := range p.Plugins {
 		for _, page := range plugin.Pages {
-			if err := checkIcon(icons, page.icon); err != nil {
-				return err
+			for _, name := range page.icons() {
+				if err := checkIcon(icons, name); err != nil {
+					return err
+				}
 			}
 		}
 	}

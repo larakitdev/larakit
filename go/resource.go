@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -20,7 +21,7 @@ const (
 	maxPageSize = 500
 )
 
-var widgetTypes = []string{"stats", "bar", "line", "column", "doughnut", "pie", "area", "list"}
+var widgetTypes = []string{"stats", "bar", "line", "column", "doughnut", "pie", "area", "list", "component"}
 
 // Resource is a screen for one model.
 type Resource[T any] struct {
@@ -45,6 +46,7 @@ type Resource[T any] struct {
 	size            int
 	table           tableLook
 	viewable        bool
+	pageComponents  map[string]string
 	global          bool
 	deletable       bool
 	mayDelete       func(ctx context.Context, m *T) bool
@@ -71,6 +73,8 @@ type tableLook struct {
 	IconActions   bool          `json:"iconActions,omitzero"`
 	TextButtons   bool          `json:"textButtons,omitzero"`
 	Poll          int           `json:"poll,omitzero"`
+	Group         string        `json:"defaultGroup,omitzero"`
+	GroupDir      string        `json:"defaultGroupDir,omitzero"`
 	Empty         string        `json:"empty,omitzero"`
 	Description   string        `json:"emptyDescription,omitzero"`
 	View          *Button       `json:"viewButton,omitempty"`
@@ -132,6 +136,9 @@ func (b Button) check(name string) error {
 
 // looks checks how an action's button looks.
 func looks(kind, name string, i action.Info) error {
+	if err := checkCustom(fmt.Sprintf("%s %s", kind, name), i.Comp, i.PartName); err != nil {
+		return err
+	}
 	if err := checkButtonStyle(fmt.Sprintf("%s %q", kind, name), i.Tone, i.Style, i.BtnSize); err != nil {
 		return err
 	}
@@ -215,6 +222,22 @@ func (s *Resource[T]) DefaultPerPage(size int) *Resource[T] { s.size = size; ret
 // Viewable gives every row a button that shows the record in its form, read only.
 // Visitors who may change it can go on to edit it.
 func (s *Resource[T]) Viewable() *Resource[T] { s.viewable = true; return s }
+
+// ResourcePages are a resource's own pages, which PageComponent can give to the application's own component.
+var ResourcePages = []string{"list", "create", "edit", "view"}
+
+// PageComponent draws one of the resource's own pages, list, create, edit or view, with the application's own
+// React component, such as PageComponent("edit", "orders/Edit") for resources/js/larakit/components/orders/Edit.tsx.
+// The component gets everything Larakit's page gets and Default, Larakit's own page, to wrap. Saving, validation,
+// permissions and tenancy stay with the resource's routes. A custom create, edit or view page is always a page of
+// its own, also when the panel's forms open as a dialog or a drawer over the list.
+func (s *Resource[T]) PageComponent(page, component string) *Resource[T] {
+	if s.pageComponents == nil {
+		s.pageComponents = map[string]string{}
+	}
+	s.pageComponents[page] = component
+	return s
+}
 
 // GloballySearchable lets the panel's search box find the screen's records, by its searchable
 // columns. The first of them is the result's title, the others are below it.
@@ -347,8 +370,7 @@ func (s *Resource[T]) Form[In any](fill func(in In, m *T), items ...Item) *Resou
 	s.fields, _ = layout(items)
 	fields := s.fields
 	s.read = func(r *web.Request) (func(m *T), error) {
-		cleanRichInput(r, fields)
-		in, err := r.Validate[In]()
+		in, err := validated[In](r, fields)
 		return func(m *T) { fill(in, m) }, err
 	}
 	return s
@@ -451,11 +473,12 @@ func (s *Resource[T]) canUpdate(ctx context.Context, m *T) bool {
 func (s *Resource[T]) prepare() error {
 	s.addDelete()
 	t := reflect.TypeFor[T]()
-	var errs []error
+	errs := []error{s.checkPageComponents()}
 	s.with = nil
 	seen := map[string]bool{}
 	for i := range s.columns {
 		c := &s.columns[i]
+		errs = append(errs, checkCustom("column "+c.Key, c.Comp, c.PartName))
 		err := c.prepare(t)
 		errs = append(errs, err)
 		if err != nil {
@@ -587,6 +610,28 @@ func (s *Resource[T]) prepare() error {
 	return errors.Join(errs...)
 }
 
+// ownPages are the components that draw the resource's own pages, by page.
+func (s *Resource[T]) ownPages() map[string]string { return s.pageComponents }
+
+// checkPageComponents checks the components that draw the resource's own pages.
+func (s *Resource[T]) checkPageComponents() error {
+	for _, page := range slices.Sorted(maps.Keys(s.pageComponents)) {
+		if !slices.Contains(ResourcePages, page) {
+			return fmt.Errorf("larakit: %s: there is no page %q of a resource; there are %s", s.name, page, strings.Join(ResourcePages, ", "))
+		}
+		if s.pageComponents[page] == "" {
+			return fmt.Errorf("larakit: %s: page %s: name its component", s.name, page)
+		}
+		if err := checkCustom(s.name+": page "+page, s.pageComponents[page], ""); err != nil {
+			return err
+		}
+		if page == "view" && !s.viewable {
+			return fmt.Errorf("larakit: %s: page view: the resource has no view page; make it Viewable", s.name)
+		}
+	}
+	return nil
+}
+
 func (s *Resource[T]) check(types map[string]bool) error {
 	errs := []error{s.checkPages(types)}
 	for _, rel := range s.relations {
@@ -633,7 +678,7 @@ func (s *Resource[T]) define(ctx context.Context) map[string]any {
 	out := map[string]any{
 		"name": s.name, "label": s.label, "icon": s.icon, "group": s.group, "canCreate": s.canCreate(ctx), "view": s.viewable,
 		"columns": append([]Column{}, s.columns...), "fields": s.formFields(ctx), "form": s.formLayout(), "actions": actions,
-		"filters": filters, "bulk": bulk, "headerActions": s.headerInfo(ctx), "sort": s.sort, "perPage": s.size, "perPages": s.sizes, "table": s.table,
+		"filters": filters, "bulk": bulk, "headerActions": s.headerInfo(ctx), "sort": s.sort, "perPage": s.size, "perPages": s.sizes, "table": s.look(),
 	}
 	if s.global {
 		out["globalSearch"] = true
@@ -657,6 +702,9 @@ func (s *Resource[T]) define(ctx context.Context) map[string]any {
 	if s.infolist != nil {
 		out["infolist"] = s.infolist.define(ctx)
 	}
+	if len(s.pageComponents) > 0 {
+		out["pageComponents"] = maps.Clone(s.pageComponents)
+	}
 	if rels := s.defineRelations(ctx); len(rels) > 0 {
 		out["relations"] = rels
 	}
@@ -664,3 +712,15 @@ func (s *Resource[T]) define(ctx context.Context) map[string]any {
 }
 
 func (s *Resource[T]) key() string { return s.name }
+
+// look is how the table looks, with the grouping it opens with.
+func (s *Resource[T]) look() tableLook {
+	look := s.table
+	if len(s.groups) > 0 && s.defaultGroup != "" {
+		look.Group, look.GroupDir = s.defaultGroup, cmp.Or(s.defaultGroupDir, "asc")
+	}
+	return look
+}
+
+// pagesOfRecord are the pages each record has, such as /admin/posts/7/history.
+func (s *Resource[T]) pagesOfRecord() []*Page { return s.pages }

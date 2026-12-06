@@ -2,6 +2,7 @@
 use std::future::Future;
 use std::sync::Arc;
 
+use larakit::action::Action;
 use larakit::{Page, Plugin, Preset, Tokens, custom_widget};
 use laravel::http::Json;
 use serde_json::json;
@@ -24,7 +25,6 @@ where
         async move { Ok(json!({ "average": average.await?, "max": 5 })) }
     };
     Plugin::new(include_str!("stars/larakit.json"))
-        .files(laravel::embed!("tests/testapp/stars/assets"))
         .widget(custom_widget(
             "stars/average",
             "stars-average",
@@ -35,7 +35,10 @@ where
             Page::new("ratings", "Ratings")
                 .load(data)
                 .icon("star")
-                .group("Content"),
+                .group("Content")
+                .calls([Action::new("thank", "Thank", |_: ()| async {
+                    Ok("Thank you".to_owned())
+                })]),
         )
         .preset(
             "night",

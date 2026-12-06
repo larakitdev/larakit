@@ -23,16 +23,12 @@
   "page.notFoundHint": "Er is niets op dit adres.",
   "page.notFoundBody": "Deze pagina bestaat niet, of u mag deze niet openen.",
   "page.goHome": "Ga naar het begin",
-  "page.chooseScreen": "Kies een scherm uit het menu.",
-  "page.nothingYet": "Nog niets hier voor u",
-  "page.nothingYetHint": "U kunt inloggen, maar er is geen scherm voor u geopend. Vraag een beheerder om toegang.",
   "page.noResources": "Nog geen bronnen.",
   "page.signIn": "Inloggen",
   "page.signedOut": "Log opnieuw in.",
   "page.loading": "Laden…",
   "page.tryAgain": "Opnieuw proberen",
   "page.pluginError": "Deze plug-in werkt momenteel niet.",
-  "page.couldNotLoad": "Kon niet laden: {names}.",
   "search.label": "Zoeken",
   "search.results": "Resultaten",
   "search.minChars": "Typ minimaal twee letters.",
@@ -183,7 +179,6 @@
   "roles.people": "Personen",
   "roles.locked": "U kunt dit niet wijzigen",
   "page.wentWrong": "Er is iets misgegaan.",
-  "page.tooLong": "Het duurde te lang.",
   "server.searchTooLong": "Zoek op maximaal 100 tekens.",
   "server.notJson": "Het formulier moet als JSON worden verzonden.",
   "server.formEmpty": "Het formulier is leeg.",
@@ -330,5 +325,7 @@
   "auth.currentWrong": "Dit is niet je huidige wachtwoord.",
   "auth.passwordSaved": "Je wachtwoord is gewijzigd.",
   "auth.showPassword": "Wachtwoord tonen",
-  "auth.hidePassword": "Wachtwoord verbergen"
+  "auth.hidePassword": "Wachtwoord verbergen",
+  "page.serverError": "Er is iets misgegaan op de server. Probeer het opnieuw.",
+  "page.sessionExpired": "Je sessie is verlopen. Laad de pagina opnieuw en probeer het nog eens."
 }

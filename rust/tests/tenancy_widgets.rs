@@ -5,13 +5,24 @@ use larakit::action::{Action, Bulk};
 use larakit::{
     Choice, Page, Panel, Point, Resource, Role, Roles, Series, Stat, Tenant, area_chart,
     area_series, area_series_with_request, custom_widget_with_request, delete_role_for_tenant,
-    give_role_for_tenant, list_roles, list_with_request, nothing, pie_chart,
+    give_role_for_tenant, list_roles_for_tenant, list_with_request, nothing, pie_chart,
     pie_chart_with_request, roles_of_for_tenant, save_role_for_tenant, select_filter,
     stats_with_request, take_role_for_tenant, tenant, tenant_id, text, text_input, widget_filter,
 };
 use laravel::http::Request;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+
+struct Pages;
+
+impl laravel::inertia::Middleware for Pages {}
+
+/// Inertia's middleware in the web group, as a new Laravel app has it, so the plugin's page can be visited.
+fn with_inertia(middleware: &mut laravel::http::MiddlewareConfig) {
+    middleware.web(|web| {
+        web.append(laravel::inertia::middleware(Pages));
+    });
+}
 
 fn database() -> String {
     std::env::var("LARAKIT_TEST_DATABASE_URL").unwrap_or_else(|_| "sqlite::memory:".into())
@@ -60,9 +71,8 @@ fn tenanted_roles_app() -> Application {
         });
 
     let plugin = larakit::Plugin::new(
-        r#"{"id":"tenant-info","name":"Tenant Info","version":"0.1.0","protocol":1,"languages":["rust"],"script":"plugin.js","widgets":["average"],"pages":["ctx"]}"#,
+        r#"{"id":"tenant-info","name":"Tenant Info","version":"0.1.0","protocol":1,"languages":["rust"],"ui":"ui","widgets":["average"],"pages":["ctx"]}"#,
     )
-    .files(laravel::embed!("tests/testapp/stars/assets"))
     .page(
         Page::new("ctx", "Context").load_with_request(|req| {
             let active = tenant(req).cloned();
@@ -157,6 +167,7 @@ fn tenanted_roles_app() -> Application {
         ]);
 
     app::configure_with(panel)
+        .with_middleware(|middleware, _| with_inertia(middleware))
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", database())
         .refresh_database()
@@ -237,6 +248,7 @@ fn request_aware_closures_app() -> Application {
         .screen(posts);
 
     app::configure_with(panel)
+        .with_middleware(|middleware, _| with_inertia(middleware))
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", database())
         .refresh_database()
@@ -285,26 +297,26 @@ async fn tenancy_resolution_headers_and_panel_payload(app: Application) {
     assert_eq!(tenants[1]["avatar"], "/img/beta.png");
     assert!(tenants[1].get("slug").is_none());
 
-    // Explicit X-Larakit-Tenant selects "beta".
+    // The switcher's choice, kept in the session, selects "beta".
     let panel_beta: Value = app
         .get("/admin/api/panel")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "root", "beta").await)
         .await
         .json();
     assert_eq!(panel_beta["tenancy"]["active"], "beta");
 
-    // Unauthorized or unknown tenant returns 403 JSON error.
+    // Unauthorized or unknown tenant can't be chosen: 403 JSON error.
     let denied = app
-        .get("/admin/api/panel")
+        .post("/admin/tenant")
         .header("x-user", "bob")
-        .header("X-Larakit-Tenant", "acme")
+        .json(json!({ "tenant": "acme" }))
         .await;
     assert_eq!(denied.status().as_u16(), 403);
     let err_body: Value = denied.json();
     assert!(err_body["message"].as_str().is_some());
 
-    // User with zero allowed tenants gets empty tenants and 403 if header is supplied.
+    // User with zero allowed tenants gets empty tenants and 403 if choosing one.
     let no_tenants: Value = app
         .get("/admin/api/panel")
         .header("x-user", "nobody")
@@ -314,9 +326,9 @@ async fn tenancy_resolution_headers_and_panel_payload(app: Application) {
     assert_eq!(no_tenants["tenancy"]["tenants"], json!([]));
     assert!(no_tenants["tenancy"].get("active").is_none());
     assert_eq!(
-        app.get("/admin/api/panel")
+        app.post("/admin/tenant")
             .header("x-user", "nobody")
-            .header("X-Larakit-Tenant", "acme")
+            .json(json!({ "tenant": "acme" }))
             .await
             .status()
             .as_u16(),
@@ -359,23 +371,24 @@ async fn tenant_scoped_roles_isolate_permissions(app: Application) {
         roles_of_for_tenant(Some("acme"), "alice").await.unwrap(),
         vec!["editor"]
     );
-    assert_eq!(list_roles(Some("acme")).await.unwrap().len(), 1);
-    assert_eq!(list_roles(Some("beta")).await.unwrap().len(), 1);
+    assert_eq!(list_roles_for_tenant(Some("acme")).await.unwrap().len(), 1);
+    assert_eq!(list_roles_for_tenant(Some("beta")).await.unwrap().len(), 1);
 
     // Under "acme", alice sees posts + widget.summary, NOT page.tenant-info/ctx.
     assert_eq!(
         app.get("/admin/api/posts")
             .header("x-user", "alice")
-            .header("X-Larakit-Tenant", "acme")
+            .with_cookies_from(&in_tenant(&app, "alice", "acme").await)
             .await
             .status()
             .as_u16(),
         200
     );
     assert_eq!(
-        app.get("/admin/api/plugins/tenant-info/pages/ctx")
+        app.get("/admin/tenant-info/ctx")
+            .header("x-inertia", "true")
             .header("x-user", "alice")
-            .header("X-Larakit-Tenant", "acme")
+            .with_cookies_from(&in_tenant(&app, "alice", "acme").await)
             .await
             .status()
             .as_u16(),
@@ -384,17 +397,18 @@ async fn tenant_scoped_roles_isolate_permissions(app: Application) {
 
     // Under "beta", alice sees page.tenant-info/ctx, NOT posts.
     let ctx_page: Value = app
-        .get("/admin/api/plugins/tenant-info/pages/ctx")
+        .get("/admin/tenant-info/ctx")
+        .header("x-inertia", "true")
         .header("x-user", "alice")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "alice", "beta").await)
         .await
         .json();
-    assert_eq!(ctx_page["tenantId"], "beta");
-    assert_eq!(ctx_page["tenantName"], "Beta Labs");
+    assert_eq!(ctx_page["props"]["data"]["tenantId"], "beta");
+    assert_eq!(ctx_page["props"]["data"]["tenantName"], "Beta Labs");
     assert_eq!(
         app.get("/admin/api/posts")
             .header("x-user", "alice")
-            .header("X-Larakit-Tenant", "beta")
+            .with_cookies_from(&in_tenant(&app, "alice", "beta").await)
             .await
             .status()
             .as_u16(),
@@ -418,8 +432,13 @@ async fn tenant_scoped_roles_isolate_permissions(app: Application) {
     delete_role_for_tenant(Some("acme"), "editor")
         .await
         .unwrap();
-    assert!(list_roles(Some("acme")).await.unwrap().is_empty());
-    assert_eq!(list_roles(Some("beta")).await.unwrap().len(), 1);
+    assert!(
+        list_roles_for_tenant(Some("acme"))
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(list_roles_for_tenant(Some("beta")).await.unwrap().len(), 1);
 }
 
 #[laravel::test(app = tenanted_roles_app)]
@@ -458,7 +477,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     let created = app
         .post("/admin/api/roles")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "acme")
+        .with_cookies_from(&in_tenant(&app, "root", "acme").await)
         .json(json!({
             "name": "reviewer",
             "label": "Reviewer",
@@ -472,7 +491,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     assert_eq!(
         app.post("/admin/api/roles")
             .header("x-user", "root")
-            .header("X-Larakit-Tenant", "acme")
+            .with_cookies_from(&in_tenant(&app, "root", "acme").await)
             .json(json!({ "name": "reviewer", "label": "Dup", "permissions": [] }))
             .await
             .status()
@@ -484,7 +503,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     let beta = app
         .post("/admin/api/roles")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "root", "beta").await)
         .json(
             json!({ "name": "reviewer", "label": "Beta Reviewer", "permissions": ["posts.view"] }),
         )
@@ -495,7 +514,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     assert_eq!(
         app.get(format!("/admin/api/roles/{beta_id}"))
             .header("x-user", "root")
-            .header("X-Larakit-Tenant", "acme")
+            .with_cookies_from(&in_tenant(&app, "root", "acme").await)
             .await
             .status()
             .as_u16(),
@@ -506,7 +525,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     let list_acme: Value = app
         .get("/admin/api/roles?search=rev")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "acme")
+        .with_cookies_from(&in_tenant(&app, "root", "acme").await)
         .await
         .json();
     assert_eq!(list_acme["total"], 1);
@@ -516,7 +535,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     let shown: Value = app
         .get(format!("/admin/api/roles/{acme_id}"))
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "acme")
+        .with_cookies_from(&in_tenant(&app, "root", "acme").await)
         .await
         .json();
     let version = shown["version"].as_str().unwrap().to_owned();
@@ -526,7 +545,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     assert_eq!(
         app.put(format!("/admin/api/roles/{acme_id}"))
             .header("x-user", "root")
-            .header("X-Larakit-Tenant", "acme")
+            .with_cookies_from(&in_tenant(&app, "root", "acme").await)
             .header("X-Larakit-Version", "stale-version")
             .json(json!({ "label": "Updated", "permissions": ["posts.view"] }))
             .await
@@ -539,7 +558,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     let updated = app
         .put(format!("/admin/api/roles/{acme_id}"))
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "acme")
+        .with_cookies_from(&in_tenant(&app, "root", "acme").await)
         .header("X-Larakit-Version", &version)
         .json(json!({
             "label": "Senior Reviewer",
@@ -551,7 +570,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     let after: Value = app
         .get(format!("/admin/api/roles/{acme_id}"))
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "acme")
+        .with_cookies_from(&in_tenant(&app, "root", "acme").await)
         .await
         .json();
     assert_eq!(after["values"]["label"], "Senior Reviewer");
@@ -564,7 +583,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     assert_eq!(
         app.post(format!("/admin/api/roles/{acme_id}/actions/delete"))
             .header("x-user", "root")
-            .header("X-Larakit-Tenant", "acme")
+            .with_cookies_from(&in_tenant(&app, "root", "acme").await)
             .json(json!({}))
             .await
             .status()
@@ -574,7 +593,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     assert_eq!(
         app.get(format!("/admin/api/roles/{acme_id}"))
             .header("x-user", "root")
-            .header("X-Larakit-Tenant", "acme")
+            .with_cookies_from(&in_tenant(&app, "root", "acme").await)
             .await
             .status()
             .as_u16(),
@@ -583,7 +602,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     assert_eq!(
         app.get(format!("/admin/api/roles/{beta_id}"))
             .header("x-user", "root")
-            .header("X-Larakit-Tenant", "beta")
+            .with_cookies_from(&in_tenant(&app, "root", "beta").await)
             .await
             .status()
             .as_u16(),
@@ -594,7 +613,7 @@ async fn roles_screen_crud_permissions_and_tenant_scoping(app: Application) {
     let bulk = app
         .post("/admin/api/roles/bulk/delete")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "root", "beta").await)
         .json(json!({ "ids": [beta_id] }))
         .await;
     assert_eq!(bulk.status().as_u16(), 200);
@@ -639,7 +658,7 @@ async fn widget_upgrades_and_request_aware_closures(app: Application) {
     let s1: Value = app
         .get("/admin/api/dashboard/summary?filter_status=published")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "root", "beta").await)
         .await
         .json();
     assert_eq!(s1["stats"][0]["value"], "beta:published");
@@ -704,7 +723,7 @@ async fn widget_upgrades_and_request_aware_closures(app: Application) {
     let custom_data: Value = app
         .get("/admin/api/dashboard/req-custom")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "root", "beta").await)
         .await
         .json();
     assert_eq!(custom_data["tenant"], "beta");
@@ -713,7 +732,7 @@ async fn widget_upgrades_and_request_aware_closures(app: Application) {
     let badges_acme: Value = app
         .get("/admin/api/badges")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "acme")
+        .with_cookies_from(&in_tenant(&app, "root", "acme").await)
         .await
         .json();
     assert_eq!(badges_acme["badges"]["posts"], 3);
@@ -721,26 +740,27 @@ async fn widget_upgrades_and_request_aware_closures(app: Application) {
     let badges_beta: Value = app
         .get("/admin/api/badges")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "root", "beta").await)
         .await
         .json();
     assert_eq!(badges_beta["badges"]["posts"], 9);
 
     // Page::load_with_request sees active tenant.
     let page_data: Value = app
-        .get("/admin/api/plugins/tenant-info/pages/ctx")
+        .get("/admin/tenant-info/ctx")
+        .header("x-inertia", "true")
         .header("x-user", "root")
-        .header("X-Larakit-Tenant", "acme")
+        .with_cookies_from(&in_tenant(&app, "root", "acme").await)
         .await
         .json();
-    assert_eq!(page_data["tenantId"], "acme");
+    assert_eq!(page_data["props"]["data"]["tenantId"], "acme");
 }
 
 #[laravel::test(app = request_aware_closures_app)]
 async fn resource_form_and_actions_with_request(app: Application) {
     let created = app
         .post("/admin/api/posts")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "", "beta").await)
         .json(json!({ "title": "Hello", "status": "draft" }))
         .await;
     assert_eq!(created.status().as_u16(), 201);
@@ -751,7 +771,7 @@ async fn resource_form_and_actions_with_request(app: Application) {
 
     let ping = app
         .post(format!("/admin/api/posts/{id}/actions/ping"))
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "", "beta").await)
         .json(json!({}))
         .await;
     assert_eq!(ping.status().as_u16(), 200);
@@ -759,7 +779,7 @@ async fn resource_form_and_actions_with_request(app: Application) {
 
     let ask = app
         .post(format!("/admin/api/posts/{id}/actions/note"))
-        .header("X-Larakit-Tenant", "acme")
+        .with_cookies_from(&in_tenant(&app, "", "acme").await)
         .json(json!({ "text": "ok" }))
         .await;
     assert_eq!(ask.status().as_u16(), 200);
@@ -767,9 +787,21 @@ async fn resource_form_and_actions_with_request(app: Application) {
 
     let bulk = app
         .post("/admin/api/posts/bulk/tag-tenant")
-        .header("X-Larakit-Tenant", "beta")
+        .with_cookies_from(&in_tenant(&app, "", "beta").await)
         .json(json!({ "ids": [id] }))
         .await;
     assert_eq!(bulk.status().as_u16(), 200);
     assert_eq!(bulk.json()["message"], "1@beta");
+}
+
+/// Chooses a tenant as the switcher does, for `user` (none when empty). The answer's session cookie keeps it: send it
+/// with `with_cookies_from`.
+async fn in_tenant(app: &Application, user: &str, tenant: &str) -> laravel::testing::TestResponse {
+    let mut choose = app.post("/admin/tenant").json(json!({ "tenant": tenant }));
+    if !user.is_empty() {
+        choose = choose.header("x-user", user);
+    }
+    let chosen = choose.await;
+    assert_eq!(chosen.status().as_u16(), 200, "choosing {tenant}");
+    chosen
 }

@@ -16,7 +16,23 @@ pub(crate) struct Setup {
     pub(crate) gated: bool,
     pub(crate) roles: bool,
     pub(crate) csp: String,
+    /// The application's React components that the screens name with `.component(...)`.
+    pub(crate) components: Vec<String>,
+    /// The components of the panel's pages, with each page's name.
+    pub(crate) pages: Vec<(String, String)>,
+    /// The plugins that draw in the browser.
+    pub(crate) plugins: Vec<PluginUi>,
 }
+
+/// A plugin that draws in the browser, as its `larakit.json` says: with a `ui` folder.
+pub(crate) struct PluginUi {
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) version: String,
+}
+
+/// Where `larakit:user` takes the password from when `--password` is left out.
+const USER_PASSWORD_ENV: &str = "LARAKIT_USER_PASSWORD";
 
 /// Add someone who signs in to the panel with an email and a password.
 #[derive(clap::Parser)]
@@ -28,7 +44,8 @@ pub(crate) struct MakeUser {
     /// The user's email; asked when left out.
     #[arg(long)]
     email: Option<String>,
-    /// The user's password; asked, hidden, when left out.
+    /// The user's password; read from LARAKIT_USER_PASSWORD, or asked, hidden, when left out. A flag shows in the
+    /// process list, the environment doesn't.
     #[arg(long)]
     password: Option<String>,
 }
@@ -93,7 +110,12 @@ impl MakeUser {
                     .await?
             }
         };
-        let password = match self.password {
+        // Programs that make users, such as larakit install, hand the password over in the environment: unlike a
+        // flag, it doesn't show in the process list.
+        let from_env = std::env::var(USER_PASSWORD_ENV)
+            .ok()
+            .filter(|v| !v.is_empty());
+        let password = match self.password.or(from_env) {
             Some(password) => password,
             None => {
                 console
@@ -136,6 +158,149 @@ enum Finding {
     Ok(String),
     Warning(String),
     Problem(String),
+}
+
+/// Where the application keeps the React components that `.component(...)` names.
+const COMPONENTS: &str = "resources/js/larakit/components";
+
+/// Whether every component that a screen or a page names is a file of the application. A page's
+/// component draws all of the page: without its file the page is empty.
+fn components(names: &[String], pages: &[(String, String)], dir: &std::path::Path) -> Vec<Finding> {
+    if names.is_empty() && pages.is_empty() {
+        return Vec::new();
+    }
+    let lacks = |name: &str| {
+        !["tsx", "jsx", "ts", "js"]
+            .iter()
+            .any(|ext| dir.join(format!("{name}.{ext}")).is_file())
+    };
+    let missing: Vec<Finding> = names
+        .iter()
+        .filter(|name| lacks(name))
+        .map(|name| {
+            Finding::Problem(format!(
+                "{}/{name}.tsx is missing, which a screen names with .component(...).",
+                dir.display()
+            ))
+        })
+        .chain(
+            pages
+                .iter()
+                .filter(|(name, _)| lacks(name))
+                .map(|(name, page)| {
+                    Finding::Problem(format!(
+                        "{}/{name}.tsx is missing, which draws the {page}.",
+                        dir.display()
+                    ))
+                }),
+        )
+        .collect();
+    if missing.is_empty() {
+        let said = match names.len() + pages.len() {
+            1 => "The component that a screen names is in".to_owned(),
+            n => format!("The {n} components that the screens name are in"),
+        };
+        return vec![Finding::Ok(format!("{said} {}.", dir.display()))];
+    }
+    missing
+}
+
+/// Whether the application has a copy of the ui of every plugin that draws with one, at
+/// `resources/js/larakit/plugins/{id}`, of the plugin's version, and imports it (where `app.tsx` passes it to
+/// `larakit({ plugins })`). The copy's version is that of the `larakit.json` copied beside it. Whether the import
+/// really reaches `larakit({ plugins })` is seen only in the browser: a plugin's page then says what is missing. A
+/// copy that was changed by hand, or a ui changed without a new version, is not seen.
+fn plugin_copies(all: &[PluginUi], root: &std::path::Path) -> Vec<Finding> {
+    let mut out: Vec<Finding> = Vec::new();
+    let plugins: Vec<&PluginUi> = all.iter().collect();
+    if plugins.is_empty() {
+        return out;
+    }
+    let js = root.join("resources/js");
+    let copies = js.join("larakit/plugins");
+    let sources = frontend_sources(&js, &copies);
+    let warned = out.len();
+    for m in &plugins {
+        let (id, name) = (&m.id, &m.name);
+        let at = format!("resources/js/larakit/plugins/{id}");
+        let Ok(raw) = std::fs::read_to_string(copies.join(id).join("larakit.json")) else {
+            out.push(Finding::Warning(format!(
+                "The plugin {name} has no copy of its ui at {at}. Copy its ui folder there, with its larakit.json beside it: npx larakit plugin update {id}"
+            )));
+            continue;
+        };
+        let copied: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
+        if copied["id"].as_str() != Some(id.as_str()) {
+            out.push(Finding::Warning(format!(
+                "{at}/larakit.json is not the plugin {name}'s. Copy its ui folder there again, with its larakit.json beside it: npx larakit plugin update {id} --force"
+            )));
+            continue;
+        }
+        let version = copied["version"].as_str().unwrap_or_default();
+        if version != m.version {
+            out.push(Finding::Warning(format!(
+                "The copy of the plugin {name}'s ui at {at} is version {version}, the plugin is {}. Copy its ui folder there again: npx larakit plugin update {id}",
+                m.version
+            )));
+        }
+        if !sources.iter().any(|s| imports(s, id)) {
+            out.push(Finding::Problem(format!(
+                "No file in resources/js imports ./larakit/plugins/{id}: pass the plugin {name} to larakit({{ plugins: [...] }}) in app.tsx."
+            )));
+        }
+    }
+    if out.len() == warned {
+        out.push(Finding::Ok(match plugins.len() {
+            1 => "The ui of the plugin is copied and imported.".into(),
+            n => format!("The ui of the {n} plugins is copied and imported."),
+        }));
+    }
+    out
+}
+
+/// Whether `source` names the copy of a plugin's ui in quotes: `larakit/plugins/{id}`, or its `index` with or
+/// without `.ts`, `.tsx`, `.js` or `.jsx`.
+fn imports(source: &str, id: &str) -> bool {
+    let at = format!("larakit/plugins/{id}");
+    source.match_indices(&at).any(|(i, _)| {
+        let mut rest = &source[i + at.len()..];
+        if let Some(after) = rest.strip_prefix("/index") {
+            rest = [".tsx", ".ts", ".jsx", ".js"]
+                .iter()
+                .find_map(|ext| after.strip_prefix(ext))
+                .unwrap_or(after);
+        }
+        rest.starts_with(['\'', '"'])
+    })
+}
+
+/// The TypeScript and JavaScript files under `dir` but not under `skip`, at most 2 MB in all.
+fn frontend_sources(dir: &std::path::Path, skip: &std::path::Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let (mut size, mut dirs) = (0, vec![dir.to_path_buf()]);
+    while let Some(dir) = dirs.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if path != skip {
+                    dirs.push(path);
+                }
+            } else if size <= 2 << 20
+                && path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| matches!(e, "ts" | "tsx" | "js" | "jsx" | "mts" | "mjs"))
+                && let Ok(text) = std::fs::read_to_string(&path)
+            {
+                size += text.len();
+                out.push(text);
+            }
+        }
+    }
+    out
 }
 
 fn plural(n: u64, one: &str, many: &str) -> String {
@@ -219,11 +384,22 @@ async fn findings(setup: &Setup) -> Vec<Finding> {
             "Everyone whom Access lets in may do everything. Give the panel can or roles to limit it.".into(),
         ));
     }
-    if setup.csp == "-" {
+    if production && setup.csp.is_empty() {
+        // Only Larakit's own option can be seen from here: a policy that the application's middleware or a proxy
+        // adds is invisible to a command, so the warning says so.
         out.push(Finding::Warning(
-            "The panel's page sends no Content-Security-Policy.".into(),
+            "The panel sends no Content-Security-Policy of its own (.csp(...) is not set). If your application or \
+             a proxy sends one on the panel's pages, this is fine; else set .csp(...): see docs/security.md."
+                .into(),
         ));
     }
+
+    out.extend(components(
+        &setup.components,
+        &setup.pages,
+        std::path::Path::new(COMPONENTS),
+    ));
+    out.extend(plugin_copies(&setup.plugins, std::path::Path::new(".")));
 
     let conn = match db::default_connection() {
         Ok(conn) => conn,
@@ -316,4 +492,123 @@ async fn findings(setup: &Setup) -> Vec<Finding> {
         )));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `larakit:doctor` finds a component that a screen names but the application doesn't have.
+    #[test]
+    fn doctor_finds_missing_components() {
+        let dir = std::env::temp_dir().join(format!("larakit-components-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let names = ["Team".to_owned(), "teams/More".to_owned()];
+        let found = components(&names, &[], &dir);
+        assert_eq!(found.len(), 2);
+        assert!(matches!(&found[0], Finding::Problem(m) if m.contains("Team.tsx is missing")));
+
+        std::fs::create_dir_all(dir.join("teams")).unwrap();
+        std::fs::write(dir.join("Team.tsx"), "export default () => null").unwrap();
+        std::fs::write(dir.join("teams/More.jsx"), "export default () => null").unwrap();
+        let found = components(&names, &[], &dir);
+        assert!(matches!(&found[..], [Finding::Ok(m)] if m.contains("2 components")));
+        assert!(components(&[], &[], &dir).is_empty());
+
+        // A page's component draws all of the page.
+        let page = [("pages/Test".to_owned(), "page test".to_owned())];
+        let found = components(&[], &page, &dir);
+        assert!(
+            matches!(&found[..], [Finding::Problem(m)] if m.contains("pages/Test.tsx is missing, which draws the page test."))
+        );
+        std::fs::create_dir_all(dir.join("pages")).unwrap();
+        std::fs::write(dir.join("pages/Test.tsx"), "export default () => null").unwrap();
+        assert!(matches!(
+            &components(&[], &page, &dir)[..],
+            [Finding::Ok(_)]
+        ));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// `larakit:doctor` finds a plugin whose ui the application hasn't copied, has copied in another version or
+    /// doesn't import.
+    #[test]
+    fn doctor_finds_plugin_copies() {
+        let dir = std::env::temp_dir().join(format!("larakit-plugins-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let plugins = [PluginUi {
+            id: "stars".into(),
+            name: "Stars".into(),
+            version: "1.2.0".into(),
+        }];
+        let write = |path: &str, body: &str| {
+            let path = dir.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, body).unwrap();
+        };
+        // Each is "0 ", "1 " or "2 " (ok, warning, problem) and words of the message.
+        let says = |want: &[&str]| {
+            let found = plugin_copies(&plugins, &dir);
+            assert_eq!(found.len(), want.len(), "{want:?}");
+            for (f, w) in found.iter().zip(want) {
+                let (level, message) = match f {
+                    Finding::Ok(m) => ("0", m),
+                    Finding::Warning(m) => ("1", m),
+                    Finding::Problem(m) => ("2", m),
+                };
+                assert!(
+                    level == &w[..1] && message.contains(&w[2..]),
+                    "{w}: {message}"
+                );
+            }
+        };
+        says(&[
+            "1 The plugin Stars has no copy of its ui at resources/js/larakit/plugins/stars. Copy its ui folder there, with its larakit.json beside it: npx larakit plugin update stars",
+        ]);
+        write(
+            "resources/js/larakit/plugins/stars/index.tsx",
+            "export default function stars() {}\n",
+        );
+        says(&["1 The plugin Stars has no copy of its ui"]);
+        write(
+            "resources/js/larakit/plugins/stars/larakit.json",
+            r#"{"id":"other","version":"1.2.0"}"#,
+        );
+        says(&["1 resources/js/larakit/plugins/stars/larakit.json is not the plugin Stars's."]);
+        write(
+            "resources/js/larakit/plugins/stars/larakit.json",
+            r#"{"id":"stars","version":"1.1.0"}"#,
+        );
+        // The copy's own files don't count as importing it.
+        write(
+            "resources/js/larakit/plugins/stars/more.tsx",
+            "import x from '../../plugins/stars';\n",
+        );
+        says(&[
+            "1 is version 1.1.0, the plugin is 1.2.0",
+            "2 No file in resources/js imports ./larakit/plugins/stars",
+        ]);
+        write(
+            "resources/js/larakit/plugins/stars/larakit.json",
+            r#"{"id":"stars","version":"1.2.0"}"#,
+        );
+        write(
+            "resources/js/app.tsx",
+            "import { larakit } from '@larakit/react';\nimport stars from './larakit/plugins/stars';\nlarakit({ plugins: [stars()] });\n",
+        );
+        says(&["0 The ui of the plugin is copied and imported."]);
+        write(
+            "resources/js/app.tsx",
+            "import stars from \"./larakit/plugins/stars/index.tsx\";\n",
+        );
+        says(&["0 The ui of the plugin is copied and imported."]);
+        write(
+            "resources/js/app.tsx",
+            "import stars from './larakit/plugins/starsx';\n",
+        );
+        says(&["2 No file in resources/js imports ./larakit/plugins/stars"]);
+        assert!(plugin_copies(&[], &dir).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

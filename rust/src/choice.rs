@@ -196,6 +196,11 @@ impl Choosing {
 
     pub fn check(&self, key: &str, kind: &str) -> Result<(), String> {
         let fail = |problem: String| Err(format!("larakit: field {key}: {problem}"));
+        // A file field may take several files, and a number of them, but has no options.
+        let files = kind == "file" && self.remote.is_none() && !self.searchable;
+        if files && self.creating.is_none() && self.options.is_empty() {
+            return Ok(());
+        }
         if !["select", "radio", "checkboxes", "buttons"].contains(&kind) {
             if self.define(None).is_some() || self.creating.is_some() || !self.options.is_empty() {
                 return fail("it is not a select, so it has no choices".into());
@@ -376,15 +381,23 @@ impl<M> Field<M> {
         let new = self.choosing.creating.get_or_insert_default();
         new.fields = Arc::new(fields.into_iter().collect());
         let rich = rich_keys(&new.fields);
+        let named = crate::labels::labels(&new.fields);
         new.save = Some(Arc::new(move |mut request| {
-            let save = save.clone();
+            let (save, named) = (save.clone(), named.clone());
             clean_rich_input(&mut request, &rich);
-            Box::pin(async move { save(request.validate::<In>().await?).await })
+            Box::pin(async move {
+                let input = request
+                    .validate::<In>()
+                    .await
+                    .map_err(|e| crate::labels::label_nested(e, &named))?;
+                save(input).await
+            })
         }));
         self
     }
 
-    /// Decides who may add an option. The default is everyone in the panel.
+    /// Decides who may add an option. Only someone who may fill in the field, on the create or the edit form, can
+    /// ever add one; the default lets all of them.
     pub fn allow_creating(
         mut self,
         check: impl Fn(&Request) -> bool + Send + Sync + 'static,

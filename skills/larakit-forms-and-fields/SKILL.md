@@ -78,7 +78,7 @@ posts
 | `slider` | `Slider(k, l)` | `slider(k, l, r)` | `Min`, `Max`, `Step`, `Range()`, `Marks()`, `Tone(color)` |
 | `otp` | `OneTimeCode(k, l)` | `one_time_code(k, l, r)` | `Length(2..12)`, `Numeric()`, `SubmitOnCompletion()` |
 | `hidden` | `HiddenField(k)` | `hidden_field(k, r)` | Server-validated via input struct |
-| plugin | `CustomField(kind, k, l)` | `custom_field(kind, k, l, r)` | `Props(map / Value)` |
+| plugin | `CustomField("stars/stars", k, l)` | `custom_field("stars/stars", k, l, r)` | `Props(map)` / `.props(json!(...))`; kind is `plugin/name`, a field the plugin's `larakit.json` lists (`fields`); the panel refuses to start otherwise |
 
 ### Common Field Modifiers
 - Labels & Help: `.Required()`, `.Helper(...)`, `.Hint(...)`, `.Placeholder(...)`, `.HiddenLabel()`, `.InlineLabel()`, `.LabelAbove()`, `.Autofocus()`, `.ReadOnly()`, `.Default(...)` (`.default_value(...)`), `.Span(n)`, `.SpanFull()`.
@@ -162,3 +162,13 @@ Available in both Go and Rust (`Form` and `Infolist` share `Section`, `Fieldset`
   - `.HiddenOn(larakit.Create)` / `.hidden_on(CREATE)`, `.VisibleOn(larakit.Edit)` / `.visible_on(EDIT)`, `.Hidden()` / `.hidden()`.
   - `.DisabledOn(larakit.Edit)` / `.disabled_on(EDIT)`, `.Disabled()` / `.disabled()`.
   - `.AllowSee(fn)` / `.allow_see(fn)` and `.AllowChange(fn)` / `.allow_change(fn)` — **server-enforced** via `guard` so forbidden/disabled fields cannot be tampered with in JSON payloads.
+
+---
+
+## 5. Where Forms Open, Saving, and Your Own Components
+
+- **Addresses (0.5, real Inertia pages):** `/admin/posts/create` (new), `/admin/posts/7/edit` (edit), `/admin/posts/7` (view, or the form when the screen has no view). The browser's Back button closes the form; addresses can be shared.
+- **Where it is drawn** is a panel setting: Go `Layout: larakit.Layout{Form: "drawer"}`, Rust `.layout(Layout { form: "drawer".into(), ..Layout::default() })`; `dialog` (default), `drawer`, `page`. Relation manager forms always open in a dialog.
+- Built in, no code: "Create & create another"; unsaved-changes prompt; edit conflicts (the form keeps the version it showed, the save is checked inside a row lock, and fields both people changed are marked with "Use theirs"); a session that ends while typing keeps the form and links to the sign-in page; an old CSRF token is renewed and the form sent again.
+- **Your own component** for one field or group: Go `.Component("posts/Title").Props(map[string]any{"max": 40})`, Rust `.component("posts/Title").props(json!({"max": 40}))` — a `.tsx` file under `resources/js/larakit/components/` (path without `.tsx`). A field's component gets `FieldInputProps` (only the input; Larakit keeps label, helper and error), a group's `SectionProps`; your props arrive as `data`. To change every form, replace the layout parts `form`, `field`, `section`, `tabs`, `modal` or `button` (see `larakit-hooks-and-overrides`). Validation and guards stay on the server.
+

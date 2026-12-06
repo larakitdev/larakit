@@ -7,7 +7,8 @@ description: What Larakit does to keep a panel safe, and what is still your appl
 
 An admin panel can change everything in your application, so Larakit is safe by default. You don't turn any of the
 protections below on. This page says what each one does, how to change the few you can, and what is left to your
-application.
+application, such as the panel's Content Security Policy: the panel's pages are Inertia pages that your root view and
+your Vite bundle draw, so the policy is yours.
 
 To report a security problem, please don't open a public issue. [SECURITY.md](../SECURITY.md) explains how to report
 it privately.
@@ -21,7 +22,7 @@ A panel needs an access rule. A `Panel` without `Access` stops the application f
 `larakit: Panel.Access is required`. `larakit install` writes a rule that lets in people who are logged in.
 
 `Access` runs first, for every address of the panel, before anything else of Larakit. A visitor it refuses gets 403,
-or with `Auth` or `Login` a guest is sent to the sign-in page, and the panel's requests answer 401. See
+or with `Auth` a guest is sent to the sign-in page, and the panel's requests answer 401. See
 [Permissions](permissions.md#who-may-enter).
 <!-- /go -->
 <!-- rust -->
@@ -29,7 +30,7 @@ A panel needs an access rule. The rule is an argument of `Panel::new`, so a pane
 `larakit install` writes a rule that lets in people who are logged in.
 
 The access rule runs first, for every address of the panel, before anything else of Larakit. A visitor it refuses
-gets 403, or with `.auth(...)` or `.login(...)` a guest is sent to the sign-in page, and the panel's requests answer 401. See
+gets 403, or with `.auth(...)` a guest is sent to the sign-in page, and the panel's requests answer 401. See
 [Permissions](permissions.md#who-may-enter).
 <!-- /rust -->
 
@@ -68,22 +69,47 @@ Keep the panel's path out of the exceptions of the CSRF middleware.
 
 ### Headers
 
-Larakit adds these headers to the panel's answers, unless the answer has them already:
+Larakit adds these headers to every answer of the panel, unless the answer has them already:
 
 | Header | Value | What it does |
 |---|---|---|
-| `Content-Security-Policy` | see below, on the panel's page | Lets the page run only its own scripts |
 | `X-Content-Type-Options` | `nosniff` | The browser trusts the declared type of a file and doesn't guess |
 | `X-Frame-Options` | `DENY` | No other site can show the panel in a frame, so nobody can trick a click |
 | `Referrer-Policy` | `same-origin` | Addresses of the panel are not sent to other sites |
-| `Cache-Control` | `no-store`, on the API | What an admin saw is not kept in the browser's cache, such as on a shared computer |
+| `X-Robots-Tag` | `noindex` | Search engines leave the panel out, even when a link to it leaks |
+| `Cache-Control` | `no-store`, under `/api/` | What an admin saw is not kept in the browser's cache, such as on a shared computer |
+| `Content-Security-Policy` | only the one you give the panel | See [below](#content-security-policy) |
 
-The panel's page itself is sent with `Cache-Control: no-cache`, and its scripts and styles have addresses that change
-when the files do.
+"Every answer of the panel" means every answer at the panel's path or under it, and at its own sign-in page wherever
+you put it: the pages, the JSON requests, the sign-in and password pages, redirects, `larakit/Error`, and an error page
+that your application or the framework draws there, such as the 419 of an expired form. Outside the panel your
+application decides; the framework still adds `X-Frame-Options: SAMEORIGIN` and `nosniff` to everything. A header that
+the answer already has wins, so a policy that your own middleware sets stays, and so does the `sandbox` policy of an
+uploaded file.
+
+[`protocol/conformance/headers.json`](../protocol/conformance/headers.json) lists these answers, and Larakit's tests
+run it.
 
 ### Content Security Policy
 
-The panel's page is sent with this policy, <!-- go -->`larakit.DefaultCSP`<!-- /go --><!-- rust -->`larakit::CSP`<!-- /rust -->:
+Larakit sends no Content Security Policy unless you give it one. The panel's pages are drawn by your root view, with
+your Vite bundle (and Vite's dev server while you develop), your fonts, and, with server-side rendering, the page's
+data in the HTML. Only your application knows all of that, so a policy chosen by Larakit would be wrong for some apps,
+and it would break them only at the panel's address, where nobody would look for the cause.
+
+Without a policy, React keeps text that someone saved in a record from running as a script: it escapes every text it
+draws, and the panel never builds HTML from a string, with two exceptions, both cleaned. The view of a
+[rich editor](resources/fields.md#rich-editor) is cleaned in the browser and on the server (see
+[Rich text](#rich-text)), and the preview of a Markdown field escapes everything and makes links only to safe
+addresses.
+
+A policy is the second line, for the day one of those has a hole. We recommend one in production, and
+`larakit:doctor` warns when the panel has none there (see [below](#what-doctor-can-see)). There are two ways.
+
+#### A fixed policy on the panel
+
+Give the panel a policy with <!-- go -->`CSP`<!-- /go --><!-- rust -->`.csp(...)`<!-- /rust -->, and every answer of the panel carries it. For an app that
+`vite build` built, with Inertia and server-side rendering, this one fits:
 
 ```text
 default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:;
@@ -91,26 +117,116 @@ font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; f
 frame-ancestors 'none'
 ```
 
-Only scripts from your own site run, so text that someone saved in a record can't become a script. Pictures may come
-from any `https:` address. Plugins' scripts are served from your site too, so they fit the policy.
-
-You can replace it with <!-- go -->`CSP`<!-- /go --><!-- rust -->`.csp(...)`<!-- /rust -->. Widen it rather than drop it, such as to load fonts from another
-site:
-
-```go
-CSP: strings.Replace(larakit.DefaultCSP, "font-src 'self' data:", "font-src 'self' data: https://fonts.example.com", 1),
+```go fragment
+CSP: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 ```
 
-```rust
-.csp(larakit::CSP.replace("font-src 'self' data:", "font-src 'self' data: https://fonts.example.com"))
+```rust fragment
+.csp("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+```
+
+Why it works:
+
+- `script-src 'self'`: the built scripts come from your own site. The page's data that server-side rendering puts in
+  the HTML is a `<script type="application/json">`, which the browser never runs, so it needs nothing.
+- `style-src 'self' 'unsafe-inline'`: Inertia's progress bar adds a `<style>` tag, and a component's `style` prop
+  becomes a `style` attribute in the HTML that server-side rendering sends.
+- `img-src ... https:`: pictures, such as avatars, may come from any `https:` address. Name the sites instead if you
+  know them.
+- `connect-src 'self'`: Inertia's visits and the panel's JSON requests go to your own site.
+- `frame-ancestors 'none'` says what `X-Frame-Options: DENY` says, for newer browsers.
+
+If your root view loads fonts from another site, such as `https://fonts.bunny.net`, add it to `style-src` and
+`font-src`. If your built files come from a CDN (`ASSET_URL`), add it to `script-src` and `style-src`.
+
+This policy is for a built app. While you develop, scripts and stylesheets come from Vite's dev server at another
+address, React Refresh adds a script inside the page, and hot reloading opens a WebSocket; the policy blocks them. Leave the
+panel's policy out in development, or use the next way, which works in both.
+
+#### A policy with a nonce, in your middleware
+
+A nonce is a random value that changes with every request. A policy that allows only the scripts carrying it is
+stricter than `'self'`, and it works with Vite's dev server too, since the tags that `vite` and the React Refresh
+helper write carry the nonce. Write a middleware that makes one, as the framework's Vite guide shows, and add it to
+your global middleware. Larakit keeps the policy your middleware sets; leave the panel's own empty.
+
+```go
+package security
+
+import (
+	"crypto/rand"
+
+	"go.laravel.com/vite"
+	"go.laravel.com/web"
+)
+
+// ContentSecurityPolicy lets each page run only the scripts that carry the request's nonce.
+type ContentSecurityPolicy struct{}
+
+func (ContentSecurityPolicy) Handle(r *web.Request, next web.Next) *web.Response {
+	nonce := rand.Text()
+	res := next(r.WithContext(vite.WithCSPNonce(r.Context(), nonce)))
+	return res.WithHeader("Content-Security-Policy", "script-src 'nonce-"+nonce+"' 'strict-dynamic'; "+
+		"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+}
 ```
 
 <!-- go -->
-`"-"` sends none.
+Then add it to the global middleware in `bootstrap/app.go`:
+<!-- /go -->
+
+```go fragment
+Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+	m.Global.Append(security.ContentSecurityPolicy{})
+},
+```
+
+```rust
+use laravel::http::{Next, Request, Response, middleware};
+use laravel::view;
+
+/// Lets each page run only the scripts that carry the request's nonce.
+#[middleware]
+pub async fn content_security_policy(request: Request, next: Next) -> Response {
+    let nonce = laravel::str::random(32);
+    view::use_csp_nonce(&nonce);
+    next.run(request).await.with_header(
+        "content-security-policy",
+        format!(
+            "script-src 'nonce-{nonce}' 'strict-dynamic'; object-src 'none'; base-uri 'none'; \
+             form-action 'self'; frame-ancestors 'none'"
+        ),
+    )
+}
+```
+
+<!-- rust -->
+Then add it to the global middleware in `src/app.rs`:
+<!-- /rust -->
+
+```rust fragment
+.with_middleware(|middleware, _| {
+    middleware.append(content_security_policy);
+})
+```
+
+This policy limits scripts, which is what keeps saved text from running. It leaves styles, pictures and requests
+open, so Vite's dev server keeps serving the stylesheet and hot reloading keeps its WebSocket; add `style-src` and
+the rest for production if you want them closed too.
+
+A script that you write in your root view, such as one that applies the dark theme before the page draws, needs the
+nonce too: <!-- go -->`<script nonce="{{cspNonce}}">`<!-- /go --><!-- rust -->`<script nonce="{{ csp_nonce() }}">`<!-- /rust -->.
+
+#### What doctor can see
+
+<!-- go -->
+`larakit:doctor` warns in production when the panel's `CSP` is empty.
 <!-- /go -->
 <!-- rust -->
-An empty policy sends none.
+`larakit:doctor` warns in production when the panel has no `.csp(...)`.
 <!-- /rust -->
+A command can't see the headers that your middleware or a proxy adds, so with a policy of your own, as above, the
+warning stays and is yours to ignore. It is a warning, not a problem: the command still exits with 0.
 
 ### Uploads that can't run
 
@@ -135,6 +251,19 @@ An empty policy sends none.
 The HTML of a [rich editor](resources/fields.md#rich-editor) is cleaned on the server before it is validated, with
 the same list of tags the panel allows. Scripts, styles, frames, event attributes and `javascript:` links never reach
 your models, even when the request didn't come from the panel.
+
+### Previewing a role
+
+Someone who manages roles can [see the panel as a role](permissions.md#seeing-the-panel-as-a-role) before giving it
+to anyone. The preview can't be used to get more than they have:
+
+- It is offered only to someone who sees the Roles screen, and only for a role whose every permission they have.
+- While it lasts, every request that would change something is refused, whatever sends it: forms, actions, deletes,
+  uploads, imports, the bell's "mark as read", a plugin's routes. Only reading works.
+- It is kept in the session, on the server. Nothing the browser sends can start one or keep one alive; it starts and
+  ends with a POST and a DELETE to `{path}/preview`, with the CSRF token.
+- It ends by itself when the role is deleted or no longer fully the visitor's, so a stale preview never shuts them
+  out of the panel.
 
 ### Two people editing one record
 
@@ -169,21 +298,23 @@ Some things are known and left as they are:
   a table, and what a search finds, still count records it hides. Use <!-- go -->`Query`<!-- /go --><!-- rust -->`.query(...)`<!-- /rust --> for records that some visitors must not
   know about at all.
 - **A preview** of a role gives that role's permissions, but your rules in code still see who the visitor really is.
+  See [Previewing a role](#previewing-a-role).
 
 ## What is still your application's job
 
 Larakit protects the panel. The application around it decides the rest:
 
+- **Content Security Policy.** The panel sends none unless you give it one. See
+  [Content Security Policy](#content-security-policy).
 - **HTTPS.** Serve the application over HTTPS only, and set the session cookie to be sent only over HTTPS. Without
   it, someone on the same network can read the session and act as the admin.
-- **Signing in.** With <!-- go -->`Auth`<!-- /go --><!-- rust -->`.auth(...)`<!-- /rust -->, the panel signs people in with your application's session guard. It allows
-  five wrong passwords a minute for an email from one address, and five reset emails a minute from one address. Its
-  pages send the same security headers as the panel. Without it, your application signs people in, at
-  the <!-- go -->`Login`<!-- /go --><!-- rust -->`.login(...)`<!-- /rust --> address: limit how often someone may try a password there. Either way, consider a second
-  factor for admins.
+- **Signing in.** With the panel's own sign-in (<!-- go -->`larakit.Auth[models.User]()`<!-- /go --><!-- rust -->`larakit::auth::<User>()`<!-- /rust -->), the panel signs people in
+  with your application's session guard. It allows five wrong passwords a minute for an email from one address, and
+  five reset emails a minute from one address. Its pages send the same security headers as the panel. With your
+  application's sign-in (<!-- go -->`larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`larakit::app_auth("/login")`<!-- /rust -->), your application signs people in: limit how
+  often someone may try a password there. Either way, consider a second factor for admins.
 - **Trusted proxies.** Behind a load balancer or a proxy, tell the application which proxies to trust, so that it
-  knows the visitor's real address and whether the request came over HTTPS. The addresses of Larakit's own files leave the host
-  out, so they work either way.
+  knows the visitor's real address and whether the request came over HTTPS.
 - **Who is an admin.** <!-- go -->`Access`, `Can`<!-- /go --><!-- rust -->The access rule, `.can(...)`<!-- /rust --> and roles are code of yours. Test them like any other code, such as that a
   visitor who is not an admin gets 403.
 - **Old files.** A file that is replaced, or whose record is deleted, stays on the disk. Delete it yourself when you

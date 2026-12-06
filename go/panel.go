@@ -4,11 +4,10 @@ package larakit
 import (
 	"cmp"
 	"context"
-	"embed"
 	"errors"
 	"fmt"
-	"html"
 	"io/fs"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,13 +17,10 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/inertia"
 	"go.laravel.com/routing"
-	"go.laravel.com/view"
 	"go.laravel.com/web"
 )
-
-//go:embed all:assets
-var assets embed.FS
 
 // Screen is a resource in a panel. [For] creates one.
 type Screen interface {
@@ -46,9 +42,6 @@ type Screen interface {
 	badge(ctx context.Context) (int, error)
 }
 
-// DefaultCSP is the policy of the panel's page: only its own scripts, and nothing may frame it.
-const DefaultCSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-
 // Panel is a Laravel package that serves an admin panel.
 type Panel struct {
 	Name string
@@ -57,16 +50,24 @@ type Panel struct {
 	// Access decides who may enter. It is required: a nil Access stops the
 	// application from starting, so that a panel is never open by accident.
 	Access func(r *web.Request) bool
-	// Login is where people sign in, such as "/login". A visitor that Access refuses is
-	// sent there from the panel, and the panel's requests answer 401, so that the UI keeps
-	// an open form and asks them to sign in again in another tab.
-	Login string
-	// Auth gives the panel its own sign-in page, password reset and profile: larakit.Auth[models.User]().
-	// Guests then go to its sign-in page, and Login is not needed.
-	Auth *AuthPages
-	// CSP replaces the Content-Security-Policy of the panel's page, which is [DefaultCSP].
-	// "-" sends none. Widen it, such as for images of another site, rather than drop it.
-	CSP     string
+	// Auth is who signs people in. larakit.Auth[models.User]() gives the panel its own sign-in page, password
+	// reset, profile and "Log out", which npx larakit install sets up. larakit.AppAuth("/login") sends guests to
+	// the application's own sign-in page instead. Either way, a guest that Access refuses goes to the sign-in page
+	// from the panel's pages, and the panel's JSON requests answer 401, so that the UI keeps an open form and asks
+	// them to sign in again in another tab; someone signed in whom Access refuses gets 403. Without Auth, every
+	// visitor that Access refuses gets 403.
+	Auth SignIn
+	// CSP is a Content-Security-Policy that every answer of the panel carries, unless it has one already. Larakit
+	// sends none by default: the panel's pages are drawn by the application's root view and Vite bundle, so the
+	// policy is the application's, here or in its own middleware. larakit:doctor warns in production when it is empty.
+	CSP string
+	// Parts draws parts of the layout with the application's own React components, such as
+	// {"brand": "PanelBrand"} for resources/js/larakit/components/PanelBrand.tsx. The parts are [LayoutParts].
+	// The component gets what Larakit's own drawing gets, typed by @larakit/react (BrandProps, TableProps, … one
+	// for each part, in LayoutPartProps), with data, partKey and that drawing as Default. An item's own Component
+	// comes before the cell, field and section parts, which get the item's Props as data. larakit:doctor checks
+	// that the files are there.
+	Parts   map[string]string
 	Screens []Screen
 	// Dashboard is the first page. Without widgets, the first screen is.
 	Dashboard []*Widget
@@ -100,9 +101,6 @@ type Panel struct {
 	User func(r *web.Request) *Visitor
 	// UserMenu has more lines for the user menu, such as a profile.
 	UserMenu []Link
-	// Logout puts "Log out" at the end of the user menu. Pass auth.Logout. People sign out with a
-	// POST to Path+"/logout" and go to Login, or to "/".
-	Logout func(r *web.Request) error
 	// Links are buttons in the topbar.
 	Links []Link
 	// TopbarActions are native action buttons in the topbar.
@@ -113,8 +111,6 @@ type Panel struct {
 	Notifications *Notifications
 	// Logo is a picture in place of the name, such as "/img/logo.svg". LogoDark is the one for dark mode.
 	Logo, LogoDark string
-	// Favicon is the picture in the browser's tab.
-	Favicon string
 	// Icons adds icons: a name and the path of an SVG line drawing, 24 by 24.
 	Icons map[string]string
 	// Can decides permissions by name, such as "posts.update" or "widget.overview". It
@@ -146,16 +142,24 @@ func (p *Panel) Check() error {
 	if !validPath.MatchString(p.Path) {
 		return fmt.Errorf("larakit: invalid panel path %q", p.Path)
 	}
-	if p.Auth != nil {
-		if p.Login != "" {
-			return errors.New("larakit: Panel.Auth has its own sign-in page, so it takes the place of Panel.Login")
-		}
-		if err := p.Auth.check(p); err != nil {
+	switch a := p.Auth.(type) {
+	case *AuthPages:
+		if err := a.check(p); err != nil {
 			return err
 		}
+	case *AppSignIn:
+		if err := a.check(p); err != nil {
+			return err
+		}
+	case nil:
+	default:
+		return fmt.Errorf("larakit: Panel.Auth is larakit.Auth or larakit.AppAuth, not %T", a)
 	}
 	if p.Roles != nil && (p.Can != nil || p.Roles.User == nil) {
 		return errors.New("larakit: Panel.Roles needs User, and takes the place of Panel.Can")
+	}
+	if err := checkParts(p.Parts); err != nil {
+		return err
 	}
 	types, presets, err := p.plugins()
 	if err != nil {
@@ -204,6 +208,13 @@ func (p *Panel) Check() error {
 			return err
 		}
 	}
+	for _, plugin := range p.Plugins {
+		for _, page := range plugin.Pages {
+			if err := page.checkActions(types); err != nil {
+				return err
+			}
+		}
+	}
 	if err := p.checkBar(types); err != nil {
 		return err
 	}
@@ -231,12 +242,6 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		app.Migrations(rolesMigration, rolesTenantMigration)
 	}
 	for _, plugin := range p.Plugins {
-		if plugin.Files != nil {
-			namespace := "larakit-" + plugin.manifest.ID
-			app.Assets(namespace, plugin.Files)
-			files := &zipped{namespace: namespace, files: plugin.Files, cache: map[string]zippedFile{}}
-			app.Middleware(func(m *laravel.Middleware) { m.Global.Append(files) })
-		}
 		if plugin.Boot != nil {
 			if err := plugin.Boot(app); err != nil {
 				return fmt.Errorf("larakit: plugin %s: %w", plugin.manifest.ID, err)
@@ -244,16 +249,11 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		}
 	}
 	p.registerCommands(app)
-	files, err := fs.Sub(assets, "assets")
-	if err != nil {
-		return err
-	}
-	app.Assets("larakit", files)
-	small, err := newPacked(files)
-	if err != nil {
-		return err
-	}
-	app.Middleware(func(m *laravel.Middleware) { m.Global.Append(small) })
+	// Global, so that every answer of the panel has them, whoever drew it: see securityHeaders. Appended, so inside
+	// the framework's middleware.SecurityHeaders, whose X-Frame-Options: SAMEORIGIN would otherwise come first.
+	app.Middleware(func(m *laravel.Middleware) { m.Global.Append(web.MiddlewareFunc(p.securityHeaders)) })
+	// Before the application's own web middleware, so outside its inertia.Middleware: see errorPages.
+	app.Middleware(func(m *laravel.Middleware) { m.Web.Append(web.MiddlewareFunc(errorFallback)) })
 	guard := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
 		r = r.WithContext(context.WithValue(r, wordsKey{}, &words{p: p, r: r}))
 		if !p.Access(r) {
@@ -261,16 +261,18 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 			switch {
 			case login == "":
 				return web.Abort(403)
-			case p.Auth != nil && p.Auth.current(r) != nil:
+			case auth.ID(r) != "":
 				// Signed in, but Access says no: the sign-in page would only send them back.
 				return web.Abort(403)
 			case strings.HasPrefix(r.URL.Path, p.Path+"/api/"):
 				return web.JSON(map[string]any{"message": say(r, "page.signedOut"), "login": login}).WithStatus(401)
 			}
-			return web.Redirect(login)
+			rememberIntended(r)
+			// An Inertia visit loads the sign-in page in full: it may be the application's, with another root view.
+			return inertia.Location(login)
 		}
-		api, page := strings.HasPrefix(r.URL.Path, p.Path+"/api/"), strings.TrimSuffix(r.URL.Path, "/") == p.Path
-		if api && p.tenancy != nil {
+		api := strings.HasPrefix(r.URL.Path, p.Path+"/api/")
+		if p.tenancy != nil {
 			var resp *web.Response
 			if r, resp = p.resolveTenancy(r); resp != nil {
 				return resp
@@ -281,51 +283,48 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 			given := p.Roles.load(r)
 			given.panel = p
 			r = r.WithContext(context.WithValue(r, givenKey{}, given))
-			if api && r.Header.Get(previewHeader) != "" {
-				as, resp := p.preview(r, given)
+			if role := p.previewing(r); role != "" {
+				as, resp := p.preview(r, given, role)
+				if resp != nil && (resp.Status == http.StatusForbidden || resp.Status == http.StatusNotFound) {
+					// The role is gone, or the visitor no longer holds all of it: the preview ends by itself, as a
+					// tenant that was taken away does, instead of shutting the visitor out of the panel.
+					r.Session().Forget(previewKey)
+					as, resp = given, nil
+				}
 				if resp != nil {
 					return resp
+				}
+				if as != given && r.Method != http.MethodGet && r.Method != http.MethodHead {
+					// Nothing is saved while the panel is seen as a role.
+					if !api {
+						flash(r, "danger", say(r, "roles.previewOnly"))
+						return web.Back().WithStatus(http.StatusSeeOther)
+					}
+					return web.JSON(map[string]any{"message": say(r, "roles.previewOnly")}).WithStatus(403)
 				}
 				r = r.WithContext(context.WithValue(r, givenKey{}, as))
 			}
 		}
-		res := next(r)
-		set := func(key, value string) {
-			if res.Header.Get(key) == "" {
-				res.Header.Set(key, value)
-			}
-		}
-		set("X-Content-Type-Options", "nosniff")
-		set("Referrer-Policy", "same-origin")
-		set("X-Frame-Options", "DENY")
-		if csp := cmp.Or(p.CSP, DefaultCSP); page && csp != "-" {
-			set("Content-Security-Policy", csp)
-		}
-		if api {
-			// What an admin saw is not kept on a shared computer.
-			set("Cache-Control", "no-store")
-		}
-		return res
+		return next(r)
 	})
 	app.Web(func(route *routing.Router, _ *config.Config) {
-		if p.Logout != nil || p.Auth != nil {
+		if a := p.pages(); a != nil {
 			route.Post(p.Path+"/logout", p.logout)
-		}
-		if p.Auth != nil {
-			p.Auth.routes(route, p, web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+			a.routes(route, p, web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
 				return next(r.WithContext(context.WithValue(r, wordsKey{}, &words{p: p, r: r})))
 			}))
 		}
-		route.Middleware(guard).Group(func(route *routing.Router) {
-			route.Get(p.Path, p.shell)
+		// An address under the JSON endpoints that is none of them is not found, as JSON, whoever asks.
+		route.Any(p.Path+"/api/{rest...}", func(*web.Request) *web.Response { return web.Abort(404) })
+		route.Middleware(guard, web.MiddlewareFunc(p.errorPages)).Group(func(route *routing.Router) {
 			route.Get(p.Path+"/api/panel", p.define)
 			route.Get(p.Path+"/api/search", p.search)
 			route.Get(p.Path+"/api/badges", p.badges)
 			route.Get(p.Path+"/api/dashboard/{widget}", p.widget)
-			route.Post(p.Path+"/api/topbar/actions/{action}", p.topbarAct)
-			route.Post(p.Path+"/api/hooks/actions/{action}", p.hookAct)
-			if p.Auth != nil {
-				p.Auth.profileRoutes(route, p)
+			actionRoutes(route, p.Path+"/api/topbar/actions/{action}", p.topbarAct)
+			actionRoutes(route, p.Path+"/api/hooks/actions/{action}", p.hookAct)
+			if a := p.pages(); a != nil {
+				a.profileRoutes(route, p)
 			}
 			if n := p.Notifications; n != nil {
 				route.Get(p.Path+"/api/notifications", n.index)
@@ -334,13 +333,17 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 			for _, s := range p.screens {
 				s.routes(route, p.Path)
 			}
+			p.inertiaRoutes(route)
 			for _, page := range p.Pages {
 				page.routes(route, p.Path)
 			}
 			for _, plugin := range p.Plugins {
-				if len(plugin.Pages) > 0 {
-					route.Get(p.Path+"/api/plugins/"+plugin.manifest.ID+"/pages/{page}", plugin.page)
+				for _, page := range plugin.Pages {
+					// A plugin's page runs its buttons and calls at {p}/api/{plugin}/{page}/actions/{name}.
+					actionRoutes(route, p.Path+"/api/"+plugin.manifest.ID+"/"+page.name+"/actions/{action}", page.act)
 				}
+			}
+			for _, plugin := range p.Plugins {
 				if plugin.Routes != nil {
 					plugin.Routes(route, p.Path+"/api/plugins/"+plugin.manifest.ID)
 				}
@@ -387,25 +390,10 @@ func (p *Panel) badges(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{"badges": out})
 }
 
-// asset is the path of a file, with an id that changes when the file does. The host
-// is left out, so it can't be wrong behind a proxy.
-func asset(r *web.Request, namespace, name string) string {
-	url := view.VendorAsset(r, namespace, name)
-	return url[strings.Index(url, "/vendor/"):]
-}
+func (p *Panel) define(r *web.Request) *web.Response { return web.JSON(p.definition(r)) }
 
-func (p *Panel) shell(r *web.Request) *web.Response {
-	_, lang, dir, _ := p.resolveLocale(r)
-	icon := ""
-	if p.Favicon != "" {
-		icon = `<link rel="icon" href="` + html.EscapeString(p.Favicon) + `">`
-	}
-	return web.HTML(fmt.Sprintf(`<!doctype html><html lang="%s" dir="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title>%s<link rel="stylesheet" href="%s"></head><body><div id="larakit" data-path="%s" data-loading-delay="%d"></div><script type="module" src="%s"></script></body></html>`,
-		html.EscapeString(lang), dir, html.EscapeString(p.Name), icon, html.EscapeString(asset(r, "larakit", "style.css")),
-		p.Path, p.layout.LoadingDelay, html.EscapeString(asset(r, "larakit", "app.js")))).WithHeader("Cache-Control", "no-cache")
-}
-
-func (p *Panel) define(r *web.Request) *web.Response {
+// definition is what the panel tells the browser about itself: its menu, theme, user and screens.
+func (p *Panel) definition(r *web.Request) map[string]any {
 	resources := make([]map[string]any, 0, len(p.screens))
 	for _, s := range p.screens {
 		if s.visible(r) {
@@ -432,13 +420,7 @@ func (p *Panel) define(r *web.Request) *web.Response {
 				pages = append(pages, map[string]any{"type": m.ID + "/" + page.name, "label": page.label, "icon": page.icon, "group": page.group})
 			}
 		}
-		urls := map[string]string{}
-		for _, file := range []string{m.Script, m.Style} {
-			if file != "" {
-				urls[file] = asset(r, "larakit-"+m.ID, file)
-			}
-		}
-		entry := map[string]any{"id": m.ID, "name": m.Name, "version": m.Version, "script": urls[m.Script], "style": urls[m.Style], "replaces": append([]string{}, m.Replaces...), "bars": append([]string{}, m.Bars...)}
+		entry := map[string]any{"id": m.ID, "name": m.Name, "version": m.Version, "replaces": append([]string{}, m.Replaces...), "bars": append([]string{}, m.Bars...)}
 		if len(m.Hooks) > 0 {
 			entry["hooks"] = append([]string{}, m.Hooks...)
 		}
@@ -449,8 +431,8 @@ func (p *Panel) define(r *web.Request) *web.Response {
 		if v := p.User(r); v != nil {
 			user = v
 		}
-	} else if p.Auth != nil {
-		if v := p.Auth.visitor(r); v != nil {
+	} else if a := p.pages(); a != nil {
+		if v := a.visitor(r); v != nil {
 			user = v
 		}
 	}
@@ -461,7 +443,7 @@ func (p *Panel) define(r *web.Request) *web.Response {
 	locale, _, dir, messages := p.resolveLocale(r)
 	out := map[string]any{"logo": p.Logo, "logoDark": p.LogoDark, "icons": icons, "locale": locale, "dir": dir, "messages": messages,
 		"user": user, "userMenu": p.userMenu(r, messages["nav.logout"]), "links": defineLinks(r, p.Links),
-		"notifications": p.Notifications.define(r), "protocol": 1, "name": p.Name, "theme": p.theme, "layout": p.layout, "dates": p.Dates, "dashboard": dashboard, "pages": pages, "plugins": plugins, "resources": resources}
+		"notifications": p.Notifications.define(r), "protocol": 1, "name": p.Name, "theme": p.theme, "layout": p.layout, "dates": p.Dates, "parts": p.layoutParts(), "dashboard": dashboard, "pages": pages, "plugins": plugins, "resources": resources}
 	if actions := p.defineTopbarActions(r); len(actions) > 0 {
 		out["topbarActions"] = actions
 	}
@@ -474,39 +456,57 @@ func (p *Panel) define(r *web.Request) *web.Response {
 	if meta := p.tenancyMeta(r); meta != nil {
 		out["tenancy"] = meta
 	}
-	if p.Auth != nil && !p.Auth.noProfile {
+	if a := p.pages(); a != nil && !a.noProfile {
 		out["profile"] = true
 	}
-	return web.JSON(out)
+	return out
 }
 
 // userMenu is the lines of the user menu, with "Log out" last.
 func (p *Panel) userMenu(r *web.Request, logoutLabel string) []map[string]any {
 	menu := defineLinks(r, p.UserMenu)
-	if p.Auth != nil && !p.Auth.noProfile {
-		menu = append([]map[string]any{{"label": say(r, "auth.profile"), "href": "#/profile", "icon": "user"}}, menu...)
+	a := p.pages()
+	if a != nil && !a.noProfile {
+		menu = append([]map[string]any{{"label": say(r, "auth.profile"), "href": p.Path + "/profile", "icon": "user"}}, menu...)
 	}
-	if p.Logout != nil || p.Auth != nil {
-		menu = append(menu, map[string]any{"label": cmp.Or(logoutLabel, "Log out"), "href": p.Path + "/logout", "icon": "logout", "post": true})
+	logout := ""
+	if a != nil {
+		logout = p.Path + "/logout"
+	} else if app, ok := p.Auth.(*AppSignIn); ok {
+		logout = app.logout
+	}
+	if logout != "" {
+		menu = append(menu, map[string]any{"label": cmp.Or(logoutLabel, "Log out"), "href": logout, "icon": "logout", "post": true})
 	}
 	return menu
 }
 
+// logout signs out of the panel's own sign-in.
 func (p *Panel) logout(r *web.Request) *web.Response {
-	logout := p.Logout
-	if logout == nil {
-		logout = auth.Logout
-	}
-	if err := logout(r); err != nil {
+	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
 	}
-	return web.Redirect(cmp.Or(p.loginPath(), "/"))
+	return web.Redirect(p.loginPath())
 }
 
-// loginPath is where guests sign in: the panel's own sign-in page, or Login.
+// pages are the panel's own sign-in pages, or nil when Larakit doesn't sign people in.
+func (p *Panel) pages() *AuthPages {
+	a, _ := p.Auth.(*AuthPages)
+	return a
+}
+
+// loginPath is where guests sign in: the panel's own sign-in page, the application's, or "" without Auth.
 func (p *Panel) loginPath() string {
-	if p.Auth != nil {
-		return p.Auth.login
+	if p.Auth == nil {
+		return ""
 	}
-	return p.Login
+	return p.Auth.login()
+}
+
+// layoutParts is Parts for the page: an empty object rather than null without any.
+func (p *Panel) layoutParts() map[string]string {
+	if p.Parts == nil {
+		return map[string]string{}
+	}
+	return p.Parts
 }

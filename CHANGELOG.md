@@ -2,6 +2,105 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.5.0 (2026-12-06)
+
+The panel is no longer a React app built into the package. The server answers with Inertia pages, and the
+application's own Vite and React frontend draws them with the new npm packages `@larakit/core` and `@larakit/react`,
+on the server too (SSR). The panel looks and works as before, and every part of it can now be the application's own
+component. An application on 0.4 moves with one command:
+
+```bash
+npx larakit upgrade
+```
+
+It changes the code where it is certain, shows each change first, adds the frontend Larakit needs, builds, and lists
+what is left to do by hand with file and line. When the build breaks, every file is put back. See
+[Upgrading from 0.4](docs/getting-started/upgrading.md).
+
+### Breaking changes
+
+- The embedded UI is gone, and with it `{path}/embedded`, the `#/...` addresses (old links still land on the page they
+  meant) and the files under `/vendor/larakit*`. The application needs Node.js and its frontend build, like any
+  Inertia application. `npx larakit install` and `npx larakit upgrade` add `@larakit/core`, `@larakit/react`, the
+  panel's pages in `resources/js/pages/larakit/` and `larakit({ components })` in `resources/js/app.tsx`.
+- Every screen has an address of its own: `/admin/posts`, `/admin/posts/create`, `/admin/posts/7`,
+  `/admin/posts/7/edit`, a custom page at `/admin/<page>`.
+- Sign-in is one setting: Go `Auth: larakit.Auth[models.User]()` or `Auth: larakit.AppAuth("/login").Logout("/logout")`,
+  Rust `.auth(larakit::auth::<User>())` or `.auth(larakit::app_auth("/login").logout("/logout"))`. Go `Login` and
+  `Logout` and Rust `.login()` and `.logout()` are gone. A guest who signs in comes back to the page they asked for.
+- There is no default Content Security Policy: Go `DefaultCSP` and Rust `larakit::CSP` are gone, and `CSP` /
+  `.csp(...)` is set only when you set it. The panel sends `nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex` on every answer, and `larakit:doctor` warns in
+  production when no policy is set.
+- The tenant and the role preview are kept in the session: `POST {path}/tenant` and `POST`/`DELETE {path}/preview`.
+  The `X-Larakit-Tenant` and `X-Larakit-As` headers and Go's `?tenant=` are ignored.
+- Plugins are a Go module or Rust crate with a `ui` folder that the application copies to
+  `resources/js/larakit/plugins/<id>/` and passes to `larakit({ plugins })`. `script` and `style` in `larakit.json`,
+  Go `Plugin.Files` and Rust `.files(...)` are gone, and so are `GET {path}/api/plugins/{id}/pages/{page}` (a plugin
+  page gets its data with the page) and `GET {path}/api/auth`.
+- Removed settings: Go `Panel.Favicon` / Rust `.favicon()` (put a `<link rel="icon">` in the root view) and Go
+  `Theme.Stylesheets` / Rust `stylesheets` (import the file in `resources/css/app.css`).
+- `npx larakit hooks publish` is gone: the server fills render hooks with `RenderHook` / `.render_hook(...)`, a
+  plugin's ui with `hooks`. `npx larakit ui publish` writes `.tsx` components, and `theme publish` writes
+  `resources/css/larakit-theme.css`. `install --super` is gone: the first admin install creates is the super admin.
+- Rust `list_roles()` takes no tenant and works in the active tenant, like the other role functions;
+  `list_roles_for_tenant(tenant)` names one.
+- A count summary counts the values that aren't empty, in Go and Rust alike: Rust resources counted rows. A Rust
+  resource's summary must name a model column, and two summaries of one kind on a column are refused, at start.
+- Infolist entries are checked the same way in Go and Rust when the app starts: a setting on a kind of entry that
+  doesn't draw it, such as a size on an icon, stops the app with a message.
+- The user menu's profile is at `{path}/profile`. Links that start with `#/` still work through a redirect.
+
+### Added
+
+- `npx larakit upgrade` (LA-326) moves the Go module or Rust crate and `@larakit/*` to the CLI's version together,
+  one version at a time, with codemods, a `--dry-run`, refreshed copies of the pages and plugins' ui (a copy you
+  changed gets a `.new` beside it) and a rollback. `npx larakit help` and `npx larakit --version`.
+- `npx larakit install` (LA-316) installs the 0.5 panel and its frontend. It asks three questions, each with a
+  default (the panel's path, roles, the first admin), and then shows each step: Larakit added, Panel created,
+  Frontend ready, Built, Database ready and Admin created. Migrations run without asking except with
+  `APP_ENV=production`. A failing step rolls every change back; a database that can't be reached leaves the panel
+  installed, and running the command again does only what is missing. New flags: `--admin-email`, `--admin-name`,
+  `--admin-password` and `--dry-run`.
+- All 24 parts of the layout (`brand`, the 22 parts from the menu to the toast, and `error`) can be the application's
+  own React component (LA-306, LA-319): Go `Parts: map[string]string{...}`, Rust `.part(name, component)`, or
+  `larakit({ parts })` in `app.tsx`. A column, field or section takes its own `.component(...)` and `.props(...)`.
+  Every component gets Larakit's own as `Default`, and `@larakit/react` exports the type of each part's props.
+- `npx larakit plugin add <module | crate | git URL | folder>` fetches a plugin with `go get` or `cargo add`, copies
+  its `ui` folder, passes it to `larakit({ plugins })` and adds it to the panel. `npx larakit plugin update [id...]`
+  updates plugins and copies their `ui` again, keeping copies changed by hand unless `--force`. `plugin new` makes a
+  plugin like `plugins/stars`, and `plugin test` checks its `ui` folder.
+- `npx larakit doctor` checks that `@larakit/*` are the version of the Go module or Rust crate, and that the panel's
+  pages and the `larakit(...)` call are there. The panel's doctor checks plugins' ui copies.
+- Errors inside the panel are a page of the panel, with the menu (`larakit/Error`, the `error` part); a 500 shows a
+  toast, and an expired session is retried once (LA-313).
+- A page, a widget and a resource's own pages can be drawn by the application's own React component. A page takes
+  `Component`, `Load` and `Calls` (Rust `.component`, `.load`, `.calls`), and its component runs the calls with
+  `run()`. `ComponentWidget` (Rust `component_widget`) makes a widget that the application draws. A resource's list,
+  create, edit or view page takes `PageComponent("edit", ...)` (Rust `.page_component(...)`), and its component wraps
+  Larakit's page, given as `Default`. `npx larakit make page` and `make widget` write the component too, and
+  `make page <Name> --resource <resource> --type <page>` makes the component of a resource's page.
+- An action's form can take files (LA-321).
+- The starter dashboard shows the Larakit version: Go `larakit.Version()`, Rust `larakit::version()`.
+- The documentation is rewritten for larakit.com, which shows every page once for Go and once for Rust, and has a
+  Turkish edition in `docs/tr/`. Every Go and Rust example in it is a complete file that the tests compile, and
+  `node docs/languages.mjs check` keeps the two editions apart.
+
+### Changed
+
+- `npx larakit make resource` and `make page` add the new resource or page to a Go `admin/admin.go`, as Rust did.
+- The agent skills describe 0.5.
+- Go data screens group rows, poll, and take part in the global search, and `Data[map[string]any]` shows JSON
+  rows; Rust data screens have row and header actions, `icon_actions` and `text_buttons`.
+- A Go relation manager gives the child's form the parent's key before it is read, and `larakit.ParentRecord[P](ctx)`
+  returns the parent. Relation managers are drawn below a record's form in a dialog or a drawer too.
+- Go `GetRole(ctx, name)`, Rust `get_role(name)`.
+- Rust uploads take plain text files (`txt`, `json`, `csv`, `tsv`), as Go does.
+- The `button` part gets the button's `color`, `variant`, `size`, `icon`, `iconOnly` and `data-lk`.
+- `ResourceTable`, `RecordForm` and `InfolistView` take a resource page's own `screen`.
+- `npx larakit roles install`, and `install --roles`, turn on the Roles screen too. `plugin add` takes a git
+  repository URL with the plugin's folder after it.
+
 ## 0.4.5 (2026-12-05)
 
 - A checkbox list whose choices have groups shows each group in its own box, with a box that ticks the whole group and
@@ -33,7 +132,7 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   the application and puts back what it wrote if the build fails. It then offers to run the pending migrations, which
   `--migrate` and `--no-migrate` answer ahead; `--scaffold-only` only writes the files. New panels get a welcome and a
   documentation widget, the roles question now defaults to no, and a Rust dependency on the unpublished 0.3.0 is
-  repaired. See [Installer compatibility](docs/getting-started/installer-compatibility.md).
+  repaired. See [Installation](docs/getting-started/installation.md#troubleshooting).
 - `larakit make page` registers a new Rust page in a standard `src/admin.rs` by itself; running it again registers a
   page that is there already.
 - Searches ignore Turkish accents as well as case: "carsi" finds "çarşı", in a table, in global search, in Go and Rust.

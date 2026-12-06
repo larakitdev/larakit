@@ -1,10 +1,10 @@
-// Package @@PACKAGE@@ is a Larakit plugin.
+// Package @@PACKAGE@@ is a Larakit plugin. Its browser part is the ui folder next to it, which the application
+// copies to resources/js/larakit/plugins/@@ID@@ (npx larakit plugin add).
 package @@PACKAGE@@
 
 import (
 	"context"
-	"embed"
-	"io/fs"
+	_ "embed"
 
 	larakit "github.com/larakitdev/larakit-go"
 	"go.laravel.com/routing"
@@ -14,19 +14,11 @@ import (
 //go:embed larakit.json
 var manifest []byte
 
-//go:embed assets
-var assets embed.FS
-
 // Plugin creates the plugin.
 func Plugin() *larakit.Plugin {
-	files, err := fs.Sub(assets, "assets")
-	if err != nil {
-		panic(err)
-	}
 	hello := func(context.Context) (map[string]any, error) { return map[string]any{"text": "Hello"}, nil }
 	return &larakit.Plugin{
 		Manifest: manifest,
-		Files:    files,
 		Dashboard: []*larakit.Widget{
 			larakit.CustomWidget("@@ID@@/hello", "@@ID@@-hello", "@@NAME@@", hello),
 		},

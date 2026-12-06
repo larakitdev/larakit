@@ -1,4 +1,5 @@
-//! A Larakit plugin.
+//! A Larakit plugin. Its browser part is the `ui` folder next to it, which the application copies to
+//! `resources/js/larakit/plugins/@@ID@@` (`npx larakit plugin add`).
 use larakit::{Page, Plugin, custom_widget};
 use laravel::http::Json;
 use serde_json::json;
@@ -6,7 +7,6 @@ use serde_json::json;
 /// Creates the plugin.
 pub fn plugin() -> Plugin {
     Plugin::new(include_str!("../larakit.json"))
-        .files(laravel::embed!("assets"))
         .widget(custom_widget(
             "@@ID@@/hello",
             "@@ID@@-hello",

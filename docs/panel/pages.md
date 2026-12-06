@@ -1,28 +1,59 @@
 ---
-title: Custom pages
-description: Add a page of your own to the panel's menu, with data from your server and a component that draws it.
+title: Pages
+description: Add pages of their own to the panel's menu, with widgets, buttons, a form or your own React component, and give each record pages of its own.
 ---
 
-# Custom pages
+# Pages
 
-A custom page is an entry in the menu with a page of your own: a report, an overview of one part of the app, a set of
-tools. There are two kinds:
+A page is an entry in the menu that is not a screen of records: a report, the settings of a shop, a set of tools.
+Use one when what you want to show is not a list of records.
 
-- **A page of the panel** has a heading, a line of text, buttons and [widgets](../dashboards.md). You write it
-  in <!-- go -->Go<!-- /go --><!-- rust -->Rust<!-- /rust --> only, like a screen.
-- **A plugin's page** shows whatever you draw. Your server code loads its data, and a small React component in plain
-  JavaScript draws it. Use it when widgets and buttons are not enough.
-
-A screen can also give each record pages of its own, such as its history; see [Pages of a record](#pages-of-a-record).
-
-Both have an icon, a group in the menu and a check of who may open them.
+- **A page of the panel** has a heading, a line of text, buttons, [widgets](../dashboards.md) and a form. You
+  describe it in code, like a screen, and Larakit draws it.
+- **A page of your own** has the heading and buttons of a page of the panel, and a React component of your
+  application draws the rest, with data that your server code loads.
+- **A plugin's page** comes with a [plugin](../plugins.md).
+- **A page of a record**, such as its history, sits below each record of a screen.
 
 ## A page of the panel
 
 Here is a page with the blog's numbers, a button that does something right away, and one that asks for an email
-address first.
+address first:
 
 ```go
+// admin/admin.go
+package admin
+
+import (
+	"context"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:    "Blog",
+		Path:    "/admin",
+		Access:  func(r *web.Request) bool { return auth.Check(r) },
+		Screens: []larakit.Screen{Posts()},
+		Pages:   []*larakit.Page{Reports()},
+	}
+}
+
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").
+		Icon("file").
+		Group("Blog").
+		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status"))
+}
+
 // Report is what the "Send report" button asks for.
 type Report struct {
 	Email string `json:"email"`
@@ -65,6 +96,28 @@ func Reports() *larakit.Page {
 ```
 
 ```rust
+// src/admin.rs
+use larakit::action::Action;
+use larakit::{Page, Panel, Resource, Stat, nothing, stats, text, text_input};
+
+use crate::models::Post;
+
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
+        .screen(posts())
+        .page(reports())
+}
+
+pub fn posts() -> Resource<Post> {
+    Resource::new("posts", "Posts", Post::query)
+        .icon("file")
+        .group("Blog")
+        .columns([
+            text("title", "Title", |p: &Post| p.title.clone()),
+            text("status", "Status", |p: &Post| p.status.clone()),
+        ])
+}
+
 /// What the "Send report" button asks for.
 #[laravel::input]
 #[validate(anyone)]
@@ -80,7 +133,10 @@ pub fn reports() -> Page {
         .description("How the blog is doing.")
         .widgets([stats("totals", "Totals", || async {
             let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
-            let published = Post::query().filter(Post::status.eq("published")).count().await?;
+            let published = Post::query()
+                .filter(Post::status.eq("published"))
+                .count()
+                .await?;
             Ok(vec![
                 Stat::new("Drafts", drafts).href("posts?filter.status=draft"),
                 Stat::new("Published", published),
@@ -103,18 +159,13 @@ pub fn reports() -> Page {
 }
 ```
 
-Add it to the panel:
+Open `/admin/reports`, or "Reports" under "Blog" in the menu. The page has the heading "Reports", the line "How the
+blog is doing.", the two numbers, and the buttons "Refresh feed" and "Send report" next to the heading. A click on
+"Drafts" opens the posts, filtered to drafts. "Send report" opens a dialog that asks for the email address.
 
-```go
-Pages: []*larakit.Page{Reports()},
-```
-
-```rust
-.page(reports())
-```
-
-The page lives at `#/reports`. Its name shares one list with the screens, so a screen and a page can't have the same
-name, and `panel`, `dashboard`, `plugins` and `notifications` are taken.
+The page lives at the panel's path and its name, here `/admin/reports`. Its name shares one list with the screens,
+so a screen and a page can't have the same name, and `panel`, `dashboard`, `plugins`, `notifications`, `page` and
+`widget` are taken.
 
 <!-- go -->
 | Method | What it does |
@@ -122,8 +173,11 @@ name, and `panel`, `dashboard`, `plugins` and `notifications` are taken.
 | `NewPage(name, label)` | The page, with its label in the menu and as its heading |
 | `.Description(text)` | A line of text under the heading |
 | `.Widgets(...)` | Widgets, as on the [dashboard](../dashboards.md). Each name is used once on the page |
-| `.Actions(...)` | Buttons next to the heading |
-| `.Form(...)` | A form with a Save button, such as settings. See below |
+| `.Actions(...)` | Buttons next to the heading. See [Buttons](#buttons) |
+| `.Form(...)` | A form with a Save button, such as settings. See [A form](#a-form) |
+| `.Component(name)` | Your component draws the page. See [A page of your own](#a-page-of-your-own) |
+| `.Load(f)` | The data your component gets |
+| `.Calls(...)` | What your component runs on the server, besides the buttons |
 | `.Icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
 | `.Group(heading)` | Puts it below a heading in the menu |
 | `.Allow(check)` | Who may open it. The default is everyone in the panel |
@@ -134,8 +188,11 @@ name, and `panel`, `dashboard`, `plugins` and `notifications` are taken.
 | `Page::new(name, label)` | The page, with its label in the menu and as its heading |
 | `.description(text)` | A line of text under the heading |
 | `.widgets([...])` | Widgets, as on the [dashboard](../dashboards.md). Each name is used once on the page |
-| `.actions([...])` | Buttons next to the heading |
-| `.form([...], load, save)` | A form with a Save button, such as settings. See below |
+| `.actions([...])` | Buttons next to the heading. See [Buttons](#buttons) |
+| `.form([...], load, save)` | A form with a Save button, such as settings. See [A form](#a-form) |
+| `.component(name)` | Your component draws the page. See [A page of your own](#a-page-of-your-own) |
+| `.load(f)` | The data your component gets |
+| `.calls([...])` | What your component runs on the server, besides the buttons |
 | `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
 | `.group(heading)` | Puts it below a heading in the menu |
 | `.allow(check)` | Who may open it. The default is everyone in the panel |
@@ -143,33 +200,55 @@ name, and `panel`, `dashboard`, `plugins` and `notifications` are taken.
 
 ### Widgets
 
-A page takes every widget the dashboard does: stats, charts, lists and plugin widgets, with their
-settings <!-- go -->`Wide`, `Link`, `Poll` and `Allow`<!-- /go --><!-- rust -->`.wide()`, `.link(...)`, `.poll(...)` and `.allow(...)`<!-- /rust -->. Each loads on its own, from
-`{path}/api/{page}/widgets/{widget}`. The dashboard's date filter is not on a page, so the date range a widget there
-gets from <!-- go -->`larakit.Dates(ctx)`<!-- /go --><!-- rust -->`larakit::dates()`<!-- /rust --> is the last 7 days.
+A page takes every widget the dashboard does: stats, charts, lists and widgets of your own, with their settings
+for width, a link, polling and who sees them. Each widget loads on its own. The dashboard's date filter is not on a
+page, so the date range a widget there reads is the last 7 days.
 
 ### Buttons
 
 <!-- go -->
-The buttons are the same as [above a table](../resources/actions.md#actions-above-the-table): `HeaderAction` and
-`HeaderAsk`. One with a form opens it in a dialog first, and `Confirm`, `Danger`, `Color`, `IconOnly` and `Authorize`
-work as they do there.
+The buttons are the ones [above a table](../resources/actions.md#kinds-of-actions): `HeaderAction` runs right away,
+and `HeaderAsk` opens its form in a dialog first. `Confirm`, `Danger`, `Color`, `IconOnly` and `Authorize` work as
+they do there.
 <!-- /go -->
 <!-- rust -->
-The buttons are the same as [above a table](../resources/actions.md#actions-above-the-table): `Action::new` and
-`Action::ask` on `()`. One with a form opens it in a dialog first, and `confirm`, `danger`, `color`, `icon_only` and
-`authorize` work as they do there.
+The buttons are the ones [above a table](../resources/actions.md#kinds-of-actions): `Action::new` on `()` runs right
+away, and `Action::ask` opens its form in a dialog first. `confirm`, `danger`, `color`, `icon_only` and `authorize`
+work as they do there.
 <!-- /rust -->
-The message the function returns is shown to the user, and the page's widgets load again, as the button may have
+The message the function returns is shown to the visitor, and the page's widgets load again, as the button may have
 changed what they show.
 
 ### A form
 
-A page can hold a form with a Save button, such as the settings of a shop. `load` gives the values it starts with,
-by the names of the fields, and `save` gets what was typed, checked by the rules of the input, as an action with a form
-does. Its message is shown after saving.
+A page can hold a form with a Save button, such as the settings of a shop. One function gives the values the form
+starts with, by the names of the fields. Another gets what was typed, checked by the rules of the input, as an
+action with a form does, and returns the message shown after saving.
 
 ```go
+// admin/admin.go
+package admin
+
+import (
+	"context"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Shop",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Pages:  []*larakit.Page{Settings()},
+	}
+}
+
+// ShopSettings is what the settings form sends.
 type ShopSettings struct {
 	Name string `json:"name"`
 	Open bool   `json:"open"`
@@ -179,8 +258,9 @@ func (s *ShopSettings) Rules() validation.Rules {
 	return validation.For(s, rule.Field(&s.Name, rule.Required, rule.Max(50)))
 }
 
-func settings() *larakit.Page {
-	return larakit.NewPage("settings", "Settings").Icon("gear").
+func Settings() *larakit.Page {
+	return larakit.NewPage("settings", "Settings").
+		Icon("gear").
 		Form(larakit.NewPageForm(loadSettings, saveSettings,
 			larakit.TextInput("name", "Shop name").Required(),
 			larakit.Toggle("open", "Open for orders"),
@@ -193,65 +273,85 @@ func loadSettings(ctx context.Context) (ShopSettings, error) {
 }
 
 func saveSettings(ctx context.Context, in ShopSettings) (string, error) {
-	// Keep in.Name and in.Open.
+	// Keep in.Name and in.Open where you keep them.
 	return "Settings saved.", nil
 }
 ```
 
 ```rust
+// src/admin.rs
+use larakit::{Page, Panel, nothing, text_input, toggle};
+use serde_json::{Value, json};
+
+pub fn panel() -> Panel {
+    Panel::new("Shop", "/admin", |request| larakit::user_id(request).is_some()).page(settings())
+}
+
+/// What the settings form sends.
 #[laravel::input]
 #[validate(anyone)]
 pub struct ShopSettings {
     #[validate(required, max_length(50))]
     pub name: String,
+    #[serde(default)]
     pub open: bool,
 }
 
-fn settings() -> Page {
+pub fn settings() -> Page {
     Page::new("settings", "Settings").icon("gear").form(
         [
             text_input("name", "Shop name", nothing).required(),
             toggle("open", "Open for orders", |_: &()| false),
         ],
-        || async {
-            // Read them from where you keep them, such as a table.
-            Ok(serde_json::json!({ "name": "Bean There", "open": true }))
-        },
-        |input: ShopSettings| async move {
-            // Keep input.name and input.open.
-            Ok("Settings saved.".to_string())
-        },
+        load_settings,
+        save_settings,
     )
+}
+
+async fn load_settings() -> laravel::Result<Value> {
+    // Read them from where you keep them, such as a table.
+    Ok(json!({ "name": "Bean There", "open": true }))
+}
+
+async fn save_settings(input: ShopSettings) -> laravel::Result<String> {
+    // Keep input.name and input.open where you keep them.
+    let _ = (input.name, input.open);
+    Ok("Settings saved.".to_string())
 }
 ```
 
+Open `/admin/settings` and the form shows "Bean There", with "Open for orders" switched on. Empty the name and save,
+and the form says the field is required. Save a name, and "Settings saved." appears.
+
 <!-- rust -->
 `load` returns anything that turns into a JSON object, such as `json!` or a struct that derives `Serialize`.
+`.form_with_request(...)` is the same, with the request passed to both functions, such as to read the active tenant.
 <!-- /rust -->
-The fields are those of an action's form, so a field can't upload files, be hidden or load its options from the server.
-A password field starts empty. <!-- go -->`AllowSee` and `AllowChange`<!-- /go --><!-- rust -->`allow_see` and `allow_change`<!-- /rust --> work as in a screen's
-form: a field someone may not see isn't sent to them, and one they may not change keeps the value `load` gives. A page
-can have a form, widgets and buttons together; the form comes first.
+
+A field of a page's form can't upload files, be hidden or load its options from the server. A password field starts
+empty. The rules for who sees and changes a field work as in a screen's form: a field someone may not see isn't sent
+to them, and one they may not change keeps the value the load function gives. A page can have a form, widgets and
+buttons together; the form comes first.
 
 #### Arrange the form
 
-A page's form takes the same groups as a resource's form: `Section`, `Fieldset`, `Tabs` and `Grid`, which [forms
-and layout](../resources/forms.md#layout) explains. <!-- go -->`Columns(n)`<!-- /go --><!-- rust -->`form_columns(n)`<!-- /rust --> puts that many
-fields or groups side by side at the top of the form; the default is 1.
+A page's form takes the same groups as a screen's form: sections, fieldsets, tabs and grids, which
+[Forms](../resources/forms.md#layout) explains. The form's columns put that many fields or groups side by side at the
+top of the form; the default is 1. In the example above, put the two fields in a section, next to a second one:
 
-```go
+```go fragment
 Form(larakit.NewPageForm(loadSettings, saveSettings,
 	larakit.Section("Shop",
 		larakit.TextInput("name", "Shop name").Required(),
 		larakit.Toggle("open", "Open for orders"),
-	).Columns(2),
+	),
 	larakit.Section("Look",
 		larakit.TextInput("color", "Brand color").Color(),
 	),
 ).Columns(2))
 ```
 
-```rust
+```rust fragment
 Page::new("settings", "Settings")
     .icon("gear")
     .form(
@@ -262,8 +362,7 @@ Page::new("settings", "Settings")
                     text_input("name", "Shop name", nothing).required(),
                     toggle("open", "Open for orders", |_: &()| false),
                 ],
-            )
-            .columns(2),
+            ),
             section("Look", [text_input("color", "Brand color", nothing).color()]),
         ],
         load_settings,
@@ -276,316 +375,364 @@ Page::new("settings", "Settings")
 Call `form_columns` after `form`.
 <!-- /rust -->
 
+A new field needs a place in the input and in what the load function gives, here a `color`.
+
 ### Who may open it
 
-A page the visitor may not open is left out of the menu, and its widgets and buttons answer 403. Two things decide:
+A page the visitor may not open is left out of the menu, and its address, its widgets and its buttons answer 403.
+Two things decide, and both must agree:
 
-- <!-- go -->`Allow`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust --> on the page.
-- The permission `page.{name}`, here `page.reports`, when the panel uses `Can` or roles. Each button has one too:
-  `page.reports.action.send`. A form needs `page.{name}.save` to save; without it, the form is shown read only. See
-  [Permissions](../permissions.md).
+- The page's own rule, <!-- go -->`.Allow(...)`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust -->.
+- The permission `page.{name}`, here `page.reports`, when the panel uses permissions by name or roles. Each button
+  has one too: `page.reports.action.send`. A form needs `page.{name}.save` to save; without it, the form is shown
+  read only. See [Permissions](../permissions.md#permissions-by-name).
+
+## A page of your own
+
+When widgets, buttons and a form are not what the page needs, a React component of your application draws the
+page's body. Your server code names the component, loads the data it shows, and lists the calls it may run. Larakit
+still draws everything around it.
+
+Start with the command line, which writes both files:
+
+```bash
+npx larakit make page Packing
+```
+
+<!-- go -->
+It writes `admin/packing.go` and `resources/js/larakit/components/pages/Packing.tsx`, and adds `Packing()` to
+`Pages` in `admin/admin.go`. Then fill them in. Here is a page that lists the paid orders that wait to be shipped,
+with a Ship button on each, shown in one file with its panel:
+<!-- /go -->
+<!-- rust -->
+It writes `src/admin/packing.rs` and `resources/js/larakit/components/pages/Packing.tsx`, and adds `mod packing;`
+and `.page(packing::page())` to `src/admin.rs`. Then fill them in. Here is a page that lists the paid orders that
+wait to be shipped, with a Ship button on each, shown in one file with its panel:
+<!-- /rust -->
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	"context"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Shop",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Pages:  []*larakit.Page{Packing()},
+	}
+}
+
+// Ship is what the component sends with run("ship", { number }).
+type Ship struct {
+	Number string `json:"number"`
+}
+
+func (s *Ship) Rules() validation.Rules {
+	return validation.For(s, rule.Field(&s.Number, rule.Required))
+}
+
+// Packing is drawn by resources/js/larakit/components/pages/Packing.tsx.
+func Packing() *larakit.Page {
+	return larakit.NewPage("packing", "Packing").
+		Icon("package").
+		Description("Paid orders that wait to be shipped.").
+		Component("pages/Packing").
+		Load(func(ctx context.Context) (map[string]any, error) {
+			orders, err := model.Query[models.Order]().
+				WhereEq("status", "paid").
+				Oldest("placed_at").
+				Limit(20).
+				Get(ctx)
+			if err != nil {
+				return nil, err
+			}
+			list := make([]map[string]any, 0, len(orders))
+			for _, o := range orders {
+				list = append(list, map[string]any{"number": o.Number, "total": o.Total})
+			}
+			return map[string]any{"orders": list}, nil
+		}).
+		Calls(larakit.Call("ship", "Ship", func(ctx context.Context, in Ship) (string, error) {
+			// Mark the order as shipped where you keep your orders.
+			return "Order " + in.Number + " is shipped.", nil
+		}))
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::action::Action;
+use larakit::{Page, Panel};
+use serde_json::json;
+
+use crate::models::Order;
+
+pub fn panel() -> Panel {
+    Panel::new("Shop", "/admin", |request| larakit::user_id(request).is_some()).page(packing())
+}
+
+/// What the component sends with run("ship", { number }).
+#[laravel::input]
+#[validate(anyone)]
+pub struct Ship {
+    #[validate(required)]
+    pub number: String,
+}
+
+/// Drawn by resources/js/larakit/components/pages/Packing.tsx.
+pub fn packing() -> Page {
+    Page::new("packing", "Packing")
+        .icon("package")
+        .description("Paid orders that wait to be shipped.")
+        .component("pages/Packing")
+        .load(|| async {
+            let orders = Order::query()
+                .filter(Order::status.eq("paid"))
+                .order_by(Order::placed_at.asc())
+                .limit(20)
+                .get()
+                .await?;
+            let list: Vec<_> = orders
+                .into_iter()
+                .map(|o| json!({ "number": o.number, "total": o.total }))
+                .collect();
+            Ok(json!({ "orders": list }))
+        })
+        .calls([Action::call("ship", "Ship", |input: Ship| async move {
+            // Mark the order as shipped where you keep your orders.
+            Ok(format!("Order {} is shipped.", input.number))
+        })])
+}
+```
+
+The component gets what the load function answered as `data`, and `run`, which runs a call on the server:
+
+```tsx
+// resources/js/larakit/components/pages/Packing.tsx
+import { useState } from 'react';
+import type { PageProps } from '@larakit/react';
+
+/** What the server's load function answers. */
+type Data = { orders: { number: string; total: number }[] };
+
+/** The packing list. Larakit draws the menu and the heading, this draws the rest. */
+export default function Packing({ data, run }: PageProps<Data>) {
+    const [busy, setBusy] = useState<string | null>(null);
+    const ship = async (number: string) => {
+        setBusy(number);
+        await run('ship', { number });
+        setBusy(null);
+    };
+    if (data.orders.length === 0) {
+        return <p className="muted">Nothing to ship.</p>;
+    }
+    return (
+        <ul className="surface divide-y rounded-(--lk-radius) border">
+            {data.orders.map((order) => (
+                <li key={order.number} className="flex items-center justify-between p-4">
+                    <span>
+                        {order.number} <span className="muted">{(order.total / 100).toFixed(2)}</span>
+                    </span>
+                    <button type="button" className="btn" disabled={busy === order.number} onClick={() => ship(order.number)}>
+                        Ship
+                    </button>
+                </li>
+            ))}
+        </ul>
+    );
+}
+```
+
+Open `/admin/packing`, or "Packing" in the menu. The page has the heading "Packing", the line "Paid orders that wait
+to be shipped.", and below it your list. A click on Ship sends the order's number to the server; the message "Order
+… is shipped." appears, and the list loads again.
+
+The name, `pages/Packing`, is the file's path in `resources/js/larakit/components` without `.tsx`. When the file is
+missing, the page shows a red box that names it, and `npx larakit doctor` says so too. While `laravel dev` runs, Vite
+updates the page as you change the component.
+
+### What Larakit draws
+
+Larakit draws the menu, the breadcrumb, the heading, the line of text and the buttons next to the heading
+(<!-- go -->`.Actions(...)`<!-- /go --><!-- rust -->`.actions([...])`<!-- /rust -->), as on any page. It checks who
+may open the page, shows a placeholder while the page loads and a message when it fails. The data comes with the page, so
+the server draws your component too when the panel renders on the server. Your component draws everything below the
+heading. A page with a component has no widgets or form: draw them in the component instead.
+
+### The data and the calls
+
+<!-- go -->
+`Load` runs each time the page opens and answers a map, which the component gets as `data`. `Calls` lists what the
+component may run that is not a button next to the heading. `larakit.Call(name, label, run)` makes one: `run` gets
+what the component sent, decoded into the type of its input and checked by the input's rules, and answers with the
+message shown to the visitor. A call that needs nothing from the component can be any `HeaderAction`.
+<!-- /go -->
+<!-- rust -->
+`.load(...)` runs each time the page opens and answers a JSON object, which the component gets as `data`.
+`.load_with_request(...)` is the same, with the request, such as to read the active tenant. `.calls([...])` lists
+what the component may run that is not a button next to the heading. `Action::call(name, label, run)` makes one:
+`run` gets what the component sent, decoded into the input and checked by its rules, and answers with the message
+shown to the visitor. `Action::call_with_request` gets the request too. A call that needs nothing from the component
+can be any `Action::new(name, label, |_: ()| async { ... })`.
+<!-- /rust -->
+
+The component can run the page's buttons the same way: buttons and calls share one list of names, so a button and
+a call can't have the same name. Each call has the permission `page.{page}.action.{name}`, like a button, here
+`page.packing.action.ship`, and the page's own rule applies to it too. While someone previews a role, a call doesn't
+run.
+
+### The component's props
+
+`PageProps<T>` from `@larakit/react` types what the component gets, with `T` the shape of the data:
+
+| Prop | What it is |
+|---|---|
+| `data` | What the load function answered |
+| `run(name, payload?)` | Runs a call or a button of the page with `payload` as what it gets. It shows the message, or the error in red, and then loads `data` again |
+| `reload()` | Loads `data` again |
+| `href(path?)` | The page's address |
+| `path` | Empty on a page of the panel |
+
+`run` never throws. It answers `{ ok: true, message }` when the call ran, and `{ ok: false, status, message, errors }`
+when it didn't: `status` is 403 when the visitor may not run it and 422 when the payload broke the input's rules, with
+the messages by field in `errors`. `run` asks nothing first; if a call needs a confirmation, ask in your component.
+
+### Checked when the app starts
+
+The panel checks the page when the app starts and stops with a message when something is wrong:
+
+- The component's name is a path in `resources/js/larakit/components`, such as `pages/Packing`. A name that leaves
+  the folder, such as `../Packing`, is refused.
+- A page with a component can't have widgets or a form.
+- A page without a component can't load data or have calls.
+- A button and a call can't share a name.
+- A [page of a record](#pages-of-a-record) can't have a component.
+
+## A plugin's page
+
+A [plugin](../plugins.md) can bring pages of its own, drawn by the plugin's components. They come in the menu after
+the pages of the panel, live at the panel's path, the plugin's id and the page's name, such as
+`/admin/reports/posts`, and have the permission `page.{plugin}/{page}`, such as `page.reports/posts`. The plugin's
+component gets the same props as [a page of your own](#the-components-props).
+[Plugins](../plugins.md#pages) explains how a plugin adds one.
 
 ## Pages of a record
 
-A screen can give each record pages of its own, built the same way: a heading, a line of text, buttons and widgets.
-They live below the record, such as `#/posts/7/history`, and are in the ⋮ menu of each row. Their widgets and buttons
-read the record with <!-- go -->`larakit.Record`<!-- /go --><!-- rust -->`larakit::record`<!-- /rust -->.
+A screen can give each record pages of its own, built the same way as a page of the panel: a heading, a line of text,
+buttons and widgets. Here each post has a "History" page:
 
 ```go
-func history() *larakit.Page {
-	return larakit.NewPage("history", "History").Icon("clock").
+// admin/admin.go
+package admin
+
+import (
+	"context"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:    "Blog",
+		Path:    "/admin",
+		Access:  func(r *web.Request) bool { return auth.Check(r) },
+		Screens: []larakit.Screen{Posts()},
+	}
+}
+
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").
+		Icon("file").
+		Columns(larakit.Text("title", "Title")).
+		RecordPages(History())
+}
+
+// History is a page of each post.
+func History() *larakit.Page {
+	return larakit.NewPage("history", "History").
+		Icon("clock").
 		Widgets(larakit.Stats("about", "About", func(ctx context.Context) ([]larakit.Stat, error) {
 			p := larakit.Record[models.Post](ctx)
-			return []larakit.Stat{{Label: "Status", Value: p.Status}, {Label: "Created", Value: p.CreatedAt.Format("2 Jan 2006")}}, nil
+			return []larakit.Stat{
+				{Label: "Status", Value: p.Status},
+				{Label: "Created", Value: p.CreatedAt.Format("2 Jan 2006")},
+			}, nil
 		})).
 		Actions(larakit.HeaderAction("remind", "Remind the author", func(ctx context.Context) (string, error) {
 			p := larakit.Record[models.Post](ctx)
 			return "Reminded the author of " + p.Title + ".", nil
 		}))
 }
-
-larakit.For[models.Post]("posts", "Posts").RecordPages(history())
 ```
 
 ```rust
-fn history() -> Page {
+// src/admin.rs
+use larakit::action::Action;
+use larakit::{Page, Panel, Resource, Stat, stats, text};
+
+use crate::models::Post;
+
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).screen(posts())
+}
+
+pub fn posts() -> Resource<Post> {
+    Resource::new("posts", "Posts", Post::query)
+        .icon("file")
+        .columns([text("title", "Title", |p: &Post| p.title.clone())])
+        .record_pages([history()])
+}
+
+/// A page of each post.
+pub fn history() -> Page {
     Page::new("history", "History")
         .icon("clock")
         .widgets([stats("about", "About", || async {
             let post = larakit::record::<Post>()?;
-            Ok(vec![Stat::new("Status", post.status)])
+            Ok(vec![
+                Stat::new("Status", post.status),
+                Stat::new("Created", post.created_at.strftime("%-d %b %Y").to_string()),
+            ])
         })])
         .actions([Action::new("remind", "Remind the author", |_: ()| async {
             let post = larakit::record::<Post>()?;
             Ok(format!("Reminded the author of {}.", post.title))
         })])
 }
-
-Resource::new("posts", "Posts", Post::query).record_pages([history()])
 ```
 
-The record is the one the address names, read as the screen reads it, so a visitor who can't see the record gets a 404.
-Outside a page of a record, <!-- go -->`Record` is nil<!-- /go --><!-- rust -->`record` is a 404<!-- /rust -->. That
-includes the <!-- go -->`Authorize`<!-- /go --><!-- rust -->`authorize`<!-- /rust --> check on a button, which runs without a record when the panel lists
-the buttons. A page of a record has no form; its name can't be `edit` or `new`.
+Each row of the posts table has "History" in its ⋮ menu. It opens `/admin/posts/7/history` for post 7, with the
+post's status and date, and a "Remind the author" button.
 
-The visitor needs to see the screen, and the permission `{screen}.page.{name}`, here `posts.page.history`. Each button
-has one too: `posts.page.history.action.remind`.
-
-## A plugin's page
-
-A plugin's page belongs to a [plugin](../plugins.md), because the plugin is what brings browser code into the panel.
-The plugin can live inside your application; it does not have to be a package of its own. Larakit draws the title,
-the loading state and errors around it, and checks who may open it.
-
-### Start one
-
-The quickest way is to let the command make a plugin with an example page, and change it:
-
+The widgets and buttons read the record with <!-- go -->`larakit.Record`<!-- /go --><!-- rust -->`larakit::record`<!-- /rust -->. The
+record is the one the address names, read as the screen reads it, so a visitor who can't see the record gets a 404.
 <!-- go -->
-```bash
-npx larakit plugin new reports --lang go
-```
+Outside a page of a record, `Record` is nil. That includes the `Authorize` check on a button, which runs without a
+record when the panel lists the buttons.
 <!-- /go -->
 <!-- rust -->
-```bash
-npx larakit plugin new reports --lang rust
-```
+Outside a page of a record, `record` is a 404. That includes the `authorize` check on a button, which runs without a
+record when the panel lists the buttons.
 <!-- /rust -->
 
-That creates `larakit-reports` with a column, a field, a widget and a page; delete what you don't need.
-[The command line](../cli.md#plugin-new) has the options. The rest of this page builds a page by hand, inside the
-application.
-
-### A page by hand
-
-A plugin with one page has three parts: its `larakit.json`, a script, and the server code. Here is a page that counts
-the blog's posts, in a `reports` folder of the application.
-
-#### `larakit.json`
-
-The manifest names the plugin and lists its pages. Every name in `pages` needs a page in the server code and a
-component in the script.
-
-<!-- go -->
-```json
-{
-  "id": "reports",
-  "name": "Reports",
-  "version": "1.0.0",
-  "protocol": 1,
-  "languages": ["go"],
-  "script": "plugin.js",
-  "pages": ["posts"]
-}
-```
-<!-- /go -->
-<!-- rust -->
-```json
-{
-  "id": "reports",
-  "name": "Reports",
-  "version": "1.0.0",
-  "protocol": 1,
-  "languages": ["rust"],
-  "script": "plugin.js",
-  "pages": ["posts"]
-}
-```
-<!-- /rust -->
-
-#### `assets/plugin.js`
-
-The script is a JavaScript module with no build step. Its default export is called once, with the panel's `React`
-and a `page` function that adds a page component.
-
-```js
-export default function ({ React, page }) {
-  const h = React.createElement;
-  page('posts', ({ data, reload }) => h('div', null,
-    h('p', null, `${data.drafts} drafts, ${data.published} published.`),
-    h('button', { className: 'btn', onClick: reload }, 'Count again')));
-}
-```
-
-The component gets:
-
-| Name | What it is |
-|---|---|
-| `data` | What the server code answered, a JSON object |
-| `reload()` | Loads `data` again |
-| `path` | The rest of the address after the page, such as `42` in `#/reports/posts/42`. Empty without one |
-| `href(path)` | A link to the page with that path, such as `href('42')`. `href()` is the page's own address |
-
-The page lives at `#/{plugin}/{page}`, here `#/reports/posts`. The component starts anew when the path changes.
-`path` is as it is in the address, so encode what you put in.
-
-#### The server code
-
-<!-- go -->
-`NewPage` takes the page's name from `larakit.json` and a label for the menu. `Load` is the function that loads its
-data. It runs each time the page is opened, and on `reload()`.
-<!-- /go -->
-<!-- rust -->
-`Page::new` takes the page's name from `larakit.json` and a label for the menu. `.load(...)` is the function that
-loads its data. It runs each time the page is opened, and on `reload()`.
-<!-- /rust -->
-
-```go
-// Package reports adds a page about posts to the panel.
-package reports
-
-import (
-	"context"
-	"embed"
-	"io/fs"
-
-	larakit "github.com/larakitdev/larakit-go"
-	"go.laravel.com/auth"
-	"go.laravel.com/model"
-
-	"app/models"
-)
-
-//go:embed larakit.json
-var manifest []byte
-
-//go:embed assets
-var assets embed.FS
-
-func Plugin() *larakit.Plugin {
-	files, err := fs.Sub(assets, "assets")
-	if err != nil {
-		panic(err)
-	}
-	return &larakit.Plugin{
-		Manifest: manifest,
-		Files:    files,
-		Pages: []*larakit.Page{
-			larakit.NewPage("posts", "Post report").Load(func(ctx context.Context) (map[string]any, error) {
-				drafts, err := model.Query[models.Post]().WhereEq("status", "draft").Count(ctx)
-				if err != nil {
-					return nil, err
-				}
-				published, err := model.Query[models.Post]().WhereEq("status", "published").Count(ctx)
-				return map[string]any{"drafts": drafts, "published": published}, err
-			}).Icon("chart").Group("Blog").Allow(func(ctx context.Context) bool {
-				return auth.ID(ctx) == "1"
-			}),
-		},
-	}
-}
-```
-
-```rust
-use larakit::{Page, Plugin};
-use serde_json::json;
-
-use crate::models::Post;
-
-pub fn plugin() -> Plugin {
-    Plugin::new(include_str!("larakit.json"))
-        .files(laravel::embed!("src/reports/assets"))
-        .page(
-            Page::new("posts", "Post report").load(|| async {
-                let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
-                let published = Post::query().filter(Post::status.eq("published")).count().await?;
-                Ok(json!({ "drafts": drafts, "published": published }))
-            })
-            .icon("chart")
-            .group("Blog")
-            .allow(|request| larakit::user_id(request) == Some("1")),
-        )
-}
-```
-
-<!-- go -->
-`Files` is the folder that holds the files the manifest names. `languages` in `larakit.json` must list the language
-of your application.
-
-| Method | What it does |
-|---|---|
-| `NewPage(name, label)` | The page. `name` is in `pages` of `larakit.json` |
-| `.Load(load)` | Loads the data that the component gets |
-| `.Icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
-| `.Group(heading)` | Puts it below a heading in the menu |
-| `.Allow(check)` | Who may open it. The default is everyone in the panel |
-
-`load` gets the request's context, so it can ask who is signed in or read the active tenant.
-<!-- /go -->
-<!-- rust -->
-The code is in `src/reports/mod.rs`, next to `larakit.json` and `assets`. `include_str!` reads a path from the source
-file's folder, and `laravel::embed!` a path from the crate's root. `languages` in `larakit.json` must list the
-language of your application.
-
-| Method | What it does |
-|---|---|
-| `Page::new(name, label)` | The page. `name` is in `pages` of `larakit.json` |
-| `.load(load)` | Loads the data that the component gets |
-| `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
-| `.group(heading)` | Puts it below a heading in the menu |
-| `.allow(check)` | Who may open it. The default is everyone in the panel |
-
-`load` takes no arguments; use `.load_with_request(|request| async move { ... })` when your loader needs `&Request`,
-such as to ask who is signed in or read the active tenant.
-<!-- /rust -->
-
-#### Add it to the panel
-
-```go
-Plugins: []*larakit.Plugin{reports.Plugin()},
-```
-
-```rust
-.plugin(crate::reports::plugin())
-```
-
-The page is in the menu after the screens and the pages of the panel. With <!-- go -->`.Group("Blog")`<!-- /go --><!-- rust -->`.group("Blog")`<!-- /rust --> it sits under the same heading as the blog's
-screens. See [Navigation](navigation.md#order) for the order of the menu.
-
-### Who may open a plugin's page
-
-As with a page of the panel, it is left out of the menu, and its data answers 403. Two things decide:
-
-- <!-- go -->`Allow`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust --> on the page.
-- The permission `page.{plugin}/{page}`, here `page.reports/posts`, when the panel uses `Can` or roles. See
-  [Permissions](../permissions.md).
-
-Both must agree. The check covers the page and its data only. If the plugin adds routes of its own, such as for a
-button that saves something, those routes must check for themselves.
-
-### Asking the server more
-
-A page often needs more than the data it opens with, such as a button that does something. The plugin can add routes
-below `{path}/api/plugins/{id}`, and the script calls them with `api`, which sends the CSRF token. Only people allowed
-into the panel can reach these routes. [Plugins](../plugins.md) explains routes, `api` and the rest of what a plugin
-can bring.
-
-### Testing it
-
-```bash
-npx larakit plugin test reports
-```
-
-The command checks the manifest and that the script adds the page it lists, then draws the page in a real browser,
-light and dark.
-<!-- go -->
-Then it runs the tests: a plugin inside your application has no `go.mod` of its own, so the command uses the
-application's, and tests the plugin's folder.
-<!-- /go -->
-<!-- rust -->
-Then it runs the tests: a plugin inside your application has no `Cargo.toml` of its own, so the command uses the
-application's, and tests the whole crate.
-<!-- /rust -->
-Give the command data to draw in `larakit.test.json`, next to `larakit.json`:
-
-```json
-{
-  "pages": {
-    "posts": [{ "data": { "drafts": 3, "published": 12 }, "path": "" }]
-  }
-}
-```
-
-Call <!-- go -->`Plugin().Check()`<!-- /go --><!-- rust -->`plugin().check()`<!-- /rust --> in a test, so the panel's own checks
-run on the plugin too. [The command line](../cli.md#plugin-test) has the options.
+A page of a record has no form, and its name can't be `edit` or `new`. The visitor needs to see the screen, and the
+permission `{screen}.page.{name}`, here `posts.page.history`. Each button has one too:
+`posts.page.history.action.remind`.

@@ -180,6 +180,25 @@ impl<M, L> Group<M, L> {
         self.with("badgeColor", color)
     }
 
+    /// Draws this group with the application's own React component instead of Larakit's:
+    /// `.component("OrderSection")` is `resources/js/larakit/components/OrderSection.tsx`. The component gets the
+    /// heading, the group's fields as `children`, [`props`](Self::props) as `data`, and Larakit's drawing as
+    /// `Default`. `larakit:doctor` checks that the file is there.
+    pub fn component(self, name: &'static str) -> Self {
+        self.with("component", name)
+    }
+
+    /// Data for the group's [`component`](Self::component), which gets it as `data`: anything that serializes
+    /// to a JSON object, such as `json!({ "image": "/images/order.svg" })` or a struct.
+    pub fn props(self, data: impl serde::Serialize) -> Self {
+        self.with("props", crate::custom::props(data))
+    }
+
+    /// The group's `data-key` in the page, for CSS and tests, such as `orders.header`.
+    pub fn part_key(self, key: &'static str) -> Self {
+        self.with("partKey", key)
+    }
+
     /// Allows users to jump to any step in a [`wizard`].
     pub fn skippable(self) -> Self {
         self.with("skippable", true)
@@ -228,6 +247,18 @@ impl<M, L> Group<M, L> {
                 "larakit: {name}: only a section can close, be aside or compact"
             ));
         }
+        let text = |key: &str| {
+            self.set
+                .get(key)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+        };
+        crate::custom::check(
+            &name,
+            text("component"),
+            self.set.get("props"),
+            text("partKey"),
+        )?;
         if self.set.contains_key("skippable") && self.kind != "wizard" {
             return Err(format!("larakit: {name}: only a wizard can be skippable"));
         }
@@ -307,6 +338,20 @@ impl Place {
                     out.push(*icon);
                 }
                 out.extend(Self::icons(items));
+            }
+        }
+        out
+    }
+
+    /// The application's components that the groups name with `.component(...)`.
+    pub fn components(list: &[Self]) -> Vec<String> {
+        let mut out = Vec::new();
+        for place in list {
+            if let Self::Group { set, items, .. } = place {
+                if let Some(name) = set.get("component").and_then(Value::as_str) {
+                    out.push(name.to_owned());
+                }
+                out.extend(Self::components(items));
             }
         }
         out
@@ -397,4 +442,59 @@ pub(crate) fn check<M>(name: &str, fields: &[Field<M>], places: &[Place]) -> Res
         }
     }
     Place::check(places, &keys)
+}
+
+#[cfg(test)]
+mod component_tests {
+    use super::*;
+
+    fn section_of(heading: &'static str) -> Group<()> {
+        section::<(), Item<()>, Item<()>>(heading, [])
+    }
+
+    /// Any group can be drawn by the application's own component, which gets props as data.
+    #[test]
+    fn a_group_names_its_component() {
+        #[derive(serde::Serialize)]
+        struct Look {
+            image: &'static str,
+        }
+        let mut fields = Vec::new();
+        let places = layout(
+            vec![Item::Group(
+                section_of("Team")
+                    .component("teams/Header")
+                    .props(Look { image: "/a.svg" })
+                    .part_key("teams.header"),
+            )],
+            &mut fields,
+        );
+        let defined = Place::define(&places);
+        assert_eq!(defined[0]["component"], "teams/Header");
+        assert_eq!(defined[0]["props"], json!({ "image": "/a.svg" }));
+        assert_eq!(defined[0]["partKey"], "teams.header");
+        assert_eq!(Place::components(&places), ["teams/Header"]);
+        assert!(
+            fieldset::<(), Item<()>, Item<()>>("F", [])
+                .component("A")
+                .check()
+                .is_ok()
+        );
+
+        for (group, want) in [
+            (section_of("S").component("../secret"), "is not a path"),
+            (section_of("S").component("a b"), "is not a path"),
+            (
+                section_of("S").component("A").props([1, 2]),
+                "props are a JSON object",
+            ),
+            (section_of("S").part_key("a b"), "letters, digits"),
+        ] {
+            let err = group.check().unwrap_err();
+            assert!(err.contains(want), "{err} does not say {want}");
+        }
+        for ok in ["OrderSection", "orders/Header", "my-thing_2"] {
+            assert!(crate::custom::component_name(ok), "{ok}");
+        }
+    }
 }

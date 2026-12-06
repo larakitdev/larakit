@@ -2,6 +2,8 @@
 name = "larakit-@@ID@@"
 version = "0.0.1"
 edition = "2024"
+# The ui folder goes with the crate: the application copies it from here.
+include = ["src/**", "ui/**", "larakit.json", "README.md"]
 
 [dependencies]
 larakit = @@RUST_LARAKIT@@

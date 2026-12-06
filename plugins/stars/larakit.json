@@ -1,15 +1,15 @@
 {
   "id": "stars",
   "name": "Stars",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "protocol": 1,
   "languages": ["go", "rust"],
-  "script": "plugin.js",
-  "style": "plugin.css",
+  "ui": "ui",
   "columns": ["stars"],
   "fields": ["stars"],
   "widgets": ["average"],
   "pages": ["ratings"],
   "bars": ["ratings"],
+  "replaces": ["empty"],
   "permissions": ["Reads the ratings of posts"]
 }

@@ -5,14 +5,23 @@ description: What Larakit is, how it works, and what it needs.
 
 # Introduction
 
-Larakit gives a Laravel application an admin panel. You describe screens in code: a table of records, a form to
-change them, buttons that act on them and a dashboard. Larakit serves them with a React UI that is built into the
-package. Today it works with [Laravel Go](https://laravel.com/go) and [Laravel Rust](https://laravel.com/rust).
+<!-- go -->
+Larakit gives a [Laravel Go](https://laravel.com/go) application an admin panel. You describe its screens in Go: a
+table of records, a form to change them, buttons that act on them and a dashboard. Larakit turns them into pages, and
+your application's own React frontend draws them.
+<!-- /go -->
+<!-- rust -->
+Larakit gives a [Laravel Rust](https://laravel.com/rust) application an admin panel. You describe its screens in
+Rust: a table of records, a form to change them, buttons that act on them and a dashboard. Larakit turns them into
+pages, and your application's own React frontend draws them.
+<!-- /rust -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/dashboard-dark.png">
   <img alt="A Larakit dashboard with stats, a line chart, bars, columns and a doughnut" src="../images/dashboard.png">
 </picture>
+
+You can try it in the [live demo](https://demo.larakit.com) before you install anything.
 
 > [!NOTE]
 > Larakit is in beta. Until 1.0, a minor version may still change the API. The [changelog](../../CHANGELOG.md) says
@@ -20,20 +29,20 @@ package. Today it works with [Laravel Go](https://laravel.com/go) and [Laravel R
 
 ## How it works
 
-- **Code describes screens.** A screen is one model, such as `Post`. You list its columns, filters, form fields and
-  actions in <!-- go -->Go<!-- /go --><!-- rust -->Rust<!-- /rust -->. There are no templates to write.
-- **One JSON protocol.** The panel tells the browser what to show as JSON, and the browser sends the changes back.
-  The [protocol](../../protocol/README.md) is the same for every language, and shared tests check that Go and Rust
-  answer the same way.
-- **The UI is built in.** The React UI comes inside the <!-- go -->Go module<!-- /go --><!-- rust -->Rust crate<!-- /rust -->. Your project needs no Node, no
-  `npm install` and no build step. The browser loads the panel from your own server.
-- **The same UI in every language.** Because Go and Rust speak the same protocol, they get the same tables, forms,
-  themes and plugins. A plugin written once works in both.
-- **The server decides.** Every rule runs on the server, for every request. The UI only hides what the server would
-  refuse anyway.
+- **Code describes screens.** A screen is one model, such as `Post`. In the panel file you list its columns,
+  filters, form fields and actions. There are no templates to write.
+- **The server sends Inertia pages.** Each screen has its own address, such as `/admin/posts` or
+  `/admin/posts/7/edit`. The panel answers it with an [Inertia](https://inertiajs.com) page: the name of a page
+  component and the data to show.
+- **Your frontend draws them.** The npm packages `@larakit/core` and `@larakit/react` hold the components. Your
+  application's Vite build bundles them with the rest of its React code, so the panel is part of your app's
+  frontend: it uses your Tailwind setup, can use your own components, and can be rendered on the server (SSR) like
+  your other Inertia pages. See [The frontend](../panel/frontend.md).
+- **The server decides.** Every rule runs on the server, for every request: who may enter, who may see a screen,
+  which actions they may run, what a form accepts. The browser only hides what the server would refuse anyway.
 
-A panel is a <!-- go -->Laravel package<!-- /go --><!-- rust -->service provider<!-- /rust -->. It adds its routes under its own path, such as
-`/admin`, and uses your application's database, models, validation and sign-in.
+The panel is added to your application like any other <!-- go -->package<!-- /go --><!-- rust -->service provider<!-- /rust -->. It adds its routes
+under its own path, such as `/admin`, and uses your application's database, models, validation, session and sign-in.
 
 ## What's in the box
 
@@ -42,36 +51,41 @@ A panel is a <!-- go -->Laravel package<!-- /go --><!-- rust -->service provider
 - **Forms** with text, numbers, selects with search, many-to-many, checkboxes, toggles, dates, file and image uploads,
   sections, tabs and grids. Your validation rules run on the server.
 - **Actions** for one record, for many, or above the table, with a confirmation or a small form of their own.
-- **Dashboards** with stats, five kinds of charts, lists and a date filter.
+- **Dashboards** with stats, charts, lists and a date filter.
 - **A topbar** with global search (⌘K or Ctrl+K), a user menu, links and a bell for notifications.
-- **Eight themes**, light and dark mode, your own colors and CSS, and a menu at the side or on top.
+- **Sign-in pages** of its own, with password reset and a profile page, or your application's own sign-in.
+- **Themes**, light and dark mode, your own colors and CSS, a menu at the side or on top, and any part of the layout
+  drawn by a component of your own.
 - **Permissions** in code, by name, or as roles kept in the database.
-- **Plugins** that add columns, fields, widgets, pages and themes, for Go and Rust at once.
-- **Safe defaults:** CSRF, a strict Content Security Policy, no framing, and a panel without an access rule refuses
+- **Plugins** that add columns, fields, widgets, pages and themes.
+- **Safe defaults:** CSRF, no framing, security headers on every answer, and a panel without an access rule refuses
   to start. See [Security](../security.md).
-
-You can try all of it in the [live demo](https://demo.larakit.com).
 
 ## What it needs
 
 <!-- go -->
 | | Version |
 |---|---|
-| Go | 1.27.4 or later (it fixes a crash in `net/http`, GO-2026-6859), with go.laravel.com v0.2 |
-| Databases | SQLite, PostgreSQL and MySQL, all tested |
-| The `larakit` command | Node.js 20.11 or later, only on your machine, never in the project |
+| Go | 1.27.4 or later (it fixes a crash in `net/http`, GO-2026-6859) |
+| Laravel Go | go.laravel.com v0.2 |
+| Node.js | 20.11 or later, for the `npx larakit` command and the app's Vite build |
+| Databases | SQLite, PostgreSQL and MySQL |
 <!-- /go -->
 <!-- rust -->
 | | Version |
 |---|---|
-| Rust | 1.99 or later, with laravel-rust 0.2 |
-| Databases | SQLite, PostgreSQL and MySQL, all tested |
-| The `larakit` command | Node.js 20.11 or later, only on your machine, never in the project |
+| Rust | 1.99 or later |
+| Laravel Rust | laravel-rust 0.2 |
+| Node.js | 20.11 or later, for the `npx larakit` command and the app's Vite build |
+| Databases | SQLite, PostgreSQL and MySQL |
 <!-- /rust -->
 
-Node is only needed to run `npx larakit` on your own computer. Your server never runs it.
+The application needs the React frontend that `laravel new` makes: Inertia, React, Tailwind and Vite. Like any
+Inertia app, it builds its frontend with `npm run build` before it goes to production. The server itself doesn't run
+Node, unless you turn on server-side rendering.
 
 ## Next
 
 - [Installation](installation.md): add a panel to your project.
-- [Your first screen](first-screen.md): build a list of blog posts, step by step.
+- [Your first screen](first-screen.md): build a screen for blog posts, step by step.
+- [Upgrading from 0.4](upgrading.md): move a project that uses Larakit 0.4.

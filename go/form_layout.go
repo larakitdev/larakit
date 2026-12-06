@@ -3,6 +3,7 @@ package larakit
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 )
 
@@ -18,22 +19,25 @@ type Item interface{ item() }
 
 // Group arranges fields. [Section], [Fieldset], [Grid], [Tabs], [Wizard] and [Callout] make one.
 type Group struct {
-	Type        string      `json:"type"`
-	Heading     string      `json:"heading,omitzero"`
-	Text        string      `json:"description,omitzero"`
-	Symbol      string      `json:"icon,omitempty"`
-	Tone        string      `json:"color,omitempty"`
-	BadgeText   string      `json:"badge,omitempty"`
-	BadgeTone   string      `json:"badgeColor,omitempty"`
-	Grid        int         `json:"columns,omitzero"`
-	Width       int         `json:"span,omitzero"`
-	CanCollapse bool        `json:"collapsible,omitzero"`
-	StartClosed bool        `json:"collapsed,omitzero"`
-	IsAside     bool        `json:"aside,omitzero"`
-	IsCompact   bool        `json:"compact,omitzero"`
-	CanSkip     bool        `json:"skippable,omitzero"`
-	Visible     []Condition `json:"visibleWhen,omitempty"`
-	Items       []any       `json:"items"`
+	Type        string         `json:"type"`
+	Heading     string         `json:"heading,omitzero"`
+	Text        string         `json:"description,omitzero"`
+	Symbol      string         `json:"icon,omitempty"`
+	Tone        string         `json:"color,omitempty"`
+	BadgeText   string         `json:"badge,omitempty"`
+	BadgeTone   string         `json:"badgeColor,omitempty"`
+	Grid        int            `json:"columns,omitzero"`
+	Width       int            `json:"span,omitzero"`
+	CanCollapse bool           `json:"collapsible,omitzero"`
+	StartClosed bool           `json:"collapsed,omitzero"`
+	IsAside     bool           `json:"aside,omitzero"`
+	IsCompact   bool           `json:"compact,omitzero"`
+	CanSkip     bool           `json:"skippable,omitzero"`
+	Visible     []Condition    `json:"visibleWhen,omitempty"`
+	Comp        string         `json:"component,omitempty"`
+	Data        map[string]any `json:"props,omitempty"`
+	PartName    string         `json:"partKey,omitempty"`
+	Items       []any          `json:"items"`
 	items       []Item
 }
 
@@ -103,6 +107,18 @@ func (g Group) Badge(text string) Group { g.BadgeText = text; return g }
 // BadgeColor sets the tone of the badge.
 func (g Group) BadgeColor(tone string) Group { g.BadgeTone = tone; return g }
 
+// Component draws the group with the application's own React component instead of Larakit's:
+// Component("OrderSection") is resources/js/larakit/components/OrderSection.tsx. The component gets the heading,
+// the group's fields as children, [Group.Props] as data, and Larakit's drawing as Default. larakit:doctor checks
+// that the file is there.
+func (g Group) Component(name string) Group { g.Comp = name; return g }
+
+// Props is data for the group's [Group.Component], which gets it as data.
+func (g Group) Props(data map[string]any) Group { g.Data = maps.Clone(data); return g }
+
+// PartKey is the group's data-key in the page, for CSS and tests, such as "orders.header".
+func (g Group) PartKey(key string) Group { g.PartName = key; return g }
+
 // Skippable lets users jump to any step of a [Wizard].
 func (g Group) Skippable() Group { g.CanSkip = true; return g }
 
@@ -137,6 +153,20 @@ func (g Group) VisibleWhen(field string, values ...string) Group {
 func (g Group) HiddenWhen(field string, values ...string) Group {
 	g.Visible = append(slices.Clone(g.Visible), Condition{Field: field, Values: values, Not: true})
 	return g
+}
+
+// components gives the application's components that the groups name with Component.
+func components(items []Item) []string {
+	var out []string
+	for _, it := range items {
+		if g, ok := it.(Group); ok {
+			if g.Comp != "" {
+				out = append(out, g.Comp)
+			}
+			out = append(out, components(g.items)...)
+		}
+	}
+	return out
 }
 
 // layout gives the fields in order, and where each of them is.
@@ -180,6 +210,7 @@ func checkGroupLook(it Group, keys map[string]bool) error {
 	if it.Text != "" && it.Type != "section" && it.Type != "callout" && it.Type != "step" {
 		errs = append(errs, fmt.Errorf("larakit: %s: only a section, callout or step can have a description", name))
 	}
+	errs = append(errs, checkCustom(name, it.Comp, it.PartName))
 	if it.CanSkip && it.Type != "wizard" {
 		errs = append(errs, fmt.Errorf("larakit: %s: only a wizard can be skippable", name))
 	}
@@ -264,6 +295,28 @@ func (s *Resource[T]) checkForm() error {
 		errs = append(errs, fmt.Errorf("larakit: %s: there is no form width %s", s.name, s.formWidth))
 	}
 	return errors.Join(append(errs, checkLayout(s.items, keys, ""))...)
+}
+
+func (s *Resource[T]) components() []string {
+	out := components(s.items)
+	for _, c := range s.columns {
+		out = append(out, c.Comp)
+	}
+	for _, f := range s.fields {
+		out = append(out, f.Comp)
+	}
+	for _, a := range s.actions {
+		out = append(out, a.Comp)
+	}
+	for _, a := range s.headers {
+		out = append(out, a.Comp)
+	}
+	for _, a := range s.bulkActions {
+		out = append(out, a.Comp)
+	}
+	out = slices.DeleteFunc(out, func(name string) bool { return name == "" })
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func (s *Resource[T]) formLayout() map[string]any {

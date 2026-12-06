@@ -1,0 +1,284 @@
+{
+ "description": "The headers of the panel's answers (LA-314). apps: the test app with Inertia's middleware and a route GET /outside/missing (404) outside the panel: plain (no CSP), csp (the panel's CSP option is the policy below), errorPage (csp, and the application's inertia middleware has ErrorPage \"Error\"), closed (csp, access refuses everyone, login at /login), guest (csp, the panel's own sign-in pages, moved to /sign-in, access lets in the signed-in). request: inertia (X-Inertia, Accept text/html), page (Accept text/html) or json (Accept application/json). Every case with panel: true carries every header of panel. Outside the panel (panel: false) the framework may add headers of its own (Go's and Rust's frameworks send X-Frame-Options: SAMEORIGIN and nosniff to everything, and keep a value already set; Larakit's DENY is set first), so those cases only list what Larakit must not add, in absent. headers: more headers with their exact values; absent: headers the answer must not have. Rules: Larakit sends no Content-Security-Policy unless the panel has one, and then on every answer of the panel; the other headers are on every answer of the panel (its path, everything under it, and its own sign-in page), whoever drew it; Cache-Control: no-store on {p}/api/; a header the answer already has is kept.",
+ "csp": "default-src 'self'; frame-ancestors 'none'",
+ "panel": {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "same-origin",
+  "X-Robots-Tag": "noindex"
+ },
+ "cases": [
+  {
+   "name": "the dashboard as a whole page",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/admin",
+   "request": "page",
+   "status": 200,
+   "panel": true,
+   "absent": [
+    "Content-Security-Policy"
+   ]
+  },
+  {
+   "name": "a screen as an Inertia visit",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/admin/posts",
+   "request": "inertia",
+   "status": 200,
+   "panel": true,
+   "absent": [
+    "Content-Security-Policy"
+   ]
+  },
+  {
+   "name": "the JSON API",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/admin/api/posts",
+   "request": "json",
+   "status": 200,
+   "panel": true,
+   "headers": {
+    "Cache-Control": "no-store"
+   },
+   "absent": [
+    "Content-Security-Policy"
+   ]
+  },
+  {
+   "name": "a panel page that isn't there",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "inertia",
+   "status": 404,
+   "panel": true,
+   "absent": [
+    "Content-Security-Policy"
+   ]
+  },
+  {
+   "name": "a panel page that isn't there, as a whole page",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "page",
+   "status": 404,
+   "panel": true
+  },
+  {
+   "name": "an API address that isn't there",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/admin/api/nope",
+   "request": "json",
+   "status": 404,
+   "panel": true,
+   "headers": {
+    "Cache-Control": "no-store"
+   }
+  },
+  {
+   "name": "outside the panel the application decides",
+   "apps": [
+    "plain",
+    "csp"
+   ],
+   "method": "GET",
+   "path": "/outside/missing",
+   "request": "page",
+   "status": 404,
+   "panel": false,
+   "absent": [
+    "X-Robots-Tag",
+    "Content-Security-Policy"
+   ]
+  },
+  {
+   "name": "an address that only starts like the panel's is not the panel",
+   "apps": [
+    "plain"
+   ],
+   "method": "GET",
+   "path": "/administrators",
+   "request": "page",
+   "status": 404,
+   "panel": false,
+   "absent": [
+    "X-Robots-Tag",
+    "Content-Security-Policy"
+   ]
+  },
+  {
+   "name": "the dashboard with the panel's policy",
+   "apps": [
+    "csp"
+   ],
+   "method": "GET",
+   "path": "/admin",
+   "request": "page",
+   "status": 200,
+   "panel": true,
+   "headers": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "an Inertia visit with the panel's policy",
+   "apps": [
+    "csp"
+   ],
+   "method": "GET",
+   "path": "/admin/posts",
+   "request": "inertia",
+   "status": 200,
+   "panel": true,
+   "headers": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "the JSON API carries the policy too",
+   "apps": [
+    "csp"
+   ],
+   "method": "GET",
+   "path": "/admin/api/posts",
+   "request": "json",
+   "status": 200,
+   "panel": true,
+   "headers": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+    "Cache-Control": "no-store"
+   }
+  },
+  {
+   "name": "larakit/Error carries the policy",
+   "apps": [
+    "csp"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "inertia",
+   "status": 404,
+   "panel": true,
+   "headers": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "the application's own error page inside the panel",
+   "apps": [
+    "errorPage"
+   ],
+   "method": "GET",
+   "path": "/admin/nope",
+   "request": "page",
+   "status": 404,
+   "panel": true,
+   "headers": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "a guest is sent to the sign-in page",
+   "apps": [
+    "closed"
+   ],
+   "method": "GET",
+   "path": "/admin",
+   "request": "page",
+   "status": 302,
+   "panel": true,
+   "headers": {
+    "Location": "/login",
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "a guest's JSON request is told where to sign in",
+   "apps": [
+    "closed"
+   ],
+   "method": "GET",
+   "path": "/admin/api/posts",
+   "request": "json",
+   "status": 401,
+   "panel": true,
+   "headers": {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "the panel's own sign-in page, at an address of its own",
+   "apps": [
+    "guest"
+   ],
+   "method": "GET",
+   "path": "/sign-in",
+   "request": "page",
+   "status": 200,
+   "panel": true,
+   "headers": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "the panel's own sign-in page as an Inertia visit",
+   "apps": [
+    "guest"
+   ],
+   "method": "GET",
+   "path": "/sign-in",
+   "request": "inertia",
+   "status": 200,
+   "panel": true,
+   "headers": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "the forgotten-password page",
+   "apps": [
+    "guest"
+   ],
+   "method": "GET",
+   "path": "/admin/forgot-password",
+   "request": "page",
+   "status": 200,
+   "panel": true,
+   "headers": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "a guest of the panel with its own sign-in page",
+   "apps": [
+    "guest"
+   ],
+   "method": "GET",
+   "path": "/admin/posts",
+   "request": "page",
+   "status": 302,
+   "panel": true,
+   "headers": {
+    "Location": "/sign-in"
+   }
+  }
+ ]
+}

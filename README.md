@@ -28,10 +28,9 @@
 
 </p>
 
-Describe your screens in your project's language: tables, forms, actions, infolists, and dashboards. Larakit serves them
-with a polished React UI built into the package, so your project needs no Node and no build step.
-Every language speaks one JSON protocol, so each gets the same UI, the same themes, and the same plugins.
-Today that is [Laravel Go](https://laravel.com/go) and [Laravel Rust](https://laravel.com/rust).
+Larakit adds an admin panel to a [Laravel Go](https://laravel.com/go) or [Laravel Rust](https://laravel.com/rust)
+application. You describe tables, forms, actions and dashboards in your server code. Larakit sends them as Inertia
+pages, and your application's own React frontend draws them with the `@larakit/react` package, on the server too.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
@@ -43,149 +42,188 @@ changed.
 
 ## Quickstart
 
-### 1. Install Larakit
-
-In a Laravel Go or Laravel Rust project:
+In a new Laravel Go or Laravel Rust project:
 
 ```bash
 npx larakit install
 ```
 
-It detects your project's language, sets up the panel at `/admin`, optionally adds database-backed roles and a user
-menu, shows every file it will touch, and asks before writing. See the
-[installation guide](docs/getting-started/installation.md).
+It asks three questions (the panel's address, roles, the first admin), adds the panel and its pages to your
+frontend, builds the application and creates the first admin. Start your application and open `/admin`.
 
-Add who signs in, and check the setup:
+Coming from Larakit 0.4? `npx larakit upgrade` moves your application to 0.5 and lists what is left to do by hand.
 
-```bash
-npx larakit make user
-npx larakit doctor
-```
+## A screen in code
 
-### 2. Scaffold resources, pages, and widgets
-
-```bash
-npx larakit make resource Post
-npx larakit make page Settings
-npx larakit make widget Overview
-```
-
-Each command generates a starter file in `admin/` (Go) or `src/admin/` (Rust) ready to register in your panel.
-Follow [your first screen](docs/getting-started/first-screen.md) for a step-by-step walkthrough.
-
-### 3. Extend natively with zero JavaScript
-
-Add styled topbar links (`Link`), server-backed `TopbarActions`, and declarative `RenderHook` items across 22 shell
-and screen slots directly from Go or Rust — no JS files and no core component overrides needed:
+A panel with a dashboard and a screen of blog posts: a searchable table, a filter, a form and a "Publish" button.
 
 ```go
-panel := &larakit.Panel{
-	Name:   "Admin",
-	Path:   "/admin",
-	Access: func(r *web.Request) bool { return auth.Check(r) },
-	Links: []larakit.Link{
-		{
-			Label: "Docs", Href: "https://larakit.com", Icon: "book",
-			Color: "indigo", Variant: "soft", Size: "sm",
-			Badge: "v1", BadgeColor: "success",
-		},
-	},
-	TopbarActions: []action.Action[larakit.None]{
-		larakit.HeaderAction("sync", "Sync", func(ctx context.Context) (string, error) {
-			return "Synced.", nil
-		}).Icon("refresh").Color("primary").Soft().Size("sm"),
-	},
-}
-panel.RenderHook("content.start",
-	larakit.HookBanner("Maintenance").
-		Description("Read-only mode starts at 02:00 UTC.").
-		Icon("warning").Color("warning"),
+// admin/admin.go
+package admin
+
+import (
+	"context"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"github.com/larakitdev/larakit-go/action"
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
 )
+
+// Panel is the admin panel at /admin.
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name: "Admin",
+		Path: "/admin",
+		// Only people who are logged in may enter.
+		Access:  func(r *web.Request) bool { return auth.Check(r) },
+		Auth:    larakit.Auth[models.User](),
+		Screens: []larakit.Screen{Posts()},
+		Dashboard: []*larakit.Widget{
+			larakit.Stats("overview", "Overview", func(ctx context.Context) ([]larakit.Stat, error) {
+				posts, err := model.Query[models.Post]().Count(ctx)
+				return []larakit.Stat{{Label: "Posts", Value: posts, Icon: "file", Screen: "posts"}}, err
+			}),
+		},
+	}
+}
+
+// Posts is the screen of blog posts: a table, a filter, a form and a button.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").Icon("file").GloballySearchable().
+		Columns(
+			larakit.Text("title", "Title").Sortable().Searchable(),
+			larakit.Text("user.name", "Author"),
+			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.Text("created_at", "Created").DateTime().Sortable(),
+		).
+		DefaultSort("-created_at").
+		Filters(
+			larakit.SelectFilter[models.Post]("status", "Status",
+				larakit.Choice{Value: "draft", Label: "Draft"}, larakit.Choice{Value: "published", Label: "Published"}),
+		).
+		Form(func(in models.PostInput, p *models.Post) { p.Title, p.Status, p.UserID = in.Title, in.Status, in.UserID },
+			larakit.TextInput("title", "Title").Required(),
+			larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
+		).
+		Actions(
+			action.New("publish", "Publish", func(ctx context.Context, p *models.Post) (string, error) {
+				p.Status = "published"
+				return "Published.", model.Save(ctx, p)
+			}).Icon("send").Authorize(func(_ context.Context, p *models.Post) bool { return p.Status == "draft" }),
+		)
+}
 ```
 
 ```rust
-let panel = Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-    .links([
-        Link::new("Docs", "https://larakit.com")
-            .icon("book").color("indigo").soft().size("sm")
-            .badge("v1").badge_color("success"),
-    ])
-    .topbar_action(
-        Action::new("sync", "Sync", |_: ()| async { Ok("Synced.".to_owned()) })
-            .icon("refresh").color("primary").soft().size("sm"),
-    )
-    .render_hook(
-        "content.start",
-        HookItem::banner("Maintenance")
-            .description("Read-only mode starts at 02:00 UTC.")
-            .icon("warning").color("warning"),
-    );
+// src/admin.rs
+use larakit::action::Action;
+use larakit::{
+    Choice, Panel, Resource, Stat, badge, items, select, select_filter, select_from, stats, text,
+    text_input,
+};
+use laravel::model::{create, update};
+
+use crate::models::{Post, PostInput, User};
+
+/// The admin panel at /admin.
+pub fn panel() -> Panel {
+    // Only people who are logged in may enter.
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+        .auth(larakit::auth::<User>())
+        .screen(posts())
+        .dashboard([stats("overview", "Overview", || async {
+            let posts = Post::query().count().await?;
+            Ok(vec![Stat::new("Posts", posts).icon("file").screen("posts")])
+        })])
+}
+
+/// The screen of blog posts: a table, a filter, a form and a button.
+pub fn posts() -> Resource<Post> {
+    Resource::new("posts", "Posts", || Post::query().with(Post::user))
+        .icon("file")
+        .globally_searchable()
+        .columns([
+            text("title", "Title", |p: &Post| p.title.clone())
+                .sortable(Post::title)
+                .searchable(Post::title),
+            text("user.name", "Author", |p: &Post| p.user.name.clone()),
+            badge("status", "Status", |p: &Post| p.status.clone())
+                .colors([("draft", "warning"), ("published", "success")]),
+            text("created_at", "Created", |p: &Post| p.created_at.to_string())
+                .date_time()
+                .sortable(Post::created_at),
+        ])
+        .default_sort("-created_at")
+        .filters([select_filter(
+            "status",
+            "Status",
+            Post::status,
+            [
+                Choice::new("draft", "Draft"),
+                Choice::new("published", "Published"),
+            ],
+        )])
+        .form(
+            items![
+                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
+                select("status", "Status", &["draft", "published"], |p: &Post| p
+                    .status
+                    .clone())
+                .default_value("draft"),
+                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                    .required(),
+            ],
+            |input: PostInput| async move {
+                create!(Post {
+                    title: input.title,
+                    status: input.status,
+                    user_id: input.user_id
+                })
+                .await
+            },
+            |mut post: Post, input: PostInput| async move {
+                update!(post {
+                    title: input.title,
+                    status: input.status,
+                    user_id: input.user_id
+                })
+                .await?;
+                Ok(post)
+            },
+        )
+        .actions([Action::new("publish", "Publish", |mut post: Post| async move {
+            update!(post {
+                status: "published".to_string()
+            })
+            .await?;
+            Ok("Published.".to_string())
+        })
+        .icon("send")
+        .authorize(|_, post: &Post| post.status == "draft")])
+}
 ```
 
-See [Topbar & Render Hooks](docs/panel/hooks.md) for all 22 hook slots, permissions, and plugin hooks.
+
+The [documentation](https://larakit.com/docs) shows every page once for Go and once for Rust: installation, your
+first screen, forms, actions, dashboards, roles, themes, layout parts, plugins and the command line.
 
 ## What's inside
 
-- **Button & Action System:** 12 semantic colors × 5 variants (`solid`, `soft`, `outline`, `ghost`, `link`), 4 sizes,
-  `IconOnly`, `ToggleButtons`, row/bulk/header/page/topbar/hook [actions](docs/resources/actions.md), `Confirm`,
-  `Ask` forms, `SlideOver` drawers, and customizable modal widths and labels.
-- **Forms & 20+ Fields:** `RichEditor`, `MarkdownEditor`, `CodeEditor`, `TagsInput`, `KeyValue`, `Repeater`, `Slider`,
-  `OneTimeCode`, `FileUpload`, and searchable relation selects with "create new", arranged in `Section`, `Tabs`, `Grid`,
-  `Fieldset`, `Callout`, and multi-step `Wizard` layouts — all validated on the server. See
-  [Forms](docs/resources/forms.md) and [Fields](docs/resources/fields.md).
-- **Tables & Data Screens:** Search, sorting, [table tabs](docs/resources/tables.md) with live `tabCounts`, column
-  summaries (`sum`, `avg`, `min`, `max`, `count`), inline cell editing, row grouping, drag-and-drop reordering, CSV
-  export & import, deferred/above/modal filters, and non-model [Data screens](docs/resources/data-screens.md) backed by
-  Go slices or Rust structs.
-- **Infolists & Relation Managers:** Dedicated read-only record views ([Infolists](docs/resources/infolists.md)) with
-  11 entry types and nested `HasMany` [Relation managers](docs/resources/relation-managers.md) with full child CRUD.
-- **Dashboards & Charts:** Stats, List widgets, Bar, Line, Column, Doughnut, Pie, and Area charts (single &
-  multi-series), global date filter, and per-widget filters with `DeferFilters`. See [Dashboards](docs/dashboards.md).
-- **Multi-Tenancy & RBAC:** Request-scoped [multi-tenancy](docs/panel/tenancy.md) with workspace switcher and
-  `X-Larakit-Tenant` isolation, server-enforced `Can` callbacks or DB-backed `Roles`, and an opt-in
-  [Roles screen](docs/permissions.md#built-in-roles-screen) (`#/roles`).
-- **Progressive Customization:**
-  - **22 Render Hooks:** Zero-JS server `RenderHook` items (`HookButton`, `HookAction`, `HookBadge`, `HookBanner`,
-    `HookText`) or client `api.hook(...)` plugins via `npx larakit hooks publish`.
-  - **22 UI Slot Overrides:** Scaffold local React wrappers without forking Larakit via `npx larakit ui publish`.
-  - **33 shadcn-style CSS Tokens & 8 Presets:** Dark mode (`system`/`light`/`dark`) and editable `@layer` CSS via
-    `npx larakit theme publish`. See [Themes and layout](docs/panel/themes-and-layout.md).
-  - **64 Built-in Languages:** Automatic RTL (`ar`, `ckb`, `fa`, `he`, `ur`) and Laravel-style JSON overrides via
-    `npx larakit lang publish`. See [Localization](docs/panel/localization.md).
-- **Safe by default:** CSRF protection, strict Content Security Policy, optimistic edit locking, and panels that refuse
-  to start without an `Access` rule. See [Security](docs/security.md).
-
-## AI-Ready Skills
-
-Larakit keeps every Go, Rust, CLI, and protocol API AI-discoverable with **10 bundled agent skills**:
-
-```bash
-# Inspect all bundled skills
-npx larakit skills list
-
-# Install to .agents/skills (Codex / Antigravity, default)
-npx larakit skills install
-
-# Or target Claude Code (.claude/skills), Cursor (.cursor/skills), or all at once
-npx larakit skills install --target claude
-npx larakit skills install --target cursor
-npx larakit skills install --target all
-```
-
-| Skill | What it covers |
-|---|---|
-| `larakit` | Master overview and router across Go & Rust panel APIs |
-| `larakit-buttons` | 12-color × 5-variant button system, `ToggleButtons`, topbar & hook placement |
-| `larakit-hooks-and-overrides` | 22 render hooks, `Link`/`TopbarActions`, CSS tokens, locales, and 22 UI slot overrides |
-| `larakit-resources-and-tables` | Resources, `DataScreen`, columns, tabs, summaries, inline edits, grouping, CSV import/export |
-| `larakit-forms-and-fields` | 20+ form fields, `Callout`, `Wizard`, conditional visibility, and server validation |
-| `larakit-actions-and-modals` | Row, bulk, header, page, topbar & hook actions, `Ask` forms, `SlideOver` drawers |
-| `larakit-infolists-and-relations` | Standalone `Infolist` views and `HasMany` relation managers |
-| `larakit-dashboards-and-widgets` | Dashboards, custom `Page` / `PageForm` / `RecordPage`, charts, and widget filters |
-| `larakit-auth-roles-and-tenancy` | `Access`, sign-in pages (`Auth`), `User`/`Visitor`, `Can` vs `Roles`, `RolesScreen`, and multi-tenancy |
-| `larakit-plugins-and-cli` | `npx larakit` CLI, `larakit.json` schema, plugin JS `api`, and browser testing |
-
-See [The command line](docs/cli.md) and [Plugins](docs/plugins.md) for details.
+- **Tables** with search, sorting, filters, tabs, summaries, inline editing, grouping, reordering and CSV export and
+  import.
+- **Forms** with more than twenty kinds of field, sections, tabs, grids and wizards, validated on the server.
+- **Actions** for one record, for many, above the table, in the topbar, with a confirmation or a form of their own.
+- **Dashboards** with stats, charts, lists, widget filters and a date filter.
+- **Roles and permissions** in code or in the database, a Roles screen and a preview of the panel as a role.
+- **Multi-tenancy**, sign-in pages, 64 languages with right-to-left, eight themes and dark mode.
+- **Your own components** for any of the 24 parts of the layout, and **plugins** that add columns, fields, widgets,
+  pages and parts.
+- **Agent skills** for AI coding tools: `npx larakit skills install`.
 
 ## Requirements
 
@@ -193,13 +231,14 @@ See [The command line](docs/cli.md) and [Plugins](docs/plugins.md) for details.
 |---|---|
 | Go | 1.27.4 or later, with go.laravel.com v0.2 |
 | Rust | 1.99 or later, with laravel-rust 0.2 |
-| Databases | SQLite, PostgreSQL, and MySQL |
-| The `larakit` command | Node.js 20.11 or later, only on your machine |
+| Node.js | 20.11 or later, for the application's frontend and the `larakit` command |
+| Databases | SQLite, PostgreSQL and MySQL |
 
 ## Contributing
 
-Larakit is made in this repository: `go` and `rust` hold the packages, `ui` the React UI, `cli` the `larakit`
-command, `skills` the bundled agent skills, and `protocol` the JSON protocol with the tests every language must pass.
+Larakit is made in this repository: `go` and `rust` hold the server packages, `ui` the `@larakit/core` and
+`@larakit/react` packages, `cli` the `larakit` command, `skills` the agent skills, `docs` the documentation and
+`protocol` the JSON protocol with the tests every language must pass.
 [larakit-go](https://github.com/larakitdev/larakit-go) and [larakit-rust](https://github.com/larakitdev/larakit-rust)
 are read-only copies. Issues and pull requests are welcome; for a larger change, please open an issue first.
 

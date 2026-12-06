@@ -1,32 +1,59 @@
 ---
 title: Themes and layout
-description: Colors, fonts, radius, dark mode and your own CSS, and where the menu sits and forms open.
+description: Colors, fonts, corners and dark mode of the panel, your own CSS, and where the menu sits and forms open.
 ---
 
 # Themes and layout
 
-A theme decides how the panel looks: its colors in light and dark mode, its corners, its font and its spacing. A
+A theme decides how the panel looks: its colors in light and dark mode, its corners, its font and its spacing. The
 layout decides how pages are arranged: the menu at the side or on top, wide or narrow pages, and forms in a dialog,
-a drawer or on pages of their own. Both are optional, and every part of them is too.
+a drawer or on pages of their own. Both are optional; without them the panel uses the `ink` theme and a side menu.
 
 ```go
-Theme:  larakit.Theme{Preset: "ocean", Tokens: map[string]string{"primary": "#7c3aed"}},
-Layout: larakit.Layout{Nav: "top", Form: "drawer", Groups: "collapsible"},
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Admin",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Theme: larakit.Theme{
+			Preset: "ocean",
+			Tokens: map[string]string{"primary": "#7c3aed"},
+		},
+		Layout: larakit.Layout{Nav: "top", Form: "drawer"},
+	}
+}
 ```
 
 ```rust
-.theme(Theme {
-    preset: "ocean".into(),
-    tokens: Tokens::from([("primary".into(), "#7c3aed".into())]),
-    ..Default::default()
-})
-.layout(Layout {
-    nav: "top".into(),
-    form: "drawer".into(),
-    groups: "collapsible".into(),
-    ..Default::default()
-})
+// src/admin.rs
+use larakit::{Layout, Panel, Theme, Tokens};
+
+pub fn panel() -> Panel {
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+        .theme(Theme {
+            preset: "ocean".into(),
+            tokens: Tokens::from([("primary".into(), "#7c3aed".into())]),
+            ..Default::default()
+        })
+        .layout(Layout {
+            nav: "top".into(),
+            form: "drawer".into(),
+            ..Default::default()
+        })
+}
 ```
+
+After a restart, the panel is sky blue with violet buttons, the menu is a row at the top, and a record's form slides
+in at the side of the table.
 
 <!-- rust -->
 `Theme` and `Layout` are structs with public fields and a `Default`, and `Tokens` is a `BTreeMap<String, String>`.
@@ -42,7 +69,6 @@ Layout: larakit.Layout{Nav: "top", Form: "drawer", Groups: "collapsible"},
 | `Tokens` | Override the preset in both modes |
 | `Light` | Override the preset and `Tokens` in light mode |
 | `Dark` | Override the preset and `Tokens` in dark mode |
-| `Stylesheets` | Your own CSS files, loaded after Larakit's |
 <!-- /go -->
 <!-- rust -->
 | Field | What it does |
@@ -52,10 +78,9 @@ Layout: larakit.Layout{Nav: "top", Form: "drawer", Groups: "collapsible"},
 | `tokens` | Override the preset in both modes |
 | `light` | Override the preset and `tokens` in light mode |
 | `dark` | Override the preset and `tokens` in dark mode |
-| `stylesheets` | Your own CSS files, loaded after Larakit's |
 <!-- /rust -->
 
-An unknown preset, mode or token name stops the application, so a typo shows at once.
+An unknown preset, mode or token name stops the application when it starts, so a typo shows at once.
 
 ### Presets
 
@@ -63,7 +88,7 @@ There are eight presets. Each one has a light and a dark version.
 
 | Preset | Look |
 |---|---|
-| `ink` | The default. Near-black buttons with a lime accent; lime buttons in dark mode |
+| `ink` | The default. Near-black buttons on light gray; green buttons in dark mode |
 | `petrol` | Teal |
 | `cobalt` | Blue |
 | `savanna` | Burnt orange, on warm grays |
@@ -72,144 +97,148 @@ There are eight presets. Each one has a light and a dark version.
 | `mono` | Black and white, with square corners |
 | `contrast` | High contrast: black on white with blue buttons; white on black with yellow buttons in dark mode |
 
-Try them in the [live demo](https://demo.larakit.com). A [plugin](../plugins.md) can bring presets of its own, which
-you choose by the plugin's id and the preset's name, such as <!-- go -->`Preset: "acme/night"`<!-- /go --><!-- rust -->`preset: "acme/night"`<!-- /rust -->.
+`npx larakit theme list` lists them, with every token. Try them in the [live demo](https://demo.larakit.com).
+
+A [plugin](../plugins.md) can bring presets of its own. Choose one by the plugin's id and the preset's name, such
+as <!-- go -->`Preset: "stars/night"`<!-- /go --><!-- rust -->`preset: "stars/night".into()`<!-- /rust -->.
 
 ### Dark mode
 
-With <!-- go -->`Mode: "system"`<!-- /go --><!-- rust -->`mode: "system"`<!-- /rust -->, the panel follows the visitor's computer, and the visitor can choose light, dark or system in
+With the mode `system`, the panel follows the visitor's computer, and the visitor can choose light, dark or system in
 the user menu (or with a button in the topbar when the panel has no user menu). The browser remembers the choice.
 
-`light` or `dark` fixes the mode: everyone sees it, and there is no choice to make.
-
-```go
-Theme: larakit.Theme{Mode: "dark"},
-```
-
-```rust
-.theme(Theme {
-    mode: "dark".into(),
-    ..Default::default()
-})
-```
+`light` or `dark` fixes the mode for everyone, and the choice goes away from the menu.
 
 ### Tokens
 
-Tokens are the named values that the whole UI is drawn with.
-<!-- go -->
-`Tokens` sets them for both modes; `Light` and `Dark` set them for one mode. The order is the preset, then `Tokens`,
-then `Light` or `Dark`: the last one wins.
-<!-- /go -->
-<!-- rust -->
-`tokens` sets them for both modes; `light` and `dark` set them for one mode. The order is the preset, then `tokens`,
-then `light` or `dark`: the last one wins.
-<!-- /rust -->
+Tokens are the named values the whole panel is drawn with. The order is the preset, then the tokens for both modes,
+then those for one mode: the last one wins.
 
 ```go
-Theme: larakit.Theme{
-	Preset: "ocean",
-	Tokens: map[string]string{"primary": "#7c3aed", "radius": "0.25rem"},
-	Dark:   map[string]string{"primary": "#a78bfa"},
-},
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Admin",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Theme: larakit.Theme{
+			Preset: "ocean",
+			Tokens: map[string]string{"primary": "#7c3aed", "radius": "0.25rem"},
+			Dark:   map[string]string{"primary": "#a78bfa"},
+		},
+	}
+}
 ```
 
 ```rust
-.theme(Theme {
-    preset: "ocean".into(),
-    tokens: Tokens::from([
-        ("primary".into(), "#7c3aed".into()),
-        ("radius".into(), "0.25rem".into()),
-    ]),
-    dark: Tokens::from([("primary".into(), "#a78bfa".into())]),
-    ..Default::default()
-})
+// src/admin.rs
+use larakit::{Panel, Theme, Tokens};
+
+pub fn panel() -> Panel {
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some()).theme(Theme {
+        preset: "ocean".into(),
+        tokens: Tokens::from([
+            ("primary".into(), "#7c3aed".into()),
+            ("radius".into(), "0.25rem".into()),
+        ]),
+        dark: Tokens::from([("primary".into(), "#a78bfa".into())]),
+        ..Default::default()
+    })
+}
 ```
 
 | Token | What it colors or sets |
 |---|---|
 | `bg` | The page's background |
-| `surface`, `surface-2` | Cards/tables/dialogs (`surface`) and recessed secondary surfaces (`surface-2`) |
-| `text`, `muted` | Primary foreground text and secondary/hint text |
-| `border`, `ring`, `shadow` | Hairline borders, focus ring color (`--lk-ring`) and card elevation shadow |
-| `primary`, `on-primary` | Main buttons, active controls, focus ring and the count on the bell |
-| `accent`, `on-accent` | Soft highlights: the current menu entry, badges, selected rows and the chosen search result |
-| `info`, `success`, `warning`, `danger` | Semantic status and button palette colors |
-| `sidebar-bg`, `sidebar-text`, `sidebar-border` | Side navigation background, link text and border |
-| `topbar-bg`, `topbar-border` | Top navigation bar background and bottom border |
-| `chart`, `chart-2`, `chart-3`, `chart-4` | The four dashboard chart series colors |
-| `radius`, `btn-radius`, `input-radius`, `card-radius`, `badge-radius` | Global corner radius plus per-component radius overrides |
-| `font`, `font-mono` | UI sans-serif font stack and monospace code/color font stack |
+| `surface`, `surface-2` | Cards, tables and dialogs (`surface`), and recessed areas (`surface-2`) |
+| `text`, `muted` | Text, and secondary text such as hints |
+| `border`, `ring`, `shadow` | Thin borders, the focus ring, and the shadow under cards |
+| `primary`, `on-primary` | Main buttons, active controls and the count on the bell, and the text on them |
+| `accent`, `on-accent` | Soft highlights: the current menu entry, badges, selected rows, and the text on them |
+| `info`, `success`, `warning`, `danger` | Status colors, for badges, messages and buttons |
+| `sidebar-bg`, `sidebar-text`, `sidebar-border` | The side menu |
+| `topbar-bg`, `topbar-border` | The topbar |
+| `chart`, `chart-2`, `chart-3`, `chart-4` | The four series of the dashboard's charts |
+| `radius`, `btn-radius`, `input-radius`, `card-radius`, `badge-radius` | Corners: all of them, then per kind |
+| `font`, `font-mono` | The font of the panel, and the one for code |
 | `space` | A factor for spacing. `1` is the default; `0.9` is a little tighter |
 
 Colors take any CSS color, such as `#7c3aed` or `oklch(55% 0.2 290)`. When you set `primary` without `on-primary`,
-the UI picks black or white text, whichever reads better on it. When you set `primary` without `chart`, charts follow
-`primary` too.
+the panel picks black or white text, whichever reads better on it. When you set `primary` without `chart`, the
+charts follow `primary` too.
 
-A value may not contain `;`, `{`, `}`, `<`, `>` or `url(`. Such a value stops the application, so a token can't carry
-more CSS than one value.
+A value may not contain `;`, `{`, `}`, `<`, `>` or `url(`: such a value stops the application, so a token can't
+carry more CSS than one value.
 
 The list of tokens is part of the protocol: <!-- go -->`larakit.TokenNames`<!-- /go --><!-- rust -->`larakit::TOKENS`<!-- /rust --> and
 [`protocol/theme.json`](../../protocol/theme.json).
 
-### Fonts and radius
+### Fonts
 
-`font` sets the font of the whole panel. A font installed on most computers needs nothing else:
+The `font` token sets the font of the whole panel. A font installed on most computers needs nothing else, such as
+`Georgia, serif`. For a web font, add its `@font-face` (or the font's own CSS) to your
+[stylesheet](#your-own-css), so Vite builds it with the panel, then name it in `font`. If you give the panel a
+Content Security Policy, a font from another site needs room in it: see
+[Content Security Policy](configuration.md#content-security-policy).
 
-```go
-Tokens: map[string]string{"font": "Georgia, serif", "radius": "0", "space": "0.9"},
-```
+## A stylesheet of tokens
 
-```rust
-tokens: Tokens::from([
-    ("font".into(), "Georgia, serif".into()),
-    ("radius".into(), "0".into()),
-    ("space".into(), "0.9".into()),
-]),
-```
-
-To use a web font, serve its files from your own site and declare it with `@font-face` in a
-[stylesheet](#your-own-css). Then name it in `font`. The panel's Content Security Policy only loads fonts from your own
-site, so a font from another site needs a [wider policy](configuration.md#content-security-policy).
-
-### Shadcn-style theming & component overrides
-
-You can scaffold an editable CSS stylesheet seeded from any built-in preset:
+To keep the theme in CSS rather than in the server code, publish a stylesheet seeded from a preset:
 
 ```bash
-npx larakit theme list
-npx larakit theme publish ink --out public/css/panel.css
+npx larakit theme publish ocean
 ```
 
-Because Larakit places all built-in rules inside `@layer base` and `@layer components`, your own stylesheet overrides CSS tokens (`--lk-*`) and component hooks cleanly without `!important`. Every core element exposes stable `data-lk`, `data-variant`, `data-color` and `data-size` attributes (for example `[data-lk="button"][data-variant="solid"][data-color="indigo"]`).
+This writes `resources/css/larakit-theme.css` and imports it in `resources/css/app.css`, after Larakit's own
+theme:
 
-To override or wrap React components directly (like shadcn's local UI components) without forking Larakit:
+```css
+@import 'tailwindcss';
+@import '@larakit/react/theme.css';
+@import './larakit-theme.css';
 
-```bash
-npx larakit ui list
-npx larakit ui publish button badge modal
+@source '../js';
+@source '../../node_modules/@larakit/react/src';
 ```
 
-This creates a local `panel-ui/` override plugin that you add to <!-- go -->`Panel.Plugins`<!-- /go --><!-- rust -->the panel with `.plugin(...)`<!-- /rust -->.
+The file sets every token as a CSS variable, `--lk-` and the token's name, in `:root` for light mode and in
+`:root[data-lk-mode="dark"]` for dark mode:
 
-### Your own CSS
+```css
+:root {
+  --lk-primary: #0369a1;
+  --lk-radius: 0.5rem;
+}
 
-The theme's <!-- go -->`Stylesheets`<!-- /go --><!-- rust -->`stylesheets`<!-- /rust --> loads CSS files of your own after Larakit's, for anything tokens
-can't reach. Each is a path on your own site, starting with `/`; another site's address stops the application.
-
-```go
-Theme: larakit.Theme{Stylesheets: []string{"/css/panel.css"}},
+:root[data-lk-mode="dark"] {
+  --lk-primary: #38bdf8;
+}
 ```
 
-```rust
-.theme(Theme {
-    stylesheets: vec!["/css/panel.css".into()],
-    ..Default::default()
-})
+Change the values, and Vite shows them at once while the dev server runs. Without a preset name, it starts from
+`ink`; `--out` writes another file, and `--force` overwrites one.
+
+## Your own CSS
+
+For anything tokens can't reach, import a CSS file of your own in `resources/css/app.css`, after Larakit's:
+
+```css
+@import './panel.css';
 ```
 
-Each token is a CSS variable named `--lk-` and the token, such as `--lk-primary`. The parts of the UI have a stable
-`data-lk` attribute, and some also have `data-name`: `nav-item`, `main`, `column`, `cell`, `field` and `widget`. Both
-are public API, so your CSS keeps working when Larakit changes inside.
+Your app's Vite builds it with the rest, and the pages drawn on the server have it too. Larakit's own rules are in
+`@layer base` and `@layer components`, so your rules win without `!important`.
+
+The parts of the panel have a stable `data-lk` attribute, and some also have `data-name`, such as `nav-item`,
+`main`, `cell`, `field` and `widget`. Both are public, so your CSS keeps working when Larakit changes inside:
 
 ```css
 /* The title column, a little wider and bold. */
@@ -222,54 +251,82 @@ are public API, so your CSS keeps working when Larakit changes inside.
 Other parts include `nav`, `topbar`, `brand`, `table`, `row`, `form`, `section`, `tabs`, `dashboard`, `stat` and
 `empty`. The browser's inspector shows the rest.
 
+To change what a part draws, not only how it looks, give it a component of your own: see
+[Layout parts](parts.md).
+
 ## Layout
 
 <!-- go -->
 | Field | Values | What it does |
 |---|---|---|
-| `Nav` | `side` (default), `top` | The menu at the side or as a row at the top |
+| `Nav` | `side` (default), `top` | The menu at the side, or as a row at the top |
 | `Topbar` | `on` (default), `off` | Without the topbar, the user menu, the bell and the other buttons are at the bottom of the side menu |
 | `Width` | `full` (default), `narrow` | Pages as wide as the window, or narrower and centered |
-| `Form` | `dialog` (default), `drawer`, `page` | Where forms open |
+| `Form` | `dialog` (default), `drawer`, `page` | [Where forms open](#where-forms-open) |
 | `Groups` | `fixed` (default), `collapsible` | Whether the menu's groups fold away. See [Navigation](navigation.md#groups-that-fold-away) |
+| `LoadingDelay` | Milliseconds, `150` by default | How long to wait before a loading placeholder shows. A faster answer shows none. Negative is `0` |
 <!-- /go -->
 <!-- rust -->
 | Field | Values | What it does |
 |---|---|---|
-| `nav` | `side` (default), `top` | The menu at the side or as a row at the top |
+| `nav` | `side` (default), `top` | The menu at the side, or as a row at the top |
 | `topbar` | `on` (default), `off` | Without the topbar, the user menu, the bell and the other buttons are at the bottom of the side menu |
 | `width` | `full` (default), `narrow` | Pages as wide as the window, or narrower and centered |
-| `form` | `dialog` (default), `drawer`, `page` | Where forms open |
+| `form` | `dialog` (default), `drawer`, `page` | [Where forms open](#where-forms-open) |
 | `groups` | `fixed` (default), `collapsible` | Whether the menu's groups fold away. See [Navigation](navigation.md#groups-that-fold-away) |
+| `loading_delay` | Milliseconds, `150` by default | How long to wait before a loading placeholder shows. A faster answer shows none |
 <!-- /rust -->
 
 An unknown value stops the application.
 
 ```go
-Layout: larakit.Layout{Nav: "side", Topbar: "off", Width: "narrow", Form: "page", Groups: "collapsible"},
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Admin",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Layout: larakit.Layout{
+			Nav:    "side",
+			Topbar: "off",
+			Width:  "narrow",
+			Form:   "page",
+			Groups: "collapsible",
+		},
+	}
+}
 ```
 
 ```rust
-.layout(Layout {
-    nav: "side".into(),
-    topbar: "off".into(),
-    width: "narrow".into(),
-    form: "page".into(),
-    groups: "collapsible".into(),
-})
+// src/admin.rs
+use larakit::{Layout, Panel};
+
+pub fn panel() -> Panel {
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some()).layout(Layout {
+        nav: "side".into(),
+        topbar: "off".into(),
+        width: "narrow".into(),
+        form: "page".into(),
+        groups: "collapsible".into(),
+        ..Default::default()
+    })
+}
 ```
 
 ### Where forms open
 
 - `dialog` opens a form in the middle of the page, over the table.
 - `drawer` opens it at the side of the page, so the table stays in sight.
-- `page` gives each record pages of its own, with addresses you can share: `#/posts/new` to create,
-  `#/posts/7` to view and `#/posts/7/edit` to edit. A new record opens for editing once it is saved.
+- `page` gives each record pages of its own, with addresses you can share: `/admin/posts/create` to create,
+  `/admin/posts/7` to view and `/admin/posts/7/edit` to edit. A new record opens for editing once it is saved.
 
 In every case, a form someone changed asks before it closes, and two people editing one record never overwrite each
 other. [Forms](../resources/forms.md) has the rest.
-
-## Going further
-
-A [plugin](../plugins.md) can replace whole parts of the UI: the menu, the topbar, the table, the form or the
-dashboard.

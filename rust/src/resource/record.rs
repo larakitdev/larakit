@@ -1,4 +1,4 @@
-//! Pages of each record, such as its history: `#/posts/7/history`.
+//! Pages of each record, such as its history: `/admin/posts/7/history`.
 
 use std::any::Any;
 use std::sync::Arc;
@@ -28,7 +28,7 @@ pub fn record<M: Clone + 'static>() -> laravel::Result<M> {
 }
 
 impl<M: Model + Clone + Send + Sync + 'static> Resource<M> {
-    /// Gives each record pages of its own, such as its history: `#/posts/7/history`.
+    /// Gives each record pages of its own, such as its history: `/admin/posts/7/history`.
     /// [`Page::new`] creates them, with widgets and buttons, which read the record with
     /// [`record`](crate::record). They are in the ⋮ menu of each row. Their permissions are
     /// `{screen}.page.{name}` and `{screen}.page.{name}.action.{action}`.
@@ -59,6 +59,12 @@ impl<M: Model> Resource<M> {
             if p.form.is_some() {
                 return Err(format!(
                     "larakit: the record page {} of {} has a form, which only a page of the panel has",
+                    p.name, self.name
+                ));
+            }
+            if !p.component.is_empty() {
+                return Err(format!(
+                    "larakit: the record page {} of {} has a component, which only a page of the panel has",
                     p.name, self.name
                 ));
             }
@@ -97,15 +103,20 @@ impl<M: Model> Resource<M> {
             },
         );
         let s = self.clone();
-        route.post(
+        crate::action::action_routes(
+            route,
             &format!("{base}/{{id}}/pages/{{page}}/actions/{{action}}"),
-            move |Params((id, page, action)): Params<(String, String, String)>,
+            move |Params((id, page, action, _)): Params<(
+                String,
+                String,
+                String,
+                Option<String>,
+            )>,
                   request: Request| {
                 let s = s.clone();
                 async move {
                     let (page, m) = s.on_record(&id, &page, &request).await?;
-                    let answer = RECORD.scope(m, page.act(&action, request)).await?;
-                    Ok::<_, laravel::Error>(Json(answer))
+                    RECORD.scope(m, page.act(&action, request)).await
                 }
             },
         );

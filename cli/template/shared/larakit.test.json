@@ -1,6 +1,0 @@
-{
-  "columns": { "color": [{ "value": "#7c3aed" }] },
-  "fields": { "color": [{ "value": "#7c3aed" }] },
-  "widgets": { "hello": [{ "text": "Hello" }] },
-  "pages": { "hello": [{ "data": { "text": "Hello" } }] }
-}
