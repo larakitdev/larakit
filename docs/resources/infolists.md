@@ -1,176 +1,368 @@
 ---
 title: Infolists
-description: Dedicated read-only record views with formatted entries, repeatables, conditional visibility, and shared layout groups.
+description: A read-only page for a record, laid out with formatted entries, sections and lists.
 ---
 
 # Infolists
 
-By default, a `Viewable` resource renders its [form](forms.md) read-only when a visitor views a record. Defining an `Infolist` replaces that read-only form with a dedicated view layout built from read-only entries—even on read-only resources that have no form at all.
+An infolist shows one record read only, laid out for reading rather than for editing: the post's title as a heading,
+its status as a badge, its body as formatted text, its comments as a list. Without one, a
+[viewable](overview.md#the-view-page) resource shows its form with every field locked. Add an infolist when the
+record reads better than its form, or when the resource has no form at all.
 
-Configuring an infolist automatically marks the resource as viewable.
+## A complete example
 
-## Defining an infolist
-
-<!-- go -->
-Call `Infolist(items...)` on the resource (or build a reusable spec with `NewInfolist(items...).Columns(n)` and attach it with `WithInfolist`), and optionally set `InfolistColumns(n)`.
-<!-- /go -->
-<!-- rust -->
-Pass `infolist_items![...]` to `.infolist(...)` and optionally set `.infolist_columns(n)`.
-<!-- /rust -->
+This posts screen has no form. A click on a post opens it read only, in two columns: the post on the left, its
+details on the right and its comments below.
 
 ```go
-larakit.For[models.User]("users", "Users").
-	Columns(larakit.Text("name", "Name")).
-	Infolist(
-		larakit.Callout("Profile summary").
-			Description("Read-only account record.").
-			Icon("user").
-			Color("info"),
-		larakit.Section("Details",
-			larakit.TextEntry("name", "Name").Icon("user").Copyable(),
-			larakit.BadgeEntry("role", "Role").Colors(map[string]string{"admin": "success"}),
-			larakit.BoolEntry("active", "Active").TrueIcon("check").FalseIcon("x"),
-			larakit.TextEntry("balance", "Balance").Money("EUR").Cents(),
-		).Columns(2).Collapsible(),
-	).
-	InfolistColumns(2)
+// admin/posts.go
+package admin
+
+import (
+	"context"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/model"
+
+	"app/models"
+)
+
+// Posts lists the blog's posts. A click on a post shows it read only.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").
+		Icon("file").
+		Query(func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
+			return q.With("comments")
+		}).
+		Columns(
+			larakit.Text("title", "Title").Searchable(),
+			larakit.Badge("status", "Status"),
+		).
+		Infolist(
+			larakit.Section("Post",
+				larakit.TextEntry("title", "Title"),
+				larakit.ImageEntry("cover", "Cover").Size(160),
+				larakit.MarkdownEntry("body", "Body").SpanFull(),
+			).Span(2),
+			larakit.Section("Details",
+				larakit.BadgeEntry("status", "Status").
+					Colors(map[string]string{"draft": "warning", "published": "success"}),
+				larakit.TextEntry("user.name", "Author").Icon("user"),
+				larakit.TextEntry("category.name", "Category").Placeholder("None"),
+				larakit.TextEntry("published_at", "Published").DateTime().Placeholder("Not yet"),
+				larakit.TextEntry("views", "Views").Number(0),
+				larakit.BoolEntry("featured", "Featured"),
+			).Aside(),
+			larakit.Section("Comments",
+				larakit.RepeatableEntry("comments", "Comments",
+					larakit.TextEntry("body", "Comment"),
+					larakit.BoolEntry("approved", "Approved"),
+				).Columns(2).SpanFull(),
+			).SpanFull().Collapsible(),
+		).
+		InfolistColumns(3)
+}
 ```
 
 ```rust
-Resource::new("users", "Users", User::query)
-    .columns([text("name", "Name", |u: &User| u.name.clone())])
-    .infolist(infolist_items![
-        callout("Profile summary")
-            .description("Read-only account record.")
-            .icon("user")
-            .color("info"),
+// src/admin/posts.rs
+use larakit::{
+    Resource, badge, badge_entry, bool_entry, image_entry, markdown_entry, nothing,
+    repeatable_entry, section, text, text_entry,
+};
+
+use crate::models::Post;
+
+/// The blog's posts. A click on a post shows it read only.
+pub fn resource() -> Resource<Post> {
+    Resource::new("posts", "Posts", || {
+        Post::query()
+            .with(Post::user)
+            .with(Post::category)
+            .with(Post::comments)
+    })
+    .icon("file")
+    .columns([
+        text("title", "Title", |p: &Post| p.title.clone()).searchable(Post::title),
+        badge("status", "Status", |p: &Post| p.status.clone()),
+    ])
+    .infolist([
         section(
-            "Details",
-            infolist_items![
-                text_entry("name", "Name", |u: &User| u.name.clone())
-                    .icon("user")
-                    .copyable(),
-                badge_entry("role", "Role", |u: &User| u.role.clone())
-                    .colors([("admin", "success")]),
-                bool_entry("active", "Active", |u: &User| u.active)
-                    .true_icon("check")
-                    .false_icon("x"),
-                text_entry("balance", "Balance", |u: &User| u.balance)
-                    .money("EUR")
-                    .cents(),
+            "Post",
+            [
+                text_entry("title", "Title", |p: &Post| p.title.clone()),
+                image_entry("cover", "Cover", |p: &Post| p.cover.clone()).size(160),
+                markdown_entry("body", "Body", |p: &Post| p.body.clone()).span_full(),
             ],
         )
-        .columns(2)
+        .span(2),
+        section(
+            "Details",
+            [
+                badge_entry("status", "Status", |p: &Post| p.status.clone())
+                    .colors([("draft", "warning"), ("published", "success")]),
+                text_entry("user.name", "Author", |p: &Post| p.user.name.clone()).icon("user"),
+                text_entry("category.name", "Category", |p: &Post| {
+                    p.category.as_ref().map(|c| c.name.clone())
+                })
+                .placeholder("None"),
+                text_entry("published_at", "Published", |p: &Post| {
+                    p.published_at.map(|t| t.to_string())
+                })
+                .date_time()
+                .placeholder("Not yet"),
+                text_entry("views", "Views", |p: &Post| p.views).number(0),
+                bool_entry("featured", "Featured", |p: &Post| p.featured),
+            ],
+        )
+        .aside(),
+        section(
+            "Comments",
+            [repeatable_entry(
+                "comments",
+                "Comments",
+                [
+                    text_entry("body", "Comment", nothing),
+                    bool_entry("approved", "Approved", nothing),
+                ],
+                |p: &Post| serde_json::to_value(&*p.comments).unwrap_or_default(),
+            )
+            .columns(2)
+            .span_full()],
+        )
+        .span_full()
         .collapsible(),
     ])
-    .infolist_columns(2)
+    .infolist_columns(3)
+}
 ```
 
+An infolist makes the resource viewable by itself, so every row gets a View button and a click on a row opens
+`/admin/posts/7`. It opens where forms open: in a dialog, in a drawer, or on a page of its own (see
+[Themes and layout](../panel/themes-and-layout.md#where-forms-open)). There the post's title, cover and body fill two
+thirds of the width, and a narrower card beside them lists its status, author, category, date, views and whether it
+is featured. Below, a card that can be folded lists each comment with a check or a cross. When the resource has a
+form too, people who may change the post see an Edit button.
+
+## Keys and values
+
+Each entry has a key and a label. The label is shown above the value.
+
 <!-- go -->
-Entry keys follow the same rules as [columns](columns.md#keys-and-values): `user.name` follows a `belongs_to` relationship, and Larakit eager-loads referenced relations automatically.
+The key is a column of the model, as for [columns](columns.md#keys-and-values): `published_at` is the field
+`PublishedAt`, and `user.name` follows the post's `User` relationship, which Larakit loads by itself. A relationship
+that a key doesn't name with a dot, such as the list of comments, is loaded by the resource's
+[query](overview.md#which-records-the-screen-reaches) with `With`.
 <!-- /go -->
+<!-- rust -->
+The key is a name of your choice, unique in the infolist, and the function after the label reads the value. The
+resource's query loads the relationships the functions read, as `.with(Post::comments)` does above.
+<!-- /rust -->
 
 ## Kinds of entries
 
 <!-- go -->
-| Entry | Displays |
+| Entry | Shows |
 | --- | --- |
-| `TextEntry(key, label)` | Plain, formatted (`Date`, `DateTime`, `Time`, `Since`, `Number`, `Money`), or bulleted list text. |
-| `BadgeEntry(key, label)` | Colored status badge with `Colors` and `Labels`. |
-| `BoolEntry(key, label)` | Check/cross icon (customizable with `TrueIcon` and `FalseIcon`). |
-| `IconEntry(key, label)` | Named icon from the panel's icon set, with optional `Tone` and `Size`. |
-| `ImageEntry(key, label)` | Image with optional `Size` (px) and `Round`. |
-| `ColorEntry(key, label)` | CSS color swatch and hex value. |
-| `KeyValueEntry(key, label)` | Key/value table for map/object fields. |
-| `RichEntry(key, label)` | Sanitized rich HTML prose. |
-| `MarkdownEntry(key, label)` | Rendered Markdown content. |
-| `CodeEntry(key, label)` | Monospace / syntax-highlighted source code block. |
-| `RepeatableEntry(key, label, entries...)` | List of structured sub-items, rendered with nested entries. |
+| `TextEntry(key, label)` | The value as text, in a [format](#formats-and-looks) if it has one. |
+| `BadgeEntry(key, label)` | The value as a badge, with a color and a label for each value. |
+| `BoolEntry(key, label)` | A check for true, a cross for false. |
+| `IconEntry(key, label)` | The icon that the value names, such as `truck`. |
+| `ImageEntry(key, label)` | A picture. The value is its address. |
+| `ColorEntry(key, label)` | A small swatch and the value, a CSS color. |
+| `KeyValueEntry(key, label)` | A table of the keys and values of a map. |
+| `MarkdownEntry(key, label)` | Markdown, drawn as formatted text. |
+| `RichEntry(key, label)` | HTML from a [rich editor](fields.md), cleaned of anything unsafe. |
+| `CodeEntry(key, label)` | Code in a monospace block. |
+| `RepeatableEntry(key, label, entries...)` | A list, such as a post's comments, with the entries for each item. |
 <!-- /go -->
 <!-- rust -->
-| Entry | Displays |
+| Entry | Shows |
 | --- | --- |
-| `text_entry(key, label, read)` | Plain, formatted (`Date`, `DateTime`, `Time`, `Since`, `Number`, `Money`), or bulleted list text. |
-| `badge_entry(key, label, read)` | Colored status badge with `Colors` and `Labels`. |
-| `bool_entry(key, label, read)` | Check/cross icon (customizable with `TrueIcon` and `FalseIcon`). |
-| `icon_entry(key, label, read)` | Named icon from the panel's icon set, with optional `Tone` and `Size`. |
-| `image_entry(key, label, read)` | Image with optional `Size` (px) and `Round`. |
-| `color_entry(key, label, read)` | CSS color swatch and hex value. |
-| `key_value_entry(key, label, read)` | Key/value table for map/object fields. |
-| `rich_entry(key, label, read)` | Sanitized rich HTML prose. |
-| `markdown_entry(key, label, read)` | Rendered Markdown content. |
-| `code_entry(key, label, read)` | Monospace / syntax-highlighted source code block. |
-| `repeatable_entry(key, label, entries, read)` | List of structured sub-items, rendered with nested entries. |
+| `text_entry(key, label, read)` | The value as text, in a [format](#formats-and-looks) if it has one. |
+| `badge_entry(key, label, read)` | The value as a badge, with a color and a label for each value. |
+| `bool_entry(key, label, read)` | A check for true, a cross for false. |
+| `icon_entry(key, label, read)` | The icon that the value names, such as `truck`. |
+| `image_entry(key, label, read)` | A picture. The value is its address. |
+| `color_entry(key, label, read)` | A small swatch and the value, a CSS color. |
+| `key_value_entry(key, label, read)` | A table of the keys and values of a JSON object. |
+| `markdown_entry(key, label, read)` | Markdown, drawn as formatted text. |
+| `rich_entry(key, label, read)` | HTML from a [rich editor](fields.md), cleaned of anything unsafe. |
+| `code_entry(key, label, read)` | Code in a monospace block. |
+| `repeatable_entry(key, label, entries, read)` | A list, such as a post's comments, with the entries for each item. |
 <!-- /rust -->
+
+## Lists inside a record
+
+A repeatable entry shows a list, one card per item, with its own entries for each item's values. The entries' keys
+are the keys of an item.
 
 <!-- go -->
-`RepeatableEntry` takes its sub-entries after the label:
+The list is a slice of the model, such as a has-many relationship, or a JSON column that holds a list. Its items are
+structs, whose keys are their columns, or maps.
 <!-- /go -->
 <!-- rust -->
-Sub-entries inside `repeatable_entry` use `nothing` for their read closure:
+The function reads the list as a JSON array of objects, here with `serde_json::to_value`. The entries inside it read
+nothing themselves, so they take `nothing` for their function: the item's value under their key is shown.
 <!-- /rust -->
 
-```go
-larakit.RepeatableEntry("events", "Events",
-	larakit.TextEntry("kind", "Event"),
-	larakit.TextEntry("at", "At").DateTime(),
-).Columns(2)
+## Formats and looks
+
+An entry has the formats and looks of a [column](columns.md), and a few of its own.
+
+<!-- go -->
+| Method | What it does |
+| --- | --- |
+| `Date()`, `DateTime()`, `Time()`, `Since()` | A date, a date and time, a time of day, or "3 hours ago", in the visitor's language and time zone. |
+| `Number(decimals)`, `Money(currency)`, `Cents()` | A number or an amount, as on a [column](columns.md#formats). |
+| `Prefix(text)`, `Suffix(text)` | Text before or after the value. |
+| `Limit(n)` | Cuts the text after `n` letters. The whole text is in its tooltip. |
+| `Placeholder(text)` | Text shown when there is no value. |
+| `Tooltip(text)` | Text shown when the mouse is on the value. |
+| `Copyable()` | Copies the value when someone clicks it. |
+| `Bulleted()` | Shows a list of values as bullet points. |
+| `Colors(map)`, `Labels(map)` | A color and a text for each value of a badge, an icon or a true-or-false entry. |
+| `Icon(name)`, `IconColor(tone)` | An icon before the value, and its color. |
+| `Tone(tone)` | The color of an icon entry. |
+| `TrueIcon(name)`, `FalseIcon(name)` | Other icons for true and false. |
+| `Size(pixels)`, `Round()` | The height of a picture, and a round picture. |
+| `Columns(n)` | How many of a list item's entries sit next to each other. |
+| `Span(n)`, `SpanFull()` | How many of the infolist's columns the entry takes, or all of them. |
+| `VisibleWhen(key, values...)`, `HiddenWhen(key, values...)` | Shows or hides the entry by another entry's value. |
+| `AllowSee(func(ctx) bool)` | Who may see the entry. For others it is left out, and its value isn't sent. |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+| --- | --- |
+| `date()`, `date_time()`, `time()`, `since()` | A date, a date and time, a time of day, or "3 hours ago", in the visitor's language and time zone. |
+| `number(decimals)`, `money(currency)`, `cents()` | A number or an amount, as on a [column](columns.md#formats). |
+| `prefix(text)`, `suffix(text)` | Text before or after the value. |
+| `limit(n)` | Cuts the text after `n` letters. The whole text is in its tooltip. |
+| `placeholder(text)` | Text shown when there is no value. |
+| `tooltip(text)` | Text shown when the mouse is on the value. |
+| `copyable()` | Copies the value when someone clicks it. |
+| `bulleted()` | Shows a list of values as bullet points. |
+| `colors([(value, tone)])` | A color for each value of a badge or an icon entry. |
+| `labels([(value, text)])` | A text for each value of a badge or a true-or-false entry. |
+| `icon(name)`, `icon_color(tone)` | An icon before the value, and its color. |
+| `tone(tone)` | The color of an icon entry. |
+| `true_icon(name)`, `false_icon(name)` | Other icons for true and false. |
+| `size(pixels)`, `round()` | The height of a picture or an icon, and a round picture. |
+| `columns(n)` | How many of a list item's entries sit next to each other. |
+| `span(n)`, `span_full()` | How many of the infolist's columns the entry takes, or all of them. |
+| `visible_when(key, values)`, `hidden_when(key, values)` | Shows or hides the entry by another entry's value. |
+| `allow_see(\|request\| bool)` | Who may see the entry. For others it is left out, and its value isn't sent. |
+<!-- /rust -->
+
+A tone is one of `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`,
+`teal` or `cyan`. An entry can be kept from some people. This one is shown only to user 1, the site's owner:
+
+```go fragment
+larakit.TextEntry("user.email", "Author's email").Copyable().
+	AllowSee(func(ctx context.Context) bool {
+		u := auth.User[models.User](ctx)
+		return u != nil && u.ID == 1
+	})
 ```
 
-```rust
-repeatable_entry(
-    "events",
-    "Events",
-    [
-        text_entry("kind", "Event", nothing),
-        text_entry("at", "At", nothing).date_time(),
+```rust fragment
+text_entry("user.email", "Author's email", |p: &Post| p.user.email.clone())
+    .copyable()
+    .allow_see(|request| larakit::user_id(request) == Some("1"))
+```
+
+## Layout
+
+The infolist is a grid. Its number of columns is set on the resource, from 1 to 12, and each entry or group takes
+one of them unless its span says otherwise. Entries are grouped the way a form's fields are: in sections, fieldsets,
+grids, tabs and callouts, with the same options. [Forms](forms.md) describes each group.
+
+<!-- go -->
+| Group | What it draws |
+| --- | --- |
+| `Section(heading, items...)` | A card with a heading. |
+| `Fieldset(label, items...)` | A border with a label. |
+| `Grid(columns, items...)` | Items next to each other, without a frame. |
+| `Tabs(Tab(label, items...), ...)` | Tabs, of which one is shown at a time. |
+| `Callout(heading)` | A notice, with a description, an icon and a color. |
+
+A group takes `Columns(n)`, `Span(n)`, `SpanFull()`, `Description(text)`, `Icon(name)`, `Color(tone)`,
+`Badge(text)`, `BadgeColor(tone)`, `Collapsible()`, `Collapsed()`, `Aside()`, `Compact()`, `VisibleWhen` and
+`HiddenWhen`. `Aside()` makes a section a narrower card beside the others.
+<!-- /go -->
+<!-- rust -->
+| Group | What it draws |
+| --- | --- |
+| `section(heading, items)` | A card with a heading. |
+| `fieldset(label, items)` | A border with a label. |
+| `grid(columns, items)` | Items next to each other, without a frame. |
+| `tabs([tab(label, items), ...])` | Tabs, of which one is shown at a time. |
+| `callout(heading)` | A notice, with a description, an icon and a color. |
+
+A group takes `columns(n)`, `span(n)`, `span_full()`, `description(text)`, `icon(name)`, `color(tone)`,
+`badge(text)`, `badge_color(tone)`, `collapsible()`, `collapsed()`, `aside()`, `compact()`, `visible_when` and
+`hidden_when`. `aside()` makes a section a narrower card beside the others.
+
+When a group mixes entries with other groups, put the items in `infolist_items![...]`, which turns each of them
+into an item of the infolist:
+
+```rust fragment
+use larakit::{callout, infolist_items, section, text_entry};
+
+section(
+    "Post",
+    infolist_items![
+        callout("Drafts are only seen in the panel")
+            .icon("help")
+            .color("warning")
+            .visible_when("status", "draft"),
+        text_entry("title", "Title", |p: &Post| p.title.clone()),
     ],
-    |u: &User| u.events.clone(),
 )
-.columns(2)
 ```
-
-## Entry options
-
-<!-- go -->
-| Method | What it does |
-| --- | --- |
-| `Date()`, `DateTime()`, `Time()`, `Since()` | Formats timestamps and dates in the visitor's locale and time zone. |
-| `Number(decimals)`, `Money(curr)`, `Cents()` | Formats numbers and currencies. |
-| `Prefix(s)`, `Suffix(s)` | Text before or after the value. |
-| `Limit(n)` | Truncates text after `n` characters with full text in a tooltip. |
-| `Copyable()` | Copies the value to the clipboard when clicked. |
-| `Placeholder(s)`, `Tooltip(s)` | Fallback when empty and hover tooltip. |
-| `Colors(map)`, `Labels(map)` | Maps values to tones or display labels (`BadgeEntry`, `IconEntry`, `BoolEntry`). |
-| `Round()`, `Size(px)` | Circular crop or pixel size (`ImageEntry`, `IconEntry`). |
-| `Icon(name)`, `IconColor(tone)`, `Tone(tone)` | Icon and tone colors (any of the 12 tones). |
-| `TrueIcon(name)`, `FalseIcon(name)` | Custom icons on `BoolEntry`. |
-| `Bulleted()` | Renders a list of values as bullet points (`TextEntry`). |
-| `Span(n)`, `SpanFull()` | How many grid columns (1–12) the entry takes. |
-| `Columns(n)` | Sub-columns inside a `RepeatableEntry`. |
-| `VisibleWhen(k, v...)`, `HiddenWhen(k, v...)` | Conditional visibility in the browser. |
-| `AllowSee(fn)` | Server-side per-request visibility check; omitted from the API when false. |
-<!-- /go -->
-<!-- rust -->
-| Method | What it does |
-| --- | --- |
-| `date()`, `date_time()`, `time()`, `since()` | Formats timestamps and dates in the visitor's locale and time zone. |
-| `number(decimals)`, `money(curr)`, `cents()` | Formats numbers and currencies. |
-| `prefix(s)`, `suffix(s)` | Text before or after the value. |
-| `limit(n)` | Truncates text after `n` characters with full text in a tooltip. |
-| `copyable()` | Copies the value to the clipboard when clicked. |
-| `placeholder(s)`, `tooltip(s)` | Fallback when empty and hover tooltip. |
-| `colors(...)`, `labels(...)` | Maps values to tones or display labels (`BadgeEntry`, `IconEntry`, `BoolEntry`). |
-| `round()`, `size(px)` | Circular crop or pixel size (`ImageEntry`, `IconEntry`). |
-| `icon(name)`, `icon_color(tone)`, `tone(tone)` | Icon and tone colors (any of the 12 tones). |
-| `true_icon(name)`, `false_icon(name)` | Custom icons on `BoolEntry`. |
-| `bulleted()` | Renders a list of values as bullet points (`TextEntry`). |
-| `span(n)`, `span_full()` | How many grid columns (1–12) the entry takes. |
-| `columns(n)` | Sub-columns inside a `RepeatableEntry`. |
-| `visible_when(k, v)`, `hidden_when(k, v)` | Conditional visibility in the browser. |
-| `allow_see(fn)` | Server-side per-request visibility check; omitted from the API when false. |
 <!-- /rust -->
 
-## Layout groups
+A section can also be drawn by a component of your app: give it a component and props, as for a
+[column](columns.md#cells-of-your-own). [Layout parts](../panel/parts.md) shows how, and the `section`, `tabs` and
+`badge` parts that draw every section, tab row and badge.
 
-Infolists reuse the same layout groups as [forms](forms.md#layout): `Section`, `Fieldset`, `Grid`, `Tabs`, `Tab`, and `Callout`, along with `Columns`, `Span`, `SpanFull`, `Description`, `Icon`, `Color`, `Badge`, `BadgeColor`, `Collapsible`, `Collapsed`, `Aside`, `Compact`, `VisibleWhen`, and `HiddenWhen`.
+<!-- go -->
+## An infolist for several resources
+
+`NewInfolist` builds an infolist that you can give to more than one resource with `WithInfolist`:
+
+```go fragment
+var postDetails = larakit.NewInfolist(
+	larakit.TextEntry("title", "Title"),
+	larakit.TextEntry("user.name", "Author"),
+).Columns(2)
+
+larakit.For[models.Post]("posts", "Posts").WithInfolist(postDetails)
+```
+<!-- /go -->
+
+## Checks when the panel starts
+
+The panel checks the infolist once, when it starts, and stops with a message if something is wrong: two entries
+with the same key, a format on an entry that isn't text or a badge, a size, colors or labels on an entry that has
+none, a color that doesn't exist, more than 12 columns, a list without entries, or a condition that names no entry.
+<!-- go -->
+A key that the model doesn't have is refused too.
+<!-- /go -->
+
+## Everything on an infolist
+
+<!-- go -->
+| Method on the resource | What it does |
+| --- | --- |
+| `Infolist(items...)` | Sets the infolist and makes the resource viewable. |
+| `InfolistColumns(n)` | How many columns the infolist has, from 1 to 12. |
+| `WithInfolist(spec)` | Sets an infolist made with `NewInfolist`. |
+<!-- /go -->
+<!-- rust -->
+| Method on the resource | What it does |
+| --- | --- |
+| `infolist(items)` | Sets the infolist and makes the resource viewable. |
+| `infolist_columns(n)` | How many columns the infolist has, from 1 to 12. |
+<!-- /rust -->
