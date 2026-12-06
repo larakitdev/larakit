@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
@@ -183,6 +184,22 @@ function registerRustPage(source, name) {
   return source;
 }
 
+/** admin/admin.go with a Go resource or page in the panel, or undefined when larakit install didn't make it. */
+function registerGo(source, kind, pascal) {
+  if (kind === 'widget' || !source.includes('Created by larakit install.')) return undefined;
+  const [field, type] = kind === 'resource' ? ['Screens', '[]larakit.Screen'] : ['Pages', '[]*larakit.Page'];
+  if (new RegExp(`\\b${pascal}\\(\\)`).test(source)) return source;
+  const list = source.match(new RegExp(`${field}:\\s*${type.replace(/[[\]*.]/g, '\\$&')}\\{`));
+  if (list) {
+    const at = list.index + list[0].length, close = source.indexOf('}', at);
+    const inside = source.slice(at, close).replace(/[\s,]*$/, '');
+    return source.slice(0, at) + (inside.trim() ? inside + ', ' : '') + `${pascal}()` + source.slice(close);
+  }
+  const marker = source.match(/^([ \t]*)\/\/ larakit:roles$/m);
+  if (!marker) return undefined;
+  return source.slice(0, marker.index) + `${marker[1]}${field}: ${type}{${pascal}()},\n` + source.slice(marker.index);
+}
+
 /** Scaffolds a Go or Rust admin resource, page, or widget starter file. */
 export function make(cwd, kind, rawName, { lang, force } = {}) {
   if (!KINDS.includes(kind)) {
@@ -197,16 +214,18 @@ export function make(cwd, kind, rawName, { lang, force } = {}) {
   const fullPath = join(cwd, relPath);
 
   const display = (relative(cwd, fullPath) || relPath).replaceAll('\\', '/');
-  const panelPath = join(cwd, 'src', 'admin.rs');
-  const panel = resolvedLang === 'rust' && kind === 'page' && existsSync(panelPath)
-    ? readFileSync(panelPath, 'utf8') : undefined;
-  const registered = panel === undefined ? undefined : registerRustPage(panel, names.snake);
+  const panelPath = join(cwd, resolvedLang === 'go' ? 'admin/admin.go' : 'src/admin.rs');
+  const panel = (resolvedLang === 'go' || kind === 'page') && existsSync(panelPath) ? readFileSync(panelPath, 'utf8') : undefined;
+  const registered = panel === undefined ? undefined
+    : resolvedLang === 'go' ? registerGo(panel, kind, names.pascal) : registerRustPage(panel, names.snake);
+  const where = resolvedLang === 'go' ? 'admin/admin.go' : 'src/admin.rs';
 
   if (existsSync(fullPath) && !force) {
-    if (registered !== undefined && /^pub\s+fn\s+page\s*\(/m.test(readFileSync(fullPath, 'utf8'))) {
-      if (registered === panel) return `Already registered ${display} in src/admin.rs.`;
+    if (registered !== undefined && (resolvedLang === 'go' || /^pub\s+fn\s+page\s*\(/m.test(readFileSync(fullPath, 'utf8')))) {
+      if (registered === panel) return `Already registered ${display} in ${where}.`;
       writeFileSync(panelPath, registered);
-      return `Registered existing ${display} in src/admin.rs.`;
+      if (resolvedLang === 'go') spawnSync('gofmt', ['-w', panelPath]);
+      return `Registered existing ${display} in ${where}.`;
     }
     throw new Error(`${display} already exists (pass --force to overwrite).`);
   }
@@ -218,7 +237,10 @@ export function make(cwd, kind, rawName, { lang, force } = {}) {
   mkdirSync(dirname(fullPath), { recursive: true });
   writeFileSync(fullPath, content);
 
-  if (registered !== undefined && registered !== panel) writeFileSync(panelPath, registered);
+  if (registered !== undefined && registered !== panel) {
+    writeFileSync(panelPath, registered);
+    if (resolvedLang === 'go') spawnSync('gofmt', ['-w', panelPath]);
+  }
 
-  return `Created ${display} (${resolvedLang} ${kind} "${names.kebab}").\n${registered === undefined ? registrationHint(resolvedLang, kind, names) : 'Registered in src/admin.rs.'}`;
+  return `Created ${display} (${resolvedLang} ${kind} "${names.kebab}").\n${registered === undefined ? registrationHint(resolvedLang, kind, names) : `Registered in ${where}.`}`;
 }

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 export const PRESETS = {
@@ -69,7 +69,7 @@ export function publishTheme(cwd, preset = 'ink', { out, force } = {}) {
   if (!base) {
     throw new Error(`Unknown preset "${preset}". Run "larakit theme list" to see available presets.`);
   }
-  const dest = resolve(cwd, out || join('public', 'css', 'panel.css'));
+  const dest = resolve(cwd, out || join('resources', 'css', 'larakit-theme.css'));
   if (existsSync(dest) && !force) {
     throw new Error(`${relative(cwd, dest) || dest} already exists (pass --force to overwrite).`);
   }
@@ -116,7 +116,19 @@ ${formatVars(base.dark)}
 `;
   writeFileSync(dest, css);
   const rel = relative(cwd, dest) || dest;
-  const webPath = '/' + rel.replaceAll('\\', '/').replace(/^public\//, '');
   console.log(`Published "${name}" theme stylesheet to ${rel}`);
-  console.log(`\nAttach it to your panel:\n  Go:   Theme: larakit.Theme{Stylesheets: []string{${JSON.stringify(webPath)}}}\n  Rust: .theme(Theme { stylesheets: vec![${JSON.stringify(webPath)}.into()], ..Default::default() })`);
+  // The panel is drawn with the app's own stylesheet: it imports the theme after Larakit's.
+  const app = join(cwd, 'resources', 'css', 'app.css');
+  const from = relative(dirname(app), dest).replaceAll('\\', '/');
+  const line = `@import '${from.startsWith('.') ? from : './' + from}';`;
+  const text = existsSync(app) ? readFileSync(app, 'utf8') : undefined;
+  if (text?.includes(line)) return;
+  const theme = text?.match(/^@import\s+['"]@larakit\/react\/theme\.css['"];[^\n]*\n/m);
+  if (theme) {
+    const at = theme.index + theme[0].length;
+    writeFileSync(app, text.slice(0, at) + line + '\n' + text.slice(at));
+    console.log(`Imported it in resources/css/app.css, after Larakit's theme.`);
+  } else {
+    console.log(`\nImport it in the stylesheet app.tsx imports, after @import '@larakit/react/theme.css':\n  ${line}`);
+  }
 }

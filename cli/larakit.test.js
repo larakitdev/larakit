@@ -2,21 +2,24 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { installSkills, listSkills } from './skills.js';
+import { embedded, legacy } from './fixtures/legacy.js';
 
 const work = mkdtempSync(join(tmpdir(), 'larakit-'));
 after(() => rmSync(work, { recursive: true }));
 const cli = (cwd, ...args) => {
   const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'plugin', ...args], { cwd, encoding: 'utf8' });
-  return { code: r.status, out: r.stdout + r.stderr };
+  return { code: r.status, out: (r.stdout + r.stderr).replace(embedded, '') };
 };
 let n = 0;
+// A plugin for the embedded UI, which the script harness tests.
 const make = (change) => {
   const id = `p${n++}`;
   assert.equal(cli(work, 'new', id).code, 0);
   const dir = join(work, `larakit-${id}`);
+  legacy(dir);
   change?.(dir);
   return cli(dir, 'test', '--skip', 'go,rust,browser');
 };
@@ -37,7 +40,45 @@ const replaces = (name, body) => (dir) => {
   js(part(`replace('${name}', ${body});`))(dir);
 };
 
-test('a new plugin passes', () => {
+// A plugin as plugin new makes it now: its browser part is a ui folder.
+const fresh = (change) => {
+  const id = `u${n++}`;
+  assert.equal(cli(work, 'new', id).code, 0);
+  const dir = join(work, `larakit-${id}`);
+  change?.(dir);
+  return cli(dir, 'test', '--skip', 'go,rust,browser');
+};
+const tsx = (body) => (dir) => writeFileSync(join(dir, 'ui/index.tsx'), body);
+
+test('a new plugin with a ui folder passes', () => {
+  const { code, out } = fresh();
+  assert.equal(code, 0, out);
+  assert.match(out, /ok {4}larakit\.json/);
+  assert.match(out, /ok {4}ui: imports only react, @larakit\/\* and its own files/);
+  assert.match(out, /skip {2}types of ui: run npm install/);
+  assert.doesNotMatch(out, /FAIL|warn/);
+});
+
+for (const [title, want, change] of [
+  ['an import the app lacks', /ui\/index\.tsx imports lodash: a copy in an application has only/, tsx("import 'lodash';\nexport default () => ({ id: 'x' });\n")],
+  ['an import outside the folder', /imports \.\.\/larakit\.json, outside the ui folder/, tsx("import m from '../larakit.json';\nexport default () => m;\n")],
+  ['no default export', /has no default export/, tsx("export const plugin = { columns: { color: 1 }, fields: { color: 1 }, widgets: { hello: 1 }, pages: { hello: 1 } };\n")],
+  ['no index', /the folder ui has no index\.tsx/, (d) => rmSync(join(d, 'ui/index.tsx'))],
+  ['no ui', /but no ui/, json((m) => { delete m.ui; })],
+  ['a bad folder', /ui must be a folder below larakit\.json/, json((m) => { m.ui = '../ui'; })],
+]) test(`found in a ui: ${title}`, () => {
+  const { code, out } = fresh(change);
+  assert.equal(code, 1, out);
+  assert.match(out, want);
+});
+
+test('a ui that leaves out a name of larakit.json is pointed out', () => {
+  const { code, out } = fresh(json((m) => { m.widgets.push('more'); }));
+  assert.equal(code, 0, out);
+  assert.match(out, /warn {2}ui doesn't seem to draw widget more/);
+});
+
+test('an embedded-UI plugin passes the script harness', () => {
   const { code, out } = make();
   assert.equal(code, 0, out);
   assert.match(out, /skip {2}go, as you asked/);
@@ -51,7 +92,7 @@ for (const [title, want, change] of [
   ['typo', /"colums" is not a known name/, json((m) => { m.colums = []; })],
   ['file', /assets\/gone.js is missing/, json((m) => { m.script = 'gone.js'; })],
   ['path', /must be the name of a file/, json((m) => { m.style = '../larakit.json'; })],
-  ['no script', /but no script/, json((m) => { delete m.script; })],
+  ['no script', /but no ui/, json((m) => { delete m.script; })],
   ['not added', /lists the widget "more", but/, json((m) => { m.widgets.push('more'); })],
   ['not listed', /adds the column "color", but/, json((m) => { m.columns = []; })],
   ['unknown part', /"footer" in replaces is not a part/, json((m) => { m.replaces = ['footer']; })],
@@ -186,10 +227,13 @@ test('theme list and theme publish generate editable CSS themes', () => {
   assert.match(listed.out, /\bbtn-radius\b/);
 
   const app = join(work, 'theme-app');
-  mkdirSync(app);
+  mkdirSync(join(app, 'resources/css'), { recursive: true });
+  writeFileSync(join(app, 'resources/css/app.css'), "@import 'tailwindcss';\n@import '@larakit/react/theme.css';\n\n@source '../js';\n");
   const pub = run(app, 'publish', 'cobalt');
   assert.equal(pub.code, 0, pub.out);
-  const css = readFileSync(join(app, 'public/css/panel.css'), 'utf8');
+  // The app's stylesheet imports it after Larakit's theme, once.
+  assert.equal(readFileSync(join(app, 'resources/css/app.css'), 'utf8'), "@import 'tailwindcss';\n@import '@larakit/react/theme.css';\n@import './larakit-theme.css';\n\n@source '../js';\n");
+  const css = readFileSync(join(app, 'resources/css/larakit-theme.css'), 'utf8');
   assert.match(css, /--lk-primary: #1d4ed8/);
   assert.match(css, /:root\[data-lk-mode="dark"\]/);
 
@@ -197,36 +241,45 @@ test('theme list and theme publish generate editable CSS themes', () => {
   assert.equal(conflict.code, 2);
   const forced = run(app, 'publish', 'forest', '--force');
   assert.equal(forced.code, 0, forced.out);
-  assert.match(readFileSync(join(app, 'public/css/panel.css'), 'utf8'), /--lk-primary: #15803d/);
+  assert.match(readFileSync(join(app, 'resources/css/larakit-theme.css'), 'utf8'), /--lk-primary: #15803d/);
+  assert.equal(readFileSync(join(app, 'resources/css/app.css'), 'utf8').match(/larakit-theme/g).length, 1);
 });
 
-test('ui list and ui publish scaffold valid local component overrides', () => {
+test('ui list and ui publish write the app part components and give the parts to them', () => {
   const run = (cwd, ...args) => {
     const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'ui', ...args], { cwd, encoding: 'utf8' });
     return { code: r.status, out: r.stdout + r.stderr };
   };
   const listed = run(work, 'list');
   assert.equal(listed.code, 0, listed.out);
-  assert.match(listed.out, /22 overridable UI components/);
-  assert.match(listed.out, /\btenantSwitcher\b/);
-  assert.match(listed.out, /\bbutton\b/);
-  assert.match(listed.out, /\bbadge\b/);
-  assert.match(listed.out, /\bmodal\b/);
+  assert.match(listed.out, /24 parts of the layout/);
+  for (const part of ['brand', 'tenantSwitcher', 'button', 'modal', 'error']) assert.match(listed.out, new RegExp(`\\b${part}\\b`));
 
-  const app = join(work, 'ui-app');
-  mkdirSync(app);
-  const pub = run(app, 'publish', 'button', 'badge', 'modal', '--lang', 'go');
-  assert.equal(pub.code, 0, pub.out);
-  const uiDir = join(app, 'panel-ui');
-  const manifest = JSON.parse(readFileSync(join(uiDir, 'larakit.json'), 'utf8'));
-  assert.deepEqual(manifest.replaces, ['button', 'badge', 'modal']);
-  assert.match(readFileSync(join(uiDir, 'ui.go'), 'utf8'), /func Plugin\(\)/);
-
-  const tested = cli(uiDir, 'test', '--skip', 'go,rust,browser');
-  assert.equal(tested.code, 0, tested.out);
-  assert.match(tested.out, /ok {4}replaced button/);
-  assert.match(tested.out, /ok {4}replaced badge/);
-  assert.match(tested.out, /ok {4}replaced modal/);
+  for (const lang of ['go', 'rust']) {
+    const app = join(work, `ui-${lang}`), panel = lang === 'go' ? 'admin/admin.go' : 'src/admin.rs';
+    mkdirSync(join(app, dirname(panel)), { recursive: true });
+    writeFileSync(join(app, lang === 'go' ? 'go.mod' : 'Cargo.toml'), lang === 'go' ? 'module app\n\nrequire go.laravel.com v0.2.0\n' : '[dependencies]\nlaravel-rust = "0.2"\n');
+    const marker = lang === 'go' ? '\t\t// larakit:roles\n' : '        // larakit:roles\n';
+    writeFileSync(join(app, panel), `// Created by larakit install.\n${lang === 'go' ? '\treturn &larakit.Panel{\n' : '    Panel::new("Admin", "/admin", |_| true)\n'}${marker}`);
+    const pub = run(app, 'publish', 'button', 'tenantSwitcher');
+    assert.equal(pub.code, 0, pub.out);
+    const button = readFileSync(join(app, 'resources/js/larakit/components/parts/Button.tsx'), 'utf8');
+    assert.match(button, /import type \{ ButtonProps \} from '@larakit\/react';/);
+    assert.match(button, /export default function Button\(props: ButtonProps\) \{\n {4}return <props\.Default \{\.\.\.props\} \/>;/);
+    assert.ok(existsSync(join(app, 'resources/js/larakit/components/parts/TenantSwitcher.tsx')));
+    const text = readFileSync(join(app, panel), 'utf8');
+    if (lang === 'go') assert.match(text, /Parts: map\[string\]string\{"button": "parts\/Button", "tenantSwitcher": "parts\/TenantSwitcher"\},/);
+    else assert.match(text, /\.part\("button", "parts\/Button"\)\n {8}\.part\("tenantSwitcher", "parts\/TenantSwitcher"\)/);
+    // Again: the files are there, and the panel keeps one entry each.
+    assert.equal(run(app, 'publish', 'button').code, 2);
+    const again = run(app, 'publish', 'button', 'brand', '--force');
+    assert.equal(again.code, 0, again.out);
+    const twice = readFileSync(join(app, panel), 'utf8');
+    assert.equal(twice.match(/"button"/g).length, 1);
+    assert.match(twice, /"brand"/);
+  }
+  assert.equal(run(join(work, 'ui-go'), 'publish', 'footer').code, 2);
+  assert.equal(run(join(work, 'ui-go'), 'publish', 'nav', '--dir', 'elsewhere').code, 2);
 });
 
 test('make scaffolds Go and Rust resources, pages, and widgets with overwrite protection', () => {
@@ -328,48 +381,21 @@ pub fn panel() -> Panel {
   assert.ok(existsSync(join(neutral, 'src/admin/about.rs')));
 });
 
-test('hooks list and hooks publish scaffold valid hook plugins without core overrides', () => {
+test('hooks list lists the render hooks, and hooks publish says what took its place', () => {
   const run = (cwd, ...args) => {
     const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'hooks', ...args], { cwd, encoding: 'utf8' });
     return { code: r.status, out: r.stdout + r.stderr };
   };
-
   const listed = run(work, 'list');
   assert.equal(listed.code, 0, listed.out);
   assert.match(listed.out, /22 UI render hooks/);
   assert.match(listed.out, /topbar\.after-search/);
   assert.match(listed.out, /infolist\.after/);
-  assert.match(listed.out, /Link, TopbarActions/);
   assert.match(listed.out, /RenderHook/);
-
-  const app = join(work, 'hooks-app');
-  mkdirSync(app);
-
-  const bad = run(app, 'publish', 'unknown.slot');
-  assert.equal(bad.code, 2, bad.out);
-  assert.match(bad.out, /Unknown render hook "unknown\.slot"/);
-
-  const pub = run(app, 'publish', 'topbar.after-search', 'table.before', '--dir', 'my-hooks', '--lang', 'go');
-  assert.equal(pub.code, 0, pub.out);
-  const hooksDir = join(app, 'my-hooks');
-  const manifest = JSON.parse(readFileSync(join(hooksDir, 'larakit.json'), 'utf8'));
-  assert.deepEqual(manifest.hooks, ['topbar.after-search', 'table.before']);
-  assert.equal(manifest.replaces, undefined);
-  assert.match(readFileSync(join(hooksDir, 'assets/panel.js'), 'utf8'), /api\.hook\("topbar\.after-search"/);
-  assert.doesNotMatch(readFileSync(join(hooksDir, 'assets/panel.js'), 'utf8'), /replace\(/);
-  assert.ok(existsSync(join(hooksDir, 'go.mod')));
-  assert.match(readFileSync(join(hooksDir, 'hooks.go'), 'utf8'), /func Plugin\(\)/);
-  assert.ok(existsSync(join(hooksDir, 'README.md')));
-
-  const rustPub = run(app, 'publish', 'body.end', '--dir', 'rust-hooks', '--lang', 'rust');
-  assert.equal(rustPub.code, 0, rustPub.out);
-  assert.ok(existsSync(join(app, 'rust-hooks/Cargo.toml')));
-  assert.match(readFileSync(join(app, 'rust-hooks/src/lib.rs'), 'utf8'), /pub fn plugin\(\) -> Plugin/);
-
-  const tested = cli(hooksDir, 'test', '--skip', 'go,rust,browser');
-  assert.equal(tested.code, 0, tested.out);
-  assert.match(tested.out, /ok {4}hook "topbar\.after-search"/);
-  assert.match(tested.out, /ok {4}hook "table\.before"/);
+  const gone = run(work, 'publish', 'topbar.end');
+  assert.equal(gone.code, 2);
+  assert.match(gone.out, /embedded UI, which Larakit 0\.5 no longer has/);
+  assert.match(gone.out, /larakit ui publish/);
 });
 
 test('plugin checker and tester validate hooks manifest and HookProps rendering', () => {
@@ -400,7 +426,7 @@ test('plugin checker and tester validate hooks manifest and HookProps rendering'
   for (const [title, want, change] of [
     ['unknown hook', /"bad\.hook" in hooks is not a hook/, json((m) => { m.hooks = ['bad.hook']; })],
     ['duplicate hook', /hooks has a name twice/, json((m) => { m.hooks = ['topbar.start', 'topbar.start']; })],
-    ['hooks without script', /uses hooks, but has no script/, json((m) => { m.hooks = ['topbar.start']; delete m.script; })],
+    ['hooks without script', /uses hooks, but has no ui/, json((m) => { m.hooks = ['topbar.start']; delete m.script; })],
     ['hook not registered', /lists the hook "topbar\.start", but the script does not add it/, withHooks(['topbar.start'], 'export default () => {};')],
     ['hook not listed', /adds the hook "topbar\.end", but larakit\.json does not list it/, withHooks([], 'export default ({ hook }) => { hook("topbar.end", () => null); };')],
     ['hook not a component', /the hook "topbar\.start" is not a component/, withHooks(['topbar.start'], 'export default ({ hook }) => { hook("topbar.start", 42); };')],
