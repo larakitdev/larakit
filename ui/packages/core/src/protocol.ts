@@ -13,6 +13,20 @@ export type {
  */
 export type IndexProps = Required<Schema.IndexProps>;
 
+/** What every page in the panel has: the panel, which the browser keeps across visits, and where it lives. */
+type InPanel = { larakit: Schema.Panel; path: string; errors: Schema.Errors };
+
+/** The props of `larakit/Dashboard`, the panel's start. */
+export type DashboardPageProps = Schema.DashboardProps & InPanel;
+/** The props of `larakit/Page`: a page of the panel, of a record or of a plugin. */
+export type PanelPageProps = Schema.PageProps & InPanel;
+/** The props of `larakit/Profile`. */
+export type ProfilePageProps = Schema.ProfileProps & InPanel;
+/** The props of `larakit/Error`: a 403, 404 or 500 of a page in the panel. */
+export type ErrorPageProps = Schema.ErrorProps & InPanel;
+/** The props of the panel's own sign-in pages. */
+export type AuthPageProps = Schema.AuthProps;
+
 /** The form open over the list. */
 export type Modal = NonNullable<Schema.Modal>;
 

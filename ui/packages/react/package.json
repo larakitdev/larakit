@@ -10,6 +10,9 @@
     "./theme.css": "./theme.css"
   },
   "files": ["src", "theme.css"],
+  "dependencies": {
+    "lucide-react": "^1.88.0"
+  },
   "peerDependencies": {
     "@inertiajs/react": "^3",
     "@larakit/core": "0.5.0-alpha.1",

@@ -1,35 +1,104 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import type { Flash, TenantInfo } from '@larakit/core';
-import { LayoutPart, type BrandProps, type NavProps, type PartOwn, type TenantSwitcherProps, type ToastProps, type TopbarProps } from './components';
+import { type BrandProps, type NavProps, type PartOwn, type TenantSwitcherProps, type ToastProps, type TopbarProps } from './components';
 import { LarakitProvider, type Larakit } from './context';
+import { api, changed, setLoadingDelay, setPanelPath, setPreviewRole } from './kit/api';
+import { Icon } from './kit/icons';
+import { I18nProvider, setI18n, useT } from './kit/i18n';
+import { complain, Notices, say } from './kit/notice';
+import { Shell } from './kit/shell';
+import { useTheme } from './kit/theme';
 
-/** The panel around a page: the brand and the menu of screens, the bar above the page, and the last message. */
+/**
+ * The panel around a page: the menu with its groups, badges and narrow form, the bar with the search, the bell,
+ * the links and the user's menu, the render hooks, and the messages after a save or an action. Every part of it
+ * can be the application's own component (LA-319).
+ */
 export function PanelLayout({ kit, current, title = '', children }: { kit: Larakit; current?: string; title?: string; children: ReactNode }) {
   const { panel, path } = kit;
+  // The kit's requests and texts follow the panel the page is in. They are set while drawing, so a page drawn on
+  // the server has them too.
+  setPanelPath(path);
+  setI18n(panel.locale, panel.dir, panel.messages);
+  setLoadingDelay(panel.layout?.loadingDelay);
+  const theme = useTheme(panel.theme as never);
+  const badges = useBadges(panel);
   const items = panel.menu.map((m) => ({
     name: m.name, label: m.label, href: m.href, current: m.name === current,
-    icon: m.icon || undefined, group: m.group || undefined,
+    icon: m.icon || undefined, group: m.group || undefined, badge: badges[m.name],
   }));
-  const tenants = panel.tenancy?.enabled ? panel.tenancy.tenants : [];
+  const shell = useMemo(() => kitPanel(panel), [panel]);
+  void title;
   return (
     <LarakitProvider value={kit}>
-      <div className="larakit flex min-h-screen" dir={panel.dir} lang={panel.locale}>
-        <aside className="hidden w-60 shrink-0 border-r border-(--lk-border) bg-(--lk-surface) p-4 md:block">
-          <LayoutPart part="brand" Default={Brand} props={{ name: panel.name, logo: panel.logo, href: path }} />
-          {tenants.length > 0 && (
-            <LayoutPart part="tenantSwitcher" Default={TenantSwitcher} props={{ tenants, active: tenants.find((x) => x.active) ?? tenants[0], choose: chooseTenant(path) }} />
-          )}
-          <LayoutPart part="nav" Default={Nav} props={{ items }} />
-        </aside>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <LayoutPart part="topbar" Default={Topbar} props={{ title, user: panel.user ? { name: panel.user.name, email: panel.user.detail } : undefined }} />
-          <main className="min-w-0 flex-1 p-4 sm:p-8">{children}</main>
+      <I18nProvider locale={panel.locale} dir={panel.dir} messages={panel.messages}>
+        <div className="larakit" dir={panel.dir} lang={panel.locale} onClickCapture={follow(path)}>
+          <Shell panel={shell} theme={theme} items={items} name={current ?? ''} onTenantChange={(id) => router.reload({ headers: { 'X-Larakit-Tenant': id } })}>
+            {panel.preview && <PreviewBar label={panel.preview.label} />}
+            {children}
+          </Shell>
+          <Notices />
+          <FlashMessage />
         </div>
-        <FlashMessage />
-      </div>
+      </I18nProvider>
     </LarakitProvider>
   );
+}
+
+/** Says whose eyes the panel is seen through while a role is previewed, with the way back. */
+function PreviewBar({ label }: { label: string }) {
+  const t = useT();
+  return (
+    <div role="status" data-lk="preview-bar" className="callout tone-warning mb-4 flex flex-wrap items-center gap-3 border p-3 text-sm">
+      <Icon name="eye" className="size-4 shrink-0" /><span className="min-w-0 flex-1">{t('roles.previewing', { role: label })}</span>
+      <button type="button" data-lk="end-preview" className="btn" onClick={() => void setPreviewRole('')}>{t('roles.endPreview')}</button>
+    </div>
+  );
+}
+
+/** The panel as the kit's shell reads it: its screens are the menu's, with their badges and search. */
+export function kitPanel(panel: Larakit['panel']) {
+  const resources = panel.menu.filter((m) => m.name !== 'dashboard').map((m) => ({
+    name: m.name, label: m.label, icon: m.icon, group: m.group,
+    globalSearch: (m as { globalSearch?: boolean }).globalSearch, badge: (m as { badge?: boolean }).badge,
+    columns: [], fields: [], actions: [], view: true,
+  }));
+  return { ...panel, resources, pages: [], dashboard: [] } as never;
+}
+
+/** The numbers next to the screens of the menu that show one, read again after a change. */
+function useBadges(panel: Larakit['panel']): Record<string, number> {
+  const [badges, setBadges] = useState<Record<string, number>>({});
+  const wanted = panel.menu.some((m) => (m as { badge?: boolean }).badge);
+  useEffect(() => {
+    if (!wanted) return;
+    let ask = 0;
+    const read = () => { const n = ++ask; api<{ badges: Record<string, number> }>('/badges').then((b) => { if (n === ask) setBadges(b.badges ?? {}); }).catch(() => {}); };
+    read();
+    addEventListener(changed, read);
+    const off = router.on('success', read);
+    return () => { removeEventListener(changed, read); off(); };
+  }, [wanted, panel]);
+  return badges;
+}
+
+/**
+ * A link to another page of the panel is an Inertia visit, so the layout stays. Files, exports, new tabs and
+ * other sites load as links do.
+ */
+function follow(path: string) {
+  return (e: MouseEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as HTMLElement).closest?.('a');
+    if (!a || !a.href || a.target || a.hasAttribute('download') || a.dataset.native !== undefined) return;
+    const to = new URL(a.href, location.href);
+    if (to.origin !== location.origin || !(to.pathname === path || to.pathname.startsWith(path + '/'))) return;
+    if (to.pathname.startsWith(path + '/api/') || to.pathname === path + '/embedded' || to.pathname === path + '/logout') return;
+    if (to.pathname === location.pathname && to.search === location.search && to.hash) return;
+    e.preventDefault();
+    router.visit(to.pathname + to.search + to.hash);
+  };
 }
 
 type Own<P> = PartOwn<P>;
@@ -111,16 +180,13 @@ export function Toast({ type, message, close }: Own<ToastProps>) {
   );
 }
 
-/** What the server flashed after a save or an action, for a few seconds. */
+/** What the server flashed after a save or an action, as the panel's other messages show. */
 function FlashMessage() {
   const flash = (usePage() as unknown as { flash?: { larakit?: Flash } }).flash?.larakit;
-  const [shown, setShown] = useState<Flash | null>(null);
   useEffect(() => {
-    if (!flash) return;
-    setShown(flash);
-    const t = setTimeout(() => setShown(null), 4000);
-    return () => clearTimeout(t);
+    if (!flash?.message) return;
+    if (flash.type === 'danger') complain(flash.message);
+    else say(flash.message);
   }, [flash]);
-  if (!shown) return null;
-  return <LayoutPart part="toast" Default={Toast} props={{ type: shown.type === 'danger' ? 'danger' : 'success', message: shown.message, close: () => setShown(null) }} />;
+  return null;
 }

@@ -65,7 +65,7 @@ describe('on the server', () => {
       setup: ({ App, props }) => <App {...props} />,
     });
     expect(html).toContain('ORD-7');
-    expect(html).toContain('data-lk="repeater-row"');
+    expect(html).toContain('data-lk="repeater-item"');
     expect(html).toContain('value="A-1"');
     expect(html).toContain('/admin/api/orders/files/receipt?path=orders%2Fr.png&amp;record=7');
   });

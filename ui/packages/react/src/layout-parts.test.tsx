@@ -27,10 +27,12 @@ declare global {
 }
 
 // Vite reads the files when it loads the test, as text.
-const files = import.meta.glob(['./*.ts', './*.tsx', '!./*.test.*', '../../../../protocol/conformance/parts.json'], { query: '?raw', import: 'default', eager: true });
+const files = import.meta.glob(['./*.ts', './*.tsx', './kit/*.tsx', '!./*.test.*', '../../../../protocol/conformance/parts.json'], { query: '?raw', import: 'default', eager: true });
 const text = (end: string) => Object.entries(files).find(([path]) => path.endsWith(end))?.[1] ?? '';
 const listed: PartName[] = JSON.parse(text('/parts.json')).parts;
 const sources = Object.entries(files).filter(([path]) => !path.endsWith('.json')).map(([, source]) => source).join('\n');
+// The kit's parts go through LayoutPart by their names, in kit/bridge.tsx.
+const bridged = text('/kit/bridge.tsx');
 const index = text('/index.ts');
 const pascal = (part: string) => part[0].toUpperCase() + part.slice(1);
 
@@ -95,7 +97,7 @@ describe('every part of the layout', () => {
   });
 
   it('is drawn through LayoutPart', () => {
-    const missing = listed.filter((p) => !sources.includes(`part="${p}"`));
+    const missing = listed.filter((p) => !sources.includes(`part="${p}"`) && !bridged.includes(`case '${p}':`));
     expect(missing).toEqual([]);
   });
 
