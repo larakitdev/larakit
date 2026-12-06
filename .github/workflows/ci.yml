@@ -68,7 +68,12 @@ jobs:
           toolchain: ${{ matrix.toolchain }}
       - uses: Swatinem/rust-cache@v2
         if: matrix.lang == 'rust'
-      - run: bun run test install-lifecycle.test.js
+      # The packages from npm, crates.io and the Go proxy exist only once the version is published: until a tag,
+      # the installer is tried with this checkout's packages (local: '1').
+      - if: matrix.local == '0' && !startsWith(github.ref, 'refs/tags/')
+        run: echo "The published packages are tried when a version is tagged."
+      - if: matrix.local == '1' || startsWith(github.ref, 'refs/tags/')
+        run: bun run test install-lifecycle.test.js
         working-directory: cli
         env:
           LARAKIT_INSTALL_MATRIX: ${{ matrix.lang }}

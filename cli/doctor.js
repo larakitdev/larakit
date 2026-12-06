@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { runApp } from './app.js';
 import { PAGES } from './frontend.js';
 import { detect } from './install.js';
-import { run } from './setup.js';
+import { run, runJSON } from './setup.js';
 import { createView } from './view.js';
 
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined);
@@ -15,10 +15,10 @@ const bare = (version) => version?.replace(/^v/, '').replace(/\+.*$/, '');
 /** The Go module's or Rust crate's version, or 'local' when it is a checkout on this computer. */
 export async function serverVersion(dir, lang) {
   if (lang === 'go') {
-    const m = JSON.parse(await run(dir, 'go', ['list', '-m', '-json', 'github.com/larakitdev/larakit-go']));
+    const m = await runJSON(dir, 'go', ['list', '-m', '-json', 'github.com/larakitdev/larakit-go']);
     return m.Replace && !m.Replace.Version ? 'local' : bare(m.Replace?.Version ?? m.Version);
   }
-  const meta = JSON.parse(await run(dir, 'cargo', ['metadata', '--format-version', '1']));
+  const meta = await runJSON(dir, 'cargo', ['metadata', '--format-version', '1']);
   const used = new Set(meta.resolve?.nodes.map((n) => n.id));
   const pkg = meta.packages.find((p) => p.name === 'larakit' && used.has(p.id));
   if (!pkg) throw new Error('The app has no larakit crate.');

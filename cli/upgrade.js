@@ -11,7 +11,7 @@ import { frontendFindings, serverVersion } from './doctor.js';
 import { BASE, PAGES, ignorePlugins, larakitPackages, packageManager, planFrontend } from './frontend.js';
 import { VERSION, detect } from './install.js';
 import { doctor as appDoctor, language, registerUi } from './plugin.js';
-import { checkout, run } from './setup.js';
+import { checkout, run, runJSON } from './setup.js';
 import { lineDiff, mask } from './source.js';
 import { ask, createView, firstLine, gray, interactive, took } from './view.js';
 
@@ -272,7 +272,7 @@ async function baseOf(dir, lang, module, at, m, stamp) {
   if (current.version === stamp) return join(at, m.ui);
   if (lang === 'go') {
     try {
-      const info = JSON.parse(await run(dir, 'go', ['mod', 'download', '-json', `${module}@v${stamp.replace(/^v/, '')}`]));
+      const info = await runJSON(dir, 'go', ['mod', 'download', '-json', `${module}@v${stamp.replace(/^v/, '')}`]);
       return info.Dir && existsSync(join(info.Dir, m.ui)) ? join(info.Dir, m.ui) : undefined;
     } catch { return undefined; }
   }

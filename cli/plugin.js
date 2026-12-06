@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { ignorePlugins } from './frontend.js';
 import { detect, panelFile } from './install.js';
-import { run } from './setup.js';
+import { run, runJSON } from './setup.js';
 import { createView, firstLine, gray } from './view.js';
 
 const COPIES = 'resources/js/larakit/plugins';
@@ -77,7 +77,7 @@ export const language = {
       return added.name;
     },
     async folder(dir, crate) {
-      const meta = JSON.parse(await run(dir, 'cargo', ['metadata', '--format-version', '1']));
+      const meta = await runJSON(dir, 'cargo', ['metadata', '--format-version', '1']);
       const pkg = meta.packages.find((p) => p.name === crate && meta.resolve?.nodes.some((n) => n.id === p.id));
       if (!pkg) throw new Error(`cargo metadata has no crate ${crate}.`);
       return dirname(pkg.manifest_path);
@@ -86,7 +86,7 @@ export const language = {
       await run(dir, 'cargo', ['update', '-p', crate]);
     },
     async installed(dir) {
-      const meta = JSON.parse(await run(dir, 'cargo', ['metadata', '--format-version', '1']));
+      const meta = await runJSON(dir, 'cargo', ['metadata', '--format-version', '1']);
       const used = new Set(meta.resolve?.nodes.map((n) => n.id));
       return meta.packages.filter((p) => used.has(p.id) && existsSync(join(dirname(p.manifest_path), 'larakit.json')))
         .map((p) => ({ module: p.name, dir: dirname(p.manifest_path) }));
@@ -140,7 +140,7 @@ function crateName(at) {
 }
 
 async function deps(dir) {
-  const meta = JSON.parse(await run(dir, 'cargo', ['metadata', '--format-version', '1', '--no-deps']));
+  const meta = await runJSON(dir, 'cargo', ['metadata', '--format-version', '1', '--no-deps']);
   const root = meta.packages.find((p) => resolve(dirname(p.manifest_path)) === resolve(dir)) ?? meta.packages[0];
   return root.dependencies.filter((d) => !d.kind);
 }

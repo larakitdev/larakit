@@ -19,7 +19,7 @@ const frameworkHelp = {
   rust: 'https://github.com/laravel/rust-framework/releases/tag/v0.2.0',
 };
 
-export function run(cwd, command, args, { limit = 16 * 1024 * 1024, env } = {}) {
+export function run(cwd, command, args, { limit = 16 * 1024 * 1024, env, quiet = false } = {}) {
   return new Promise((done, fail) => {
     const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: env ? { ...process.env, ...env } : process.env });
     let stdout = '', stderr = '';
@@ -29,11 +29,17 @@ export function run(cwd, command, args, { limit = 16 * 1024 * 1024, env } = {}) 
       ? `Cannot find ${command}. Install it and make sure it is on PATH.`
       : `Could not start ${command}: ${error.message}`)));
     child.once('close', (code, signal) => {
-      if (code === 0) return done(stdout + stderr);
+      // A command's warnings go to stderr; JSON a command prints is read without them.
+      if (code === 0) return done(quiet ? stdout : stdout + stderr);
       const details = (stderr || stdout).trim().slice(-12000);
       fail(Object.assign(new Error(`${details || `${[command, ...args].join(' ')} exited with ${signal ?? code}.`}`), { output: stdout + stderr }));
     });
   });
+}
+
+/** Runs a command that prints JSON and reads it, without the warnings it may print beside it. */
+export async function runJSON(cwd, command, args, options = {}) {
+  return JSON.parse(await run(cwd, command, args, { ...options, quiet: true }));
 }
 
 function unsupported(lang, current) {
@@ -51,7 +57,7 @@ export function checkout(dir, local, lang) {
 }
 
 async function inspectGo(dir, local) {
-  const mod = JSON.parse(await run(dir, 'go', ['mod', 'edit', '-json']));
+  const mod = await runJSON(dir, 'go', ['mod', 'edit', '-json']);
   const framework = mod.Require?.find(({ Path }) => Path === 'go.laravel.com');
   if (!framework) throw new Error('Add a direct go.laravel.com requirement to go.mod before installing Larakit.');
   if (!/^v0\.2\./.test(framework.Version)) throw unsupported('go', framework.Version);
@@ -61,7 +67,7 @@ async function inspectGo(dir, local) {
   if (local && (dep || replacement) && (!replacement || replacement.New.Version || resolve(dir, replacement.New.Path) !== join(local, 'go'))) {
     throw new Error('go.mod already configures Larakit. Edit the existing requirement or replacement before using --local.');
   }
-  const env = JSON.parse(await run(dir, 'go', ['env', '-json', 'GOWORK', 'GOFLAGS']));
+  const env = await runJSON(dir, 'go', ['env', '-json', 'GOWORK', 'GOFLAGS']);
   if (/(?:^|\s)-modfile(?:=|\s)/.test(env.GOFLAGS)) {
     throw new Error('GOFLAGS selects an alternate module file. Run the installer with the application go.mod selected.');
   }
@@ -91,7 +97,7 @@ async function inspectGo(dir, local) {
       }
     },
     async build(scratch) {
-      const selected = JSON.parse(await run(dir, 'go', ['list', '-m', '-json', 'go.laravel.com']));
+      const selected = await runJSON(dir, 'go', ['list', '-m', '-json', 'go.laravel.com']);
       const version = selected.Replace?.Version || selected.Version;
       if (!/^v0\.2\./.test(version)) throw unsupported('go', version);
       binary = join(scratch, process.platform === 'win32' ? 'app.exe' : 'app');
@@ -103,7 +109,7 @@ async function inspectGo(dir, local) {
 }
 
 async function inspectRust(dir, local) {
-  const metadata = JSON.parse(await run(dir, 'cargo', ['metadata', '--format-version', '1', '--no-deps']));
+  const metadata = await runJSON(dir, 'cargo', ['metadata', '--format-version', '1', '--no-deps']);
   const manifest = realpathSync(join(dir, 'Cargo.toml'));
   const pkg = metadata.packages.find((entry) => realpathSync(entry.manifest_path) === manifest);
   if (!pkg) throw new Error('Run Larakit from the Laravel application crate, where src/app.rs and Cargo.toml live.');

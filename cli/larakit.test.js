@@ -519,3 +519,11 @@ test('skills list and skills install parse frontmatter and respect targets and -
   assert.ok(existsSync(join(allProj, 'custom/skills/larakit/SKILL.md')));
   assert.doesNotThrow(() => listSkills({ sourceDir }));
 });
+
+test('JSON a command prints is read without the warnings beside it', async () => {
+  const { run, runJSON } = await import('./setup.js');
+  const script = 'console.log(JSON.stringify({ ok: true })); console.error("go: downloading go.laravel.com v0.2.0")';
+  assert.deepEqual(await runJSON(process.cwd(), process.execPath, ['-e', script]), { ok: true });
+  // Other commands still show what they printed on both.
+  assert.match(await run(process.cwd(), process.execPath, ['-e', script]), /downloading/);
+});
