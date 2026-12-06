@@ -30,9 +30,9 @@ export function FormAlerts({
           {problem}
         </p>
       )}
-      {hiddenErrorKeys.length > 0 && (
+      {hiddenErrorKeys.some((k) => errors[k]) && (
         <div role="alert" data-lk="error" className="danger text-sm">
-          {hiddenErrorKeys.map((k) => (
+          {hiddenErrorKeys.filter((k) => errors[k]).map((k) => (
             <p key={k}>{errors[k].join(' ')}</p>
           ))}
         </div>

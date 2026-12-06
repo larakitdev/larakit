@@ -29,6 +29,13 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
     icon: m.icon || undefined, group: m.group || undefined, badge: badges[m.name],
   }));
   const shell = useMemo(() => kitPanel(panel), [panel]);
+  // A link or bookmark of the old panel opens the page at its real address, also a `#/...` link on this page.
+  useEffect(() => {
+    const go = () => { const to = hashAddress(location.hash, path); if (to) router.visit(to, { replace: true }); };
+    go();
+    addEventListener('hashchange', go);
+    return () => removeEventListener('hashchange', go);
+  }, [path]);
   void title;
   return (
     <LarakitProvider value={kit}>
@@ -58,6 +65,20 @@ async function chooseTenant(id: string) {
     throw e;
   }
   router.visit(location.pathname + location.search, { preserveState: false, preserveScroll: true });
+}
+
+/**
+ * Where an address of the old panel (0.4 and before), which kept the page after `#`, is now: `/admin#/orders/7/edit`
+ * is `/admin/orders/7/edit`, `#/orders/new` is `/orders/create` and `#/orders/7/pages/history` is
+ * `/orders/7/history`. Anything else after `#`, such as `#main`, is not an old address: undefined.
+ */
+export function hashAddress(hash: string, path: string): string | undefined {
+  if (!hash.startsWith('#/')) return undefined;
+  const [where, query] = [hash.slice(1).split('?')[0], hash.includes('?') ? hash.slice(hash.indexOf('?')) : ''];
+  const parts = where.split('/').filter(Boolean);
+  if (parts.length === 2 && parts[1] === 'new') parts[1] = 'create';
+  if (parts.length === 4 && parts[2] === 'pages') parts.splice(2, 1);
+  return path + (parts.length ? '/' + parts.join('/') : '') + query;
 }
 
 /** Says whose eyes the panel is seen through while a role is previewed, with the way back. */

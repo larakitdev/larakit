@@ -17,6 +17,8 @@ export type RepeaterProps = {
     errorId: string;
     value: unknown;
     item: RepeaterItem;
+    /** The item's place in the list, as in the paths of its errors (`items.1.sku`). */
+    index: number;
     compact: boolean;
     onChange: (v: unknown) => void;
   }) => ReactNode;
@@ -214,6 +216,7 @@ export function Repeater({
                             errorId: `${id}-${uid}-${cf.key}-e`,
                             value: item[cf.key],
                             item,
+                            index: idx,
                             compact: true,
                             onChange: (v) => updateField(idx, cf.key, v),
                           })}
@@ -329,6 +332,7 @@ export function Repeater({
                         errorId: `${id}-${uid}-${cf.key}-e`,
                         value: item[cf.key],
                         item,
+                        index: idx,
                         compact: false,
                         onChange: (v) => updateField(idx, cf.key, v),
                       })}

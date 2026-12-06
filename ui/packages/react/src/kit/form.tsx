@@ -8,7 +8,7 @@ import { Loading, useDelayed } from './loading';
 import { say, sure } from './notice';
 import { RenderHook, Slot } from './plugins';
 import { RelationManagers } from './relations';
-import { FieldView, holds, RecordId, toForm, toSend, type Known, type Val, type Vals } from './field';
+import { FieldView, FormErrors, holds, RecordId, toForm, toSend, type Known, type Val, type Vals } from './field';
 import { filterVisiblePlaces, FormAlerts } from './form-shared';
 import { Fields } from './layout';
 import { Labels } from './select';
@@ -132,7 +132,10 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
   const drawn = within(tree);
   // A replaced form may leave a field out. Its errors must still be seen.
   const [unseen, setUnseen] = useState<string[]>([]);
-  useEffect(() => setUnseen(Object.keys(errors).filter((k) => !document.getElementById('e-' + k))), [errors]);
+  useEffect(() => {
+    const drawn = new Set([...document.querySelectorAll('[data-error-for]')].map((e) => e.getAttribute('data-error-for')));
+    setUnseen(Object.keys(errors).filter((k) => !document.getElementById('e-' + k) && !drawn.has(k)));
+  }, [errors]);
   const draw = (name: string) => {
     const f = shown.find((x) => x.key === name);
     if (!values || !f) return null;
@@ -163,8 +166,8 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
   const actions = id === null ? [] : resource.actions.filter((a) => allowed.includes(a.name));
   const fieldsPart = values && (useInfolist
     ? <InfolistView resource={resource} infolist={resource.infolist!} data={infolistRecord} baseUrl={prefix} />
-    : <FieldContext value={draw}><Slot part="form" own={Fields} props={{ resource: resource.name, id, fields: shown.filter((f) => drawn.includes(f.key)), Field: FormField, values, errors: Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v.join(' ')])),
-      layout: { columns: resource.form?.columns ?? 1, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) } }} /></FieldContext>);
+    : <FormErrors value={errors}><FieldContext value={draw}><Slot part="form" own={Fields} props={{ resource: resource.name, id, fields: shown.filter((f) => drawn.includes(f.key)), Field: FormField, values, errors: Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v.join(' ')])),
+      layout: { columns: resource.form?.columns ?? 1, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) } }} /></FieldContext></FormErrors>);
   const notes = <FormAlerts problem={problem} login={login} errors={errors} hiddenErrorKeys={unseen} />;
   const drawnFields = <RecordId.Provider value={id ?? ''}>{fieldsPart}</RecordId.Provider>;
   if (page) {

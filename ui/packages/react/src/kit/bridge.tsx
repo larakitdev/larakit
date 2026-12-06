@@ -2,6 +2,8 @@ import { useContext, useMemo, type ComponentType } from 'react';
 import type { Column, Row as CoreRow, Widget as CoreWidget } from '@larakit/core';
 import { LayoutPart, type LayoutPartProps } from '../components';
 import { Context } from '../context';
+import type { Field, Resource } from './api';
+import { Control } from './filters';
 import type { Part, Parts } from './plugins';
 
 /**
@@ -46,7 +48,12 @@ export function Bridged<P extends Part>({ part, own, props }: { part: P; own: Co
     const W = widget;
     return <W name={w.name} />;
   }, [widget]);
-  const Filter = useMemo(() => function BridgedFilter() { return null; }, []);
+  // The filters' part gets Larakit's input of one filter, which changes the table as Larakit's own filters do.
+  const resource = p.resource as Resource | undefined, baseUrl = p.baseUrl as string | undefined;
+  const chosen = p.chosen as Record<string, string[]> | undefined, change = p.onChange as ((c: Record<string, string[]>) => void) | undefined;
+  const Filter = useMemo(() => function BridgedFilter({ filter }: { filter: Field }) {
+    return resource && change ? <Control resource={resource} baseUrl={baseUrl} field={filter} chosen={chosen ?? {}} onChange={change} /> : null;
+  }, [resource, baseUrl, chosen, change]);
   const m = map(part, p, { Cell, Actions, Widget, Filter, user: kit?.panel.user ?? undefined });
   if (!m) return <KitDefault __own={own as ComponentType<object>} __kit={props as object} />;
   return (
@@ -109,11 +116,14 @@ function map(part: Part, p: Record<string, any>, made: { Cell?: unknown; Actions
       const g = p.group ?? {};
       return { props: { heading: p.heading, description: p.description, children: p.children, place: g }, name: g.component, data: g.props ?? {}, partKey: g.partKey ?? (p.heading || g.type) };
     }
-    case 'tabs':
+    case 'tabs': {
+      // A form's tabs: the group's own `.component()` wins over part("tabs"), as for a section.
+      const g = p.group ?? {};
       return { props: {
         tabs: (p.tabs ?? []).map((t: { heading?: string; badge?: string; badgeColor?: string; wrong: boolean }, i: number) => ({ name: String(i), label: t.heading ?? '', badge: t.badge, color: t.badgeColor, wrong: t.wrong })),
         active: String(p.active), select: (name: string) => p.onSelect(Number(name)), children: p.tabs?.[p.active]?.content,
-      } };
+      }, name: g.component, data: g.props ?? {}, partKey: g.partKey ?? 'tabs' };
+    }
     case 'modal':
       return { props: { title: p.eyebrow ?? '', width: 'md', close: p.onClose, children: p.children } };
     case 'dashboard':

@@ -248,6 +248,22 @@ export function componentName(path: string): string {
 export function larakit(setup: Setup): void {
   for (const [path, module] of Object.entries(setup.components ?? {})) found.set(componentName(path), module);
   drawn.clear();
+  // The server draws a page in one go and can't wait for a component that is still loading: it would draw Larakit's
+  // part, and the browser the application's ("Switched to client rendering"). So it starts loading them all now.
+  if (typeof window === 'undefined') void larakitReady();
+}
+
+/**
+ * Loads every component that `larakit(...)` was given as a function, as `import.meta.glob` without `eager` gives
+ * them. A component that has loaded is drawn at once, also on the server. The server starts this by itself; an SSR
+ * entry that awaits it before the first page is drawn never draws a part with Larakit's own drawing instead.
+ */
+export function larakitReady(): Promise<void> {
+  return Promise.all([...found].map(([name, module]) => typeof module !== 'function' ? undefined
+    : (module as () => Promise<Module>)().then((loaded) => {
+      // A component already drawn stays the same one, so React keeps what it shows.
+      if (loaded.default && found.get(name) === module && !drawn.has(name)) drawn.set(name, loaded.default);
+    }, () => {}))).then(() => {});
 }
 
 /** The component that `.component(name)` names, or null when the application doesn't have it. */

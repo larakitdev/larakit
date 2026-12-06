@@ -24,7 +24,8 @@ export const count = (chosen: Chosen) => Object.values(chosen).filter(on).length
 
 type Props = { resource: Resource; baseUrl?: string; chosen: Chosen; onChange: (chosen: Chosen) => void };
 
-function Control({ resource, baseUrl, field: f, chosen, onChange }: Props & { field: Field }) {
+/** Larakit's input of one filter. */
+export function Control({ resource, baseUrl, field: f, chosen, onChange }: Props & { field: Field }) {
   const t = useT();
   const id = 'filter-' + f.key, values = chosen[f.key] ?? [];
   const prefix = baseUrl ?? `/${resource.name}`;

@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { api, ApiError, fail, loginOf, type Action, type Choice, type Field, type ModalWidth } from './api';
 import { Btn, Modal, modalWidthClass } from './button';
-import { FieldView, holds, toForm, toSend, type Vals } from './field';
+import { FieldView, FormErrors, holds, toForm, toSend, type Vals } from './field';
 import { FormAlerts } from './form-shared';
 import { useT } from './i18n';
 import { complain, say } from './notice';
@@ -67,11 +67,12 @@ export function Ask({
     }
   };
   // An error of a field that is not shown must still be seen.
-  const rest = Object.keys(errors).filter((k) => !shown.some((f) => f.key === k));
+  // A field inside a list shows its error on its row.
+  const rest = Object.keys(errors).filter((k) => !shown.some((f) => f.key === k || f.type === 'repeater' && k.startsWith(f.key + '.')));
   return (
     <Modal kind="ask" dataLk="create-form" layout={layout} titleId={own} eyebrow={eyebrow} description={description} widthClass={widthClass} portal stopCancelPropagation
       onClose={() => close()} onKeyDown={(e) => e.stopPropagation()}>
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <FormErrors value={errors}><form onSubmit={submit} noValidate className="space-y-4">
         <div className="space-y-1">
           {eyebrow && <p data-lk="eyebrow" className="muted text-xs font-semibold tracking-wider uppercase">{eyebrow}</p>}
           <h2 id={own} data-lk="title" className="text-lg font-bold">{title}</h2>
@@ -83,7 +84,7 @@ export function Ask({
           <Btn dataLk="cancel" label={cancelLabel || t('form.cancel')} onClick={() => close()} />
           <Btn type="submit" dataLk="create" variant="solid" color={danger ? 'danger' : 'primary'} label={submitLabel || button} disabled={busy} />
         </div>
-      </form>
+      </form></FormErrors>
     </Modal>
   );
 }

@@ -1,6 +1,6 @@
 export { Cell, CellView } from './Cell';
 export {
-  larakit, componentName, Part, LayoutPart,
+  larakit, larakitReady, componentName, Part, LayoutPart,
   type Customizable, type PartOwn, type SectionProps, type ColumnCellProps, type FieldInputProps, type ActionButtonProps,
   type BrandProps, type NavProps, type NavItem, type TopbarProps, type TenantSwitcherProps, type HeaderProps, type BreadcrumbProps,
   type TableProps, type CellProps, type BadgeProps, type EmptyProps, type PaginationProps, type FiltersProps, type FormProps,

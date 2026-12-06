@@ -388,13 +388,16 @@ function useGroup(resource: Resource, storageId = resource.name) {
 
 type Query = { page: number; search: string; sort: string; perPage: number; filters: Chosen; tab: string };
 
+/** The tab a list opens with when its address names none: the one marked default, or the first. */
+const firstTab = (resource: Resource) => (resource.tabs?.find((t) => t.default) ?? resource.tabs?.[0])?.name ?? '';
+
 /** What a table starts with: its defaults, then what its address chose, such as ?search=ada&sort=-total&filter.status=pending. */
 function chosen(resource: Resource, given = ''): Query {
   const asked = new URLSearchParams(given), filters = start(resource.filters);
   for (const f of resource.filters ?? []) if (asked.has('filter.' + f.key)) filters[f.key] = asked.getAll('filter.' + f.key);
   const sort = asked.get('sort') ?? '';
   const rawTab = asked.get('tab') ?? '';
-  const tab = resource.tabs?.length ? (resource.tabs.some((t) => t.name === rawTab) ? rawTab : resource.tabs[0].name) : '';
+  const tab = resource.tabs?.some((t) => t.name === rawTab) ? rawTab : firstTab(resource);
   const page = Number(asked.get('page')), perPage = Number(asked.get('perPage'));
   return {
     page: page > 0 ? page : 1, perPage: perPage > 0 && (resource.perPages ?? []).includes(perPage) ? perPage : resource.perPage ?? 25, filters, tab,
@@ -495,7 +498,10 @@ export function Table({
     if (inertia) {
       // The page came with its rows; later the list's address is visited again, for the table only.
       if (firstVisit.current) { firstVisit.current = false; return; }
+      // What the list starts with anyway stays out of its address: the first page, the first tab, the default size.
       if (query.page === 1) q.delete('page');
+      if (query.tab === firstTab(resource)) q.delete('tab');
+      if (query.perPage === (resource.perPage ?? 25)) q.delete('perPage');
       const search = q.toString();
       router.get(at$ + (search ? '?' + search : ''), {}, { preserveState: true, preserveScroll: true, replace: true, only: ['table', 'query'], onFinish: () => setSortingCol('') });
       return;
@@ -708,7 +714,8 @@ export function Table({
       {editing !== undefined && <Form key={'edit' + editing} resource={resource} baseUrl={prefix} layout={effectiveForm} id={editing} record={inertia?.open?.id === editing ? inertia.open.record as never : undefined} saved={() => setVersion((v) => v + 1)} close={(saved) => {
         setEditing(undefined);
         back();
-        if (saved) { say(t('form.saved')); setVersion((v) => v + 1); }
+        // On an Inertia page going back to the list already brings its rows again.
+        if (saved) { say(t('form.saved')); if (!inertia) setVersion((v) => v + 1); }
       }} />}
       {asked}
       {viewing !== undefined && <Form key={'view' + viewing} view resource={resource} baseUrl={prefix} layout={effectiveForm} id={viewing} record={inertia?.open?.id === viewing ? inertia.open.record as never : undefined} close={() => { setViewing(undefined); back(); }} edit={() => { setViewing(undefined); setEditing(viewing); }} />}

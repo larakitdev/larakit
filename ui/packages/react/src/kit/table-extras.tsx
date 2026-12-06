@@ -15,23 +15,31 @@ import {
   type SummarySpec,
   type TableTab,
 } from './api';
+import { LayoutPart } from '../components';
+import { KitDefault } from './bridge';
 import { Badge, Btn, Modal } from './button';
 import { shown } from './cell';
 import { intlLocale, useI18n, useT } from './i18n';
 import { Icon } from './icons';
 
-/** Pill/tab bar rendered above the table card when `resource.tabs` is configured. */
-export function TableTabs({
-  tabs,
-  active,
-  counts,
-  onChange,
-}: {
-  tabs: TableTab[];
-  active: string;
-  counts?: Record<string, number>;
-  onChange: (name: string) => void;
-}) {
+type TableTabsArgs = { tabs: TableTab[]; active: string; counts?: Record<string, number>; onChange: (name: string) => void };
+
+/**
+ * Pill/tab bar rendered above the table card when `resource.tabs` is configured. It is the `tabs` part: the application's
+ * component that `part("tabs", ...)` names gets the tabs (the badge is the tab's count) and `Default`, Larakit's bar.
+ */
+export function TableTabs(args: TableTabsArgs) {
+  const { tabs, active, counts, onChange } = args;
+  if (!tabs.length) return null;
+  const current = tabs.some((tab) => tab.name === active) ? active : tabs[0].name;
+  const props = {
+    tabs: tabs.map((tab) => ({ name: tab.name, label: tab.label, badge: counts?.[tab.name], color: tab.color })),
+    active: current, select: onChange, __own: DefaultTableTabs, __kit: args,
+  };
+  return <LayoutPart part="tabs" props={props as never} Default={KitDefault} />;
+}
+
+function DefaultTableTabs({ tabs, active, counts, onChange }: TableTabsArgs) {
   const t = useT();
   const { dir } = useI18n();
   const id = useId();

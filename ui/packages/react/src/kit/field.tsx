@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, base, fail, list, text, type Choice, type Condition, type Field } from './api';
 import { useT } from './i18n';
 import { InlineSkeleton, useDelayed } from './loading';
@@ -363,8 +363,12 @@ function AutosizeTextarea({ id, field: f, value, set, invalid, describedBy, requ
     aria-invalid={invalid} aria-describedby={describedBy} aria-required={required || undefined} onChange={(e) => set(e.target.value)} />;
 }
 
+/** Every error of the form, by its path, for the fields inside a list: `items.1.sku` is drawn under the second row's SKU. */
+export const FormErrors = createContext<Record<string, string[]>>({});
+
 function Control(p: Props) {
   const { id, url, field: f, value, set, invalid, describedBy, required, labelledBy } = p, l = f.look ?? {};
+  const formErrors = useContext(FormErrors);
   if (f.type === 'file') return <FileBox {...p} />;
   if (f.type === 'tags') return <TagsInput id={id} value={list(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} color={l.color} separator={l.separator} suggestions={l.suggestions} maxItems={l.maxItems} />;
   if (f.type === 'keyvalue') {
@@ -376,11 +380,12 @@ function Control(p: Props) {
     const rows = Array.isArray(value) ? (value as RepeaterItem[]) : [];
     const makeItem = (): RepeaterItem => Object.fromEntries(subFields.map((cf) => [cf.key, toForm(cf, cf.default, () => {})]));
     return <Repeater id={id} fields={subFields} value={rows} set={(v) => set(v)} makeItem={makeItem} invalid={invalid} describedBy={describedBy} labelledBy={labelledBy} readOnly={l.readOnly} columns={l.columns} itemLabel={l.itemLabel} addLabel={l.addLabel} collapsible={l.collapsible} collapsed={l.collapsed} cloneable={l.cloneable} reorderable={l.reorderable} table={l.table} minItems={l.minItems} maxItems={l.maxItems}
-      renderField={({ field: cf, id: cfId, errorId: cfErrId, value: cfVal, item, compact, onChange }) => {
+      renderField={({ field: cf, id: cfId, errorId: cfErrId, value: cfVal, item, index, compact, onChange }) => {
         if (!holds(cf.visibleWhen, item as Vals)) return null;
         const viewField = compact ? { ...cf, look: { ...cf.look, hiddenLabel: true } } : cf;
         const normalized = cfVal === undefined ? toForm(cf, cf.default, () => {}) : (cfVal as Val);
-        return <FieldView id={cfId} errorId={cfErrId} url={url ? `${url}/${cf.key}` : ''} field={viewField} value={normalized} values={item as Vals} disabled={l.readOnly} onKnown={() => {}} set={(next) => onChange(next)} />;
+        const path = `${f.key}.${index}.${cf.key}`;
+        return <FieldView id={cfId} errorId={cfErrId} errorFor={path} errors={formErrors[path]} url={url ? `${url}/${cf.key}` : ''} field={viewField} value={normalized} values={item as Vals} disabled={l.readOnly} onKnown={() => {}} set={(next) => onChange(next)} />;
       }} />;
   }
   if (f.type === 'slider') {
@@ -411,14 +416,15 @@ function Control(p: Props) {
   return Part ? <Guard fallback={plain}><Part id={id} value={String(value)} invalid={invalid} describedBy={describedBy} props={f.props ?? {}} onChange={(v) => set(String(v))} /></Guard> : plain;
 }
 
-type View = Omit<Props, 'invalid' | 'describedBy' | 'required' | 'labelledBy'> & { errors?: string[]; errorId: string; values: Vals; disabled?: boolean; children?: ReactNode };
+type View = Omit<Props, 'invalid' | 'describedBy' | 'required' | 'labelledBy'> & { errors?: string[]; errorId: string; values: Vals; disabled?: boolean; children?: ReactNode;
+  /** The path of the input that the error is for, such as `items.1.sku`; the field's key by default. */ errorFor?: string };
 
 function DefaultField({ field: f, id, errorId, value, errors, disabled, required, children }: Parts['field'] & { body: ReactNode }) {
   return <div data-lk="field" data-name={f.key} data-type={f.type} data-disabled={disabled || undefined} data-invalid={!!errors || undefined} data-required={required || undefined}>{disabled ? <fieldset disabled className="min-w-0">{children}</fieldset> : children}</div>;
 }
 
 /** A field with its label, help and error. */
-export function FieldView({ errors, errorId, values, disabled, children, ...p }: View) {
+export function FieldView({ errors, errorId, errorFor, values, disabled, children, ...p }: View) {
   const { field: f, id } = p, l = f.look ?? {};
   if (f.type === 'hidden') return null;
   const required = !!l.required || (!!f.requiredWhen?.length && holds(f.requiredWhen, values));
@@ -434,7 +440,7 @@ export function FieldView({ errors, errorId, values, disabled, children, ...p }:
         props={{ value: p.value, set: (v: unknown) => p.set(v as Val), field: f, id, invalid: bad, describedBy: about, required, disabled: !!l.readOnly,
           options: p.url || undefined, api: p.url ? p.url.replace(/\/options$/, '') : undefined, path: f.key, __own: Control, __kit: own } as never} />
     : <Control {...own} />;
-  const help = <>{l.helper && <p data-lk="helper" id={id + '-help'} className="muted mt-1 text-xs">{l.helper}</p>}{children}{bad && <p id={errorId} data-lk="error" className="danger mt-1 text-sm">{errors.join(' ')}</p>}</>;
+  const help = <>{l.helper && <p data-lk="helper" id={id + '-help'} className="muted mt-1 text-xs">{l.helper}</p>}{children}{bad && <p id={errorId} data-lk="error" data-error-for={errorFor ?? f.key} className="danger mt-1 text-sm">{errors.join(' ')}</p>}</>;
   const body = beside ? <><div className="flex items-center gap-2">{control}<span className={l.hiddenLabel ? 'sr-only' : ''}>{name}</span>{hint}</div>{help}</>
     : <div className={l.inlineLabel ? 'inline-label' : ''}><div className={l.hiddenLabel && !hint ? 'sr-only' : 'mb-1 flex flex-wrap items-baseline gap-x-2'}><span className={l.hiddenLabel ? 'sr-only' : ''}>{name}</span>{hint}</div><div className="min-w-0">{control}{help}</div></div>;
   const locked = disabled || (!!f.disabledWhen?.length && holds(f.disabledWhen, values));

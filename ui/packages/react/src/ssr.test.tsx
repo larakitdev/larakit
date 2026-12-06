@@ -69,4 +69,18 @@ describe('on the server', () => {
     expect(html).toContain('value="A-1"');
     expect(html).toContain('/admin/api/orders/files/receipt?path=orders%2Fr.png&amp;record=7');
   });
+
+  it("draws the application's components that load later, from the first page on", async () => {
+    const { renderToString } = await import('react-dom/server');
+    const { larakit, larakitReady, Part } = await import('./index');
+    let loads = 0;
+    const later = async () => { loads++; await new Promise((done) => setTimeout(done, 5)); return { default: () => <b>own badge</b> }; };
+    // As app.tsx gives them, with import.meta.glob and no `eager`: the server starts loading them at once.
+    larakit({ components: { './larakit/components/own/badge.tsx': later } });
+    expect(loads).toBe(1);
+    await larakitReady();
+    const html = renderToString(<Part name="own/badge" partKey="badge" props={{}} Default={() => <i>larakit badge</i>} />);
+    expect(html).toContain('<b>own badge</b>');
+    expect(html).not.toContain('larakit badge');
+  });
 });

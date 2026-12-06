@@ -53,7 +53,7 @@ function Tabs({ group: g, ...all }: All & { group: Group }) {
     wrong: keys(t.items).some((k) => all.wrong.includes(k)),
     content: <Items {...all} columns={t.columns ?? 1} items={t.items} />,
   }));
-  return <Slot part="tabs" own={DefaultTabs} props={{ tabs: rendered, active: open, onSelect: setOpen }} />;
+  return <Slot part="tabs" own={DefaultTabs} props={{ tabs: rendered, active: open, onSelect: setOpen, group: g }} />;
 }
 
 function Callout({ group: g, ...all }: All & { group: Group }) {
