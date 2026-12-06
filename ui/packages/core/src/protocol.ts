@@ -4,7 +4,7 @@ import type * as Schema from './protocol.gen';
 
 export type {
   Badges, BulkDone, Can, CellSaved, Conflict, CreatedOption, Done, Errors, Flash, FormRecord, Invalid, LayoutPart, ListQuery,
-  MenuItem, NotificationList, Options, Page, PageFlash, Panel, Row, Screen, SearchResults, Table, Uploaded,
+  MenuItem, NotificationList, Options, Page, PageFlash, Panel, Row, Screen, SearchResults, Table, TenantInfo, Uploaded, Widget,
 } from './protocol.gen';
 
 /**
@@ -33,3 +33,20 @@ export type Link = Schema.Links[number];
 
 /** How a part names the application's component that draws it: `.component(...)`, `.props(...)`, `.part_key(...)`. */
 export type Custom = { component?: Schema.Component; props?: Schema.Data; partKey?: Schema.PartKey };
+
+/** One number of a stats widget, as the dashboard's widget endpoint gives it (Go dashboard.Stat, Rust dashboard::Stat). */
+export type Stat = {
+  label: string;
+  /** A number, which the browser formats, or text. */
+  value: unknown;
+  /** Small text under the value. */
+  note?: string;
+  /** The screen the number links to. */
+  screen?: string;
+  /** Where the number links to instead of the screen. */
+  href?: string;
+  icon?: string;
+  color?: string;
+  /** A small line chart under the value. */
+  chart?: number[];
+};

@@ -1,12 +1,15 @@
 import { shown, text, type Column, type Row } from '@larakit/core';
 import { useLarakit } from './context';
-import { Part, type ColumnCellProps } from './components';
+import { LayoutPart, type ColumnCellProps } from './components';
 import { Badge } from './ui';
 
-/** One cell of the table: the application's component when the column names one, Larakit's drawing otherwise. */
+/**
+ * One cell of the table: the column's own `.component(...)`, else the panel's `part("cell", ...)`, else Larakit's
+ * drawing. Either way the component gets the column's `.props(...)` as `data`.
+ */
 export function Cell({ column, row }: { column: Column; row: Row }) {
   const props = { value: row.cells[column.key], row, column };
-  return <Part name={column.component} data={column.props} partKey={column.partKey ?? column.key} props={props} Default={CellView} />;
+  return <LayoutPart part="cell" name={column.component} data={column.props} partKey={column.partKey ?? column.key} props={props} Default={CellView} />;
 }
 
 /** Larakit's own drawing of a cell, by the column's type. */

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { json, list, text, type Choice, type Field as FieldSpec } from '@larakit/core';
-import { Part } from './components';
+import { LayoutPart, Part, type FieldProps as FieldPartProps, type PartOwn } from './components';
 import { FileInput } from './FileInput';
 import { Repeater } from './Repeater';
 
 const input = 'block w-full rounded-(--lk-radius) border-0 bg-(--lk-surface) px-3 py-1.5 text-sm text-(--lk-text) ring-1 ring-inset ring-(--lk-border) focus:ring-2 focus:ring-(--lk-primary) aria-[invalid=true]:ring-(--lk-danger)';
 
-export type FieldProps = {
+export type FieldArgs = {
   field: FieldSpec;
   value: unknown;
   set: (value: unknown) => void;
@@ -25,17 +25,31 @@ export type FieldProps = {
   path?: string;
 };
 
-/** A field of a form: its label, input, helper and error. */
-export function Field({ field: f, value, set, error, required, disabled, api, record, errors, id = 'lk-' + f.key, path = f.key }: FieldProps) {
+/**
+ * A field of a form: its label, input, helper and error. The field's own `.component(...)` draws the input; the
+ * panel's `part("field", ...)` draws everything around it.
+ */
+export function Field({ field: f, value, set, error, required, disabled, api, record, errors, id = 'lk-' + f.key, path = f.key }: FieldArgs) {
   const errorId = id + '-error';
   const look = f.look ?? {};
-  const check = f.type === 'toggle' || f.type === 'checkbox';
   const options = api ? api + '/options' : undefined;
   const input = { id, field: f, value, set, invalid: !!error, describedBy: error ? errorId : undefined, required, disabled: disabled || look.readOnly, options, api, record, errors, path };
   const control = <Part name={f.component} data={f.props} partKey={f.partKey ?? f.key} props={input} Default={Control} />;
   if (f.type === 'hidden') return null;
   return (
-    <div data-lk="field" data-key={f.partKey ?? f.key} data-path={path} style={look.span === 12 ? { gridColumn: '1 / -1' } : undefined} className={f.type === 'textarea' ? 'sm:col-span-full' : ''}>
+    <LayoutPart part="field" data={f.props} partKey={f.partKey ?? f.key} Default={FieldFrame}
+      props={{ field: f, id, path, error, required, disabled: disabled || look.readOnly, children: control }} />
+  );
+}
+
+/** Larakit's frame of a field: the label, the input, the helper and the error. */
+export function FieldFrame({ field: f, id, path, error, required, children, partKey }: PartOwn<FieldPartProps>) {
+  const errorId = id + '-error';
+  const look = f.look ?? {};
+  const check = f.type === 'toggle' || f.type === 'checkbox';
+  const control = children;
+  return (
+    <div data-lk="field" data-key={partKey ?? f.key} data-path={path} style={look.span === 12 ? { gridColumn: '1 / -1' } : undefined} className={f.type === 'textarea' ? 'sm:col-span-full' : ''}>
       {check ? (
         <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium">{control}{f.label}</label>
       ) : (

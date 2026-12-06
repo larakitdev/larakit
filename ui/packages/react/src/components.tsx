@@ -1,6 +1,6 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
-import type { Action, Column, Field, Group, Row } from '@larakit/core';
-import { useLarakit } from './context';
+import { lazy, Suspense, useContext, type ButtonHTMLAttributes, type ComponentType, type ReactNode } from 'react';
+import type { Action, Column, Field, FormMode, Group, LayoutPart as PartName, Row, Stat, TenantInfo, Widget } from '@larakit/core';
+import { Context } from './context';
 
 /**
  * What every customizable part gets, besides its own props: `data` is what the server gave with `.props(...)`,
@@ -71,24 +71,156 @@ export type ActionButtonProps<D = Data> = Customizable<{
 
 /** The panel's name or logo at the top of the menu: `part("brand", ...)`. */
 export type BrandProps = Customizable<{ name: string; logo?: string; href: string }, Data>;
+
+/** One entry of the menu: a screen, a page or the dashboard. */
+export type NavItem = { name: string; label: string; href: string; current: boolean; icon?: string; group?: string };
 /** The menu of screens: `part("nav", ...)`. */
-export type NavProps = Customizable<{ items: { name: string; label: string; href: string; current: boolean }[] }, Data>;
+export type NavProps = Customizable<{ items: NavItem[] }, Data>;
+
 /** The bar above the page: `part("topbar", ...)`. */
 export type TopbarProps = Customizable<{ title: string; user?: { name: string; email?: string } }, Data>;
+
+/** The choice of tenant, under the brand, when the panel has tenancy: `part("tenantSwitcher", ...)`. */
+export type TenantSwitcherProps = Customizable<{
+  tenants: TenantInfo[];
+  /** The tenant the pages show, as the server marks it. */
+  active?: TenantInfo;
+  /** Switches to a tenant. */
+  choose: (tenant: TenantInfo) => void;
+}, Data>;
+
 /** The heading of a screen with its buttons: `part("header", ...)`. */
 export type HeaderProps = Customizable<{ title: string; actions: ReactNode }, Data>;
+
+/** Where the page is in the panel, above its heading: `part("breadcrumb", ...)`. The last item is the page itself. */
+export type BreadcrumbProps = Customizable<{ items: { label: string; href?: string }[] }, Data>;
+
+/** The table of a screen's list: `part("table", ...)`. Its own component can draw the rows any way it likes. */
+export type TableProps = Customizable<{
+  /** The columns the table shows. */
+  columns: Column[];
+  rows: Row[];
+  /** `total` or `-total`, as in the address. */
+  sort?: string;
+  /** Sorts by a column, or turns its sorting around. */
+  sortBy: (column: string) => void;
+  /** Larakit's cell, which draws `.component(...)` and `part("cell", ...)` too. */
+  Cell: ComponentType<{ column: Column; row: Row }>;
+  /** The row's buttons: edit and its actions. */
+  Actions: ComponentType<{ row: Row }>;
+}, Data>;
+
+/** Every cell of a table: `part("cell", ...)`. A column's own `.component(...)` comes first. `data` is the column's `.props(...)`. */
+export type CellProps<D = Data, V = unknown> = ColumnCellProps<D, V>;
+
+/** A small colored label, such as a status or a count: `part("badge", ...)`. */
+export type BadgeProps = Customizable<{ color?: string; children: ReactNode }, Data>;
+
 /** What a table without rows shows: `part("empty", ...)`. */
 export type EmptyProps = Customizable<{ text: string }, Data>;
+
 /** The pages under a table: `part("pagination", ...)`. */
 export type PaginationProps = Customizable<{ page: number; lastPage: number; total: number; from: number; to: number; go: (page: number) => void }, Data>;
-/** The message after a save or an action: `part("toast", ...)`. */
-export type ToastProps = Customizable<{ type: 'success' | 'danger'; message: string }, Data>;
 
-/** The props of each part of the layout that `part(...)` can give to the application. */
+/** The filters above a table: `part("filters", ...)`. */
+export type FiltersProps = Customizable<{
+  filters: Field[];
+  /** What each filter holds now, by its key, as in the address. */
+  values: Record<string, string | string[] | undefined>;
+  /** Changes a filter, which reloads the table. */
+  set: (filter: string, value: string | string[]) => void;
+  /** Larakit's input of one filter. */
+  Filter: ComponentType<{ filter: Field }>;
+}, Data>;
+
+/** A record's form, with every field in its layout: `part("form", ...)`. */
+export type FormProps = Customizable<{
+  fields: Field[];
+  mode: FormMode;
+  values: Record<string, unknown>;
+  errors: Record<string, string>;
+  /** The fields in the screen's layout: sections, grids and tabs. */
+  children: ReactNode;
+  /** One field, by its key, with its label, input and error. */
+  Field: ComponentType<{ name: string }>;
+}, Data>;
+
+/** Every field of a form, with its label, helper and error around the input: `part("field", ...)`. `data` is the field's `.props(...)`. */
+export type FieldProps<D = Data> = Customizable<{
+  field: Field;
+  /** The input's id, which the label points to. */
+  id: string;
+  /** The field's place in the form's errors: its key, or `items.0.sku` inside a repeater. */
+  path: string;
+  error?: string;
+  required?: boolean;
+  disabled?: boolean;
+  /** The input: Larakit's, or the field's own `.component(...)`. */
+  children: ReactNode;
+}, D>;
+
+/** Every button Larakit draws: `part("button", ...)`. */
+export type ButtonProps = Customizable<ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'primary' | 'plain' | 'danger' }, Data>;
+
+/** A row of tabs: the list's tabs, and the tabs of a form, `part("tabs", ...)`. */
+export type TabsProps = Customizable<{
+  tabs: { name: string; label: string; badge?: number | string; color?: string; wrong?: boolean }[];
+  /** The name of the tab that is open. */
+  active: string;
+  select: (name: string) => void;
+  /** What the open tab shows. The list's tabs have none: they filter the table under them. */
+  children?: ReactNode;
+}, Data>;
+
+/** A dialog over the page: a record's form, an action's question, `part("modal", ...)`. */
+export type ModalProps = Customizable<{
+  title: ReactNode;
+  width: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
+  close: () => void;
+  /** The buttons under it. */
+  footer?: ReactNode;
+  children: ReactNode;
+}, Data>;
+
+/** The dashboard's widgets: `part("dashboard", ...)`. */
+export type DashboardProps = Customizable<{
+  widgets: Widget[];
+  /** Larakit's widget, with what it shows. */
+  Widget: ComponentType<{ widget: Widget }>;
+}, Data>;
+
+/** One widget of the dashboard, around what it shows: `part("widget", ...)`. */
+export type WidgetProps = Customizable<{
+  widget: Widget;
+  /** What the widget shows, drawn by Larakit: its numbers, chart or list. */
+  children: ReactNode;
+}, Data>;
+
+/** One number of a stats widget: `part("stat", ...)`. */
+export type StatProps = Customizable<{ stat: Stat; href?: string }, Data>;
+
+/** The message after a save or an action: `part("toast", ...)`. */
+export type ToastProps = Customizable<{ type: 'success' | 'danger'; message: string; close: () => void }, Data>;
+
+/** What shows while a part waits for the server: `part("loading", ...)`. */
+export type LoadingProps = Customizable<{ kind: 'page' | 'table' | 'form' | 'widget' }, Data>;
+
+/** The props of each part of the layout that `part(...)` can give to the application: one for every `LayoutPart`. */
 export type LayoutPartProps = {
-  brand: BrandProps; nav: NavProps; topbar: TopbarProps; header: HeaderProps;
-  empty: EmptyProps; pagination: PaginationProps; toast: ToastProps;
+  brand: BrandProps; nav: NavProps; topbar: TopbarProps; tenantSwitcher: TenantSwitcherProps; header: HeaderProps;
+  breadcrumb: BreadcrumbProps; table: TableProps; cell: CellProps; badge: BadgeProps; empty: EmptyProps;
+  pagination: PaginationProps; filters: FiltersProps; form: FormProps; field: FieldProps; button: ButtonProps;
+  section: SectionProps; tabs: TabsProps; modal: ModalProps; dashboard: DashboardProps; widget: WidgetProps;
+  stat: StatProps; toast: ToastProps; loading: LoadingProps;
 };
+
+// Every part of the protocol has its props, and nothing else does.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const everyPart: Same<keyof LayoutPartProps, PartName> = true;
+void everyPart;
+
+/** A part's own props, without what `Part` adds: what Larakit's drawing of it takes. */
+export type PartOwn<P> = Omit<P, 'data' | 'partKey' | 'Default'> & { partKey?: string };
 
 type Module = { default: ComponentType<any> };
 /** What `import.meta.glob` gives for a file: the module, or a function that loads it. */
@@ -139,6 +271,24 @@ type PartArgs<P> = {
   Default: ComponentType<P & { data?: unknown; partKey?: string }>;
 };
 
+const plain = new WeakMap<ComponentType<any>, ComponentType<any>>();
+
+/**
+ * Larakit's drawing as the application's component gets it: `<props.Default {...props} />` passes the component's
+ * own `data` and `Default` along, which Larakit's drawing doesn't take and must not put on an element.
+ */
+function forApp(Default: ComponentType<any>): ComponentType<any> {
+  let made = plain.get(Default);
+  if (!made) {
+    const Inner = Default;
+    made = function LarakitDefault({ Default: _d, data: _data, ...rest }: Record<string, unknown>) {
+      return <Inner {...rest} />;
+    };
+    plain.set(Default, made);
+  }
+  return made;
+}
+
 /** Draws a part with the application's component when the server names one, and with Larakit's otherwise. */
 export function Part<P extends object>({ name, data, partKey, props, Default }: PartArgs<P>) {
   if (!name) return <Default {...props} partKey={partKey} />;
@@ -152,17 +302,24 @@ export function Part<P extends object>({ name, data, partKey, props, Default }: 
   }
   return (
     <Suspense fallback={<Default {...props} partKey={partKey} />}>
-      <Found {...props} data={data ?? {}} partKey={partKey} Default={Default} />
+      <Found {...props} data={data ?? {}} partKey={partKey} Default={forApp(Default)} />
     </Suspense>
   );
 }
 
-/** Draws a part of the layout with the application's component that `part(...)` names, or with Larakit's. */
-export function LayoutPart<K extends keyof LayoutPartProps>({ part, props, Default }: {
+/**
+ * Draws a part of the layout with the application's component that `part(...)` names, or with Larakit's.
+ * `name` is an item's own `.component(...)`, which comes first; `data` and `partKey` are the item's, when it has them.
+ * Outside a Larakit page there is no panel, and the part is Larakit's.
+ */
+export function LayoutPart<K extends keyof LayoutPartProps>({ part, props, Default, name, data, partKey }: {
   part: K;
   props: Omit<LayoutPartProps[K], 'data' | 'partKey' | 'Default'>;
   Default: ComponentType<any>;
+  name?: string;
+  data?: unknown;
+  partKey?: string;
 }) {
-  const { panel } = useLarakit();
-  return <Part name={panel.parts?.[part]} partKey={part} props={props} Default={Default} />;
+  const kit = useContext(Context);
+  return <Part name={name ?? kit?.panel.parts?.[part]} data={data} partKey={partKey ?? part} props={props} Default={Default} />;
 }

@@ -243,7 +243,7 @@ export type Conflict = {
   values: Record<string, unknown>;
 };
 
-/** A part of the panel's layout that the application can draw with its own component: the brand and every part a plugin can replace. Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other. */
+/** A part of the panel's layout that the application can draw with its own component: the brand and every part a plugin can replace. Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other. The component's props are drawn in the browser, not sent: @larakit/react types them, one type for each part (LayoutPartProps: BrandProps, NavProps, TableProps, ...), and gives each data, partKey and Default. */
 export type LayoutPart = "brand" | "nav" | "topbar" | "tenantSwitcher" | "header" | "breadcrumb" | "table" | "cell" | "badge" | "empty" | "pagination" | "filters" | "form" | "field" | "button" | "section" | "tabs" | "modal" | "dashboard" | "widget" | "stat" | "toast" | "loading";
 
 /** A rule on another field's value, which the browser follows: the field's value is one of values, or not with not. */

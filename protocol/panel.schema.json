@@ -272,7 +272,7 @@
   "$defs": {
     "layoutPart": {
       "title": "LayoutPart",
-      "description": "A part of the panel's layout that the application can draw with its own component: the brand and every part a plugin can replace. Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other.",
+      "description": "A part of the panel's layout that the application can draw with its own component: the brand and every part a plugin can replace. Go: LayoutParts, Rust: LAYOUT_PARTS. conformance/parts.json checks that both take these and refuse any other. The component's props are drawn in the browser, not sent: @larakit/react types them, one type for each part (LayoutPartProps: BrandProps, NavProps, TableProps, ...), and gives each data, partKey and Default.",
       "enum": ["brand", "nav", "topbar", "tenantSwitcher", "header", "breadcrumb", "table", "cell", "badge", "empty", "pagination", "filters", "form", "field", "button", "section", "tabs", "modal", "dashboard", "widget", "stat", "toast", "loading"]
     },
     "condition": {

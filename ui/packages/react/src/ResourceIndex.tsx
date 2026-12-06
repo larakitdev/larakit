@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
-import { changed, formBody, listSearch, nextSort, starting, type Action, type IndexProps, type ListQuery, type Modal, type Row, type Screen } from '@larakit/core';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { changed, formBody, listSearch, nextSort, starting, type Action, type Field, type IndexProps, type ListQuery, type Modal, type Row, type Screen } from '@larakit/core';
 import { Cell } from './Cell';
-import { LayoutPart, Part, type ActionButtonProps, type EmptyProps, type HeaderProps, type PaginationProps } from './components';
+import {
+  LayoutPart, Part, type ActionButtonProps, type BreadcrumbProps, type EmptyProps, type FiltersProps, type HeaderProps,
+  type PaginationProps, type PartOwn, type TableProps,
+} from './components';
 import { kitFor, useLarakit } from './context';
 import { Select } from './Field';
 import { Form } from './Form';
 import { PanelLayout } from './Layout';
-import { Badge, Button, Dialog } from './ui';
+import { Button, Dialog, Loading, Tabs } from './ui';
 
 // Inertia's form wants values it can send, which a screen's fields only know when it runs.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,18 +25,21 @@ export function ResourceIndex(props: IndexProps & { path: string }) {
   return (
     <PanelLayout kit={kit} current={props.screen.name} title={props.screen.label}>
       <Head title={props.screen.label} />
-      <List {...props} />
+      <EmptyContext value={props.screen.table?.empty ?? null}>
+        <List {...props} />
+      </EmptyContext>
     </PanelLayout>
   );
 }
 
 function List({ screen, table, query, modal }: IndexProps) {
-  const { path, t } = useLarakit();
+  const { panel, path, t } = useLarakit();
   const base = `${path}/${screen.name}`;
   const search = listSearch(query);
   const go = (change: Partial<ListQuery>) => router.get(base + listSearch(changed(query, change)), {}, { ...stay, replace: true, only: ['table', 'query'] });
   const open = (to: string) => router.get(to + search, {}, { ...stay, only: ['modal'] });
   const [acting, setActing] = useState<{ action: Action; row: Row } | null>(null);
+  const loading = useTableLoading();
   const columns = screen.columns.filter((c) => !c.look?.hidden);
   const perPage = Number(query.perPage ?? screen.perPage ?? 25);
   const actions = (row: Row) => screen.actions.filter((a) => row.can.actions.includes(a.name));
@@ -41,75 +47,52 @@ function List({ screen, table, query, modal }: IndexProps) {
     if (action.form?.length || action.confirm) setActing({ action, row });
     else router.post(`${base}/${row.id}/actions/${action.name}${search}`, {}, stay);
   };
+  const home = panel.menu.find((m) => m.name === 'dashboard');
+  const tabs = screen.tabs ?? [];
+  const filters = screen.filters ?? [];
+  const Actions = useMemo(() => function RowActions({ row }: { row: Row }) {
+    return (
+      <div className="inline-flex gap-1">
+        {row.can.update && screen.form && <Button onClick={() => open(`${base}/${row.id}/edit`)}>{t('table.edit', 'Edit')}</Button>}
+        {actions(row).map((a) => (
+          <Part key={a.name} name={a.component} data={a.props} partKey={a.partKey ?? a.name} props={{ action: a, row, run: () => run(a, row) }} Default={ActionButton} />
+        ))}
+      </div>
+    );
+  // The buttons follow the screen and the address; a new function each render would draw every row again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, base, search]);
+  const Filter = useMemo(() => function OneFilter({ filter: f }: { filter: Field }) {
+    return <FilterInput field={f} url={`${path}/api/${screen.name}/filters/${f.key}`} value={query.filters[f.key]} set={(v) => go({ filters: { [f.key]: v } })} />;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, path, search]);
 
   return (
-    <div data-lk="table" className="space-y-4">
+    <div data-lk="list" className="space-y-4">
+      <LayoutPart part="breadcrumb" Default={Breadcrumb} props={{ items: [{ label: home?.label ?? panel.name, href: home?.href }, { label: screen.label }] }} />
       <LayoutPart part="header" Default={PageHeader} props={{
         title: screen.label,
         actions: screen.canCreate && screen.form ? <Button tone="primary" onClick={() => open(base + '/create')}>{t('table.new', 'New')}</Button> : null,
       }} />
 
-      {screen.tabs && screen.tabs.length > 0 && (
-        <div role="tablist" className="flex flex-wrap gap-1 border-b border-(--lk-border)">
-          {screen.tabs.map((tab, i) => {
-            const on = (query.tab ?? screen.tabs![0].name) === tab.name || (!query.tab && i === 0);
-            return (
-              <button key={tab.name} role="tab" aria-selected={on} onClick={() => go({ tab: i === 0 ? undefined : tab.name })}
-                className={'-mb-px border-b-2 px-3 py-2 text-sm ' + (on ? 'border-(--lk-primary) font-medium' : 'border-transparent text-(--lk-muted)')}>
-                {tab.label} {table.tabCounts?.[tab.name] !== undefined && <Badge color={tab.color}>{table.tabCounts[tab.name]}</Badge>}
-              </button>
-            );
-          })}
-        </div>
+      {tabs.length > 0 && (
+        <LayoutPart part="tabs" Default={Tabs} props={{
+          tabs: tabs.map((tab) => ({ name: tab.name, label: tab.label, color: tab.color, badge: table.tabCounts?.[tab.name] })),
+          active: query.tab ?? tabs[0].name,
+          select: (name: string) => go({ tab: name === tabs[0].name ? undefined : name }),
+        }} />
       )}
 
       <div className="flex flex-wrap items-end gap-3">
         <SearchBox value={query.search ?? ''} onSearch={(s) => go({ search: s })} placeholder={t('search.label', 'Search')} />
-        {(screen.filters ?? []).map((f) => <Filter key={f.key} field={f} url={`${path}/api/${screen.name}/filters/${f.key}`} value={query.filters[f.key]} set={(v) => go({ filters: { [f.key]: v } })} />)}
+        {filters.length > 0 && (
+          <LayoutPart part="filters" Default={Filters} props={{ filters, values: query.filters, set: (key: string, v: string | string[]) => go({ filters: { [key]: v } }), Filter }} />
+        )}
       </div>
 
-      <div className="overflow-x-auto rounded-(--lk-radius) bg-(--lk-surface) ring-1 ring-(--lk-border)">
-        <table className="min-w-full divide-y divide-(--lk-border) text-sm">
-          <thead>
-            <tr>
-              {columns.map((c) => (
-                <th key={c.key} scope="col" className={'px-4 py-2.5 text-left font-medium text-(--lk-muted) ' + (c.look?.align === 'end' ? 'text-right' : '')}
-                  aria-sort={query.sort === c.key ? 'ascending' : query.sort === '-' + c.key ? 'descending' : undefined}>
-                  {c.sortable ? (
-                    <button type="button" className="inline-flex items-center gap-1 hover:text-(--lk-text)" onClick={() => go({ sort: nextSort(query.sort, c.key) })}>
-                      {c.label}<span aria-hidden>{query.sort === c.key ? '▲' : query.sort === '-' + c.key ? '▼' : '↕'}</span>
-                    </button>
-                  ) : c.label}
-                </th>
-              ))}
-              <th className="w-0" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-(--lk-border)">
-            {table.data.length === 0 && (
-              <tr><td colSpan={columns.length + 1} className="px-4 py-10 text-center text-(--lk-muted)">
-                <LayoutPart part="empty" Default={EmptyText} props={{ text: screen.table?.empty ?? t('table.empty', 'Nothing here yet.') }} />
-              </td></tr>
-            )}
-            {table.data.map((row) => (
-              <tr key={row.id} data-id={row.id} className="hover:bg-black/2 dark:hover:bg-white/2">
-                {columns.map((c) => (
-                  <td key={c.key} data-key={c.partKey ?? c.key} className={'px-4 py-2.5 align-top ' + (c.look?.align === 'end' ? 'text-right ' : '') + (c.look?.noWrap ? 'whitespace-nowrap' : '')}>
-                    <Cell column={c} row={row} />
-                  </td>
-                ))}
-                <td className="px-4 py-2 text-right whitespace-nowrap">
-                  <div className="inline-flex gap-1">
-                    {row.can.update && screen.form && <Button onClick={() => open(`${base}/${row.id}/edit`)}>{t('table.edit', 'Edit')}</Button>}
-                    {actions(row).map((a) => (
-                      <Part key={a.name} name={a.component} data={a.props} partKey={a.partKey ?? a.name} props={{ action: a, row, run: () => run(a, row) }} Default={ActionButton} />
-                    ))}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="relative">
+        <LayoutPart part="table" Default={Table} props={{ columns, rows: table.data, sort: query.sort, sortBy: (key: string) => go({ sort: nextSort(query.sort, key) }), Cell, Actions }} />
+        {loading && <LayoutPart part="loading" Default={Loading} props={{ kind: 'table' }} />}
       </div>
 
       <LayoutPart part="pagination" Default={Pages} props={{
@@ -124,13 +107,104 @@ function List({ screen, table, query, modal }: IndexProps) {
   );
 }
 
+/** Whether the table is being reloaded: a search, a sort, a filter or another page. */
+function useTableLoading(): boolean {
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const off = [
+      router.on('start', (e) => { if (e.detail.visit.only.includes('table')) setLoading(true); }),
+      router.on('finish', () => setLoading(false)),
+    ];
+    return () => off.forEach((stop) => stop());
+  }, []);
+  return loading;
+}
+
+/** Larakit's table: the columns' headings, sortable ones as buttons, and a row for each record. */
+export function Table({ columns, rows, sort, sortBy, Cell: CellHere, Actions }: PartOwn<TableProps>) {
+  return (
+    <div data-lk="table" className="overflow-x-auto rounded-(--lk-radius) bg-(--lk-surface) ring-1 ring-(--lk-border)">
+      <table className="min-w-full divide-y divide-(--lk-border) text-sm">
+        <thead>
+          <tr>
+            {columns.map((c) => (
+              <th key={c.key} scope="col" className={'px-4 py-2.5 text-left font-medium text-(--lk-muted) ' + (c.look?.align === 'end' ? 'text-right' : '')}
+                aria-sort={sort === c.key ? 'ascending' : sort === '-' + c.key ? 'descending' : undefined}>
+                {c.sortable ? (
+                  <button type="button" className="inline-flex items-center gap-1 hover:text-(--lk-text)" onClick={() => sortBy(c.key)}>
+                    {c.label}<span aria-hidden>{sort === c.key ? '▲' : sort === '-' + c.key ? '▼' : '↕'}</span>
+                  </button>
+                ) : c.label}
+              </th>
+            ))}
+            <th className="w-0" />
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-(--lk-border)">
+          {rows.length === 0 && (
+            <tr><td colSpan={columns.length + 1} className="px-4 py-10 text-center text-(--lk-muted)">
+              <EmptyTable />
+            </td></tr>
+          )}
+          {rows.map((row) => (
+            <tr key={row.id} data-id={row.id} className="hover:bg-black/2 dark:hover:bg-white/2">
+              {columns.map((c) => (
+                <td key={c.key} data-key={c.partKey ?? c.key} className={'px-4 py-2.5 align-top ' + (c.look?.align === 'end' ? 'text-right ' : '') + (c.look?.noWrap ? 'whitespace-nowrap' : '')}>
+                  <CellHere column={c} row={row} />
+                </td>
+              ))}
+              <td className="px-4 py-2 text-right whitespace-nowrap"><Actions row={row} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** What a table without rows shows: `part("empty", ...)` can draw it. */
+function EmptyTable() {
+  const { t } = useLarakit();
+  const text = useContext(EmptyContext) ?? t('table.empty', 'Nothing here yet.');
+  return <LayoutPart part="empty" Default={EmptyText} props={{ text }} />;
+}
+
+/** The screen's own text for a table without rows, for whichever component draws the table. */
+const EmptyContext = createContext<string | null>(null);
+
+/** Larakit's breadcrumb: links to where the page is, then the page. */
+export function Breadcrumb({ items }: PartOwn<BreadcrumbProps>) {
+  return (
+    <nav data-lk="breadcrumb" aria-label="Breadcrumb">
+      <ol className="flex flex-wrap items-center gap-1.5 text-xs text-(--lk-muted)">
+        {items.map((item, i) => {
+          const last = i === items.length - 1;
+          return (
+            <li key={i} className="flex items-center gap-1.5">
+              {item.href && !last ? <Link href={item.href} className="hover:text-(--lk-text)">{item.label}</Link>
+                : <span aria-current={last ? 'page' : undefined}>{item.label}</span>}
+              {!last && <span aria-hidden>/</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Larakit's filters: each one's input, side by side. */
+export function Filters({ filters, Filter }: PartOwn<FiltersProps>) {
+  return <div data-lk="filters" className="flex flex-wrap items-end gap-3">{filters.map((f) => <Filter key={f.key} filter={f} />)}</div>;
+}
+
+
 /** Larakit's button of a row action. */
 export function ActionButton({ action, run, partKey }: Pick<ActionButtonProps, 'action' | 'run'> & { partKey?: string }) {
   return <Button data-key={partKey} tone={action.danger ? 'danger' : 'plain'} onClick={run}>{action.label}</Button>;
 }
 
 /** Larakit's heading of a screen, with its buttons. */
-export function PageHeader({ title, actions }: Pick<HeaderProps, 'title' | 'actions'>) {
+export function PageHeader({ title, actions }: PartOwn<HeaderProps>) {
   return (
     <header data-lk="header" className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-xl font-semibold">{title}</h1>
@@ -140,12 +214,12 @@ export function PageHeader({ title, actions }: Pick<HeaderProps, 'title' | 'acti
 }
 
 /** Larakit's text for a table without rows. */
-export function EmptyText({ text }: Pick<EmptyProps, 'text'>) {
+export function EmptyText({ text }: PartOwn<EmptyProps>) {
   return <span data-lk="empty">{text}</span>;
 }
 
 /** Larakit's pages under a table. */
-export function Pages({ page, lastPage, total, from, to, go }: Omit<PaginationProps, 'data' | 'partKey' | 'Default'>) {
+export function Pages({ page, lastPage, total, from, to, go }: PartOwn<PaginationProps>) {
   const { t } = useLarakit();
   return (
     <footer data-lk="pagination" className="flex items-center justify-between text-sm text-(--lk-muted)">
@@ -174,7 +248,7 @@ function SearchBox({ value, onSearch, placeholder }: { value: string; onSearch: 
 const control = 'rounded-(--lk-radius) border-0 bg-(--lk-surface) px-2 py-1.5 text-sm ring-1 ring-inset ring-(--lk-border)';
 
 /** A filter of the list. Its value goes in the address, as the JSON endpoint reads it. */
-function Filter({ field: f, url, value, set }: { field: Screen['fields'][number]; url: string; value: string | string[] | undefined; set: (v: string | string[]) => void }) {
+function FilterInput({ field: f, url, value, set }: { field: Screen['fields'][number]; url: string; value: string | string[] | undefined; set: (v: string | string[]) => void }) {
   const values = value === undefined ? [] : Array.isArray(value) ? value : [value];
   return (
     <label data-lk="filter" data-key={f.key} className="flex flex-col gap-1 text-xs text-(--lk-muted)">

@@ -3,7 +3,7 @@ import { translator, type Panel } from '@larakit/core';
 
 export type Larakit = { panel: Panel; path: string; t: ReturnType<typeof translator>; locale?: string };
 
-const Context = createContext<Larakit | null>(null);
+export const Context = createContext<Larakit | null>(null);
 
 export const LarakitProvider = Context.Provider;
 
