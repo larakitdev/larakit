@@ -1,21 +1,22 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { find } from './chrome.js';
 import { languages } from './create.js';
 import { HOOKS } from './hooks.js';
 
-const name = /^[a-z0-9-]+$/, file = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
-const keys = ['$schema', 'id', 'name', 'version', 'protocol', 'languages', 'ui', 'script', 'style', 'columns', 'fields', 'widgets', 'pages', 'bars', 'replaces', 'hooks', 'permissions'];
+const name = /^[a-z0-9-]+$/;
+const keys = ['$schema', 'id', 'name', 'version', 'protocol', 'languages', 'ui', 'columns', 'fields', 'widgets', 'pages', 'bars', 'replaces', 'hooks', 'permissions'];
 
 const folder = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/;
 
 /** Every problem in a manifest, as text. `dir` is the plugin's folder, for its ui. */
-export function manifest(m, files, dir) {
+export function manifest(m, dir) {
   const bad = [];
   if (typeof m !== 'object' || m === null || Array.isArray(m)) return ['it must be an object'];
-  for (const k of Object.keys(m)) if (!keys.includes(k)) bad.push(`"${k}" is not a known name`);
+  for (const k of Object.keys(m)) {
+    if (k === 'script' || k === 'style') bad.push(`${k} was for the embedded UI of Larakit 0.4, which 0.5 no longer has: draw with a ui folder instead (ui)`);
+    else if (!keys.includes(k)) bad.push(`"${k}" is not a known name`);
+  }
   for (const k of ['id', 'name', 'version']) if (typeof m[k] !== 'string' || !m[k]) bad.push(`${k} must be text and not empty`);
   if (typeof m.id === 'string' && m.id && !name.test(m.id)) bad.push('id must be lowercase letters, digits and dashes');
   if (m.protocol !== 1) bad.push('protocol must be 1');
@@ -33,12 +34,7 @@ export function manifest(m, files, dir) {
     if (typeof m.ui !== 'string' || !folder.test(m.ui) || m.ui.length > 200) bad.push('ui must be a folder below larakit.json, such as "ui"');
     else if (dir && !['index.tsx', 'index.ts', 'index.jsx', 'index.js'].some((f) => existsSync(join(dir, m.ui, f)))) bad.push(`the folder ${m.ui} has no index.tsx`);
   }
-  const draws = Boolean(m.ui || m.script);
-  for (const k of ['script', 'style']) {
-    if (m[k] === undefined || m[k] === '') continue;
-    if (typeof m[k] !== 'string' || !file.test(m[k])) bad.push(`${k} must be the name of a file in assets`);
-    else if (!files.includes(m[k])) bad.push(`the file assets/${m[k]} is missing`);
-  }
+  const draws = Boolean(m.ui);
   if (m.replaces !== undefined) {
     if (!list('replaces')) bad.push('replaces must be a list of texts');
     else {
@@ -145,7 +141,7 @@ async function testUi(dir, m, say) {
 
 /** Tests the plugin in a directory, prints what it finds and returns the exit code. */
 export async function test(where, skip) {
-  const dir = resolve(where), asked = (skip ?? '').split(',').filter(Boolean), skipped = asked.filter((s) => s !== 'browser');
+  const dir = resolve(where), skipped = (skip ?? '').split(',').filter(Boolean);
   if (skipped.length) languages(skipped.join(','));
   let failed = 0, warned = 0;
   const say = {
@@ -159,48 +155,14 @@ export async function test(where, skip) {
     return failed ? 1 : 0;
   };
   const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
-  const assets = join(dir, 'assets');
-  const files = existsSync(assets) ? readdirSync(assets).filter((f) => statSync(join(assets, f)).isFile()) : [];
 
   let m;
   try { m = json(join(dir, 'larakit.json')); } catch (e) { say.fail(`larakit.json can't be read: ${e.message}`); return end(); }
-  const bad = manifest(m, files, dir);
+  const bad = manifest(m, dir);
   if (bad.length) { bad.forEach((b) => say.fail(`larakit.json: ${b}`)); return end(); }
   say.ok('larakit.json');
 
-  if (m.style) {
-    const css = readFileSync(join(assets, m.style), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    if (/(@import\s+|url\(\s*)['"]?(https?:)?\/\//i.test(css)) say.warn(`${m.style} loads something from another site, which many applications block`);
-    else say.ok(m.style);
-  }
-
   if (m.ui) await testUi(dir, m, say);
-
-  if (m.script) {
-    say.warn(`${m.script} is a plain script, which only the embedded UI of Larakit 0.4 loads: the 0.5 panel draws a plugin's ui folder`);
-    let examples = {};
-    const path = join(dir, 'larakit.test.json');
-    try { if (existsSync(path)) examples = json(path) ?? {}; } catch (e) { say.fail(`larakit.test.json can't be read: ${e.message}`); }
-    // A process of its own, so that an endless loop can be stopped.
-    const input = { dir: assets, script: m.script, want: { column: m.columns ?? [], field: m.fields ?? [], widget: m.widgets ?? [], page: m.pages ?? [], bar: m.bars ?? [], replace: m.replaces ?? [], hook: m.hooks ?? [] }, examples };
-    const child = async (file, flags, input, limit, title) => {
-      const { code, out } = await run(process.execPath, [...flags, join(import.meta.dirname, file), JSON.stringify(input)], dir, limit);
-      for (const l of out.split('\n').filter((l) => l.startsWith('\u0001'))) { const [kind, text] = JSON.parse(l.slice(1)); say[kind](text); }
-      if (code !== 0) say.fail(`${title}: ${out.split('\n').filter((l) => l && !l.startsWith('\u0001')).join('\n').slice(-2000) || 'it stopped without an answer'}`);
-    };
-    const before = failed;
-    await child('script.js', ['--no-warnings', '--experimental-vm-modules'], input, 15000, m.script);
-
-    const browser = find();
-    if (asked.includes('browser')) say.skip('browser, as you asked');
-    else if (!browser) say.skip('browser: no Chrome, Chromium or Edge found. Set LARAKIT_BROWSER to its path');
-    else if (failed > before) say.skip('browser: fix the script first');
-    else {
-      const profile = mkdtempSync(join(tmpdir(), 'larakit-browser-'));
-      try { await child('browser.js', [], { dir, manifest: m, examples, path: browser, profile }, 180000, 'browser'); }
-      finally { try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* the system clears it */ } }
-    }
-  }
 
   const steps = {
     go: { needs: 'go.mod', check: [/\.Check\(\)/, '_test.go'], commands: [['go', 'vet', './...'], ['go', 'test', '-count=1', './...']] },

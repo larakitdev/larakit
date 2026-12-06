@@ -60,7 +60,7 @@ export default () => definePlugin({
 Multiple plugins can mount into the same hook slot cleanly (unlike `replaces`, which allows only one plugin per slot).
 (`npx larakit hooks publish` was the 0.4 scaffold for a script plugin; 0.5 has no such command.)
 
-### Level 3: CSS Theme Tokens & Stylesheets (`larakit theme publish`)
+### Level 3: CSS Theme Tokens & Your Own CSS (`larakit theme publish`)
 Customize colors, radii, fonts, shadows, and dark mode without touching React:
 
 ```bash
@@ -76,8 +76,8 @@ npx larakit theme publish ink   # writes resources/css/larakit-theme.css and imp
   - Chrome: `sidebar-bg`, `sidebar-text`, `sidebar-border`, `topbar-bg`, `topbar-border`
   - Charts: `chart`, `chart-2`, `chart-3`, `chart-4`
   - Radius & Typography: `radius`, `btn-radius`, `input-radius`, `card-radius`, `badge-radius`, `font`, `font-mono`, `space`
-- Larakit puts built-in CSS inside `@layer base` and `@layer components`, so custom rules in `Theme.Stylesheets` override cleanly without `!important` using `[data-lk="..."]`, `[data-variant="..."]`, `[data-color="..."]`, `[data-size="..."]`.
-- **Security rule:** Token values cannot contain `;`, `{`, `}`, `<`, `>`, or `url(`. Stylesheet paths must start with `/` on your own site.
+- Larakit puts built-in CSS inside `@layer base` and `@layer components`, so custom rules in a CSS file you import in `resources/css/app.css` (after Larakit's) override cleanly without `!important` using `[data-lk="..."]`, `[data-variant="..."]`, `[data-color="..."]`, `[data-size="..."]`.
+- **Security rule:** Token values cannot contain `;`, `{`, `}`, `<`, `>`, or `url(`. (`Theme.Stylesheets` of 0.4 is gone: import your CSS in `app.css`.)
 
 ### Level 4: Locale & String Overrides (`larakit lang publish`)
 Larakit ships **64 built-in languages** (including RTL: `ar`, `ckb`, `fa`, `he`, `ur`).

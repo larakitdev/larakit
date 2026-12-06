@@ -41,12 +41,7 @@
     "sync-skills.js",
     "skills",
     "check.js",
-    "script.js",
-    "browser.js",
-    "chrome.js",
     "page.js",
-    "ui",
-    "react.cjs",
     "template",
     "README.md",
     "LICENSE"

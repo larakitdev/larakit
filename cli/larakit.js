@@ -77,7 +77,7 @@ larakit plugin new <id> [--lang go,rust] [--module github.com/you/larakit-id] [-
     Creates a plugin in the directory larakit-<id>: a Go module and a Rust crate with its browser part in ui/.
     --local uses a Larakit checkout on this computer in place of the published packages.
 
-larakit plugin test [directory] [--skip go,rust,browser]
+larakit plugin test [directory] [--skip go,rust]
     Tests a plugin: its larakit.json, its ui folder (imports, names, types), and its Go and Rust code.
     This runs the plugin's code, so test only code you trust.`;
 

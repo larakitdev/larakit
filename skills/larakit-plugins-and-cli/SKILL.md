@@ -31,7 +31,7 @@ Runs locally with Node.js 20.11+ (`bunx larakit` and `pnpm dlx larakit` work ide
 | `npx larakit plugin add <module \| crate \| git URL \| folder> [--version v1.2.3] [--force]` | `go get` / `cargo add`, copies the plugin's `ui` to `resources/js/larakit/plugins/<id>/` with `larakit.json`, adds `plugins: [id()]` to `larakit()` in `app.tsx` and the plugin to Go `Plugins` / Rust `.plugin(...)` (prints the line when its function takes arguments), then runs the doctor. No npm step |
 | `npx larakit plugin update [id...] [--version v1.2.3] [--force]` | Updates plugins and copies their `ui` again when the version changed; a copy edited by hand is kept unless `--force` |
 | `npx larakit plugin new <id> [--lang go,rust] [--module path] [--local path]` | Creates `larakit-<id>` laid out like `plugins/stars`: Go module + Rust crate, `larakit.json` with `"ui": "ui"`, `ui/index.tsx` (`definePlugin`), `ui/<id>.css`, and a `package.json`/`tsconfig.json` only for type checks |
-| `npx larakit plugin test [directory] [--skip go,rust,browser]` | Validates `larakit.json`, the `ui` folder (imports only react, react-dom, @inertiajs/react, @larakit/* and its own files; default export; draws the manifest's names; no remote CSS; `tsc --noEmit` after `npm install`), and Go/Rust tests. A 0.4 `script` plugin gets a warning and the old script/browser checks |
+| `npx larakit plugin test [directory] [--skip go,rust]` | Validates `larakit.json`, the `ui` folder (imports only react, react-dom, @inertiajs/react, @larakit/* and its own files; default export; draws the manifest's names; no remote CSS; `tsc --noEmit` after `npm install`), and Go/Rust tests. A 0.4 `script`/`style` in `larakit.json` fails |
 
 ---
 
@@ -66,8 +66,8 @@ A plugin (0.5) is a **Go module and/or Rust crate** (manifest, pages, widgets, p
 - **Rules:**
   - `ui` is a folder below `larakit.json` (no `..`, no leading `/`, at most 200 characters). It is required if
     `columns`, `fields`, `widgets`, `pages`, `bars`, `hooks`, or `replaces` is non-empty ("... but no ui" otherwise).
-  - `script`/`style` are gone from the schema. Servers still accept them from an older manifest for the embedded UI
-    only (served from `Files` / `.files(...)` at `/vendor/larakit-{id}/`); they draw nothing on the Inertia pages.
+  - `script`/`style` are gone (0.5 has no embedded UI, no `Files` / `.files(...)`, no `/vendor/larakit-{id}/`). Go,
+    Rust and `plugin test` refuse a manifest that still names them: draw with a `ui` folder instead.
   - `replaces` entries are unique, from the 22 parts; never `brand` or `error`. Several plugins MAY replace the same part.
   - `hooks` entries are unique, from the 22 canonical render hook names.
 - The server sends the panel's plugins to the browser as `larakit.plugins`: `[{id, name, version, ui, replaces, bars, hooks}]` (`ui`: boolean, has browser code).
@@ -178,6 +178,6 @@ a `ui` changed without a new version, or whether the import reaches `larakit({ p
 ## 5. Content Security Policy (CSP) Rules
 
 - **No default CSP (0.5):** Larakit sends no Content-Security-Policy unless the panel sets `Panel.CSP` (Go) / `.csp(policy)` (Rust); then every answer of the panel carries it. A policy the app's own middleware sets wins. The recommended policy for a built Vite + Inertia + SSR app (and a nonce policy that also works with Vite's dev server) is in `docs/security.md`.
-- **Plugin code:** A plugin's copied `ui` is bundled by the app's own Vite, so the app's policy covers it like the rest. The embedded UI's legacy plugin `script`/`style` are served locally from `/vendor/larakit-{id}/...`, so a `'self'` policy allows them.
-- **Stylesheet warning:** `npx larakit plugin test` warns if the `ui` folder's CSS (or a 0.4 `style`) loads external URLs (e.g. `https://...` fonts/imports), because a policy the app sets may block them; widen `font-src`/`style-src` for the host you need.
+- **Plugin code:** A plugin's copied `ui` is bundled by the app's own Vite, so the app's policy covers it like the rest.
+- **Stylesheet warning:** `npx larakit plugin test` warns if the `ui` folder's CSS loads external URLs (e.g. `https://...` fonts/imports), because a policy the app sets may block them; widen `font-src`/`style-src` for the host you need.
 - `larakit:doctor` warns in production when the panel has no CSP of its own; it can't see one set by middleware or a proxy.
