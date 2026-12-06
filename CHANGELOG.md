@@ -109,7 +109,7 @@ what is left to do by hand with file and line. When the build breaks, every file
   the application and puts back what it wrote if the build fails. It then offers to run the pending migrations, which
   `--migrate` and `--no-migrate` answer ahead; `--scaffold-only` only writes the files. New panels get a welcome and a
   documentation widget, the roles question now defaults to no, and a Rust dependency on the unpublished 0.3.0 is
-  repaired. See [Installer compatibility](docs/getting-started/installer-compatibility.md).
+  repaired. See [Installation](docs/getting-started/installation.md#troubleshooting).
 - `larakit make page` registers a new Rust page in a standard `src/admin.rs` by itself; running it again registers a
   page that is there already.
 - Searches ignore Turkish accents as well as case: "carsi" finds "çarşı", in a table, in global search, in Go and Rust.

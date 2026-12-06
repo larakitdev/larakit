@@ -1,17 +1,18 @@
 # Larakit protocol
 
-Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel path.
+Every backend (Go, Rust) serves the same Inertia pages and JSON, which `@larakit/react` draws in the application's own
+frontend. `{p}` is the panel path, such as `/admin`.
 
 ## Protocol 2: Inertia pages
 
-From 0.5 the screens are Inertia pages at their own addresses, drawn by `@larakit/react` in the application's own
-frontend. The application's Inertia middleware must be in the `web` group. The JSON schemas are the source of truth:
+The screens are Inertia pages at their own addresses, drawn by `@larakit/react` in the application's own frontend.
+The application's Inertia middleware must be in the `web` group. The JSON schemas are the source of truth:
 
 | Schema | What it describes |
 |---|---|
 | `pages.schema.json` | The Inertia page of a screen and its props: `larakit` (the panel), `screen`, `table`, `query`, `modal`, `errors`, and `flash.larakit` |
 | `endpoints.schema.json` | The answers of the JSON endpoints that stay (below), by `$defs` |
-| `panel.schema.json` | `GET {p}/api/panel` (protocol 1, for the embedded UI until it is removed), and the parts both share: a screen (`$defs/resource`), fields, form groups, actions, links |
+| `panel.schema.json` | `GET {p}/api/panel`, and the parts both share: a screen (`$defs/resource`), fields, form groups, actions, links |
 
 `@larakit/core`'s types are written from the schemas (`ui/packages/core/src/protocol.gen.ts`, `bun run types` in
 `ui/`), and a test fails when they differ.
@@ -74,7 +75,7 @@ dashboard (when the panel has one), the screens the visitor may see, then the pa
 own page. `larakit` and `screen` are once props (see `conformance/pages.json` below), and a partial reload of
 `table` and `query` leaves them out.
 
-`parts` names the application's components for parts of the layout, such as `{"brand": "PanelBrand"}`
+`parts` names the application's components for parts of the layout, such as `{"brand": "parts/Brand"}` for `resources/js/larakit/components/parts/Brand.tsx`
 (Go: `Panel.Parts`, Rust: `Panel::part`). The parts are `layoutPart` in `panel.schema.json`: `brand` and every part
 a plugin can replace, `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`,
 `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`,
@@ -112,15 +113,18 @@ gets `Default`, which draws the one under it, down to Larakit's. A plugin's part
 missing or isn't the plugin's, and when its `version` differs from the installed module's or crate's: that copied
 `larakit.json` is the copy's version stamp. It is a problem when no file under `resources/js`, outside the copies,
 names `larakit/plugins/{id}` in quotes. It can't see a copy changed by hand, a `ui` changed without a new `version`,
-or whether the import reaches `larakit({ plugins })`; the page says so when it doesn't. A plugin with only a `script`
-draws nothing on the pages, and the doctor warns.
+or whether the import reaches `larakit({ plugins })`; the page says so when it doesn't. A `larakit.json` that names a
+`script` or a `style` stops the application when it starts: a plugin draws with its `ui` folder.
 
 The JSON endpoints under `{p}/api/` that stay next to the pages are small interactions, not visits: a select's
 options and new options, uploads and files, global search, menu badges, notifications, inline cell edits, CSV
 export and import, row, header and bulk actions, topbar and render hook actions, and the widgets of the dashboard and
-of pages. The table below lists all of them, with the protocol 1 endpoints that the embedded UI still uses.
+of pages. The table below lists all of them.
 
-## Protocol 1: JSON endpoints
+## JSON endpoints
+
+`GET {p}/api/panel` answers the panel's definition (`panel.schema.json`, `protocol` 1 there). The frontend asks it
+for a new CSRF token after a 419; everything it holds also comes with every page as the `larakit` prop.
 
 | Request | Answer |
 |---|---|
@@ -235,8 +239,8 @@ the application's sign-out route (`.Logout("/logout")`, `.logout("/logout")`), p
 | `POST {p}/api/profile/password` | `{current_password, password, password_confirmation}`. `200 {message}`, 422, or 429 |
 
 Without password reset, its pages and requests
-are not there. With the profile, the panel's JSON has `profile: true`, the user menu starts with a link to `#/profile`,
-and the UI shows the profile there. A new password has 8 to 200 characters. The texts are the `auth.*` texts of the
+are not there. With the profile, the panel's JSON has `profile: true`, the user menu starts with a link to the profile,
+and `GET {p}/profile` is the Inertia page `larakit/Profile`. A new password has 8 to 200 characters. The texts are the `auth.*` texts of the
 locales. See `conformance/auth.json`.
 
 ## Menu badges
@@ -253,7 +257,7 @@ Rust: `.globally_searchable()`. It needs a searchable column. `GET {p}/api/searc
 table's search does, and answers with up to 5 records of each such screen, newest first, that the visitor may see.
 A result's `title` is the first searchable column, `details` the others. Screens with nothing found are left out; `q` shorter
 than two letters finds nothing, and longer than 100 is 422. A result opens the record's view, or its form when the screen has
-no view. In a dialog or a drawer too, `#/{resource}/{id}` and `#/{resource}/{id}/edit` open the record above its table.
+no view: `{p}/{resource}/{id}` or `{p}/{resource}/{id}/edit`, which open the record over its table (see Layout).
 
 ## Actions
 
@@ -424,7 +428,7 @@ A resource may define `relations`, an array of child resource definitions (using
 `columns`, `fields`, `form`, `actions`, `canCreate`, `filters`, `bulk`, `sort`, `perPage`, `perPages`, `table`, and optional `icon`,
 `view`, `headerActions`, `tabs`, `groups`, `infolist`). Only relations the visitor may view are included in `/api/panel`.
 
-On a parent record's View (and Edit) screen, each entry in `relations` renders an embedded child table and CRUD/infolist/action UI
+On a parent record's View (and Edit) screen, each entry in `relations` renders a nested child table and CRUD/infolist/action UI
 scoped to the parent record `{id}`. Every endpoint under `{p}/api/{resource}/{id}/relations/{relation}/...` mirrors the
 corresponding `{p}/api/{resource}/...` endpoint with these additional rules:
 
@@ -553,9 +557,11 @@ take `filter.{key}` as in the table's request, repeated for many values; unknown
 ## Pages of the panel
 
 `pages` in the panel definition lists the pages this visitor may open, in the order of the menu, after the screens.
-A page of the panel has `{name, label, icon, group, description, actions, widgets, form}`; a plugin's page has `type` in place
-of `name` (see Pages under Plugins). A page of the panel lives at `#/{name}`. Its name shares one list with the
-resources, so the two never meet.
+A page of the panel has `{name, label, icon, group, description, actions, widgets, component, form}`; a plugin's page
+has `type` in place of `name` (see Pages under Plugins). A page of the panel is the Inertia page `larakit/Page` at
+`{p}/{name}`, with what its `Load` (Go) or `load` (Rust) answers as `data`. With `component`, the application's
+component under `resources/js/larakit/components` draws its body (`PageProps` of `@larakit/react`). Its name shares
+one list with the resources, so the two never meet.
 
 `widgets` are as in `dashboard`, and each is asked at `{p}/api/{page}/widgets/{widget}`, without dates. `actions` are as
 `headerActions` of a resource, and run with a POST to `{p}/api/{page}/actions/{action}`. After one runs, the UI asks
@@ -570,8 +576,8 @@ Go: `Form(NewPageForm(load, save, fields...))`, Rust: `.form([fields], load, sav
 
 ## Pages of a record
 
-A resource may have `pages`, as pages of the panel without `form`, which the visitor may open for each record. One lives
-at `#/{resource}/{id}/{page}`, and the UI lists them in the ⋮ menu of each row. Its widgets are asked at
+A resource may have `pages`, as pages of the panel without `form`, which the visitor may open for each record. One is
+the Inertia page `larakit/Page` at `{p}/{resource}/{id}/{page}`, and the UI lists them in the ⋮ menu of each row. Its widgets are asked at
 `{p}/api/{resource}/{id}/pages/{page}/widgets/{widget}` and its actions run with a POST to
 `{p}/api/{resource}/{id}/pages/{page}/actions/{action}`. The record is found as for `GET {p}/api/{resource}/{id}`, so one
 the visitor may not see answers 404. The permissions are `{resource}.page.{page}` and `{resource}.page.{page}.action.{action}`.
@@ -580,115 +586,65 @@ A page's name is not `edit` or `new`.
 ## Plugins
 
 A plugin has a `larakit.json` (see `plugin.schema.json`), code for Go, Rust or both, and a `ui` folder that draws
-it (see Plugins on the pages, above). It may bring screens, widgets, pages, theme presets, requests under
-`{p}/api/plugins/{id}` and browser components.
-A panel checks its plugins when the application starts. A wrong manifest, a missing file, another
-protocol version or an unknown component type stops the application.
+it (see Plugins on the pages, above). It may bring screens, widgets, pages, bars, render hook components, its own
+drawing of layout parts, theme presets and requests under `{p}/api/plugins/{id}`.
+A panel checks its plugins when the application starts. A wrong manifest, another protocol version or an unknown
+component type stops the application.
 
 Names that a plugin brings start with its id: component `stars/average`, preset `stars/night`.
 A custom component may have `props`, an object from the server.
 
-The rest of this section is the embedded UI's (protocol 1), until it is removed. `plugins` in the panel definition
-lists `{id, name, version, ui, script, style, replaces, bars, hooks?}`. `script` and `style` are paths, or empty:
-`plugin.schema.json` no longer has them, but a server still takes them from an older manifest and serves them.
-The script is a JavaScript module. Its default export is called once with:
+The plugin's `ui/index.tsx` default-exports `definePlugin({...})` of `@larakit/react`. What each component gets is a
+type of `@larakit/react`:
 
-| Name | What it is |
+| Key of `definePlugin` | Its components get |
 |---|---|
-| `version` | 1 |
-| `React` | The panel's React. Don't bundle another |
-| `column(name, component)` | Gets `{value, row, props}` |
-| `field(name, component)` | Gets `{id, value, onChange, invalid, describedBy, props}`. Values are text |
-| `widget(name, component)` | Gets `{data}`, what the widget's server code answered |
-| `page(name, component)` | Gets `{data, path, href, reload}`, see Pages |
-| `bar(name, component)` | A button in the topbar. Gets `{place}`, `topbar` or `side`, see Topbar |
-| `hook(name, component)` | Registers a component at a render hook location; gets `{hook, ...context}`, see Render hooks |
-| `api(path, {method, body, signal})` | Asks one of the plugin's own routes, such as `/hello`, and sends the CSRF token. Fails with `status`, `message` and `errors` |
-| `replace(part, component)` | Replaces a part of the UI, see below |
+| `columns` | `PluginColumnProps`: `{value, row, props}`, in a table's or a list widget's cell |
+| `fields` | `PluginFieldProps`: `{id, value, onChange, invalid, describedBy, props}`. Values are text. Larakit keeps the label, helper and error |
+| `widgets` | `PluginWidgetProps`: `{data}`, what the widget's server code answered |
+| `pages` | `PluginPageProps`: `{data, path, href, reload, run}`, see Pages below |
+| `bars` | `PluginBarProps`: `{place}`, `topbar` or `side`, see Topbar |
+| `hooks` | `PluginHookProps`: `{hook, screen, place?, ...}`, see Render hooks |
+| `parts` | The part's own props type (`NavProps`, `TableProps`, ...) with `Default`, see Plugins on the pages |
 
-A plugin that fails to load, or takes over 10 seconds, is named on the page and the rest works.
-If a component breaks, a column shows its value, a field becomes a text input and a widget or page shows a message.
-
-A plugin's text files (such as `.js` and `.css`) are sent with gzip when the browser accepts it and that makes
-them at least a tenth smaller. The panel compresses a file when somebody first asks for it.
+`pluginApi(id)` of `@larakit/react` asks the plugin's own routes under `{p}/api/plugins/{id}` and sends the CSRF
+token. Larakit draws the card, the title, loading and errors around a widget and a page. If a component breaks, a
+column shows its value, a field becomes a text input, a part shows the one under it, and a widget or a page shows a
+message.
 
 A plugin is not a sandbox: on the server it can do whatever the application can, and in the browser
 whatever the visitor can. Permissions in the manifest inform people, they don't limit code.
 
-`larakit plugin new <id>` (in `cli`, needs Node 20.11) creates a plugin, `larakit plugin test` tests one:
-the manifest, that the script adds exactly what the manifest lists, that components survive odd values,
-and `go vet`, `go test` and `cargo test`. Call the plugin's `Check()` (Go) or `check()` (Rust) in a test,
-so that a panel's own checks run too. Put examples in `larakit.test.json`:
-`columns` and `fields` have `{name: [{value, props}]}`, `widgets` has `{name: [data]}` and `pages` has
-`{name: [{data, path}]}`. Without examples a widget or page is not drawn, and `api` never answers.
-
-After that it opens the plugin in a Chrome, Chromium or Edge on this computer, in Larakit's real UI with a pretend server.
-It shows every component with the same values and examples, light on a computer and dark on a phone, and leaves it again.
-Errors, fields the keyboard can't reach and requests without the CSRF token fail. Text that is hard to read, sideways
-scrolling, controls without a name, double ids and requests to other sites are named. The browser has an empty profile and
-reaches this computer only. Without a browser this part is skipped; `LARAKIT_BROWSER` says where one is, `--skip browser`
-leaves it out. `api` in `larakit.test.json` is what the plugin's own routes answer: `{"GET /about": {...}}`. Other requests fail with 503.
-
-`larakit.browser.mjs` holds tests of your own: `export default (test) => { test('name', async (tools) => {...}) }`.
-
-| Tool | What it does |
-|---|---|
-| `column`, `field`, `widget`, `page` `(name, example, {width, height, mode})` | Opens a component. The example is `{value, props}`, `{value, props}`, `{...data}` or `{data, path}` |
-| `click(selector)`, `fill(selector, value)`, `press(key)` | What a person does. A covered element can't be clicked |
-| `wait(selector)`, `see(text)` | Waits up to 3 seconds |
-| `text`, `value`, `count` `(selector)`, `attribute(selector, name)`, `eval(function, ...args)` | Reads the page |
-| `answer('POST /thanks', body, status)`, `requests()` | What the plugin's routes answer, and what was asked |
-| `save()` | Presses Save and gives back what was sent |
-
-A field's control has the id `f-` and its name, such as `#f-stars`. A test stops after 20 seconds.
+`larakit plugin new <id>` (in `cli`, needs Node 20.11) creates a plugin, and `larakit plugin test` tests one: the
+manifest, the `ui` folder (it imports only `react`, `react-dom`, `@inertiajs/react`, `@larakit/react`,
+`@larakit/core` and its own files, has a default export, draws the names that `larakit.json` lists and loads no CSS
+from another site), its types with `tsc --noEmit`, and `go vet`, `go test` and `cargo test`. Call the plugin's
+`Check()` (Go) or `check()` (Rust) in a test, so that a panel's own checks run too.
 
 `plugins/stars` is the example: one folder that is the Go module `github.com/larakitdev/larakit/plugins/stars`, the
 crate `larakit-stars` and its `ui`. `bun run build` in `ui/` copies its `larakit.json` to both test applications,
-`go/internal/testapp` and `rust/tests/testapp`, with the embedded UI's `script` and `style`.
+`go/internal/testapp` and `rust/tests/testapp`.
 
 ### Pages
 
 A plugin lists its page components in `pages` and adds the pages in its server code. `pages` in the panel definition
 has `{type, label}` for each page this visitor may open, such as `stars/ratings`. They follow the screens in the menu.
 A page without permission answers 403, an unknown one 404. The permission covers the page and its data, not the
-plugin's own routes: those check for themselves. A page is the Inertia page at `GET {p}/{plugin}/{page}`, with what
-its server code loads as `data`.
+plugin's own routes: those check for themselves. A page is the Inertia page `larakit/Page` at `GET {p}/{plugin}/{page}`,
+with what its server code loads as `data`, and its actions run with a POST to `{p}/api/{plugin}/{page}/actions/{action}`.
 
-A page lives at `#/stars/ratings`. What follows, as in `#/stars/ratings/42`, is its `path`, here `42` (empty without one).
+What follows the page in the address, as `42` in `{p}/stars/ratings/42`, is its `path` (empty without one).
 It is as in the address, so encode what you put in. `href('42')` makes such a link, `href()` the page's own.
 The component starts anew when the path changes. `data` is loaded when the page is opened and on `reload()`.
 Larakit draws the title, loading and errors.
 
 ### Replacing parts
 
-A plugin that lists a part in `replaces` may draw it. Several may replace the same part (see Plugins on the pages
-for the order); in the embedded UI the one that loads last wins.
-Every component also gets `Default`, Larakit's own, so it can wrap it: `({ Default, ...props }) => h(Default, props)`.
-If the component breaks, `Default` is shown.
-
-| Part | Gets |
-|---|---|
-| `nav` | `{name, items: [{name, label, href, current, icon, group}], layout, mode, onMode, rail, logo, logoDark, collapsible}`. Larakit has its own theme button. A replaced menu is never narrowed (`rail`). Without `onMode` the mode is fixed |
-| `topbar` | `{start, Tools}`. `start` is the menu or its button, `<Tools />` everything at the end |
-| `header` | `{title, description, breadcrumb, actions}` rendered at the top of resources, pages and dashboards |
-| `breadcrumb` | `{items: [{label, href, onClick, current}]}` on record view/edit pages |
-| `table` | `{resource, columns, rows, loading, actions, sort, onSort(key), onEdit(id), onView(id), onAction(id, name), Cell, selected, onSelect(ids), empty, striped, iconActions, viewButton, editButton}`. `onView` is there only with `view`. Use `<Cell column row>`. `row.can` says which buttons to show |
-| `cell` | `{column, row, value}` for each table or list widget cell |
-| `badge` | `{label, color, title, value, className}` rendered by badge columns and active filter chips |
-| `empty` | `{heading, description, resource}` rendered when a table has no matching rows |
-| `pagination` | `{page, lastPage, perPage, perPages, total, from, to, onPage, onPerPage}` in the table footer |
-| `filters` | `{resource, chosen, words, onChange}` filter trigger and popover |
-| `form` | `{resource, id, fields, Field, layout}`. Use `<Field name>`. `id` is null for a new record |
-| `field` | `{field, id, errorId, value, errors, disabled, required, children}` wrapping each form control |
-| `button` | `{label, icon, color, variant, size, danger, iconOnly, disabled, type, dataLk, onClick, children}` for panel & action buttons |
-| `section` | `{group, heading, description, collapsible, open, aside, compact, wrong, onToggle, children}` for sections and fieldsets |
-| `tabs` | `{tabs: [{heading, wrong, content}], active, onSelect}` for tabbed form layouts |
-| `modal` | `{kind, layout, widthClass, titleId, onClose, children}` for form dialogs, drawers and confirm prompts |
-| `dashboard` | `{widgets, Widget}`. Use `<Widget name>` |
-| `widget` | `{widget, loading, error, stale, onRetry, children}` wrapping each widget card |
-| `stat` | `{stat, href}` for each stat item in a stats widget |
-| `toast` | `{id, text, bad, onClose}` for toast notifications |
-| `loading` | `{kind, widgetType, columns}` where `kind` is `panel`, `table`, `form`, `widget`, `page` or `inline` |
+A plugin that lists a part in `replaces` may draw it with `parts` in its `definePlugin`. Several may replace the same
+part (see Plugins on the pages for the order). Every component gets the part's props, typed `<Part>Props` in
+`@larakit/react` (all of them in `LayoutPartProps`), and `Default`, what would be drawn without it, so it can wrap it:
+`(props) => <props.Default {...props} />`. If the component breaks, `Default` is shown. `brand` and `error` are the
+application's alone.
 
 Search, pages, saving, errors and edit conflicts stay with Larakit. The server checks every request, whatever a component shows.
 
@@ -700,7 +656,7 @@ From left to right: the menu button, plugins' `bars`, `topbarActions`, `links`, 
 | Key | Meaning |
 |---|---|
 | `user` | `{name, detail, avatar}` or null. Then there is no user menu, and the theme has a button of its own |
-| `userMenu`, `links` | `{label, href, icon, post, color?, variant?, size?, badge?, badgeColor?, iconOnly?}`. `href` starts with `/`, `#/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again. Optional styling fields match panel buttons: `color` (a tone), `variant` (`solid`, `soft`, `outline`, `ghost`, `link`), `size` (`xs`, `sm`, `md`, `lg`), `badge` (text), `badgeColor` (a tone), and `iconOnly` (boolean). A panel that signs people out ends `userMenu` with `Log out`: a POST to `{path}/logout` with Larakit's own sign-in, or to the application's sign-out route |
+| `userMenu`, `links` | `{label, href, icon, post, color?, variant?, size?, badge?, badgeColor?, iconOnly?}`. `href` starts with `/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again. Optional styling fields match panel buttons: `color` (a tone), `variant` (`solid`, `soft`, `outline`, `ghost`, `link`), `size` (`xs`, `sm`, `md`, `lg`), `badge` (text), `badgeColor` (a tone), and `iconOnly` (boolean). A panel that signs people out ends `userMenu` with `Log out`: a POST to `{path}/logout` with Larakit's own sign-in, or to the application's sign-out route |
 | `topbarActions` | Optional list of panel actions (`{name, label, confirm, danger, icon?, color?, variant?, size?, iconOnly?, form?, ...}`) shown in the topbar (only those the visitor may run). Invoked via `POST {p}/api/topbar/actions/{action}` with `X-XSRF-TOKEN`, answering `200 {message?}` (permission `topbar.action.{name}`) |
 | `notifications` | `{poll}` in seconds, or null for no bell |
 | `logo`, `logoDark`, `icons` | Paths on this site. Own icons: a name and an SVG path, 24 by 24 |
@@ -708,7 +664,7 @@ From left to right: the menu button, plugins' `bars`, `topbarActions`, `links`, 
 A notification is `{id, title, body, icon, color, href, at, read}`. At most 100 are sent. The application decides whose they are.
 `icon` and `group` of a resource and a page are for the menu; an action has `icon` too. An unknown icon stops the application.
 
-A plugin lists `bars` and adds them with `bar(name, component)`. The component gets `place`, `topbar` or `side`. The class `tool` makes it look like the others.
+A plugin lists `bars` in its `larakit.json` and draws them with `bars` in its `definePlugin`. The component gets `place`, `topbar` or `side`. The class `tool` makes it look like the others.
 
 ## Render hooks
 
@@ -727,7 +683,7 @@ Panels and plugins can inject UI elements into 22 canonical render hook location
 
 ### Server-side `hooks` payload
 
-`GET {p}/api/panel` may include an optional `hooks` object mapping any of the 22 hook names to an array of hook items rendered at that slot:
+The `larakit` prop of every page (and `GET {p}/api/panel`) may include an optional `hooks` object mapping any of the 22 hook names to an array of hook items rendered at that slot:
 
 | Item `type` | Shape |
 |---|---|
@@ -739,9 +695,9 @@ Panels and plugins can inject UI elements into 22 canonical render hook location
 
 Server-side hook actions only appear when the visitor has `hook.action.{name}`; unauthorized or unknown hook actions answer `403` / `404` on `POST {p}/api/hooks/actions/{action}`.
 
-### Plugin `api.hook(name, component)`
+### Plugin hooks
 
-A plugin declares the hook locations it attaches to in `larakit.json` under `hooks` (array of canonical hook names; `/api/panel` echoes `hooks` on each entry in `plugins[]`). In the plugin module's default export, call `hook(name, component)` for each declared hook name. Multiple plugins and server-side `hooks` items may target the same location and render in registration order. The component receives `{hook, ...context}` (for example `resource` or `id` when rendered inside a resource table, form or infolist), and is wrapped in an error boundary so a failing hook component does not break the surrounding view.
+A plugin declares the hook locations it attaches to in `larakit.json` under `hooks` (canonical hook names; `larakit.plugins` echoes `hooks` on each entry). Its `definePlugin` draws them with `hooks`, one component per hook name it declares. Multiple plugins and server-side `hooks` items may target the same location and render in registration order. The component gets `PluginHookProps`, `{hook, screen, place?, ...context}` (for example `resource` or `id` inside a resource table, form or infolist), and is wrapped in an error boundary so a failing hook component does not break the surrounding view.
 
 ## Permissions
 
@@ -805,8 +761,8 @@ its permissions), the preview ends by itself on the next request instead of refu
 `larakit` prop then have `preview: {role, label}`, which the kit draws as a bar on the server's first render. A role
 the visitor may see as has `can.preview: <role key>` in the list, but not during a preview.
 
-The preview is kept only in the session. The `X-Larakit-As` header that Larakit 0.4's embedded UI sent names no role
-any more: requests that carry it are answered as without it.
+The preview is kept only in the session. An `X-Larakit-As` header names no role: requests that carry it are answered
+as without it.
 
 A `checkboxes` field with `RolesField` (Go) / `roles_field` (Rust) gives a person roles in their own form. Its
 `options` are the roles; one that has a permission the visitor lacks has `disabled: true` and is kept as it was. It is
@@ -817,7 +773,7 @@ id, who can do everything).
 
 ## Multi-tenancy
 
-Multi-tenancy is optional. When enabled on a panel, `GET {p}/api/panel` includes `tenancy`:
+Multi-tenancy is optional. When enabled on a panel, the `larakit` prop of every page and `GET {p}/api/panel` include `tenancy`:
 
 ```json
 {
@@ -829,16 +785,16 @@ Multi-tenancy is optional. When enabled on a panel, `GET {p}/api/panel` includes
 ```
 
 Each entry in `tenants` lists a tenant the authenticated visitor belongs to (`id` and `name` required; `slug`, `avatar`, `color`,
-and `active` optional). When tenancy is disabled, `tenancy` is omitted from `/api/panel`.
+and `active` optional). When tenancy is disabled, `tenancy` is left out.
 
-`active` is the id of the tenant the request is answered for. The Inertia pages carry the same object as
-`larakit.tenancy`, so a page drawn on the server shows the right tenant in the switcher.
+`active` is the id of the tenant the request is answered for, so a page drawn on the server shows the right tenant in
+the switcher.
 
 The tenant is kept in the session. The switcher sends `POST {p}/tenant` with `{tenant}`, then visits the page again;
 the server answers `{tenant}`, or 403 when the visitor may not see that tenant, and nothing changes. A role's preview
 ends with it, since roles belong to a tenant. Every panel request after it, pages and JSON endpoints alike, is
 answered for that tenant. When none was chosen, or the visitor may no longer see the chosen one, it is the first of
-their tenants. The `X-Larakit-Tenant` header and Go's `?tenant=` of Larakit 0.4 name no tenant any more. All resource queries, writes, relation managers, dashboard widgets, badges, global search, notifications, and
+their tenants. An `X-Larakit-Tenant` header and a `?tenant=` in the address name no tenant. All resource queries, writes, relation managers, dashboard widgets, badges, global search, notifications, and
 tenant-scoped `larakit_roles` are isolated to the active tenant, so a record of another tenant is 404, on a page as
 `larakit/Error`. See `conformance/tenant.json`.
 
@@ -846,22 +802,24 @@ tenant-scoped `larakit_roles` are isolated to the active tenant, so a record of 
 
 `layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`), `form` (`dialog`, `drawer`, `page`), `groups` (`fixed`, `collapsible`) and `loadingDelay` (`0`..`10000` ms, default `150`). With `collapsible`, a click on a heading of the side menu folds its group away, and
 browser remembers it. The narrow menu and the top menu show every group.
-With `page`, forms are pages of their own: `#/{resource}/new`, `#/{resource}/{id}` to view and `#/{resource}/{id}/edit`. A new record
+The addresses are the same for each: `{p}/{resource}/create`, `{p}/{resource}/{id}` to view and `{p}/{resource}/{id}/edit`.
+With `dialog` and `drawer` the record opens over its table, with `page` it is a page of its own. A new record
 opens for editing once it is saved; an edited one stays open with what was saved.
 The first of each is the default.
 
 ## Localization
 
-`/api/panel` optionally includes `locale` (BCP/Filament code such as `"en"`, `"tr"`, `"pt_BR"` or `"ar"`), `dir` (`"ltr"` or `"rtl"`), and `messages` (a key-value translation map). See `locales.json` for all 64 bundled languages and the 5 default RTL locales (`ar`, `ckb`, `fa`, `he`, `ur`). Backends set `lang` and `dir` on `<html>`, translate `userMenu`'s log-out item via `messages["nav.logout"]`, and emit `data-loading-delay` on `#larakit` so the UI delays loading placeholders until that threshold elapses.
+The `larakit` prop and `/api/panel` optionally include `locale` (BCP/Filament code such as `"en"`, `"tr"`, `"pt_BR"` or `"ar"`), `dir` (`"ltr"` or `"rtl"`), and `messages` (a key-value translation map). See `locales.json` for all 64 bundled languages and the 5 default RTL locales (`ar`, `ckb`, `fa`, `he`, `ur`). The frontend sets `lang` and `dir` on `<html>`, and backends translate `userMenu`'s log-out item via `messages["nav.logout"]`. `layout.loadingDelay` is how long the UI waits before it shows loading placeholders.
 
 ## Theme
 
-`theme` in the panel definition has `preset`, `mode`, `tokens`, `light`, `dark` and `stylesheets`.
+`theme` in the panel definition has `preset`, `mode`, `tokens`, `light` and `dark`.
 Names are in `theme.json`. The UI turns a token into the CSS variable `--lk-<token>`.
-Order, last wins: preset, `tokens`, `light` or `dark`, stylesheets.
+Order, last wins: preset, `tokens`, `light` or `dark`, then the application's own CSS, imported in
+`resources/css/app.css` after the panel's.
 The parts of the UI have a stable `data-lk` attribute for custom CSS. `nav-item`, `main`, `column`, `cell`, `field` and
 `widget` also have `data-name`, such as `[data-lk="cell"][data-name="title"]`. Both are public API.
-A stylesheet must be a path on the same site. A visitor may pick light or dark unless `mode` is fixed.
+A visitor may pick light or dark unless `mode` is fixed.
 
 `conformance/cases.json` holds requests that every backend must answer the same way,
 against the data of the test applications: 30 posts titled `Post 01` to `Post 30`;

@@ -630,7 +630,7 @@ Save again. This works for every screen. You don't add a version column or write
 A session may end while a form is open, such as when it times out or someone signs out in another tab. When the form
 is sent, the panel doesn't throw the work away or leave the page. It shows a message that the person was signed out,
 and keeps everything they typed. When the panel has a sign-in page, the message has a link to it, which opens in a
-new tab. The person signs in there, comes back and presses the button again. See [signing in](../panel/configuration.md#signing-in).
+new tab. The person signs in there, comes back and presses the button again. See [signing in](../panel/sign-in.md).
 
 A form that stayed open for a long time may have an old CSRF token. The panel gets a new one and sends the form once
 more by itself, so the form still saves.
