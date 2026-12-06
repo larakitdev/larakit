@@ -111,7 +111,9 @@ Rules every backend must follow:
    value follow their key in the same direction, so an index on the column and the key serves the whole order.
 3. `search` looks only at searchable columns and ignores case, on every database also for `Çç Ğğ Öö Şş Üü`.
    `I`, `ı`, `İ` and `i` count as one letter, because their case depends on the language.
-4. Invalid input answers 422 `{message, errors: {field: [text]}}`.
+4. Invalid input answers 422 `{message, errors: {field: [text]}}`. A field inside a list, such as a repeater's subfield (`items.1.sku`) or an item of a
+   multiple select (`tags.0`), keeps its path as the key, and its texts name it by the field's `label`, not by the path
+   ("The SKU field is required."), unless the application's own rules gave it a label.
 5. Unauthorized answers 403. Hiding a button is never the check.
 6. A field the form does not declare is never written.
 7. Writes carry the `X-XSRF-TOKEN` header, read from the `XSRF-TOKEN` cookie.

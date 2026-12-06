@@ -3350,6 +3350,28 @@
         "key": "about",
         "label": "About",
         "type": "rich"
+       },
+       {
+        "key": "links",
+        "label": "Links",
+        "look": {
+         "fields": [
+          {
+           "key": "title",
+           "label": "Link text",
+           "look": {
+            "required": true
+           },
+           "type": "text"
+          },
+          {
+           "key": "address",
+           "label": "Address",
+           "type": "text"
+          }
+         ]
+        },
+        "type": "repeater"
        }
       ],
       "items": [
@@ -3368,6 +3390,9 @@
        },
        {
         "field": "about"
+       },
+       {
+        "field": "links"
        }
       ]
      },
