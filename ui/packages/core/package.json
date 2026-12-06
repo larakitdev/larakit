@@ -1,12 +1,21 @@
 {
   "name": "@larakit/core",
-  "version": "0.5.0-alpha.1",
-  "private": true,
+  "version": "0.5.0",
   "description": "Larakit's framework-free part: protocol types, list state, formatting and form rules.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["src"],
-  "license": "MIT"
+  "files": [
+    "src"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/larakitdev/larakit.git",
+    "directory": "ui/packages/core"
+  }
 }

@@ -1,12 +1,17 @@
 # Releasing
 
-Larakit ships three packages from this repository, all with the same version:
+Larakit ships five packages from this repository, all with the same version:
 
 | Package | Where | Version lives in |
 |---|---|---|
 | `larakit` (Rust crate) | crates.io | `rust/Cargo.toml` |
-| `larakit` (the command) | npm | `cli/package.json` |
 | `github.com/larakitdev/larakit-go` | the Go proxy, from a tag of larakit-go | split repository tag |
+| `@larakit/core` | npm | `ui/packages/core/package.json` |
+| `@larakit/react` | npm | `ui/packages/react/package.json` (and its `@larakit/core` peer dependency) |
+| `larakit` (the command) | npm | `cli/package.json` and `VERSION` in `cli/install.js` |
+
+The npm packages are published as their TypeScript sources: the application's Vite build compiles them, so there
+is nothing to bundle or pack first.
 
 The `go` and `rust` folders are copied to the read-only repositories
 [larakit-go](https://github.com/larakitdev/larakit-go) and [larakit-rust](https://github.com/larakitdev/larakit-rust)
@@ -21,13 +26,15 @@ the last (`0.1.1`). Earlier versions were `0.1.0-beta.1` and `0.1.0-beta.2`, whi
 
 ## Before
 
-1. Every release version above is the same, `VERSION` in `cli/install.js` names the coordinated Go and Rust packages to install, and `CHANGELOG.md` has a section for it with today's date.
+1. Every release version above is the same, `VERSION` in `cli/install.js` names the coordinated packages to install,
+   `plugins/stars` requires that version, and `CHANGELOG.md` has a section for it with today's date.
 2. `bun run test && bun run build` in `ui` passes: the packages' tests and types, and the locale copies in `go`, `rust` and `cli` match `ui/locales`.
-3. CI is green on `main`, on SQLite, PostgreSQL and MySQL. Run the real starter lifecycle against the checkout with `LARAKIT_INSTALL_MATRIX=all LARAKIT_INSTALL_LOCAL=1 bun run test install-lifecycle.test.js` from `cli/`.
+3. `node docs/languages.mjs check` passes, and the Go and Rust tests compile every example of the docs.
+4. CI is green on `main`, on SQLite, PostgreSQL and MySQL. Run the real starter lifecycle against the checkout with `LARAKIT_INSTALL_MATRIX=all LARAKIT_INSTALL_LOCAL=1 bun run test install-lifecycle.test.js` from `cli/`.
 
 ## Publish
 
-Do these in order: the command installs the crate, so the crate goes first.
+Do these in order: the command installs the crate, the module and the npm packages, so they go first.
 
 1. Tag the commit. The Split workflow gives larakit-go and larakit-rust the same tag, which publishes the Go
    package:
@@ -39,14 +46,18 @@ Do these in order: the command installs the crate, so the crate goes first.
 
 2. Publish the crate from `rust`: `cargo publish --features laravel-rust/database-sqlite`. Laravel Rust builds only
    with a database driver, so the check before the upload needs one; applications turn on their own.
-3. Wait for both registries to serve the exact backend versions. Check `cargo info larakit@<version>` and
-   `GOPROXY=https://proxy.golang.org go mod download github.com/larakitdev/larakit-go@v<version>`.
-   From `cli/`, run `LARAKIT_INSTALL_MATRIX=all bun run test install-lifecycle.test.js` against those packages.
-4. Publish the command from `cli`: `bun publish`.
-5. Make a GitHub release from the tag, with the changelog's section as its notes. Mark it as the latest release,
+3. Publish the frontend packages, `@larakit/core` first: `bun publish` in `ui/packages/core`, then in
+   `ui/packages/react`.
+4. Wait for every registry to serve the exact versions. Check `cargo info larakit@<version>`,
+   `GOPROXY=https://proxy.golang.org go mod download github.com/larakitdev/larakit-go@v<version>` and
+   `npm view @larakit/react@<version>`. From `cli/`, run `LARAKIT_INSTALL_MATRIX=all bun run test
+   install-lifecycle.test.js` against those packages.
+5. Publish the command from `cli`: `bun publish`.
+6. Make a GitHub release from the tag, with the changelog's section as its notes. Mark it as the latest release,
    not as a pre-release.
 
 ## After
 
-In a new Laravel Go project and a new Laravel Rust project, run `bunx larakit install`, start the application and
-open `/admin`. A published version can't be replaced: if something is wrong, publish the next one.
+In a new Laravel Go project and a new Laravel Rust project, run `npx larakit install`, start the application and
+open `/admin`. Upgrade a copy of an application on the previous version with `npx larakit upgrade` too. Tag
+`plugins/stars/v<version>` when the example plugin changed, so applications can require it. A published version can't be replaced: if something is wrong, publish the next one.

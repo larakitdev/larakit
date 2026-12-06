@@ -12,7 +12,7 @@ include = ["src/**", "ui/**", "larakit.json", "README.md"]
 
 [dependencies]
 # Inside the Larakit repository the plugin is built with the Larakit next to it.
-larakit = { version = "0.4.5", path = "../../rust" }
+larakit = { version = "0.5.0", path = "../../rust" }
 laravel-rust = { version = "0.2", default-features = false }
 serde_json = "1"
 

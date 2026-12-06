@@ -1,7 +1,6 @@
 {
   "name": "@larakit/react",
-  "version": "0.5.0-alpha.1",
-  "private": true,
+  "version": "0.5.0",
   "description": "Larakit's React components and pages for Inertia.",
   "type": "module",
   "exports": {
@@ -9,14 +8,25 @@
     "./pages": "./src/pages/index.ts",
     "./theme.css": "./theme.css"
   },
-  "files": ["src", "theme.css"],
+  "files": [
+    "src",
+    "theme.css"
+  ],
   "dependencies": {
     "lucide-react": "^1.88.0"
   },
   "peerDependencies": {
     "@inertiajs/react": "^3",
-    "@larakit/core": "0.5.0-alpha.1",
+    "@larakit/core": "0.5.0",
     "react": "^19"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/larakitdev/larakit.git",
+    "directory": "ui/packages/react"
+  }
 }
