@@ -1,36 +1,42 @@
-import { useEffect, useState } from 'react';
-import { api, currentPanelPath, fail, type MenuPage } from './api';
+import { router } from '@inertiajs/react';
+import type { MenuPage } from './api';
 import { PageHeader } from './button';
 import { useT } from './i18n';
-import { Loading, useDelayed } from './loading';
-import { Guard, page as component } from './plugins';
+import { Guard, missingPlugins, registered } from '../plugins';
+import { page as component } from './plugins';
+import type { PanelPlugin } from '@larakit/core';
 
-/** A page that a plugin brings. Larakit loads its data and shows what goes wrong. */
-export function PluginPage({ page: { type, label }, path }: { page: MenuPage & { type: string }; path: string }) {
+/**
+ * A page that a plugin brings, drawn by the plugin's npm package. Its data comes with the page (`data`), so the
+ * server draws it too; `reload` asks for `data` again.
+ */
+export function PluginPage({ page: { type, label }, data, path, base, plugins }: {
+  page: MenuPage & { type: string };
+  data: Record<string, unknown> | undefined;
+  /** What follows the page in the address. */
+  path: string;
+  /** Where the panel lives. */
+  base: string;
+  plugins: PanelPlugin[] | undefined;
+}) {
   const t = useT();
-  const [data, setData] = useState<Record<string, unknown>>();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(true);
-  const [again, setAgain] = useState(0);
-  const wait = useDelayed(data === undefined && busy);
-  useEffect(() => {
-    const stop = new AbortController();
-    const [plugin, name] = type.split('/');
-    setBusy(true);
-    api<Record<string, unknown>>(`/plugins/${plugin}/pages/${name}`, 'GET', undefined, stop.signal)
-      .then((d) => { setData(d); setError(''); setBusy(false); })
-      .catch((e) => { if (!stop.signal.aborted) { setError(fail(e)); setBusy(false); } });
-    return () => stop.abort();
-  }, [type, again]);
+  const id = type.split('/')[0];
   const Part = component(type);
-  const problem = <p className="danger">{t('page.pluginError')}</p>;
-  const reload = () => setAgain((n) => n + 1);
+  const listed = plugins?.find((p) => p.id === id);
+  const missing = !registered(id) && listed && missingPlugins(plugins).includes(listed);
+  const problem = missing
+    ? <p role="alert" data-lk="missing-plugin" className="danger text-sm">
+        Larakit: the plugin {listed.name} draws this page with the npm package {listed.npm}. Install it, pass it to
+        larakit(&#123; plugins &#125;) in app.tsx and run larakit:doctor.
+      </p>
+    : <p className="danger">{t('page.pluginError')}</p>;
+  const href = (p?: string) => base + '/' + type + (p ? '/' + p : '');
+  const reload = () => router.reload({ only: ['data'] });
   return (
-    <div aria-busy={busy}>
+    <div>
       <PageHeader title={label} />
-      {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={reload}>{t('page.tryAgain')}</button></p>}
-      {!Part ? problem : data === undefined ? busy && wait && <Loading kind="page" />
-        : <Guard key={path} fallback={problem}><Part data={data} path={path} href={(p) => currentPanelPath() + '/' + type + (p ? '/' + p : '')} reload={reload} /></Guard>}
+      {!Part ? problem
+        : <Guard key={path} fallback={problem}><Part data={data ?? {}} path={path} href={href} reload={reload} /></Guard>}
     </div>
   );
 }

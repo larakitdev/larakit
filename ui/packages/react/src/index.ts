@@ -9,6 +9,11 @@ export {
   type LayoutPartProps, type Setup,
 } from './components';
 export { useLarakit, LarakitProvider, type Larakit } from './context';
+export {
+  definePlugin, pluginApi,
+  type LarakitPlugin, type PluginColumnProps, type PluginFieldProps, type PluginWidgetProps, type PluginPageProps,
+  type PluginBarProps, type PluginHookProps, type AppParts, type PluginParts,
+} from './plugins';
 export { Field, FieldFrame, Control, type FieldArgs, type ControlProps } from './Field';
 export { Form, DefaultForm, Section, type FormArgs } from './Form';
 export { Repeater } from './Repeater';

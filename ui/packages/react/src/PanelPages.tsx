@@ -27,7 +27,7 @@ export function DashboardPage({ larakit, path, dashboard }: DashboardPageProps) 
  * One of the panel's own pages, with its widgets, form and actions; a page of a record, with the way back to its
  * list; or a plugin's page. `GET {p}/{page}`, `{p}/{screen}/{id}/{page}` and `{p}/{plugin}/{page}`.
  */
-export function PanelPage({ larakit, path, page, at, back }: PanelPageProps) {
+export function PanelPage({ larakit, path, page, at, back, data, rest }: PanelPageProps) {
   const kit = useMemo(() => kitFor(larakit, path), [larakit, path]);
   const shown = page as MenuPage & { type?: string };
   const panel = useMemo(() => kitPanel(larakit), [larakit]);
@@ -38,7 +38,7 @@ export function PanelPage({ larakit, path, page, at, back }: PanelPageProps) {
     <PanelLayout kit={kit} current={current}>
       <Head title={shown.label} />
       {plugin
-        ? <PluginPage page={shown as MenuPage & { type: string }} path={typeof location === 'undefined' ? '' : location.pathname.slice((path + '/' + shown.type).length).replace(/^\//, '')} />
+        ? <PluginPage page={shown as MenuPage & { type: string }} data={data} path={rest ?? ''} base={path} plugins={larakit.plugins} />
         : <KitPanelPage key={at} page={shown} panel={panel} at={at} back={back} />}
     </PanelLayout>
   );

@@ -96,7 +96,7 @@ function Tools({ panel, theme, place, rail = false }: { panel: Panel; theme: The
     <RenderHook name="topbar.before-search" place={place} />
     {searchable(panel) && <Search panel={panel} wide={place === 'topbar'} />}
     <RenderHook name="topbar.after-search" place={place} />
-    {bars().map(([type, Part]) => <div key={type} data-lk="bar" data-name={type}><Guard fallback={null}><Part place={place} /></Guard></div>)}
+    {bars(panel).map(([type, Part]) => <div key={type} data-lk="bar" data-name={type}><Guard fallback={null}><Part place={place} /></Guard></div>)}
     {panel.links?.map((l) => {
       const styled = !!(l.color || l.variant || l.size || l.badge) && !l.iconOnly;
       return <LinkBtn key={l.label} link={l} styled={styled} className={styled ? undefined : 'tool'} />;
@@ -323,7 +323,7 @@ export function Shell({ panel, theme, items, name, onTenantChange, children }: {
     return () => { removeEventListener('keydown', esc); opener.current?.focus(); };
   }, [drawer]);
   // A plugin's menu does not know about the narrow form.
-  const free = !replaces('nav'), rail = !small && free && kept;
+  const free = !replaces('nav', panel), rail = !small && free && kept;
   const turn = () => { setKept(!kept); try { localStorage.setItem(key(), kept ? '' : '1'); } catch { /* It is forgotten, nothing else. */ } };
   const tenancy = panel.tenancy;
   const tenants = tenancy?.enabled ? tenancy.tenants : [];

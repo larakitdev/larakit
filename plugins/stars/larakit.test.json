@@ -1,2 +1,0 @@
-{ "columns": { "stars": [{ "value": 3, "props": { "max": 5 } }] }, "widgets": { "average": [{ "average": 3.5, "max": 5 }, { "average": 0, "max": 5 }] },
-  "pages": { "ratings": [{ "data": { "average": 3.5, "max": 5 } }, { "data": { "average": 0, "max": 5 }, "path": "about" }] } }

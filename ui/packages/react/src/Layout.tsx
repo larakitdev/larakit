@@ -8,6 +8,7 @@ import { Icon } from './kit/icons';
 import { I18nProvider, setI18n, t, useT } from './kit/i18n';
 import { complain, Notices, say } from './kit/notice';
 import { Shell } from './kit/shell';
+import { missingPlugins } from './plugins';
 import { useTheme } from './kit/theme';
 
 /**
@@ -30,6 +31,8 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
   }));
   const shell = useMemo(() => kitPanel(panel), [panel]);
   useExpiredVisits(path);
+  // A plugin whose npm package app.tsx doesn't pass to larakit({ plugins }) is named once in the console.
+  useEffect(() => { missingPlugins(panel.plugins); }, [panel.plugins]);
   // A link or bookmark of the old panel opens the page at its real address, also a `#/...` link on this page.
   useEffect(() => {
     const go = () => { const to = hashAddress(location.hash, path); if (to) router.visit(to, { replace: true }); };

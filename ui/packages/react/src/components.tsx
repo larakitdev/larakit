@@ -1,6 +1,7 @@
 import { lazy, Suspense, useContext, type ButtonHTMLAttributes, type ComponentType, type ReactNode } from 'react';
 import type { Action, Column, Field, FormMode, Group, LayoutPart as PartName, Row, Stat, TenantInfo, Widget } from '@larakit/core';
 import { Context } from './context';
+import { Guard, partLayers, takePlugins, type AppParts, type LarakitPlugin } from './plugins';
 
 /**
  * What every customizable part gets, besides its own props: `data` is what the server gave with `.props(...)`,
@@ -243,6 +244,16 @@ export type Setup = {
    * has to be in the application's code: Vite finds its files from the file the glob is written in.
    */
   components?: Record<string, Found>;
+  /**
+   * The npm packages of the panel's plugins: `plugins: [stars()]`. A part that several replace is drawn by the one
+   * later in the list; its `Default` draws the one before it.
+   */
+  plugins?: LarakitPlugin[];
+  /**
+   * The application's own components for parts of the layout, in every panel: `parts: { section: MySection }`. They
+   * come after every plugin's, and the server's `part(...)` comes after them.
+   */
+  parts?: AppParts;
 };
 
 const found = new Map<string, Found>();
@@ -258,6 +269,7 @@ export function componentName(path: string): string {
 /** Tells Larakit about the application's own components. Call it once, in the application's `app.tsx`. */
 export function larakit(setup: Setup): void {
   for (const [path, module] of Object.entries(setup.components ?? {})) found.set(componentName(path), module);
+  takePlugins(setup.plugins, setup.parts);
   drawn.clear();
   // The server draws a page in one go and can't wait for a component that is still loading: it would draw Larakit's
   // part, and the browser the application's ("Switched to client rendering"). So it starts loading them all now.
@@ -289,9 +301,16 @@ export function component(name: string): ComponentType<any> | null {
   return made;
 }
 
+type Layer = { component: ComponentType<any>; plugin?: string };
+
 type PartArgs<P> = {
   /** The application's component, from `.component(...)`; Larakit's drawing without one. */
   name?: string;
+  /**
+   * Who draws the part between Larakit and `name`, from the bottom: plugins, the application's `parts`, the
+   * server's `part(...)`. `name` replaces them all.
+   */
+  layers?: (Layer | string)[];
   data?: unknown;
   partKey: string;
   props: P;
@@ -308,28 +327,64 @@ function forApp(Default: ComponentType<any>): ComponentType<any> {
   let made = plain.get(Default);
   if (!made) {
     const Inner = Default;
-    made = function LarakitDefault({ Default: _d, data: _data, ...rest }: Record<string, unknown>) {
-      return <Inner {...rest} />;
-    };
+    // A layer under it is someone's component, which takes data too.
+    made = stacked.has(Inner)
+      ? function LarakitDefault({ Default: _d, ...rest }: Record<string, unknown>) { return <Inner {...rest} />; }
+      : function LarakitDefault({ Default: _d, data: _data, ...rest }: Record<string, unknown>) { return <Inner {...rest} />; };
     plain.set(Default, made);
   }
   return made;
 }
 
-/** Draws a part with the application's component when the server names one, and with Larakit's otherwise. */
-export function Part<P extends object>({ name, data, partKey, props, Default }: PartArgs<P>) {
-  if (!name) return <Default {...props} partKey={partKey} />;
-  const Found = component(name);
-  if (!Found) {
-    return (
-      <span data-lk="missing-component" role="alert" className="block rounded-(--lk-radius) p-2 text-xs ring-1 ring-(--lk-danger) text-(--lk-danger)">
-        Larakit: there is no resources/js/larakit/components/{name}.tsx, or app.tsx doesn't pass it to larakit(&#123; components &#125;). Run larakit:doctor.
-      </span>
-    );
+const stacked = new WeakSet<ComponentType<any>>();
+const stacks = new WeakMap<ComponentType<any>, WeakMap<ComponentType<any>, ComponentType<any>>>();
+
+/**
+ * `Upper` drawn over `Lower`: its `Default` draws `Lower` with the same props. The same pair is the same component
+ * from one drawing to the next, so React keeps what it shows. A plugin's component that breaks shows `Lower`.
+ */
+function stack(Upper: ComponentType<any>, Lower: ComponentType<any>, plugin: boolean): ComponentType<any> {
+  let under = stacks.get(Upper);
+  if (!under) stacks.set(Upper, (under = new WeakMap()));
+  let made = under.get(Lower);
+  if (!made) {
+    const Default = forApp(Lower);
+    made = function LarakitLayer({ Default: _d, ...props }: Record<string, unknown>) {
+      const drawn = <Upper {...props} data={props.data ?? {}} Default={Default} />;
+      return plugin ? <Guard fallback={<Default {...props} />}>{drawn}</Guard> : drawn;
+    };
+    stacked.add(made);
+    under.set(Lower, made);
   }
+  return made;
+}
+
+function Missing({ name }: { name: string }) {
+  return (
+    <span data-lk="missing-component" role="alert" className="block rounded-(--lk-radius) p-2 text-xs ring-1 ring-(--lk-danger) text-(--lk-danger)">
+      Larakit: there is no resources/js/larakit/components/{name}.tsx, or app.tsx doesn't pass it to larakit(&#123; components &#125;). Run larakit:doctor.
+    </span>
+  );
+}
+
+/** Draws a part with the application's component when the server names one, and with Larakit's otherwise. */
+export function Part<P extends object>({ name, layers, data, partKey, props, Default }: PartArgs<P>) {
+  let Drawn: ComponentType<any> = Default;
+  if (name) {
+    const Found = component(name);
+    if (!Found) return <Missing name={name} />;
+    Drawn = stack(Found, Default, false);
+  } else {
+    for (const layer of layers ?? []) {
+      const Found = typeof layer === 'string' ? component(layer) : layer.component;
+      if (!Found) return <Missing name={layer as string} />;
+      Drawn = stack(Found, Drawn, typeof layer !== 'string' && !!layer.plugin);
+    }
+  }
+  if (Drawn === Default) return <Default {...props} partKey={partKey} />;
   return (
     <Suspense fallback={<Default {...props} partKey={partKey} />}>
-      <Found {...props} data={data ?? {}} partKey={partKey} Default={forApp(Default)} />
+      <Drawn {...props} data={data ?? {}} partKey={partKey} />
     </Suspense>
   );
 }
@@ -337,7 +392,9 @@ export function Part<P extends object>({ name, data, partKey, props, Default }: 
 /**
  * Draws a part of the layout with the application's component that `part(...)` names, or with Larakit's.
  * `name` is an item's own `.component(...)`, which comes first; `data` and `partKey` are the item's, when it has them.
- * Outside a Larakit page there is no panel, and the part is Larakit's.
+ * Without it, the part is drawn by, from the top: the server's `part(...)`, the application's `larakit({ parts })`,
+ * then the panel's plugins that replace it, the later one in `larakit({ plugins })` first; each one's `Default`
+ * draws the one under it, down to Larakit's. Outside a Larakit page there is no panel, and the part is Larakit's.
  */
 export function LayoutPart<K extends keyof LayoutPartProps>({ part, props, Default, name, data, partKey }: {
   part: K;
@@ -348,5 +405,8 @@ export function LayoutPart<K extends keyof LayoutPartProps>({ part, props, Defau
   partKey?: string;
 }) {
   const kit = useContext(Context);
-  return <Part name={name ?? kit?.panel.parts?.[part]} data={data} partKey={partKey ?? part} props={props} Default={Default} />;
+  const server = kit?.panel.parts?.[part];
+  const layers: (Layer | string)[] = kit ? partLayers(part, kit.panel.plugins) : [];
+  if (server) layers.push(server);
+  return <Part name={name} layers={layers} data={data} partKey={partKey ?? part} props={props} Default={Default} />;
 }

@@ -7,7 +7,7 @@ export function panel(name: string, menu: Panel['menu'] = []): Panel {
     protocol: 2, name, logo: '', logoDark: '', icons: {}, locale: 'en', dir: 'ltr', messages: {}, dates: 7,
     theme: { preset: 'ink', mode: 'system', tokens: {}, light: {}, dark: {}, stylesheets: [] },
     layout: { nav: 'side', topbar: 'on', width: 'full', form: 'dialog', groups: 'fixed' },
-    parts: {}, user: null, userMenu: [], links: [], menu,
+    parts: {}, user: null, userMenu: [], links: [], plugins: [], menu,
   };
 }
 

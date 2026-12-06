@@ -1,22 +1,13 @@
 import * as React from 'react';
-import { api as request, type Action, type Button, type ButtonSize, type ButtonVariant, type ColumnEditable, type ColumnSummaries, type Field, type Group, type HookItem, type HookName, type Layout, type Look, type Place, type Panel, type Resource, type Row, type Stat, type SummarySpec, type TenantInfo, type Widget } from './api';
+import { Guard, pluginBars, pluginComponent, pluginHooks, replaced as replacedPart } from '../plugins';
+import { type Action, type Button, type ButtonSize, type ButtonVariant, type ColumnEditable, type ColumnSummaries, type Field, type Group, type HookItem, type HookName, type Layout, type Look, type Place, type Panel, type Resource, type Row, type Stat, type SummarySpec, type TenantInfo, type Widget } from './api';
 import { Badge, LinkBtn } from './button';
 import { ActionBtn } from './create';
 import { TONES } from './hooks';
-import { t } from './i18n';
 import { Icon } from './icons';
 import { Bridged } from './bridge';
 
-export type Props = Record<string, unknown>;
-export type ColumnProps = { value: unknown; row: Record<string, unknown>; props: Props };
-export type FieldProps = { id: string; value: string; onChange: (value: string) => void; invalid: boolean; describedBy?: string; props: Props };
-export type WidgetProps = { data: Record<string, unknown> };
-/** `path` is what follows the page in the address, `href` makes a link to such a path. */
-export type PageProps = { data: Record<string, unknown>; path: string; href: (path?: string) => string; reload: () => void };
-export type BarProps = { place: 'topbar' | 'side' };
-export type Request = { method?: string; body?: unknown; signal?: AbortSignal };
-
-/** The parts of the UI that a plugin can replace, and what each gets. This is public API: only add to it. */
+/** The parts of the kit, and what Larakit's drawing of each gets. `Bridged` gives them to the panel's parts. */
 export type Parts = {
   nav: { name: string; items: { name: string; label: string; href: string; current: boolean; icon?: string; group?: string; badge?: number }[]; layout: Layout['nav']; mode: 'light' | 'dark'; onMode?: () => void; rail?: boolean; logo?: string; logoDark?: string;
     /** Whether a click on a group's heading folds it away. */
@@ -60,13 +51,10 @@ export type Parts = {
   loading: { kind: 'panel' | 'table' | 'form' | 'widget' | 'page' | 'inline'; widgetType?: string; columns?: number };
 };
 export type Part = keyof Parts;
-type Replacement<P extends Part> = React.ComponentType<Parts[P] & { Default: React.ComponentType<Parts[P]> }>;
-const replaced = new Map<Part, Replacement<never>>();
 
-/** Draws a part of the UI: a plugin's, or Larakit's own when there is none or it breaks. */
-export function Slot<P extends Part>({ part, own: Own, props }: { part: P; own: React.ComponentType<Parts[P]>; props: Parts[P] }) {
-  const Theirs = replaced.get(part) as React.ComponentType<object> | undefined;
-  return Theirs ? <Guard fallback={<Own {...props} />}><Theirs {...{ ...props, Default: Own }} /></Guard> : <Bridged part={part} own={Own} props={props} />;
+/** Draws a part of the UI: the application's or a plugin's (LA-306/LA-319/LA-322), or Larakit's own. */
+export function Slot<P extends Part>({ part, own, props }: { part: P; own: React.ComponentType<Parts[P]>; props: Parts[P] }) {
+  return <Bridged part={part} own={own} props={props} />;
 }
 
 /** All 22 canonical UI render hook names. */
@@ -99,80 +87,23 @@ export type HookProps = { hook: HookName; panel: Panel; screen: string; place?: 
 
 export const PanelHookContext = React.createContext<{ panel: Panel; screen: string; reload?: () => void } | null>(null);
 
-/** What a plugin's script gets. This is public API: only add to it. */
-export type Api = {
-  version: 1;
-  React: typeof React;
-  column: (name: string, component: React.ComponentType<ColumnProps>) => void;
-  field: (name: string, component: React.ComponentType<FieldProps>) => void;
-  widget: (name: string, component: React.ComponentType<WidgetProps>) => void;
-  page: (name: string, component: React.ComponentType<PageProps>) => void;
-  /** A button, or anything small, in the topbar. Without a topbar it is below the side menu. */
-  bar: (name: string, component: React.ComponentType<BarProps>) => void;
-  hook: (name: HookName, component: React.ComponentType<HookProps>) => void;
-  replace: <P extends Part>(part: P, component: Replacement<P>) => void;
-  /** Asks one of the plugin's own routes, such as `/hello`. Fails with `status`, `message` and `errors`. */
-  api: (path: string, request?: Request) => Promise<unknown>;
-};
+type Listed = Panel & { plugins?: import('@larakit/core').PanelPlugin[]; parts?: Record<string, string> };
 
-const parts = {
-  column: new Map<string, React.ComponentType<ColumnProps>>(),
-  field: new Map<string, React.ComponentType<FieldProps>>(),
-  widget: new Map<string, React.ComponentType<WidgetProps>>(),
-  page: new Map<string, React.ComponentType<PageProps>>(),
-  bar: new Map<string, React.ComponentType<BarProps>>(),
-  hook: new Map<HookName, React.ComponentType<HookProps>[]>(),
-};
-export const bars = () => [...parts.bar];
-export const replaces = (part: Part) => replaced.has(part);
-export const column = (type: string) => parts.column.get(type);
-export const field = (type: string) => parts.field.get(type);
-export const widget = (type: string) => parts.widget.get(type);
-export const page = (type: string) => parts.page.get(type);
-
-const limit = <T,>(work: Promise<T>) => Promise.race([work, new Promise<never>((_, no) => setTimeout(() => no(new Error(t('page.tooLong'))), 10000))]);
-
-/** Loads every plugin. One that fails is named in the answer, and the panel works without it. */
-export async function load(panel: Panel): Promise<string[]> {
-  const failed: string[] = [];
-  parts.hook.clear();
-  await Promise.all(panel.plugins.map(async (p) => {
-    if (p.style && !document.querySelector(`link[data-plugin="${p.id}"]`)) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet'; link.href = p.style; link.dataset.plugin = p.id;
-      document.head.appendChild(link);
-    }
-    if (!p.script) return;
-    const own = <T,>(map: Map<string, T>) => (name: string, component: T) => { map.set(p.id + '/' + name, component); };
-    const api: Api = { version: 1, React, column: own(parts.column), field: own(parts.field), widget: own(parts.widget), page: own(parts.page), bar: own(parts.bar),
-      hook: (name, component) => {
-        if (!p.hooks?.includes(name)) throw new Error(`larakit.json does not list "${name}" in hooks.`);
-        const list = parts.hook.get(name) ?? [];
-        list.push(component);
-        parts.hook.set(name, list);
-      },
-      api: async (path, { method, body, signal } = {}) => {
-        // A path such as /../../posts would leave the plugin's own routes.
-        if (!path.startsWith('/') || !new URL('http://x/plugins/' + p.id + path).pathname.startsWith('/plugins/' + p.id + '/')) throw new Error('A path starts with / and stays below the plugin.');
-        return request('/plugins/' + p.id + path, method, body, signal);
-      },
-      replace: (part, component) => {
-        if (!p.replaces.includes(part)) throw new Error(`larakit.json does not list "${part}" in replaces.`);
-        replaced.set(part, component as Replacement<never>);
-      } };
-    try {
-      const start = async () => (await import(/* @vite-ignore */ p.script)).default(api);
-      await limit(start());
-    } catch (e) { console.error(`Larakit plugin ${p.id}:`, e); failed.push(p.name); }
-  }));
-  return failed;
-}
+/** The bars of the panel's plugins, as `stars/ratings`. */
+export const bars = (panel: Panel) => pluginBars((panel as Listed).plugins);
+/** Whether anything but Larakit draws a part of the layout in this panel. */
+export const replaces = (part: Part, panel: Panel) => replacedPart(part, (panel as Listed).plugins, (panel as Listed).parts?.[part]);
+export const column = (type: string) => pluginComponent('columns', type);
+export const field = (type: string) => pluginComponent('fields', type);
+export const widget = (type: string) => pluginComponent('widgets', type);
+export const page = (type: string) => pluginComponent('pages', type);
+export { Guard };
 
 /** Returns true if a hook has any server-declared items or plugin-registered components. */
 export function useHasHook(name: HookName): boolean {
   const ctx = React.useContext(PanelHookContext);
   if (!ctx) return false;
-  return (ctx.panel.hooks?.[name]?.length ?? 0) > 0 || (parts.hook.get(name)?.length ?? 0) > 0;
+  return (ctx.panel.hooks?.[name]?.length ?? 0) > 0 || pluginHooks(name, (ctx.panel as Listed).plugins).length > 0;
 }
 
 function HookItemView({ item, reload }: { item: HookItem; reload?: () => void }) {
@@ -258,26 +189,18 @@ export function RenderHook({
   const ctx = React.useContext(PanelHookContext);
   if (!ctx) return null;
   const serverItems = ctx.panel.hooks?.[name] ?? [];
-  const pluginHooks = parts.hook.get(name) ?? [];
-  if (serverItems.length === 0 && pluginHooks.length === 0) return null;
+  const own = pluginHooks(name, (ctx.panel as Listed).plugins);
+  if (serverItems.length === 0 && own.length === 0) return null;
   return (
     <div data-lk="hook" data-hook={name} className={className ?? 'inline-flex flex-wrap items-center gap-1.5'}>
       {serverItems.map((item, i) => (
         <HookItemView key={i} item={item} reload={ctx.reload} />
       ))}
-      {pluginHooks.map((Component, i) => (
+      {own.map((Component, i) => (
         <Guard key={i} fallback={null}>
-          <Component hook={name} panel={ctx.panel} screen={ctx.screen} place={place} />
+          <Component hook={name as never} panel={ctx.panel} screen={ctx.screen} place={place} />
         </Guard>
       ))}
     </div>
   );
-}
-
-/** Shows `fallback` when a plugin's component breaks, so the page around it stays. */
-export class Guard extends React.Component<{ fallback: React.ReactNode; children: React.ReactNode }, { broken: boolean }> {
-  state = { broken: false };
-  static getDerivedStateFromError() { return { broken: true }; }
-  componentDidCatch(e: unknown) { console.error('Larakit plugin component:', e); }
-  render() { return this.state.broken ? this.props.fallback : this.props.children; }
 }
