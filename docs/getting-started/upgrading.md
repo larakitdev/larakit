@@ -37,7 +37,7 @@ It reads the version the project is on from <!-- go -->`go.mod`<!-- /go --><!-- 
 changes. Then it shows each code change it will make, as file:line with the old and the new text, and asks
 "Continue?". After that it runs these steps:
 
-1. **Packages updated**: <!-- go -->the Go module<!-- /go --><!-- rust -->the crate<!-- /rust -->, `@larakit/core` and `@larakit/react` move to 0.5.0 together.
+1. **Packages updated**: <!-- go -->the Go module<!-- /go --><!-- rust -->the crate<!-- /rust -->, `@larakit/core` and `@larakit/react` move to the command's version together.
 2. **Code updated**: the code changes you saw.
 3. **Frontend ready**: what [install](installation.md#the-frontend) adds to the frontend: the pages in
    `resources/js/pages/larakit/`, `larakit()` in `resources/js/app.tsx` and the styles in `resources/css/app.css`.

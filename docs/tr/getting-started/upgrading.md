@@ -37,7 +37,7 @@ Projenin hangi sürümde olduğunu <!-- go -->`go.mod`<!-- /go --><!-- rust -->`
 değişiklikler varsa uyarır. Sonra yapacağı her kod değişikliğini dosya:satır biçiminde, eski ve yeni metinle
 gösterir ve "Continue?" diye sorar. Ardından şu adımları çalıştırır:
 
-1. **Packages updated**: <!-- go -->Go modülü<!-- /go --><!-- rust -->crate<!-- /rust -->, `@larakit/core` ve `@larakit/react` birlikte 0.5.0'a geçer.
+1. **Packages updated**: <!-- go -->Go modülü<!-- /go --><!-- rust -->crate<!-- /rust -->, `@larakit/core` ve `@larakit/react` birlikte komutun sürümüne geçer.
 2. **Code updated**: gördüğünüz kod değişiklikleri.
 3. **Frontend ready**: [install](installation.md#frontend) komutunun frontend'e eklediği her şey:
    `resources/js/pages/larakit/` içindeki sayfalar, `resources/js/app.tsx` içinde `larakit()` ve

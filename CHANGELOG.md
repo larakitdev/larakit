@@ -2,7 +2,9 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.5.1 (2026-12-06)
+
+Fixes for 0.5.0. An application on 0.5.0 moves with `npx larakit@latest upgrade`, which changes no code.
 
 ### Fixed
 
@@ -15,6 +17,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - `npx larakit install` with roles makes the first admin's account the super admin when that email has an account
   already. It skipped the admin before, so nobody could see anything in the panel. `larakit:user` names the id of
   the account that has the email.
+
+### Docs
+
+- The docs run the command as `npx larakit@latest`: `npx` and `bunx` may run an older copy they kept, and
+  `larakit upgrade` moves a project only to the version of the command that runs.
 
 ## 0.5.0 (2026-12-06)
 

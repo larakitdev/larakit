@@ -222,8 +222,8 @@ test('the frontend gets @larakit/*, the pages, larakit() in app.tsx and the them
   const dir = project('go');
   assert.equal(cli(dir, 'install', '--no-roles', '--yes').code, 0);
   const pkg = JSON.parse(read(dir, 'package.json'));
-  assert.equal(pkg.dependencies['@larakit/core'], '^0.5.0');
-  assert.equal(pkg.dependencies['@larakit/react'], '^0.5.0');
+  assert.equal(pkg.dependencies['@larakit/core'], '^0.5.1');
+  assert.equal(pkg.dependencies['@larakit/react'], '^0.5.1');
   assert.deepEqual(Object.keys(pkg.dependencies), Object.keys(pkg.dependencies).toSorted());
   assert.match(read(dir, 'package.json'), /^ {4}"private": true,$/m);
   for (const [page, name] of [['Dashboard', 'Dashboard'], ['Page', 'Page'], ['Profile', 'Profile'], ['Error', 'Error'], ['Resource/Index', 'ResourceIndex'], ['Auth/Login', 'Login'], ['Auth/ForgotPassword', 'ForgotPassword'], ['Auth/ResetPassword', 'ResetPassword']]) {
@@ -266,10 +266,10 @@ test('--dry-run lists what would change and runs nothing', () => {
   const dir = project('go');
   const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'install', '--dry-run', '--roles', '--admin-email', 'ada@example.com'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /┌ {2}Larakit 0\.5\.0 · Laravel Go · dry run/);
+  assert.match(r.stdout, /┌ {2}Larakit 0\.5\.1 · Laravel Go · dry run/);
   assert.match(r.stdout, /◇ {2}These files would change\n│ {2}create {2}admin\/admin\.go\n│ {2}change {2}bootstrap\/app\.go\n│ {2}change {2}package\.json/);
   assert.match(r.stdout, /create {2}resources\/js\/pages\/larakit\/Dashboard\.tsx/);
-  assert.match(r.stdout, /◇ {2}These commands would run\n│ {2}go get github\.com\/larakitdev\/larakit-go@v0\.5\.0\n│ {2}npm install\n│ {2}go build \.\n│ {2}npm run build\n│ {2}go run \. migrate\n│ {2}go run \. larakit:user --name "[^"]*" --email ada@example\.com/);
+  assert.match(r.stdout, /◇ {2}These commands would run\n│ {2}go get github\.com\/larakitdev\/larakit-go@v0\.5\.1\n│ {2}npm install\n│ {2}go build \.\n│ {2}npm run build\n│ {2}go run \. migrate\n│ {2}go run \. larakit:user --name "[^"]*" --email ada@example\.com/);
   assert.match(r.stdout, /└ {2}Dry run: nothing changed\./);
   assert.equal(existsSync(join(dir, 'admin')), false);
   assert.equal(existsSync(join(dir, '.larakit-install.lock')), false);

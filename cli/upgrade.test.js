@@ -161,7 +161,7 @@ test('Go: sign-in, CSP, favicon, stylesheets and plugin files', () => {
   assert.match(shown, /admin\/admin\.go:18 Favicon "\/icon\.svg" {2}→ {2}<link rel="icon"> in resources\/views\/app\.html/);
   assert.match(shown, /admin\/admin\.go:\d+ panelui\.Plugin\(\) {2}→ {2}Parts: "section": "parts\/Section"/);
   // And the frontend: the packages and pages.
-  assert.match(staged(p, 'package.json'), /"@larakit\/react": "\^0\.5\.0"/);
+  assert.match(staged(p, 'package.json'), /"@larakit\/react": "\^0\.5\.1"/);
   assert.equal(staged(p, 'resources/js/pages/larakit/Dashboard.tsx'), "export { Dashboard as default } from '@larakit/react/pages';\n");
 });
 
@@ -202,7 +202,7 @@ test('Go: an app without a frontend gets one, and the Inertia middleware', () =>
   });
   const p = plan(dir, 'go');
   assert.equal(p.front.scaffold, true);
-  assert.match(staged(p, 'package.json'), /"@larakit\/core": "\^0\.5\.0"[\s\S]*"laravel-vite-plugin"/);
+  assert.match(staged(p, 'package.json'), /"@larakit\/core": "\^0\.5\.1"[\s\S]*"laravel-vite-plugin"/);
   assert.match(staged(p, 'vite.config.ts'), /refresh: \["app\/views\/\*\*"\]/);
   assert.match(staged(p, 'app/views/app.html'), /<link rel="icon" href="\/i\.svg">\n {8}\{\{viteReactRefresh\}\}/);
   assert.match(staged(p, 'resources/js/app.tsx'), /larakit\(\{ components/);
@@ -327,11 +327,11 @@ test('--dry-run shows the changes and the list, and changes nothing', () => {
   const before = readFileSync(join(dir, 'admin/admin.go'), 'utf8');
   const r = cli(dir, ['upgrade', '--dry-run']);
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /Larakit 0\.4\.5 → 0\.5\.0 · Laravel Go · dry run/);
+  assert.match(r.out, /Larakit 0\.4\.5 → 0\.5\.1 · Laravel Go · dry run/);
   assert.match(r.out, /These code changes will be made:\n│ {2}admin\/admin\.go:16 +Login: "\/login" \/ Logout {2}→ {2}Auth: larakit\.AppAuth\("\/login"\)/);
   assert.match(r.out, /change {2}admin\/admin\.go/);
   assert.match(r.out, /delete {2}panel-ui\/ui\.go/);
-  assert.match(r.out, /go get github\.com\/larakitdev\/larakit-go@v0\.5\.0/);
+  assert.match(r.out, /go get github\.com\/larakitdev\/larakit-go@v0\.5\.1/);
   assert.match(r.out, /Do this yourself:/);
   assert.match(r.out, /Dry run: nothing changed\./);
   assert.equal(readFileSync(join(dir, 'admin/admin.go'), 'utf8'), before);
