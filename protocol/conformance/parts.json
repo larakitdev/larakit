@@ -1,5 +1,5 @@
 {
-  "description": "The parts of the panel's layout that the application can draw with its own component (Go: Panel.Parts, Rust: Panel::part) and what a panel with each set of parts says when it starts: null, or the error that stops it. Go and Rust must take exactly parts, refuse the rest with the same words, and panel.schema.json's layoutPart must list the same names.",
+  "description": "The parts of the panel's layout that the application can draw with its own component (Go: Panel.Parts, Rust: Panel::part) and what a panel with each set of parts says when it starts: null, or the error that stops it. Go and Rust must take exactly parts, refuse the rest with the same words, and panel.schema.json's layoutPart must list the same names. plugins are panels with plugins p1, p2, … in order, each {\"id\":\"p1\",\"name\":\"P1\",\"version\":\"1\",\"protocol\":1,\"languages\":[\"go\",\"rust\"],\"npm\":\"@acme/p1\",\"replaces\":[…]}: brand and error are the application's alone, and plugins may replace the same part, since the application's larakit({ plugins }) in app.tsx decides which one draws it (the later one).",
   "parts": [
     "brand",
     "nav",
@@ -105,6 +105,91 @@
         "modal": "layout/Modal"
       },
       "error": "larakit: there is no part \"sidebar\" of the layout; there are brand, nav, topbar, tenantSwitcher, header, breadcrumb, table, cell, badge, empty, pagination, filters, form, field, button, section, tabs, modal, dashboard, widget, stat, toast, loading, error"
+    }
+  ],
+  "plugins": [
+    {
+      "name": "two plugins replace one part",
+      "replaces": [
+        [
+          "nav",
+          "cell"
+        ],
+        [
+          "nav"
+        ]
+      ],
+      "error": null
+    },
+    {
+      "name": "a plugin replaces every part it may",
+      "replaces": [
+        [
+          "nav",
+          "topbar",
+          "tenantSwitcher",
+          "header",
+          "breadcrumb",
+          "table",
+          "cell",
+          "badge",
+          "empty",
+          "pagination",
+          "filters",
+          "form",
+          "field",
+          "button",
+          "section",
+          "tabs",
+          "modal",
+          "dashboard",
+          "widget",
+          "stat",
+          "toast",
+          "loading"
+        ]
+      ],
+      "error": null
+    },
+    {
+      "name": "brand is the application's",
+      "replaces": [
+        [
+          "brand"
+        ]
+      ],
+      "error": "larakit: plugin p1: \"brand\" is not a part that can be replaced"
+    },
+    {
+      "name": "the error page is the application's",
+      "replaces": [
+        [
+          "nav"
+        ],
+        [
+          "error"
+        ]
+      ],
+      "error": "larakit: plugin p2: \"error\" is not a part that can be replaced"
+    },
+    {
+      "name": "a part twice",
+      "replaces": [
+        [
+          "cell",
+          "cell"
+        ]
+      ],
+      "error": "larakit: plugin p1: it replaces cell twice"
+    },
+    {
+      "name": "a part that isn't there",
+      "replaces": [
+        [
+          "footer"
+        ]
+      ],
+      "error": "larakit: plugin p1: \"footer\" is not a part that can be replaced"
     }
   ]
 }

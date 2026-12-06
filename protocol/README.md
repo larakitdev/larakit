@@ -67,7 +67,7 @@ See `conformance/headers.json`.
 
 `larakit` is the same on every page: the layout (`name`, `logo`, `logoDark`, `icons`, `theme`, `layout`, `parts`),
 who is signed in (`user`, `userMenu`, `profile`, `preview`, `tenancy`), the texts (`locale`, `dir`, `messages`),
-`links`, `notifications`, `topbarActions`, `hooks`, `dates`, and `menu`. `protocol` is 2. `menu` lists, in order, the
+`links`, `notifications`, `topbarActions`, `hooks`, `dates`, `plugins`, and `menu`. `protocol` is 2. `menu` lists, in order, the
 dashboard (when the panel has one), the screens the visitor may see, then the pages of the panel and of its plugins:
 `{name, label, icon, group, href}`, with `badge: true` when the screen has a number (`GET {p}/api/badges`) and
 `globalSearch: true` when it is searched from the top of the panel. A screen's definition is only in `screen`, on its
@@ -80,6 +80,35 @@ a plugin can replace, `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`,
 `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`,
 `toast` and `loading`, and `error`, the body of `larakit/Error`. A panel with any other part, or with a part that names no component or a component outside
 `resources/js/larakit/components`, doesn't start.
+
+### Plugins on the pages
+
+A plugin is a Go module or a Rust crate (its `larakit.json`, routes, pages and widgets) and an npm package that draws
+it, named by `npm` in `larakit.json`. The application installs the package and passes it to
+`larakit({ plugins: [stars()] })` in `app.tsx`; its Vite builds it with the rest. `@larakit/react` exports
+`definePlugin`, which takes `{id, columns, fields, widgets, pages, bars, hooks, parts}` keyed by the names in
+`larakit.json` (a column `stars` is `columns.stars`, which a screen names `stars/stars`), and `pluginApi(id)`, which
+asks the plugin's own routes. A package linked from a folder (`file:`) goes in Vite's `optimizeDeps.exclude`, as
+`@larakit/react` does.
+
+`larakit.plugins` lists the panel's plugins: `{id, name, version, npm, replaces, bars, hooks}` (`PanelPlugin` in
+`pages.schema.json`). A registered plugin draws only in a panel that lists it, and only the bars, hooks and parts
+its `larakit.json` lists. A listed plugin whose package `app.tsx` doesn't pass says so on its page and in the console.
+
+A plugin's page is `larakit/Page` at `{p}/{plugin}/{page}` and below it, with the page's `Load` (Go) or `load` (Rust)
+in `data` and what follows the page in the address, still encoded, in `rest` (`42` at `{p}/stars/ratings/42`). A
+partial reload of `data` loads it again. The component gets `{data, path, href, reload}`.
+
+A part of the layout is drawn by, from the top: an item's own component (`.component(...)`), which replaces all the
+others; the server's `part(...)`; the application's `larakit({ parts })`; then the panel's plugins that list it in
+`replaces`, the later one in `larakit({ plugins })` drawn above the earlier (the server's order doesn't count). Each
+gets `Default`, which draws the one under it, down to Larakit's. A plugin's part that breaks shows the one under it.
+`brand` and `error` are the application's alone. `conformance/parts.json` (`plugins`) has what the servers refuse.
+
+`larakit:doctor` checks each plugin with `npm`: that `package.json` lists the package, that a file under
+`resources/js` imports it, and that `node_modules` has it at the manifest's version. It can't tell whether the import
+reaches `larakit({ plugins })`; the page says so when it doesn't. A plugin with only a `script` draws nothing on the
+pages, and the doctor warns.
 
 The JSON endpoints under `{p}/api/` that stay next to the pages are small interactions, not visits: a select's
 options and new options, uploads and files, global search, menu badges, notifications, inline cell edits, CSV
@@ -547,15 +576,18 @@ A page's name is not `edit` or `new`.
 
 ## Plugins
 
-A plugin has a `larakit.json` (see `plugin.schema.json`) and code for Go, Rust or both. It may bring
-screens, widgets, pages, theme presets, requests under `{p}/api/plugins/{id}` and browser components.
+A plugin has a `larakit.json` (see `plugin.schema.json`), code for Go, Rust or both, and an npm package that draws
+it (see Plugins on the pages, above). It may bring screens, widgets, pages, theme presets, requests under
+`{p}/api/plugins/{id}` and browser components.
 A panel checks its plugins when the application starts. A wrong manifest, a missing file, another
 protocol version or an unknown component type stops the application.
 
 Names that a plugin brings start with its id: component `stars/average`, preset `stars/night`.
 A custom component may have `props`, an object from the server.
 
-`plugins` in the panel definition lists `{id, name, version, script, style, replaces, bars, hooks?}`. `script` and `style` are paths, or empty.
+The rest of this section is the embedded UI's (protocol 1), until it is removed. `plugins` in the panel definition
+lists `{id, name, version, npm, script, style, replaces, bars, hooks?}`. `script` and `style` are paths, or empty:
+`plugin.schema.json` no longer has them, but a server still takes them from an older manifest and serves them.
 The script is a JavaScript module. Its default export is called once with:
 
 | Name | What it is |
@@ -607,7 +639,10 @@ leaves it out. `api` in `larakit.test.json` is what the plugin's own routes answ
 
 A field's control has the id `f-` and its name, such as `#f-stars`. A test stops after 20 seconds.
 
-`plugins/stars` is the example. `npm run build` copies it to both test applications, `go/internal/testapp` and `rust/tests/testapp`.
+`plugins/stars` is the example: `go` (the module `github.com/larakitdev/larakit/plugins/stars/go`), `rust` (the crate
+`larakit-stars`) and `npm` (`@larakit/plugin-stars`). `bun run build` in `ui/` copies its `larakit.json` to `go` and
+`rust`, and to both test applications, `go/internal/testapp` and `rust/tests/testapp`, with the embedded UI's
+`script` and `style`.
 
 ### Pages
 
@@ -623,7 +658,8 @@ Larakit draws the title, loading and errors.
 
 ### Replacing parts
 
-A plugin that lists a part in `replaces` may draw it. Two plugins that replace the same part stop the application.
+A plugin that lists a part in `replaces` may draw it. Several may replace the same part (see Plugins on the pages
+for the order); in the embedded UI the one that loads last wins.
 Every component also gets `Default`, Larakit's own, so it can wrap it: `({ Default, ...props }) => h(Default, props)`.
 If the component breaks, `Default` is shown.
 

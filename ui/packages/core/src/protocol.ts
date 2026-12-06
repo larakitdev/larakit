@@ -3,8 +3,8 @@
 import type * as Schema from './protocol.gen';
 
 export type {
-  Badges, BulkDone, Can, CellSaved, Conflict, CreatedOption, Done, Errors, Flash, FormRecord, Invalid, LayoutPart, ListQuery,
-  MenuItem, NotificationList, Options, Page, PageFlash, Panel, Row, Screen, SearchResults, Table, TenantInfo, Uploaded, Widget,
+  Badges, BulkDone, Can, CellSaved, Conflict, CreatedOption, Done, Errors, Flash, FormRecord, HookName, Invalid, LayoutPart, ListQuery,
+  MenuItem, NotificationList, Options, Page, PageFlash, Panel, PanelPlugin, Row, Screen, SearchResults, Table, TenantInfo, Uploaded, Widget,
 } from './protocol.gen';
 
 /**
@@ -18,8 +18,11 @@ type InPanel = { larakit: Schema.Panel; path: string; errors: Schema.Errors };
 
 /** The props of `larakit/Dashboard`, the panel's start. */
 export type DashboardPageProps = Schema.DashboardProps & InPanel;
-/** The props of `larakit/Page`: a page of the panel, of a record or of a plugin. */
-export type PanelPageProps = Schema.PageProps & InPanel;
+/**
+ * The props of `larakit/Page`: a page of the panel, of a record or of a plugin. A partial reload of a plugin's
+ * `data` leaves `page` and `at` out of the answer, but Inertia keeps the ones it had.
+ */
+export type PanelPageProps = Schema.PageProps & Required<Pick<Schema.PageProps, 'page' | 'at'>> & InPanel;
 /** The props of `larakit/Profile`. */
 export type ProfilePageProps = Schema.ProfileProps & InPanel;
 /** The props of `larakit/Error`: a 403, 404 or 500 of a page in the panel. */

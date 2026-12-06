@@ -76,7 +76,7 @@
       "title": "Panel",
       "description": "The panel, as larakit on every page: what draws the layout around a page, who is signed in, the texts and the menu. A screen's own definition is only in screen.",
       "type": "object",
-      "required": ["protocol", "name", "logo", "logoDark", "icons", "locale", "dir", "messages", "dates", "theme", "layout", "parts", "user", "userMenu", "links", "menu"],
+      "required": ["protocol", "name", "logo", "logoDark", "icons", "locale", "dir", "messages", "dates", "theme", "layout", "parts", "user", "userMenu", "links", "plugins", "menu"],
       "additionalProperties": false,
       "properties": {
         "protocol": {
@@ -150,6 +150,13 @@
         "tenancy": {
           "$ref": "panel.schema.json#/properties/tenancy"
         },
+        "plugins": {
+          "description": "The panel's plugins, in the order the panel has them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/plugin"
+          }
+        },
         "menu": {
           "type": "array",
           "items": {
@@ -189,6 +196,46 @@
         "globalSearch": {
           "description": "The screen is searched from the box at the top of the panel.",
           "const": true
+        }
+      }
+    },
+    "plugin": {
+      "title": "PanelPlugin",
+      "description": "A plugin of the panel. Its npm package draws its columns, fields, widgets, pages, bars and hooks, and the parts in replaces. The application passes the package to larakit({ plugins }) in app.tsx; when several replace one part, the one later there draws it.",
+      "type": "object",
+      "required": ["id", "name", "version", "replaces", "bars", "hooks"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "npm": {
+          "description": "The npm package, as larakit.json names it. A plugin without one draws nothing in the browser.",
+          "type": "string"
+        },
+        "replaces": {
+          "type": "array",
+          "items": {
+            "$ref": "panel.schema.json#/$defs/layoutPart"
+          }
+        },
+        "bars": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hooks": {
+          "type": "array",
+          "items": {
+            "$ref": "panel.schema.json#/$defs/hookName"
+          }
         }
       }
     },
@@ -451,9 +498,9 @@
     },
     "pageProps": {
       "title": "PageProps",
-      "description": "The props of larakit/Page: one of the panel's own pages at GET {p}/{page}, a page of a record at GET {p}/{screen}/{id}/{page}, or a plugin's page at GET {p}/{plugin}/{page}.",
+      "description": "The props of larakit/Page: one of the panel's own pages at GET {p}/{page}, a page of a record at GET {p}/{screen}/{id}/{page}, or a plugin's page at GET {p}/{plugin}/{page}. page and at come with every visit; a partial reload (X-Inertia-Partial-Data) carries only the props it names, such as data.",
       "type": "object",
-      "required": ["errors", "page", "at"],
+      "required": ["errors"],
       "properties": {
         "larakit": {
           "$ref": "#/$defs/panel"
@@ -466,7 +513,7 @@
           "$ref": "#/$defs/errors"
         },
         "page": {
-          "description": "The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: its drawing comes with the plugin.",
+          "description": "The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: the plugin's npm package draws it.",
           "type": "object"
         },
         "at": {
@@ -489,6 +536,14 @@
         },
         "record": {
           "description": "For a page of a record: the record's key.",
+          "type": "string"
+        },
+        "data": {
+          "description": "For a plugin's page: what its Load (Go) or load (Rust) answered, which the plugin's component draws. A partial reload of data loads it again.",
+          "type": "object"
+        },
+        "rest": {
+          "description": "For a plugin's page: what follows the page in the address, 42 in /admin/stars/ratings/42, still encoded; empty without one.",
           "type": "string"
         }
       }

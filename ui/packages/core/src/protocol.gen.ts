@@ -80,6 +80,8 @@ export type Panel = {
     /** The id of the tenant the request is answered for. Left out when the visitor may see no tenant. */
     active?: string;
   };
+  /** The panel's plugins, in the order the panel has them. */
+  plugins: PanelPlugin[];
   menu: MenuItem[];
 };
 
@@ -96,6 +98,18 @@ export type MenuItem = {
   badge?: true;
   /** The screen is searched from the box at the top of the panel. */
   globalSearch?: true;
+};
+
+/** A plugin of the panel. Its npm package draws its columns, fields, widgets, pages, bars and hooks, and the parts in replaces. The application passes the package to larakit({ plugins }) in app.tsx; when several replace one part, the one later there draws it. */
+export type PanelPlugin = {
+  id: string;
+  name: string;
+  version: string;
+  /** The npm package, as larakit.json names it. A plugin without one draws nothing in the browser. */
+  npm?: string;
+  replaces: LayoutPart[];
+  bars: string[];
+  hooks: HookName[];
 };
 
 /** A screen's whole definition: its columns, fields, form, filters and actions. */
@@ -182,16 +196,16 @@ export type DashboardProps = {
   dashboard: (Record<string, unknown>)[];
 };
 
-/** The props of larakit/Page: one of the panel's own pages at GET {p}/{page}, a page of a record at GET {p}/{screen}/{id}/{page}, or a plugin's page at GET {p}/{plugin}/{page}. */
+/** The props of larakit/Page: one of the panel's own pages at GET {p}/{page}, a page of a record at GET {p}/{screen}/{id}/{page}, or a plugin's page at GET {p}/{plugin}/{page}. page and at come with every visit; a partial reload (X-Inertia-Partial-Data) carries only the props it names, such as data. */
 export type PageProps = {
   larakit?: Panel;
   /** Where the panel lives, such as /admin. */
   path?: string;
   errors: Errors;
-  /** The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: its drawing comes with the plugin. */
-  page: Record<string, unknown>;
+  /** The page, as an item of pages in GET {p}/api/panel. A plugin's page has only type, label, icon and group: the plugin's npm package draws it. */
+  page?: Record<string, unknown>;
   /** Where the page's own JSON requests go, under {p}/api/pages/: the page's name, {screen}/{id}/pages/{page} for a page of a record, or plugins/{plugin}/{page}. */
-  at: string;
+  at?: string;
   /** For a page of a record: the list it belongs to. */
   back?: {
     href: string;
@@ -199,6 +213,10 @@ export type PageProps = {
   };
   /** For a page of a record: the record's key. */
   record?: string;
+  /** For a plugin's page: what its Load (Go) or load (Rust) answered, which the plugin's component draws. A partial reload of data loads it again. */
+  data?: Record<string, unknown>;
+  /** For a plugin's page: what follows the page in the address, 42 in /admin/stars/ratings/42, still encoded; empty without one. */
+  rest?: string;
 };
 
 /** The props of larakit/Profile, the signed-in user's own page at GET {p}/profile. The form loads from GET {p}/api/profile. */

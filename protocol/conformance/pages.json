@@ -419,6 +419,21 @@
       "poll": 30
      },
      "parts": {},
+     "plugins": [
+      {
+       "bars": [
+        "ratings"
+       ],
+       "hooks": [],
+       "id": "stars",
+       "name": "Stars",
+       "npm": "@larakit/plugin-stars",
+       "replaces": [
+        "empty"
+       ],
+       "version": "0.1.0"
+      }
+     ],
      "protocol": 2,
      "theme": {
       "dark": {},
@@ -3471,6 +3486,108 @@
     "head"
    ],
    "url": "/admin/posts/2/history",
+   "version": ""
+  }
+ },
+ {
+  "name": "plugin page",
+  "path": "/stars/ratings",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "plugins/stars/ratings",
+    "data": {
+     "average": 2,
+     "max": 5
+    },
+    "errors": {},
+    "head": "*",
+    "page": {
+     "group": "Content",
+     "icon": "star",
+     "label": "Ratings",
+     "type": "stars/ratings"
+    },
+    "path": "/admin",
+    "rest": ""
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/stars/ratings",
+   "version": ""
+  }
+ },
+ {
+  "name": "plugin page, below it",
+  "path": "/stars/ratings/about%20us",
+  "headers": {
+   "X-Inertia-Except-Once-Props": "$once"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "onceProps": {
+    "larakit:*": {
+     "expiresAt": null,
+     "prop": "larakit"
+    }
+   },
+   "props": {
+    "at": "plugins/stars/ratings",
+    "data": {
+     "average": 2,
+     "max": 5
+    },
+    "errors": {},
+    "head": "*",
+    "page": {
+     "group": "Content",
+     "icon": "star",
+     "label": "Ratings",
+     "type": "stars/ratings"
+    },
+    "path": "/admin",
+    "rest": "about%20us"
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/stars/ratings/about%20us",
+   "version": ""
+  }
+ },
+ {
+  "name": "plugin page, data again",
+  "path": "/stars/ratings",
+  "headers": {
+   "X-Inertia-Partial-Component": "larakit/Page",
+   "X-Inertia-Partial-Data": "data"
+  },
+  "page": {
+   "component": "larakit/Page",
+   "props": {
+    "data": {
+     "average": 2,
+     "max": 5
+    },
+    "errors": {}
+   },
+   "sharedProps": [
+    "errors",
+    "head"
+   ],
+   "url": "/admin/stars/ratings",
    "version": ""
   }
  },

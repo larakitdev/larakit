@@ -222,6 +222,18 @@
         "type": "object",
         "required": ["id", "name", "version", "script", "style", "replaces", "bars"],
         "properties": {
+          "npm": {
+            "description": "The plugin's npm package, as its larakit.json names it, when it has one.",
+            "type": "string"
+          },
+          "script": {
+            "description": "The plain script of a plugin for the embedded UI, or empty. A plugin's npm package draws it on Inertia pages instead.",
+            "type": "string"
+          },
+          "style": {
+            "description": "The style sheet of a plugin for the embedded UI, or empty.",
+            "type": "string"
+          },
           "hooks": {
             "type": "array",
             "items": {
