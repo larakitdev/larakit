@@ -65,8 +65,8 @@ It asks three questions (panel path, roles, first admin), then runs steps: **Lar
 ### Upgrade a 0.4 app
 
 ```bash
-npx larakit upgrade --dry-run   # shows each code change (file:line, old → new) and the "Do this yourself" list
-npx larakit upgrade
+npx larakit@latest upgrade --dry-run   # shows each code change (file:line, old → new) and the "Do this yourself" list
+npx larakit@latest upgrade   # @latest: an older copy npx/bunx kept upgrades only to its own version
 ```
 
 Moves the Go module / Rust crate and `@larakit/*` together, one version at a time, with codemods (e.g. `Login: "/login"` → `Auth: larakit.AppAuth("/login")`, `.login(x)` → `.auth(larakit::app_auth(x))`, removed `DefaultCSP`/`larakit::CSP`, favicon → `<link rel="icon">`, stylesheets → `@import` in `app.css`, `panel-ui/` overrides → layout parts, plugin `script`/`style` → a `ui` folder), adds the frontend, refreshes the thin pages and plugin `ui` copies (an edited copy gets `<name>.new` beside it), builds and runs the doctor. A failing step or build rolls everything back. Details: `larakit-plugins-and-cli`.

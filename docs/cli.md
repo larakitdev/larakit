@@ -15,6 +15,15 @@ npx larakit install
 
 `pnpm dlx larakit ...` and `bunx larakit ...` work the same way.
 
+`npx` and `bunx` keep the package they downloaded, and may run that copy again even after a new version is out. Add
+`@latest` to run the newest one, as in `npx larakit@latest upgrade`. To type only `larakit`, install the command once
+with `npm install -g larakit` or `bun add -g larakit`, and run the same command again after each release. `larakit
+--version` shows which version runs.
+
+```bash
+npx larakit@latest --version
+```
+
 | Command | What it does |
 |---|---|
 | [`larakit install`](#install) | Adds a panel to the project in this directory |
@@ -148,7 +157,8 @@ See [Signing in](panel/sign-in.md).
 npx larakit upgrade [--dry-run] [--yes] [--local path] [--from 0.4.5] [--no-build] [--lang go|rust]
 ```
 
-Moves the project to the Larakit version of this command (`npx larakit --version`). The <!-- go -->Go module<!-- /go --><!-- rust -->`larakit` crate<!-- /rust -->,
+Moves the project to the Larakit version of this command (`npx larakit --version`), so run it as
+`npx larakit@latest upgrade`: an older copy that `npx` kept moves the project only as far as its own version. The <!-- go -->Go module<!-- /go --><!-- rust -->`larakit` crate<!-- /rust -->,
 `@larakit/core` and `@larakit/react` move together, one version at a time, and each version has its own list of code changes. The version the project is on
 comes from <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust -->; `--from` sets it when it can't be read.
 

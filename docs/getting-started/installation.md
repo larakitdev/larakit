@@ -22,8 +22,10 @@ for the versions it needs.
 In the project's directory, run:
 
 ```bash
-npx larakit install
+npx larakit@latest install
 ```
+
+`@latest` runs the newest version, not an older copy that `npx` kept; see [The command line](../cli.md).
 
 It asks three questions. Press Enter to take the default:
 

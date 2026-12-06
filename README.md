@@ -51,7 +51,7 @@ npx larakit install
 It asks three questions (the panel's address, roles, the first admin), adds the panel and its pages to your
 frontend, builds the application and creates the first admin. Start your application and open `/admin`.
 
-Coming from Larakit 0.4? `npx larakit upgrade` moves your application to 0.5 and lists what is left to do by hand.
+Coming from Larakit 0.4? `npx larakit@latest upgrade` moves your application to 0.5 and lists what is left to do by hand.
 
 ## A screen in code
 

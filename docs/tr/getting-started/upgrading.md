@@ -1,6 +1,6 @@
 ---
 title: 0.4'ten yükseltme
-description: Bir projeyi npx larakit upgrade ile Larakit 0.4'ten 0.5'e taşıyın; API'de nelerin değiştiğini görün.
+description: Bir projeyi npx larakit@latest upgrade ile Larakit 0.4'ten 0.5'e taşıyın; API'de nelerin değiştiğini görün.
 ---
 
 # 0.4'ten yükseltme
@@ -17,7 +17,7 @@ size bıraktıkları için her değişikliği listeler.
 - Hiçbir şeyi değiştirmeden önce neyin değişeceğini görmek için şunu çalıştırın:
 
 ```bash
-npx larakit upgrade --dry-run
+npx larakit@latest upgrade --dry-run
 ```
 
 Kod değişikliklerini, dosyaları, çalıştıracağı komutları ve "Do this yourself" listesini gösterir.
@@ -27,8 +27,11 @@ Kod değişikliklerini, dosyaları, çalıştıracağı komutları ve "Do this y
 Projenin dizininde şunu çalıştırın:
 
 ```bash
-npx larakit upgrade
+npx larakit@latest upgrade
 ```
+
+`@latest`, `npx`'in ya da `bunx`'in sakladığı eski bir kopyayı değil, npm'deki en yeni Larakit'i çalıştırır: yükseltme
+projeyi, çalışan komutun sürümüne taşır.
 
 Projenin hangi sürümde olduğunu <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust --> dosyasından okur ve commit'lenmemiş
 değişiklikler varsa uyarır. Sonra yapacağı her kod değişikliğini dosya:satır biçiminde, eski ve yeni metinle

@@ -15,6 +15,15 @@ npx larakit install
 
 `pnpm dlx larakit ...` ve `bunx larakit ...` de aynı şekilde çalışır.
 
+`npx` ve `bunx` indirdikleri paketi saklar ve yeni bir sürüm çıktıktan sonra da o kopyayı yeniden çalıştırabilir. En
+yenisini çalıştırmak için sonuna `@latest` ekleyin, örneğin `npx larakit@latest upgrade`. Yalnızca `larakit` yazmak
+için komutu bir kez `npm install -g larakit` ya da `bun add -g larakit` ile kurun ve her sürümden sonra aynı komutu
+yeniden çalıştırın. Hangi sürümün çalıştığını `larakit --version` gösterir.
+
+```bash
+npx larakit@latest --version
+```
+
 | Komut | Ne yapar |
 |---|---|
 | [`larakit install`](#install) | Bu dizindeki projeye bir panel ekler |
@@ -149,7 +158,8 @@ gelir. Bkz. [Giriş yapmak](panel/sign-in.md).
 npx larakit upgrade [--dry-run] [--yes] [--local path] [--from 0.4.5] [--no-build] [--lang go|rust]
 ```
 
-Projeyi bu komutun Larakit sürümüne (`npx larakit --version`) taşır. <!-- go -->Go modülü<!-- /go --><!-- rust -->`larakit` crate'i<!-- /rust -->,
+Projeyi bu komutun Larakit sürümüne (`npx larakit --version`) taşır; bu yüzden `npx larakit@latest upgrade` olarak
+çalıştırın: `npx`'in sakladığı eski bir kopya projeyi ancak kendi sürümüne kadar taşır. <!-- go -->Go modülü<!-- /go --><!-- rust -->`larakit` crate'i<!-- /rust -->,
 `@larakit/core` ve `@larakit/react` birlikte, her seferinde bir sürüm ilerler ve her sürümün kendi kod değişiklikleri listesi vardır. Projenin bulunduğu sürüm <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust -->
 dosyasından gelir; okunamazsa `--from` belirler.
 

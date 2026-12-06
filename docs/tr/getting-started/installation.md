@@ -22,8 +22,10 @@ Bu sayfa bir Laravel Rust uygulamasına `/admin` adresinde bir panel ekler. Heps
 Projenin dizininde şunu çalıştırın:
 
 ```bash
-npx larakit install
+npx larakit@latest install
 ```
+
+`@latest`, `npx`'in sakladığı eski bir kopyayı değil en yeni sürümü çalıştırır; bkz. [Komut satırı](../cli.md).
 
 Komut üç soru sorar. Varsayılanı almak için Enter'a basın:
 
