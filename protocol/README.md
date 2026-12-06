@@ -166,17 +166,26 @@ Rules every backend must follow:
 
 ## Signing in again
 
-`Access` decides who may enter. A panel with `Login` (Go) or `.login(...)` (Rust), such as `/login`, sends a visitor that
-it refuses from `GET {p}` to that address, and its requests under `{p}/api/` answer 401 `{message, login}`. Without it
-they answer 403. On 401, and when a request was sent to a page that is not JSON, the UI keeps an open form as it is and
+`Access` decides who may enter. `Auth` (Go) or `.auth(...)` (Rust) says who signs people in: Larakit's own pages
+(`larakit.Auth[User]()`, `larakit::auth::<User>()`, which `npx larakit install` sets up) or the application's own sign-in
+page (`larakit.AppAuth("/login")`, `larakit::app_auth("/login")`). With either, a guest that `Access` refuses is sent
+from the panel's pages to `{login}`, the sign-in page: a 302, or for an Inertia visit a 409 with `X-Inertia-Location`,
+so the page loads in full. A `GET` keeps its URL in the session as `url.intended`, where the frameworks' own sign-in
+(`auth.RedirectIntended`, `Redirect::intended`) and Larakit's go back to. The panel's requests under `{p}/api/` answer
+401 `{message, login}`. Someone signed in whom `Access` refuses gets 403 (the sign-in page would only send them back),
+and so does every refused visitor of a panel without `Auth`. See `conformance/signin.json`.
+
+On 401, and when a request was sent to a page that is not JSON, the UI keeps an open form as it is and
 asks the visitor to sign in again in another tab, with a link to `login`. On 419 it asks for a new token once and tries again, then says the session
 ended (`page.sessionExpired`); Inertia visits do the same (see Error pages).
 A form that has changes asks before it closes.
 
 ## Signing in
 
-A panel with `Auth` (Go) or `.auth(...)` (Rust) has its own sign-in page, at `{login}`, which is `{p}/login` unless
-the panel moves it. Guests are sent there as above. A visitor who is signed in but refused gets 403.
+A panel with Larakit's own pages (`larakit.Auth[User]()`, `larakit::auth::<User>()`) has its own sign-in page, at
+`{login}`, which is `{p}/login` unless the panel moves it. Guests are sent there as above. With the application's
+sign-in (`AppAuth`, `app_auth`) none of the requests below are there, and the user menu's `Log out`, if the panel gives
+the application's sign-out route (`.Logout("/logout")`, `.logout("/logout")`), posts to that route instead.
 
 | Request | Answer |
 |---|---|
@@ -184,7 +193,7 @@ the panel moves it. Guests are sent there as above. A visitor who is signed in b
 | `GET {p}/forgot-password` | HTML shell with `data-auth="forgot"` |
 | `GET {p}/reset-password/{token}?email=` | HTML shell with `data-auth="reset"`, the page a reset link opens |
 | `GET {p}/api/auth` | `{protocol, name, logo, logoDark, theme, locale, dir, messages, login, home, reset}`. `reset` is false without password reset |
-| `POST {p}/api/auth/login` | `{email, password, remember}`. `200 {redirect}`, 422 on `email` or `password`, 429 `{message, errors}` after 5 wrong tries a minute |
+| `POST {p}/api/auth/login` | `{email, password, remember}`. `200 {redirect}`: the intended URL, which the session then forgets, or `{p}`; 422 on `email` or `password`, 429 `{message, errors}` after 5 wrong tries a minute |
 | `POST {p}/api/auth/forgot` | `{email}`. `200 {message}`, the same whether or not the email has an account; 422, or 429 |
 | `POST {p}/api/auth/reset` | `{email, token, password, password_confirmation}`. `200 {message, redirect}`, or 422 on `password` or `password_confirmation` |
 | `GET {p}/api/profile` | `{name, email}` of who is signed in |
@@ -627,7 +636,7 @@ From left to right: the menu button, plugins' `bars`, `topbarActions`, `links`, 
 | Key | Meaning |
 |---|---|
 | `user` | `{name, detail, avatar}` or null. Then there is no user menu, and the theme has a button of its own |
-| `userMenu`, `links` | `{label, href, icon, post, color?, variant?, size?, badge?, badgeColor?, iconOnly?}`. `href` starts with `/`, `#/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again. Optional styling fields match panel buttons: `color` (a tone), `variant` (`solid`, `soft`, `outline`, `ghost`, `link`), `size` (`xs`, `sm`, `md`, `lg`), `badge` (text), `badgeColor` (a tone), and `iconOnly` (boolean). A panel that signs people out ends `userMenu` with `Log out`, a POST to `{path}/logout` |
+| `userMenu`, `links` | `{label, href, icon, post, color?, variant?, size?, badge?, badgeColor?, iconOnly?}`. `href` starts with `/`, `#/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again. Optional styling fields match panel buttons: `color` (a tone), `variant` (`solid`, `soft`, `outline`, `ghost`, `link`), `size` (`xs`, `sm`, `md`, `lg`), `badge` (text), `badgeColor` (a tone), and `iconOnly` (boolean). A panel that signs people out ends `userMenu` with `Log out`: a POST to `{path}/logout` with Larakit's own sign-in, or to the application's sign-out route |
 | `topbarActions` | Optional list of panel actions (`{name, label, confirm, danger, icon?, color?, variant?, size?, iconOnly?, form?, ...}`) shown in the topbar (only those the visitor may run). Invoked via `POST {p}/api/topbar/actions/{action}` with `X-XSRF-TOKEN`, answering `200 {message?}` (permission `topbar.action.{name}`) |
 | `notifications` | `{poll}` in seconds, or null for no bell |
 | `logo`, `logoDark`, `icons` | Paths on this site. Own icons: a name and an SVG path, 24 by 24 |
@@ -814,6 +823,11 @@ it makes them. Go and Rust differ in key order, so a page is compared as JSON, n
 `conformance/preview.json` runs against the role panel with a relation manager (users' posts), a topbar action and a
 render hook's action added, and sends the session's cookie back: every address that would save is refused while a
 role is previewed, and what was there before is still there afterwards.
+
+`conformance/signin.json` runs three panels, one for each way of signing in (Larakit's own pages, the application's
+sign-in page, none), and sends each one's cookies back from case to case: where guests go, what the panel's JSON
+answers them, which of Larakit's sign-in routes are there, the intended page after signing in, and the user menu's
+`Log out`. Its file says what the test applications are.
 
 `conformance/tenant.json` runs against a panel with two tenants, Acme (the drafts) and Beta (the published posts);
 `X-User: bob` may see only Beta. Its cases send the session's cookie back, as a browser does.

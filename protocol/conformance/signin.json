@@ -1,0 +1,48 @@
+{
+ "description": "Who signs people in to the panel (LA-315). Each app keeps its cookies from one case to the next, in order. Apps: the test panel at /admin with members Ada (id 1) and Bob (id 2), who sign in with \"password\", the session guard for members and no user menu lines of its own; access lets in whoever is signed in except Bob. pages: Larakit's own sign-in (Go Auth: larakit.Auth[Member](), Rust .auth(larakit::auth::<Member>())). app: the application's own sign-in (Go Auth: larakit.AppAuth(\"/login\").Logout(\"/logout\"), Rust .auth(larakit::app_auth(\"/login\").logout(\"/logout\"))), with the application's routes GET /login (a page), POST /login {email, password} (signs in, then redirects to the intended page or /admin, as the frameworks' own sign-in does) and POST /logout (signs out, then redirects to /login). none: no sign-in at all (access lets in whoever is signed in). request: page (Accept text/html, no body), inertia (X-Inertia, Accept text/html) or json (Accept application/json, the body as JSON). Redirects are not followed. location is the Location header and inertiaLocation the X-Inertia-Location header; they and string values of expect that are URLs are compared by their path and query, since the test clients' hosts differ. expect reads the JSON answer by dotted paths; null means the value is missing or null.",
+ "apps": {
+  "pages": [
+   {"name": "an Inertia visit of a guest loads Larakit's sign-in page in full", "request": "inertia", "method": "GET", "path": "/admin/posts", "status": 409, "inertiaLocation": "/admin/login"},
+   {"name": "a guest who opens a page goes to Larakit's sign-in page", "request": "page", "method": "GET", "path": "/admin/posts?search=Post", "status": 302, "location": "/admin/login"},
+   {"name": "the panel's JSON asks a guest to sign in", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 401, "expect": {"login": "/admin/login"}},
+   {"name": "a guest's change is refused the same way", "request": "json", "method": "PUT", "path": "/admin/api/posts/1", "body": {}, "status": 401, "expect": {"login": "/admin/login"}},
+   {"name": "Larakit's sign-in page is an Inertia page", "request": "inertia", "method": "GET", "path": "/admin/login", "status": 200, "expect": {"component": "larakit/Auth/Login", "props.auth.login": "/admin/login", "props.auth.home": "/admin"}},
+   {"name": "so is the page that asks for a reset link", "request": "inertia", "method": "GET", "path": "/admin/forgot-password", "status": 200, "expect": {"component": "larakit/Auth/ForgotPassword"}},
+   {"name": "signing in goes back to the page the guest opened", "request": "json", "method": "POST", "path": "/admin/api/auth/login", "body": {"email": "ada@example.com", "password": "password"}, "status": 200, "expect": {"redirect": "/admin/posts?search=Post"}},
+   {"name": "the page is used once: signing in again goes to the panel", "request": "json", "method": "POST", "path": "/admin/api/auth/login", "body": {"email": "ada@example.com", "password": "password"}, "status": 200, "expect": {"redirect": "/admin"}},
+   {"name": "the user menu has the profile and Larakit's Log out", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 200, "expect": {"user.name": "Ada", "profile": true, "userMenu.0.href": "#/profile", "userMenu.1.href": "/admin/logout", "userMenu.1.post": true, "userMenu.1.icon": "logout"}},
+   {"name": "the profile is an Inertia page", "request": "inertia", "method": "GET", "path": "/admin/profile", "status": 200, "expect": {"component": "larakit/Profile"}},
+   {"name": "signed in, the sign-in page goes to the panel", "request": "page", "method": "GET", "path": "/admin/login", "status": 302, "location": "/admin"},
+   {"name": "Log out signs out and goes to the sign-in page", "request": "page", "method": "POST", "path": "/admin/logout", "status": 302, "location": "/admin/login"},
+   {"name": "signed out, the panel asks to sign in again", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 401},
+   {"name": "Bob signs in", "request": "json", "method": "POST", "path": "/admin/api/auth/login", "body": {"email": "bob@example.com", "password": "password"}, "status": 200, "expect": {"redirect": "/admin"}},
+   {"name": "someone signed in whom access refuses is not sent to sign in again", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 403},
+   {"name": "nor are their visits", "request": "inertia", "method": "GET", "path": "/admin/posts", "status": 403}
+  ],
+  "app": [
+   {"name": "an Inertia visit of a guest loads the application's sign-in page in full", "request": "inertia", "method": "GET", "path": "/admin/posts", "status": 409, "inertiaLocation": "/login"},
+   {"name": "Larakit's sign-in page is not there: its address is a page of the panel", "request": "page", "method": "GET", "path": "/admin/login", "status": 302, "location": "/login"},
+   {"name": "nor are its password reset pages", "request": "page", "method": "GET", "path": "/admin/forgot-password", "status": 302, "location": "/login"},
+   {"name": "a guest who opens a page goes to the application's sign-in page", "request": "page", "method": "GET", "path": "/admin/posts?search=Post", "status": 302, "location": "/login"},
+   {"name": "the panel's JSON asks a guest to sign in there", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 401, "expect": {"login": "/login"}},
+   {"name": "a guest's change is refused the same way", "request": "json", "method": "PUT", "path": "/admin/api/posts/1", "body": {}, "status": 401, "expect": {"login": "/login"}},
+   {"name": "nor its sign-in request", "request": "json", "method": "POST", "path": "/admin/api/auth/login", "body": {"email": "ada@example.com", "password": "password"}, "status": 404},
+   {"name": "nor what its pages show", "request": "json", "method": "GET", "path": "/admin/api/auth", "status": 404},
+   {"name": "the application's sign-in goes back to the page the guest opened", "request": "json", "method": "POST", "path": "/login", "body": {"email": "ada@example.com", "password": "password"}, "status": 302, "location": "/admin/posts?search=Post"},
+   {"name": "the user menu's Log out is the application's route, and there is no profile", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 200, "expect": {"profile": null, "userMenu.0.href": "/logout", "userMenu.0.post": true, "userMenu.0.icon": "logout", "userMenu.1": null}},
+   {"name": "Larakit's profile page is not there", "request": "inertia", "method": "GET", "path": "/admin/profile", "status": 404},
+   {"name": "nor its profile request", "request": "json", "method": "GET", "path": "/admin/api/profile", "status": 404},
+   {"name": "nor Larakit's Log out", "request": "page", "method": "POST", "path": "/admin/logout", "status": 404},
+   {"name": "the application signs out", "request": "page", "method": "POST", "path": "/logout", "status": 302, "location": "/login"},
+   {"name": "signed out, the panel asks to sign in again", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 401, "expect": {"login": "/login"}},
+   {"name": "with nowhere to go back to, the application's sign-in goes to the panel", "request": "json", "method": "POST", "path": "/login", "body": {"email": "bob@example.com", "password": "password"}, "status": 302, "location": "/admin"},
+   {"name": "someone signed in whom access refuses is not sent to sign in again", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 403},
+   {"name": "nor are their visits", "request": "inertia", "method": "GET", "path": "/admin/posts", "status": 403}
+  ],
+  "none": [
+   {"name": "without sign-in, a guest's visit is refused", "request": "inertia", "method": "GET", "path": "/admin/posts", "status": 403},
+   {"name": "and so is the panel's JSON", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 403},
+   {"name": "there are no sign-in pages", "request": "json", "method": "GET", "path": "/admin/api/auth", "status": 404}
+  ]
+ }
+}
