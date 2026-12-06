@@ -13,12 +13,17 @@ Vite build'i için buna zaten ihtiyaç duyar.
 npx larakit install
 ```
 
-`pnpm dlx larakit ...` ve `bunx larakit ...` de aynı şekilde çalışır.
+larakit.com'da her komut npm, pnpm ya da bun için gösterilebilir.
 
 `npx` ve `bunx` indirdikleri paketi saklar ve yeni bir sürüm çıktıktan sonra da o kopyayı yeniden çalıştırabilir. En
 yenisini çalıştırmak için sonuna `@latest` ekleyin, örneğin `npx larakit@latest upgrade`. Yalnızca `larakit` yazmak
-için komutu bir kez `npm install -g larakit` ya da `bun add -g larakit` ile kurun ve her sürümden sonra aynı komutu
-yeniden çalıştırın. Hangi sürümün çalıştığını `larakit --version` gösterir.
+için komutu bir kez kurun ve her sürümden sonra aynı komutu yeniden çalıştırın:
+
+```bash
+npm install -g larakit
+```
+
+Hangi sürümün çalıştığını `larakit --version` gösterir.
 
 ```bash
 npx larakit@latest --version

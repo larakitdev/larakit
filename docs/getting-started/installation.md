@@ -27,6 +27,13 @@ npx larakit@latest install
 
 `@latest` runs the newest version, not an older copy that `npx` kept; see [The command line](../cli.md).
 
+To type only `larakit`, as in `larakit install`, install the command once instead, and run it again after each
+release:
+
+```bash
+npm install -g larakit
+```
+
 It asks three questions. Press Enter to take the default:
 
 1. **Panel path**: where the panel lives, `/admin`.

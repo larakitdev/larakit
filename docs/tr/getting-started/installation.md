@@ -27,6 +27,13 @@ npx larakit@latest install
 
 `@latest`, `npx`'in sakladığı eski bir kopyayı değil en yeni sürümü çalıştırır; bkz. [Komut satırı](../cli.md).
 
+Yalnızca `larakit` yazmak için, örneğin `larakit install`, komutu bunun yerine bir kez kurun ve her sürümden sonra
+yeniden çalıştırın:
+
+```bash
+npm install -g larakit
+```
+
 Komut üç soru sorar. Varsayılanı almak için Enter'a basın:
 
 1. **Panel path**: panelin adresi, `/admin`.

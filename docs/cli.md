@@ -13,12 +13,17 @@ for its Vite build.
 npx larakit install
 ```
 
-`pnpm dlx larakit ...` and `bunx larakit ...` work the same way.
+On larakit.com each command can be shown for npm, pnpm or bun.
 
 `npx` and `bunx` keep the package they downloaded, and may run that copy again even after a new version is out. Add
-`@latest` to run the newest one, as in `npx larakit@latest upgrade`. To type only `larakit`, install the command once
-with `npm install -g larakit` or `bun add -g larakit`, and run the same command again after each release. `larakit
---version` shows which version runs.
+`@latest` to run the newest one, as in `npx larakit@latest upgrade`. To type only `larakit`, install the command once,
+and run the same command again after each release:
+
+```bash
+npm install -g larakit
+```
+
+`larakit --version` shows which version runs.
 
 ```bash
 npx larakit@latest --version
