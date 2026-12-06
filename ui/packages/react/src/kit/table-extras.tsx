@@ -72,7 +72,7 @@ function DefaultTableTabs({ tabs, active, counts, onChange }: TableTabsArgs) {
       data-lk="table-tabs"
       role="tablist"
       aria-label={t('table.tabs')}
-      className="table-tabs mb-3 flex flex-wrap items-center gap-1.5"
+      className="table-tabs flex flex-wrap items-center gap-1.5"
     >
       {tabs.map((tab, index) => {
         const selected = tab.name === current;

@@ -204,7 +204,7 @@ function DefaultBreadcrumb({ items }: Parts['breadcrumb']) {
   const t = useT();
   if (!items.length) return null;
   return (
-    <nav aria-label={t('form.breadcrumb')} data-lk="breadcrumb" className="muted mb-2 flex flex-wrap items-center gap-1.5 text-sm">
+    <nav aria-label={t('form.breadcrumb')} data-lk="breadcrumb" className="muted flex flex-wrap items-center gap-1.5 text-sm">
       {items.map((item, i) => (
         <span key={i} className="inline-flex items-center gap-1.5">
           {i > 0 && <Icon name="right" className="size-3.5 rtl:rotate-180" />}
@@ -241,8 +241,8 @@ function DefaultHeader({ title, description, breadcrumb, actions, children }: Pa
   const hasAfter = useHasHook('page.header.actions.after');
   const showActions = !!actions || hasBefore || hasAfter;
   return (
-    <div data-lk="toolbar" className="mb-6">
-      {breadcrumb}
+    <div data-lk="toolbar">
+      {breadcrumb && <div className="mb-2">{breadcrumb}</div>}
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto min-w-0">
           <h1 data-lk="title" className="text-2xl font-semibold tracking-[-0.025em] break-words">
@@ -267,8 +267,10 @@ function DefaultHeader({ title, description, breadcrumb, actions, children }: Pa
   );
 }
 
+// The space around a part is drawn here, not by Larakit's drawing of it: an application's component that wraps
+// `Default` next to its own elements then lines up with them.
 export function PageHeader(props: Parts['header']) {
-  return <Slot part="header" own={DefaultHeader} props={props} />;
+  return <div className="mb-6"><Slot part="header" own={DefaultHeader} props={props} /></div>;
 }
 
 type ModalInternalProps = Parts['modal'] & {

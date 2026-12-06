@@ -642,7 +642,7 @@ export function Table({
         </div>
       ) : null}
       {resource.tabs && resource.tabs.length > 0 && (
-        <div className={flat ? 'px-4 pt-3' : undefined}>
+        <div className={flat ? 'px-4 pt-3 mb-3' : 'mb-3'}>
           <TableTabs tabs={resource.tabs} active={query.tab} counts={page?.tabCounts} onChange={(tab) => narrow({ tab })} />
         </div>
       )}

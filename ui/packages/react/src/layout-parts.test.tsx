@@ -97,6 +97,22 @@ describe('every part of the layout', () => {
     expect(missing).toEqual([]);
   });
 
+  it('has no space around Larakit\'s drawing, so an app component that wraps Default lines up', () => {
+    // Margins belong to the place that draws a part. On the part's own outer element they move it away from the
+    // application's elements next to <props.Default />, as a breadcrumb with mb-2 beside the app's own text.
+    const margin = /(^|\s)-?m[xytbselr]?-/;
+    const spaced: string[] = [];
+    for (const [path, source] of Object.entries(files)) {
+      if (!path.includes('/kit/')) continue;
+      for (const found of source.matchAll(/function (Default\w+)\(/g)) {
+        const outer = /return\s*\(?\s*<\w+([^>]*)>/.exec(source.slice(found.index, found.index + 3000));
+        const cls = outer && /className=["{']([^"'}]*)/.exec(outer[1]);
+        if (cls && margin.test(cls[1])) spaced.push(`${found[1]}: ${cls[1]}`);
+      }
+    }
+    expect(spaced).toEqual([]);
+  });
+
   it('is drawn through LayoutPart', () => {
     const missing = listed.filter((p) => !sources.includes(`part="${p}"`) && !bridged.includes(`case '${p}':`));
     expect(missing).toEqual([]);
