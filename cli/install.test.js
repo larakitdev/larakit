@@ -29,10 +29,18 @@ const skeletons = {
     'src/app.rs': "use laravel::foundation::ApplicationBuilder;\nuse laravel::{Application, inertia, model};\n\nuse crate::http::middleware::{HandleInertiaRequests, example_middleware};\nuse crate::models::User;\nuse crate::routes;\n\nlaravel::db::migrations!(fn migrations = \"database/migrations\");\n\npub fn configure() -> ApplicationBuilder {\n    Application::configure()\n        .with_migrations(migrations())\n        .with_schema(laravel::db::schema!(\"database/schema\"))\n        .with_auth(|auth, _| {\n            auth.session::<model::Users<User>>();\n        })\n        .with_routing(|routing, _| {\n            routing\n                .web(routes::web::routes)\n                .api(routes::api::routes)\n                .channels(routes::channels::routes)\n                .health(\"/up\");\n        })\n        .with_middleware(|middleware, _| {\n            middleware.web(|web| {\n                web.append(inertia::middleware(HandleInertiaRequests))\n                    .append(example_middleware);\n            });\n        })\n}\n\npub fn create() -> Application {\n    configure().create()\n}\n",
   },
 };
+// The React frontend both starters have (Laravel CLI 0.5.1), shortened.
+const frontend = {
+  'package.json': '{\n    "private": true,\n    "type": "module",\n    "scripts": {\n        "dev": "concurrently \\"npm run dev:server\\" \\"npm run dev:vite\\"",\n        "build": "vp build"\n    },\n    "dependencies": {\n        "@inertiajs/react": "^3.8.0",\n        "@inertiajs/vite": "^3.8.0",\n        "@tailwindcss/vite": "^4.3.3",\n        "@vitejs/plugin-react": "^6.1.1",\n        "react": "^19.3.0",\n        "react-dom": "^19.3.0",\n        "tailwindcss": "^4.3.3",\n        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"\n    },\n    "devDependencies": {\n        "laravel-vite-plugin": "^3.2.0",\n        "vite-plus": "1.8.0"\n    }\n}\n',
+  'package-lock.json': '{}\n',
+  'resources/js/app.tsx': "import '../css/app.css';\nimport { createInertiaApp } from '@inertiajs/react';\n\nvoid createInertiaApp({\n    serverHead: true,\n    progress: {\n        color: '#F53003',\n    },\n});\n",
+  'resources/css/app.css': "@import 'tailwindcss';\n\n@source '../js';\n\n@source not '../../storage';\n\n@theme {\n    --font-sans: 'Instrument Sans', ui-sans-serif;\n}\n",
+  'vite.config.ts': "import inertia from '@inertiajs/vite';\nimport tailwindcss from '@tailwindcss/vite';\nimport react from '@vitejs/plugin-react';\nimport laravel from 'laravel-vite-plugin';\nimport { defineConfig, lazyPlugins } from 'vite-plus';\n\nexport default defineConfig({\n    lint: {\n        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**'],\n    },\n    fmt: {\n        ignorePatterns: ['**/*.md', 'resources/views/**'],\n    },\n    plugins: lazyPlugins(() => [\n        laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),\n        inertia(),\n        react(),\n        tailwindcss(),\n    ]),\n    server: {\n        host: 'localhost',\n        watch: { ignored: ['**/storage/**'] },\n    },\n});\n",
+};
 let n = 0;
 const project = (lang, change = {}) => {
   const dir = join(work, `${lang}${n++}`);
-  for (const [file, text] of Object.entries({ ...skeletons[lang], ...change })) {
+  for (const [file, text] of Object.entries({ ...frontend, ...skeletons[lang], ...change })) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     writeFileSync(join(dir, file), text);
   }
@@ -41,9 +49,11 @@ const project = (lang, change = {}) => {
 
 test('Go: install with roles, then again', () => {
   const dir = project('go');
-  const first = cli(dir, 'install', '--roles', '--super', '1,ada@example.com', '--yes');
+  const first = cli(dir, 'install', '--roles', '--yes');
   assert.equal(first.code, 0, first.out);
   assert.match(first.out, /create {2}admin\/admin\.go/);
+  assert.match(first.out, /create {2}resources\/js\/pages\/larakit\/Resource\/Index\.tsx/);
+  assert.match(first.out, /change {2}resources\/js\/app\.tsx/);
   assert.match(first.out, /change {2}bootstrap\/app\.go/);
   const panel = read(dir, 'admin/admin.go');
   assert.ok(panel.includes('Dashboard: ['));
@@ -55,7 +65,8 @@ test('Go: install with roles, then again', () => {
   assert.match(panel, /Auth: larakit\.Auth\[models\.User\]\(\),/);
   assert.match(panel, /Guests sign in at \/admin\/login\./);
   assert.match(panel, /"app\/models"/);
-  assert.match(panel, /Roles: &larakit\.Roles\{User: auth\.ID, SuperAdmins: \[\]string\{"1", "ada@example\.com"\}\}/);
+  // install makes the first admin a super admin, by the id larakit:user gives.
+  assert.match(panel, /Roles: &larakit\.Roles\{User: auth\.ID, SuperAdmins: \[\]string\{\}\}/);
   const app = read(dir, 'bootstrap/app.go');
   assert.match(app, /Packages: +\[\]laravel\.Package\{admin\.Panel\(\)\},/);
   // Among the application's own imports, where gofmt keeps them.
@@ -112,7 +123,7 @@ test('Go: a panel file of its own is never overwritten', () => {
 
 test('Rust: install with roles, then again', () => {
   const dir = project('rust');
-  const first = cli(dir, 'install', '--roles', '--super', '1', '--yes');
+  const first = cli(dir, 'install', '--roles', '--yes');
   assert.equal(first.code, 0, first.out);
   const panel = read(dir, 'src/admin.rs');
   assert.ok(panel.includes('.dashboard(['));
@@ -122,14 +133,14 @@ test('Rust: install with roles, then again', () => {
   assert.match(panel, /Panel::new\("Admin", "\/admin", \|request\| larakit::user_id\(request\)\.is_some\(\)\)/);
   assert.match(panel, /^use larakit::{Panel, Stat, stats};$/m);
   assert.match(panel, /\.auth\(larakit::auth::<User>\(\)\)/);
-  assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\["1"\]\)\)/);
+  assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\[\]\)\)/);
   assert.match(read(dir, 'src/app.rs'), /Application::configure\(\)\n {8}\.with_providers\(\|providers\| \{\n {12}providers\.add\(crate::admin::panel\(\)\);\n {8}\}\)\n {8}\.with_migrations/);
   assert.match(read(dir, 'src/lib.rs'), /^pub mod admin;$/m);
   assert.equal(read(dir, 'Cargo.toml'), skeletons.rust['Cargo.toml']);
 
-  const files = ['src/admin.rs', 'src/app.rs', 'src/lib.rs', 'Cargo.toml'].map((f) => read(dir, f));
+  const files = ['src/admin.rs', 'src/app.rs', 'src/lib.rs', 'Cargo.toml', 'package.json', 'resources/js/app.tsx'].map((f) => read(dir, f));
   assert.match(cli(dir, 'install', '--yes').out, /installed already\. Nothing changed/);
-  assert.deepEqual(['src/admin.rs', 'src/app.rs', 'src/lib.rs', 'Cargo.toml'].map((f) => read(dir, f)), files);
+  assert.deepEqual(['src/admin.rs', 'src/app.rs', 'src/lib.rs', 'Cargo.toml', 'package.json', 'resources/js/app.tsx'].map((f) => read(dir, f)), files);
 });
 
 test('Rust: providers that are there already keep their place', () => {
@@ -165,7 +176,9 @@ test('without --yes and nobody to ask, nothing changes', () => {
 test('only a Laravel project, and only good answers', () => {
   assert.match(cli(work, 'install', '--yes').out, /not a Laravel Go or Rust project/);
   assert.match(cli(project('go'), 'install', '--path', 'admin', '--yes').out, /can't be the panel's address/);
-  assert.match(cli(project('go'), 'install', '--roles', '--super', 'a"b', '--yes').out, /can't be a user id/);
+  // The first admin is the super admin: install has no --super, roles install still does.
+  assert.match(cli(project('go'), 'install', '--roles', '--super', '1', '--yes').out, /Unknown command or option/);
+  assert.match(cli(project('go'), 'roles', 'install', '--super', 'a"b', '--yes').out, /can't be a user id/);
   assert.match(cli(project('go'), 'install', '--roles', '--no-roles').out, /Unknown command or option/);
   assert.match(cli(project('go'), 'install', '--module', 'x').out, /Unknown command or option/);
 });
@@ -176,5 +189,76 @@ test('Without the User model of a new application, the panel has no user menu', 
     const r = cli(dir, 'install', '--yes');
     assert.equal(r.code, 0, r.out);
     assert.doesNotMatch(read(dir, panel), /Auth|auth::<|models/);
+  }
+});
+
+test('the frontend gets @larakit/*, the pages, larakit() in app.tsx and the theme in app.css', () => {
+  const dir = project('go');
+  assert.equal(cli(dir, 'install', '--no-roles', '--yes').code, 0);
+  const pkg = JSON.parse(read(dir, 'package.json'));
+  assert.equal(pkg.dependencies['@larakit/core'], '^0.5.0');
+  assert.equal(pkg.dependencies['@larakit/react'], '^0.5.0');
+  assert.deepEqual(Object.keys(pkg.dependencies), Object.keys(pkg.dependencies).toSorted());
+  assert.match(read(dir, 'package.json'), /^ {4}"private": true,$/m);
+  for (const [page, name] of [['Dashboard', 'Dashboard'], ['Page', 'Page'], ['Profile', 'Profile'], ['Error', 'Error'], ['Resource/Index', 'ResourceIndex'], ['Auth/Login', 'Login'], ['Auth/ForgotPassword', 'ForgotPassword'], ['Auth/ResetPassword', 'ResetPassword']]) {
+    assert.equal(read(dir, `resources/js/pages/larakit/${page}.tsx`), `export { ${name} as default } from '@larakit/react/pages';\n`);
+  }
+  assert.equal(read(dir, 'resources/js/app.tsx'), "import '../css/app.css';\nimport { createInertiaApp } from '@inertiajs/react';\nimport { larakit } from '@larakit/react';\n\n// The panel's own components, which its screens name with Component(\"...\"): Vite finds them from here.\nlarakit({ components: import.meta.glob('./larakit/components/**/*.tsx') });\n\nvoid createInertiaApp({\n    serverHead: true,\n    progress: {\n        color: '#F53003',\n    },\n});\n");
+  assert.equal(read(dir, 'resources/css/app.css'), "@import 'tailwindcss';\n@import '@larakit/react/theme.css';\n\n@source '../js';\n@source '../../node_modules/@larakit/react/src';\n\n@source not '../../storage';\n\n@theme {\n    --font-sans: 'Instrument Sans', ui-sans-serif;\n}\n");
+  // A package from npm needs nothing in vite.config.
+  assert.equal(read(dir, 'vite.config.ts'), frontend['vite.config.ts']);
+});
+
+test('a local checkout is linked, with what Vite needs for linked packages', () => {
+  const dir = project('rust');
+  const repo = join(import.meta.dirname, '..');
+  assert.equal(cli(dir, 'install', '--no-roles', '--yes', '--local', repo).code, 0);
+  const pkg = JSON.parse(read(dir, 'package.json'));
+  assert.match(pkg.dependencies['@larakit/react'], /^file:.*ui\/packages\/react$/);
+  assert.match(pkg.dependencies['@larakit/core'], /^file:.*ui\/packages\/core$/);
+  assert.equal(pkg.dependencies['lucide-react'], '^1.88.0');
+  const vite = read(dir, 'vite.config.ts');
+  assert.match(vite, /export default defineConfig\(\{\n {4}\/\/ @larakit\/\* are linked[^\n]*\n[^\n]*\n {4}resolve: \{ preserveSymlinks: true \},\n {4}optimizeDeps: \{ exclude: \['@larakit\/core', '@larakit\/react'\] \},\n {4}lint:/);
+  assert.match(vite, /ignored: \['\*\*\/storage\/\*\*', '!\*\*\/node_modules\/@larakit\/\*\*'\]/);
+  assert.match(read(dir, 'resources/js/app.tsx'), /\.component\("\.\.\."\)/);
+});
+
+test('an app without the React frontend is told what it needs, and nothing changes', () => {
+  const dir = project('go');
+  rmSync(join(dir, 'package.json'));
+  // The whole install stops before it changes anything; --scaffold-only writes what it can, as always.
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'install', '--yes'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /✗ {2}Can't install +Do this first/);
+  assert.match(r.stdout, /no package\.json/);
+  assert.match(r.stdout, /└ {2}Nothing changed\./);
+  assert.equal(existsSync(join(dir, 'admin')), false);
+  assert.equal(read(dir, 'go.mod'), skeletons.go['go.mod']);
+});
+
+test('--dry-run lists what would change and runs nothing', () => {
+  const dir = project('go');
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'install', '--dry-run', '--roles', '--admin-email', 'ada@example.com'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /┌ {2}Larakit 0\.5\.0 · Laravel Go · dry run/);
+  assert.match(r.stdout, /◇ {2}These files would change\n│ {2}create {2}admin\/admin\.go\n│ {2}change {2}bootstrap\/app\.go\n│ {2}change {2}package\.json/);
+  assert.match(r.stdout, /create {2}resources\/js\/pages\/larakit\/Dashboard\.tsx/);
+  assert.match(r.stdout, /◇ {2}These commands would run\n│ {2}go get github\.com\/larakitdev\/larakit-go@v0\.5\.0\n│ {2}npm install\n│ {2}go build \.\n│ {2}npm run build\n│ {2}go run \. migrate\n│ {2}go run \. larakit:user --name "[^"]*" --email ada@example\.com/);
+  assert.match(r.stdout, /└ {2}Dry run: nothing changed\./);
+  assert.equal(existsSync(join(dir, 'admin')), false);
+  assert.equal(existsSync(join(dir, '.larakit-install.lock')), false);
+  assert.equal(read(dir, 'package.json'), frontend['package.json']);
+});
+
+test('the first admin is added to the super admins that install wrote', async () => {
+  const { addSuperAdmin } = await import('./install.js');
+  for (const [lang, panel, want] of [['go', 'admin/admin.go', /SuperAdmins: \[\]string\{"1", "ada@example\.com"\}/], ['rust', 'src/admin.rs', /super_admins\(\["1", "ada@example\.com"\]\)/]]) {
+    const dir = project(lang);
+    assert.equal(cli(dir, 'install', '--roles', '--yes').code, 0);
+    writeFileSync(join(dir, panel), addSuperAdmin(dir, lang, '1'));
+    writeFileSync(join(dir, panel), addSuperAdmin(dir, lang, 'ada@example.com'));
+    assert.match(read(dir, panel), want);
+    assert.equal(addSuperAdmin(dir, lang, '1'), read(dir, panel));
+    assert.throws(() => addSuperAdmin(dir, lang, 'a"b'), /can't be a user id/);
   }
 });

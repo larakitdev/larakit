@@ -24,7 +24,7 @@ const ok = (result) => {
 };
 
 for (const [lang, config] of Object.entries(suites)) {
-  test(`packed Bun CLI installs into the official Laravel ${lang} starter`, {
+  test(`packed CLI installs into the official Laravel ${lang} starter`, {
     skip: matrix !== 'all' && matrix !== lang,
     timeout: 20 * 60_000,
   }, () => {
@@ -38,10 +38,12 @@ for (const [lang, config] of Object.entries(suites)) {
       };
       const archive = join(work, 'cli.tgz');
       ok(run(join(repo, 'cli'), 'bun', ['pm', 'pack', '--filename', archive, '--quiet']));
-      const install = (dir, args, env) => run(dir, 'bunx', ['--package', archive, 'larakit', 'install', ...args], env);
+      // The packed files alone, as npm would install them: a file missing from "files" fails here.
+      ok(run(work, 'tar', ['-xzf', archive]));
+      const install = (dir, args, env) => run(dir, process.execPath, [join(work, 'package', 'larakit.js'), 'install', ...args], env);
 
       const legacy = clone(config.old, 'legacy');
-      const rejected = install(legacy, ['--yes', '--migrate']);
+      const rejected = install(legacy, ['--yes']);
       assert.notEqual(rejected.code, 0);
       assert.match(rejected.out, /installer targets Laravel .* 0\.2\.x/);
       assert.equal(ok(run(legacy, 'git', ['status', '--porcelain'])), '');
@@ -55,61 +57,67 @@ for (const [lang, config] of Object.entries(suites)) {
       const manifest = read(config.manifest);
       // Configure the official starter for an isolated SQLite file. The installer uses these
       // settings as-is and exercises the framework's real migrations and database driver.
-      if (lang === 'go') writeFileSync(path(config.app), app.replace('db/postgres', 'db/sqlite').replace('postgres.Driver', 'sqlite.Driver'));
+      if (lang === 'go') {
+        writeFileSync(path(config.app), app.replace('db/postgres', 'db/sqlite').replace('postgres.Driver', 'sqlite.Driver'));
+        ok(run(dir, 'go', ['mod', 'tidy']));
+      }
       else writeFileSync(path(config.manifest), manifest.replace('database-postgres', 'database-sqlite'));
       const db = path('database/installer.sqlite');
       writeFileSync(db, '');
       const env = { APP_ENV: 'local', DATABASE_URL: 'sqlite:database/installer.sqlite', ...(lang === 'rust' ? { DB_CONNECTION: 'sqlite' } : {}) };
-      const opts = ['--yes', '--roles', '--super', '1', '--path', '/office'];
+      const opts = ['--yes', '--roles', '--path', '/office', '--admin-email', 'ada@example.com', '--admin-password', 'correct-horse-1'];
+      // @larakit/core and @larakit/react come from npm, or from this checkout with --local.
       if (process.env.LARAKIT_INSTALL_LOCAL === '1') opts.push('--local', repo);
+      const files = [config.app, config.manifest, 'package.json', 'resources/js/app.tsx', 'resources/css/app.css', 'vite.config.ts'];
 
-      const bootstrap = read(config.app);
-      const configuredManifest = read(config.manifest);
+      const before = files.map(read);
       const failureFile = path(lang === 'go' ? 'main.go' : 'src/main.rs');
       const validMain = readFileSync(failureFile);
       writeFileSync(failureFile, 'intentional compiler error');
       const failed = install(dir, opts, env);
       assert.notEqual(failed.code, 0);
-      assert.match(failed.out, /Installation changes were rolled back/);
-      assert.equal(read(config.app), bootstrap);
-      assert.equal(read(config.manifest), configuredManifest);
+      assert.match(failed.out, /✗ {2}Built/);
+      assert.match(failed.out, /All changes were rolled back\./);
+      assert.deepEqual(files.map(read), before);
       assert.equal(existsSync(path(config.panel)), false);
+      assert.equal(existsSync(path('resources/js/pages/larakit')), false);
       assert.equal(existsSync(path('.env')), false);
       writeFileSync(failureFile, validMain);
 
-      const first = ok(install(dir, opts, env));
-      assert.match(first, /Larakit ready at \/office/);
-      assert.match(first, /Database migrations skipped/);
+      // A database that can't be reached leaves the panel installed; install runs again later.
+      const unreachable = { ...env, DATABASE_URL: 'sqlite:/nonexistent/larakit/installer.sqlite' };
+      const first = ok(install(dir, opts, unreachable));
+      assert.match(first, /◆ {2}Larakit added/);
+      assert.match(first, /◆ {2}Frontend ready/);
+      assert.match(first, /▲ {2}Database skipped +Can't connect/);
+      assert.match(first, /Run npx larakit install again once the database answers/);
       assert.equal(readFileSync(db).length, 0);
       assert.match(read(config.panel), /Welcome to Larakit/);
       assert.match(read('.env'), /^APP_KEY=base64:/m);
-      const state = [config.app, config.panel, config.manifest, config.lock, '.env'].map(read);
+      assert.match(read('resources/js/app.tsx'), /larakit\(\{ components: import\.meta\.glob/);
+      assert.ok(existsSync(path('resources/js/pages/larakit/Dashboard.tsx')));
 
-      const production = install(dir, ['--yes', '--migrate'], { ...env, APP_ENV: 'production' });
-      assert.notEqual(production.code, 0);
-      assert.match(production.out, /application is in production/i);
+      // In production the migrations wait for a yes, which --yes alone doesn't give.
+      const production = ok(install(dir, ['--yes'], { ...env, APP_ENV: 'production' }));
+      assert.match(production, /Already there: Larakit, the panel, the frontend\./);
+      assert.match(production, /▲ {2}Database skipped/);
+      assert.doesNotMatch(production, /Admin created/);
       assert.equal(readFileSync(db).length, 0);
 
-      const badDatabase = install(dir, ['--yes', '--migrate'], { ...env, DATABASE_URL: 'sqlite:database' });
-      assert.notEqual(badDatabase.code, 0);
-      assert.match(badDatabase.out, /Larakit is configured/);
-      assert.equal(readFileSync(db).length, 0);
-
-      const migrated = ok(install(dir, ['--yes', '--migrate'], env));
-      assert.match(migrated, /Database migrations complete/);
-      assert.match(migrated, /Larakit ready at \/office/);
+      const migrated = ok(install(dir, opts, env));
+      assert.match(migrated, /Already there: Larakit, the panel, the frontend\./);
+      assert.match(migrated, /◆ {2}Database ready +\d+ migrations ran/);
+      assert.match(migrated, /◆ {2}Admin created +ada@example\.com · super admin/);
+      assert.match(migrated, /Ready\. Run laravel dev, then open http:\/\/localhost:\d+\/office/);
       for (const table of ['users', 'larakit_roles', 'larakit_role_permissions', 'larakit_role_users']) {
         assert.equal(ok(run(dir, 'sqlite3', [db, `SELECT name FROM sqlite_master WHERE type='table' AND name='${table}'`])), table + '\n');
       }
-      if (lang === 'rust' && process.env.LARAKIT_INSTALL_LOCAL !== '1') {
-        // Reproduce the exact dependency declaration left by the old installer.
-        writeFileSync(path(config.manifest), read(config.manifest).replace(/^larakit = "=[^"]+"/m, 'larakit = "0.3.0"'));
-        const repaired = ok(install(dir, ['--yes', '--no-migrate'], env));
-        assert.match(repaired, /Update +Larakit 0\.3\.0/);
-      }
-      const again = ok(install(dir, ['--yes', '--migrate'], env));
-      assert.match(again, /No pending migrations found/);
-      assert.deepEqual([config.app, config.panel, config.manifest, config.lock, '.env'].map(read), state);
+      const state = [...files, config.panel, '.env'].map(read);
+
+      const again = ok(install(dir, ['--yes'], env));
+      assert.match(again, /◆ {2}Database ready +no pending migrations/);
+      assert.doesNotMatch(again, /Admin created/);
+      assert.deepEqual([...files, config.panel, '.env'].map(read), state);
       assert.equal(existsSync(path('.larakit-install.lock')), false);
     } finally {
       rmSync(work, { recursive: true, force: true });

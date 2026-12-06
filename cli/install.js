@@ -2,12 +2,13 @@ import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { planFrontend } from './frontend.js';
 
 // The panel file is ours as long as it has this line. Roles live between the two markers.
 const MADE = 'Created by larakit install.';
 const START = '// larakit:roles', END = '// larakit:roles end';
 // Last coordinated release available from both package registries.
-export const VERSION = '0.4.5';
+export const VERSION = '0.5.0';
 
 const files = {
   go: { panel: 'admin/admin.go', app: 'bootstrap/app.go' },
@@ -15,7 +16,7 @@ const files = {
 };
 
 /** Which language the project in `dir` is written in. */
-function detect(dir, lang) {
+export function detect(dir, lang) {
   const read = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '');
   const found = [read('go.mod').includes('go.laravel.com') && 'go', read('Cargo.toml').includes('laravel-rust') && 'rust'].filter(Boolean);
   if (lang !== undefined) {
@@ -32,11 +33,25 @@ const goModule = (dir) => readFileSync(join(dir, 'go.mod'), 'utf8').match(/^modu
 
 function rolesCode(lang, ids) {
   if (lang === 'go') {
-    return `\t\t// Roles keep who may do what in the database. Super admins may do everything.\n` +
+    return `\t\t// Roles keep who may do what in the database. Super admins may do everything, by their user id.\n` +
       `\t\tRoles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{${ids.map((i) => JSON.stringify(i)).join(', ')}}},\n`;
   }
-  return `        // Roles keep who may do what in the database. Super admins may do everything.\n` +
+  return `        // Roles keep who may do what in the database. Super admins may do everything, by their user id.\n` +
     `        .roles(larakit::Roles::logged_in().super_admins([${ids.map((i) => JSON.stringify(i)).join(', ')}]))\n`;
+}
+
+/** The panel file with one more super admin, or undefined when it has no list of them that larakit made. */
+export function addSuperAdmin(dir, lang, id) {
+  checkIds([id]);
+  const file = join(dir, files[lang].panel);
+  if (!existsSync(file)) return undefined;
+  const text = readFileSync(file, 'utf8');
+  const list = lang === 'go' ? /(SuperAdmins:\s*\[\]string\{)([^}]*)(\})/ : /(\.super_admins\(\[)([^\]]*)(\]\))/;
+  const found = text.match(list);
+  if (!found) return undefined;
+  const ids = found[2].split(',').map((s) => s.trim()).filter(Boolean);
+  if (ids.includes(JSON.stringify(id))) return text;
+  return text.replace(list, (_, open, __, close) => open + [...ids, JSON.stringify(id)].join(', ') + close);
 }
 
 /** Whether the project has the User model of a new application, with a name and an email. */
@@ -155,7 +170,7 @@ function register(lang, text, module) {
 const indentAt = (text, index) => text.slice(text.lastIndexOf('\n', index) + 1).match(/^[ \t]*/)[0];
 
 /** The changes `larakit install` makes, without making them. */
-export function planInstall(dir, { lang, path = '/admin', roles = false, superAdmins = [], rustDependency }) {
+export function planInstall(dir, { lang, path = '/admin', roles = false, superAdmins = [], rustDependency, local }) {
   lang = detect(dir, lang);
   if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(path)) throw new Error(`"${path}" can't be the panel's address. Use something like /admin.`);
   checkIds(superAdmins);
@@ -183,8 +198,20 @@ export function planInstall(dir, { lang, path = '/admin', roles = false, superAd
     const lib = readFileSync(join(dir, 'src/lib.rs'), 'utf8');
     if (!/^\s*(pub\s+)?mod\s+admin\s*;/m.test(lib)) changes.push({ file: 'src/lib.rs', why: 'the admin module', text: lib.replace(/\n*$/, '\n') + 'pub mod admin;\n' });
   }
-  return { lang, changes, manual, path: configuredPath, signIn: hasUser(dir, lang) };
+  const frontend = planFrontend(dir, { lang, version: VERSION, local });
+  return {
+    lang, changes: [...changes, ...frontend.changes], manual: [...manual, ...frontend.manual], path: configuredPath,
+    signIn: hasUser(dir, lang), installed: existsSync(panelPath), npm: frontend.added, roles: existsSync(panelPath) ? undefined : roles,
+  };
 }
+
+/** Whether the panel larakit install made keeps roles. */
+export function hasRoles(dir, lang) {
+  const file = join(dir, files[lang].panel);
+  return existsSync(file) && /SuperAdmins:|\.super_admins\(/.test(readFileSync(file, 'utf8'));
+}
+
+export const panelFile = (lang) => files[lang].panel;
 
 function checkIds(ids) {
   const bad = ids.find((i) => !/^[A-Za-z0-9@._+-]+$/.test(i));
@@ -270,18 +297,11 @@ export async function confirm(question, yes) {
   return answer === '' ? yes : answer === 'y' || answer === 'yes';
 }
 
-/** Fills in what the flags left out, by asking when someone is there to answer. */
-export async function questions(values, { install, dir }) {
+/** The super admins of `larakit roles install`, asked when someone is there to answer. */
+export async function questions(values) {
   const tty = process.stdin.isTTY && process.stdout.isTTY && !values.yes;
   const ids = values.super?.split(',').map((s) => s.trim()).filter(Boolean);
-  const options = { lang: values.lang, path: values.path, local: values.local, superAdmins: ids };
-  if (install) {
-    const lang = detect(dir, values.lang);
-    if (existsSync(join(dir, files[lang].panel))) return options;
-    if (values.path === undefined && tty) options.path = await ask('Panel address:', '/admin');
-    options.roles = values.roles ? true : values['no-roles'] ? false : tty ? await confirm('Enable database-backed roles and permissions?', false) : false;
-    if (!options.roles) return options;
-  }
+  const options = { lang: values.lang, superAdmins: ids };
   if (ids === undefined && tty) {
     options.superAdmins = (await ask('User id of the first super admin, who may do everything:', '')).split(',').map((s) => s.trim()).filter(Boolean);
   }
