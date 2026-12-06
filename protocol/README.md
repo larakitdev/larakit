@@ -54,6 +54,17 @@ Inertia's client shows an answer that isn't a page in a modal over the page, so 
 
 See `conformance/errors.json`.
 
+### Headers
+
+Every answer of the panel, whatever drew it (a page, the JSON API, the sign-in pages, a redirect, `larakit/Error`,
+the application's or the framework's error page), carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy: same-origin` and `X-Robots-Tag: noindex`, and `Cache-Control: no-store` under `{p}/api/`. The
+panel's answers are those at `{p}`, under `{p}/` and at its own sign-in page, wherever that is. Larakit sends no
+`Content-Security-Policy` of its own: the pages are drawn by the application's root view and Vite bundle, so the
+policy is the application's. When the panel has one (Go `Panel.CSP`, Rust `.csp(...)`), every answer of the panel
+carries it. A header the answer already has is kept, so a file's `sandbox` policy and one the application sets win.
+See `conformance/headers.json`.
+
 `larakit` is the same on every page: the layout (`name`, `logo`, `logoDark`, `icons`, `theme`, `layout`, `parts`),
 who is signed in (`user`, `userMenu`, `profile`, `preview`, `tenancy`), the texts (`locale`, `dir`, `messages`),
 `links`, `notifications`, `topbarActions`, `hooks`, `dates`, and `menu`. `protocol` is 2. `menu` lists, in order, the
