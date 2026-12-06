@@ -394,4 +394,4 @@ The check only hides the link. The page it points to must check for itself.
 
 [Topbar and render hooks](hooks.md) has buttons that run an action on the server, and places in the menu and the
 topbar where you can put entries of your own, such as `sidebar.nav.start` and `sidebar.nav.end`. To replace the whole
-menu with a component of your own, see [Themes and layout](themes-and-layout.md).
+menu with a component of your own, see the `nav` part in [Layout parts](parts.md).

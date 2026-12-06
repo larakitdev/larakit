@@ -340,4 +340,4 @@ export default function TenantSwitcher({ tenants, active, choose }: TenantSwitch
 }
 ```
 
-[Themes and layout](themes-and-layout.md) explains the parts of the layout and what each one gets.
+[Layout parts](parts.md) explains the parts of the layout and what each one gets.
