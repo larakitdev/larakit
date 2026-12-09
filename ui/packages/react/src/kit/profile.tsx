@@ -66,14 +66,14 @@ export function ProfilePage({ onSaved }: { onSaved: (name: string, email: string
   };
   return (
     <div data-lk="profile" className="grid max-w-2xl gap-6">
-      <form className="card grid gap-4 p-6" onSubmit={save} noValidate>
+      <form method="post" className="card grid gap-4 p-6" onSubmit={save} noValidate>
         <div><h2 className="font-semibold">{t('auth.profile')}</h2><p className="muted text-sm">{t('auth.profileHint')}</p></div>
         <Problem text={profile.problem} />
         <Input label={t('auth.name')} name="name" value={me.name} set={(name) => setMe({ ...me, name })} errors={profile.errors} auto="name" />
         <Input label={t('auth.email')} name="email" type="email" value={me.email} set={(email) => setMe({ ...me, email })} errors={profile.errors} auto="email" />
         <div><button className="btn primary" disabled={profile.busy}>{t('form.save')}</button></div>
       </form>
-      <form className="card grid gap-4 p-6" onSubmit={change} noValidate>
+      <form method="post" className="card grid gap-4 p-6" onSubmit={change} noValidate>
         <div><h2 className="font-semibold">{t('auth.changePassword')}</h2><p className="muted text-sm">{t('auth.changePasswordHint')}</p></div>
         <Problem text={password.problem} />
         <Input label={t('auth.currentPassword')} name="current_password" type="password" value={pw.current} set={(current) => setPw({ ...pw, current })} errors={password.errors} auto="current-password" />

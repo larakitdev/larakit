@@ -35,7 +35,7 @@ function SignIn({ info, mode }: { info: AuthInfo; mode: string }) {
   };
   return (
     <Card info={info} mode={mode} title={t('auth.signInTo', { name: info.name })}>
-      <form className="grid gap-4" onSubmit={submit} noValidate>
+      <form method="post" className="grid gap-4" onSubmit={submit} noValidate>
         <Problem text={problem} />
         <Input label={t('auth.email')} name="email" type="email" value={email} set={setEmail} errors={errors} auto="username" focus />
         <Input label={t('auth.password')} name="password" type="password" value={password} set={setPassword} errors={errors} auto="current-password" />
@@ -60,7 +60,7 @@ function Forgot({ info, mode }: { info: AuthInfo; mode: string }) {
   return (
     <Card info={info} mode={mode} title={t('auth.forgotTitle')} hint={sent ? undefined : t('auth.forgotHint')}>
       {sent ? <p role="status" className="text-sm">{sent}</p> : (
-        <form className="grid gap-4" onSubmit={submit} noValidate>
+        <form method="post" className="grid gap-4" onSubmit={submit} noValidate>
           <Problem text={problem} />
           <Input label={t('auth.email')} name="email" type="email" value={email} set={setEmail} errors={errors} auto="email" focus />
           <button className="btn primary w-full justify-center" disabled={busy}>{t('auth.sendLink')}</button>
@@ -81,7 +81,7 @@ function Reset({ info, mode, token, email }: { info: AuthInfo; mode: string; tok
   };
   return (
     <Card info={info} mode={mode} title={t('auth.resetTitle')} hint={email}>
-      {saved ? <p role="status" className="text-sm">{saved}</p> : <form className="grid gap-4" onSubmit={submit} noValidate>
+      {saved ? <p role="status" className="text-sm">{saved}</p> : <form method="post" className="grid gap-4" onSubmit={submit} noValidate>
         <Problem text={problem || (errors.email ?? []).join(' ')} />
         <Input label={t('auth.newPassword')} name="password" type="password" value={password} set={setPassword} errors={errors} auto="new-password" focus />
         <Input label={t('auth.confirmPassword')} name="password_confirmation" type="password" value={confirmation} set={setConfirmation} errors={errors} auto="new-password" />

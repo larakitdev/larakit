@@ -13,6 +13,7 @@ import {
   type RelationResource,
   type Resource,
 } from './api';
+import { AuthApp, type AuthInfo, type AuthKind } from './auth';
 import { ProfilePage } from './profile';
 import tr from '../../../../locales/tr.json';
 import { buttonAttrs } from './button';
@@ -2206,5 +2207,26 @@ describe('the profile', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Change password' })[0]);
     expect(await screen.findByText('This is not your current password.')).toBeTruthy();
     expect(screen.getByLabelText('Current password').getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('forms without JavaScript', () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+  const info: AuthInfo = { name: 'Admin', theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {} }, login: '/admin/login', home: '/admin', reset: true };
+
+  // Before scripts run, a form without a method sends its fields, the password among them, in the URL.
+  it.each<AuthKind>(['login', 'forgot', 'reset'])('posts the %s form', (kind) => {
+    const { container } = render(createElement(AuthApp, { info, kind, token: 't', email: 'ada@example.com' }));
+    expect(container.querySelector('form')?.getAttribute('method')).toBe('post');
+  });
+
+  it('posts the forms of the profile', async () => {
+    mockFetchJson(() => ({ body: { name: 'Ada', email: 'ada@example.com' } }));
+    const { container } = render(createElement(ProfilePage, { onSaved: vi.fn() }));
+    await screen.findByLabelText('Name');
+    const forms = [...container.querySelectorAll('form')];
+    expect(forms).toHaveLength(2);
+    for (const form of forms) expect(form.getAttribute('method')).toBe('post');
   });
 });

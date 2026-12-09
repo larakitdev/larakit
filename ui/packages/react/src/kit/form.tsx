@@ -183,7 +183,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
         {run && actions.map((a) => <Btn key={a.name} dataLk={'action-' + a.name} label={a.label} icon={a.icon} color={a.color} variant={a.variant} size={a.size} danger={a.danger} iconOnly={a.iconOnly} onClick={() => run(a.name)} />)}
         {view && editable && edit && <Btn dataLk="edit" variant="solid" color="primary" icon="edit" label={t('table.edit')} onClick={edit} />}
       </div> : undefined} />
-      <form onSubmit={submit} noValidate className="space-y-6">
+      <form method="post" onSubmit={submit} noValidate className="space-y-6">
         {notes}
         {!useInfolist && <RenderHook name="form.before" className="flex flex-col gap-3" />}
         {!values && !problem && wait && <Loading kind="form" />}
@@ -203,7 +203,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
   return (
     <Modal kind="form" layout={layout === 'drawer' ? 'drawer' : 'dialog'} widthClass={size} titleId="form-title" dataLk="form" dataView={view || undefined}
       onClose={() => close(false)} onCancel={() => void leave()}>
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form method="post" onSubmit={submit} noValidate className="space-y-4">
         <h2 id="form-title" data-lk="title" className="text-lg font-semibold tracking-[-0.02em]">{heading}</h2>
         {notes}
         {!useInfolist && <RenderHook name="form.before" className="flex flex-col gap-3" />}

@@ -57,7 +57,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
     const loose = tree.some((p) => 'field' in p);
     const body = <PageFieldContext value={drawField}><Fields resource={page} id={null} fields={shown.map(({ key, label, type }) => ({ key, label, type }))} Field={PageField}
       layout={{ columns, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) }} /></PageFieldContext>;
-    return <FormErrors value={errors}><form data-lk="page-form" onSubmit={submit} noValidate className={containerClass + ' space-y-6'}>
+    return <FormErrors value={errors}><form method="post" data-lk="page-form" onSubmit={submit} noValidate className={containerClass + ' space-y-6'}>
       {alerts}
       <RenderHook name="form.before" className="flex flex-col gap-3" />
       {loose ? <div className="surface border p-6">{body}</div> : body}
@@ -65,7 +65,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
       {canSave && <div className="flex justify-end"><Btn type="submit" dataLk="save" variant="solid" color="primary" label={t('form.save')} disabled={busy} /></div>}
     </form></FormErrors>;
   }
-  return <FormErrors value={errors}><form data-lk="page-form" onSubmit={submit} noValidate className={'card ' + containerClass + ' space-y-4 p-6'}>
+  return <FormErrors value={errors}><form method="post" data-lk="page-form" onSubmit={submit} noValidate className={'card ' + containerClass + ' space-y-4 p-6'}>
     {alerts}
     <RenderHook name="form.before" className="flex flex-col gap-3" />
     {shown.map((f) => <FieldView key={f.key} id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave || !!f.disabledOn?.includes('edit')} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />)}

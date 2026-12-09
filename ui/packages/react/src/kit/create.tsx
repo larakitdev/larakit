@@ -72,7 +72,7 @@ export function Ask({
   return (
     <Modal kind="ask" dataLk="create-form" layout={layout} titleId={own} eyebrow={eyebrow} description={description} widthClass={widthClass} portal stopCancelPropagation
       onClose={() => close()} onKeyDown={(e) => e.stopPropagation()}>
-      <FormErrors value={errors}><form onSubmit={submit} noValidate className="space-y-4">
+      <FormErrors value={errors}><form method="post" onSubmit={submit} noValidate className="space-y-4">
         <div className="space-y-1">
           {eyebrow && <p data-lk="eyebrow" className="muted text-xs font-semibold tracking-wider uppercase">{eyebrow}</p>}
           <h2 id={own} data-lk="title" className="text-lg font-bold">{title}</h2>
