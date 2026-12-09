@@ -174,6 +174,7 @@ Auth: larakit.Auth[models.User]().
 | `NoPasswordReset()` | Leaves out "Forgot your password?" and its pages, such as when the application has its own |
 | `NoProfile()` | Leaves out the profile page and "Profile" in the user menu |
 | `Columns(name, email)` | The columns of the user's name and email, `name` and `email` by default |
+| `OnSignIn(fn)` | Runs `fn` after each sign-in that succeeds; see below |
 <!-- /go -->
 <!-- rust -->
 | Setting | What it does |
@@ -182,7 +183,76 @@ Auth: larakit.Auth[models.User]().
 | `.no_password_reset()` | Leaves out "Forgot your password?" and its pages, such as when the application has its own |
 | `.no_profile()` | Leaves out the profile page and "Profile" in the user menu |
 | `.columns(name, email)` | The columns of the user's name and email, `name` and `email` by default |
+| `.on_sign_in(hook)` | Runs `hook` after each sign-in that succeeds; see below |
 <!-- /rust -->
+
+### After a sign-in
+
+To do something each time someone signs in on the panel's sign-in page, such as keeping the time of their last
+sign-in, give the pages a hook. It runs once the session holds the user, and only when the sign-in succeeded:
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	"time"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+// Panel is the admin panel at /admin.
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Admin",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		// Keeps the time of each user's last sign-in.
+		Auth: larakit.Auth[models.User]().OnSignIn(func(r *web.Request, user any) error {
+			return model.Update(r.Context(), user.(*models.User), db.Values{"last_login_at": time.Now()})
+		}),
+	}
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::Panel;
+use laravel::db::Values;
+use laravel::time::Timestamp;
+
+use crate::models::User;
+
+/// The admin panel at /admin.
+pub fn panel() -> Panel {
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some()).auth(
+        // Keeps the time of each user's last sign-in.
+        larakit::auth::<User>().on_sign_in(|_, user: User| async move {
+            User::query()
+                .filter(User::id.eq(user.id))
+                .update_values(Values::new().set("last_login_at", Timestamp::now()))
+                .await?;
+            Ok(())
+        }),
+    )
+}
+```
+
+<!-- go -->
+`user` is a `*models.User`, the type given to `larakit.Auth`. It comes as `any` because `AuthPages` isn't generic.
+<!-- /go -->
+<!-- rust -->
+The hook names the user's type, which must be the one given to `larakit::auth`. The panel's check refuses another.
+<!-- /rust -->
+
+An error from the hook answers the sign-in with an error, so it isn't lost. The person is signed in by then, so
+return an error only for something you need to hear about.
 
 ## Your application's own sign-in
 

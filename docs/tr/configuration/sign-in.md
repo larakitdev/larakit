@@ -177,6 +177,7 @@ Auth: larakit.Auth[models.User]().
 | `NoPasswordReset()` | "Forgot your password?" ve sayfalarını çıkarır; örneğin uygulamanın kendininki varsa |
 | `NoProfile()` | Profil sayfasını ve kullanıcı menüsündeki "Profile" öğesini çıkarır |
 | `Columns(name, email)` | Kullanıcının adının ve e-postasının sütunları; varsayılan `name` ve `email` |
+| `OnSignIn(fn)` | Başarılı her girişten sonra `fn`'i çalıştırır; aşağıya bakın |
 <!-- /go -->
 <!-- rust -->
 | Ayar | Ne yapar |
@@ -185,7 +186,76 @@ Auth: larakit.Auth[models.User]().
 | `.no_password_reset()` | "Forgot your password?" ve sayfalarını çıkarır; örneğin uygulamanın kendininki varsa |
 | `.no_profile()` | Profil sayfasını ve kullanıcı menüsündeki "Profile" öğesini çıkarır |
 | `.columns(name, email)` | Kullanıcının adının ve e-postasının sütunları; varsayılan `name` ve `email` |
+| `.on_sign_in(hook)` | Başarılı her girişten sonra `hook`'u çalıştırır; aşağıya bakın |
 <!-- /rust -->
+
+### Girişten sonra
+
+Biri panelin giriş sayfasından her giriş yaptığında bir şey yapmak için, örneğin son girişinin zamanını tutmak için,
+sayfalara bir kanca verin. Kanca, oturum kullanıcıyı tuttuktan sonra ve yalnızca giriş başarılı olduğunda çalışır:
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	"time"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+// Panel is the admin panel at /admin.
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Admin",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		// Keeps the time of each user's last sign-in.
+		Auth: larakit.Auth[models.User]().OnSignIn(func(r *web.Request, user any) error {
+			return model.Update(r.Context(), user.(*models.User), db.Values{"last_login_at": time.Now()})
+		}),
+	}
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::Panel;
+use laravel::db::Values;
+use laravel::time::Timestamp;
+
+use crate::models::User;
+
+/// The admin panel at /admin.
+pub fn panel() -> Panel {
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some()).auth(
+        // Keeps the time of each user's last sign-in.
+        larakit::auth::<User>().on_sign_in(|_, user: User| async move {
+            User::query()
+                .filter(User::id.eq(user.id))
+                .update_values(Values::new().set("last_login_at", Timestamp::now()))
+                .await?;
+            Ok(())
+        }),
+    )
+}
+```
+
+<!-- go -->
+`user`, `larakit.Auth`'a verilen tür olan bir `*models.User`'dır. `AuthPages` generic olmadığı için `any` olarak gelir.
+<!-- /go -->
+<!-- rust -->
+Kanca kullanıcının türünü belirtir; bu, `larakit::auth`'a verilen tür olmalıdır. Panelin kontrolü başka bir türü reddeder.
+<!-- /rust -->
+
+Kancadan dönen bir hata, girişi bir hatayla yanıtlar; böylece hata kaybolmaz. Kişi o sırada giriş yapmış olur, bu
+yüzden yalnızca haberdar olmanız gereken bir şey için hata döndürün.
 
 ## Uygulamanızın kendi giriş sistemi
 

@@ -2,6 +2,15 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Added
+
+- The panel's own sign-in pages take a hook that runs after a successful sign-in, once the session holds the user:
+  Go `larakit.Auth[U]().OnSignIn(func(r *web.Request, user any) error)`, Rust
+  `larakit::auth::<U>().on_sign_in(|request, user: U| async move { ... })`. An error from it fails the sign-in's
+  response. Use it to record a user's last sign-in, for example.
+
 ## 0.5.3 (2026-12-09)
 
 Larakit moves to Laravel Go and Laravel Rust 0.3. Upgrade Laravel first (ask your agent to use Laravel's upgrade
