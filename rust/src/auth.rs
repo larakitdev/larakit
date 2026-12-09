@@ -489,8 +489,8 @@ impl AuthPages {
     }
 
     /// Runs `hook` when someone signs in on the sign-in page, once the session holds them. `U` is
-    /// the type given to [`auth`]. An error from `hook` fails the sign-in's response. A failed
-    /// sign-in doesn't run it.
+    /// the type given to [`auth`]. An error from `hook` signs them back out and fails the sign-in's
+    /// response. A failed sign-in doesn't run it.
     ///
     /// ```ignore
     /// larakit::auth::<User>().on_sign_in(|_, user: User| async move { user.touch_last_login().await })
@@ -746,7 +746,13 @@ impl AuthPages {
         if let Err(wait) = rate_limit::check(&key, TRIES).await? {
             return Ok(too_many(&words, "email", &wait));
         }
-        let (request, hook_request) = crate::permission::twice(request);
+        let (request, after) = match self.on_sign_in {
+            Some(_) => {
+                let (request, copy) = crate::permission::twice(request);
+                (request, Some(copy))
+            }
+            None => (request, None),
+        };
         let Some(user) = self
             .users
             .sign_in(
@@ -761,8 +767,8 @@ impl AuthPages {
             return Err(invalid("email", words.say("auth.failed", &[])));
         };
         rate_limit::clear(&key).await?;
-        if let Some(hook) = &self.on_sign_in {
-            (hook.run)(hook_request, user).await?;
+        if let (Some(hook), Some(after)) = (&self.on_sign_in, after) {
+            self.after_sign_in(hook, after, user).await?;
         }
         // Back to the page the guest tried to open, which the session then forgets.
         let to = session
@@ -770,6 +776,22 @@ impl AuthPages {
             .filter(|url| !url.is_empty())
             .unwrap_or_else(|| home.to_owned());
         Ok(Json(json!({ "redirect": to })).into_response())
+    }
+
+    /// Runs the hook, and signs the user back out when it fails, so that a failed hook is a failed
+    /// sign-in.
+    async fn after_sign_in(
+        &self,
+        hook: &OnSignIn,
+        request: Request,
+        user: Box<dyn Any + Send>,
+    ) -> laravel::Result<()> {
+        let (request, again) = crate::permission::twice(request);
+        if let Err(failed) = (hook.run)(request, user).await {
+            self.users.sign_out(again).await?;
+            return Err(failed);
+        }
+        Ok(())
     }
 
     pub(crate) async fn forgot(&self, panel: &str, request: Request) -> laravel::Result<Response> {

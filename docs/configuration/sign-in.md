@@ -251,8 +251,8 @@ pub fn panel() -> Panel {
 The hook names the user's type, which must be the one given to `larakit::auth`. The panel's check refuses another.
 <!-- /rust -->
 
-An error from the hook answers the sign-in with an error, so it isn't lost. The person is signed in by then, so
-return an error only for something you need to hear about.
+An error from the hook signs the person back out and answers the sign-in with an error, so a failed hook is a
+failed sign-in.
 
 ## Your application's own sign-in
 

@@ -3587,11 +3587,16 @@ fn with_failing_sign_in_hook() -> Application {
 #[laravel::test(app = with_failing_sign_in_hook)]
 async fn on_sign_in_fails_the_sign_in(app: Application) {
     seed_members().await;
-    app.post("/admin/api/auth/login")
+    let failed = app
+        .post("/admin/api/auth/login")
         .header("accept", "application/json")
         .json(serde_json::json!({ "email": "ada@example.com", "password": "password" }))
+        .await;
+    failed.assert_status(500);
+    app.get("/admin")
+        .with_cookies_from(&failed)
         .await
-        .assert_status(500);
+        .assert_redirect_to("/admin/login");
 }
 
 #[test]

@@ -254,8 +254,8 @@ pub fn panel() -> Panel {
 Kanca kullanıcının türünü belirtir; bu, `larakit::auth`'a verilen tür olmalıdır. Panelin kontrolü başka bir türü reddeder.
 <!-- /rust -->
 
-Kancadan dönen bir hata, girişi bir hatayla yanıtlar; böylece hata kaybolmaz. Kişi o sırada giriş yapmış olur, bu
-yüzden yalnızca haberdar olmanız gereken bir şey için hata döndürün.
+Kancadan dönen bir hata, kişinin oturumunu yeniden kapatır ve girişi bir hatayla yanıtlar; böylece başarısız bir
+kanca, başarısız bir giriş olur.
 
 ## Uygulamanızın kendi giriş sistemi
 

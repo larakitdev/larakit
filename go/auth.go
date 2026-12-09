@@ -202,7 +202,8 @@ func (a *AuthPages) NoPasswordReset() *AuthPages { a.noReset = true; return a }
 func (a *AuthPages) NoProfile() *AuthPages { a.noProfile = true; return a }
 
 // OnSignIn runs fn when someone signs in on the sign-in page, once the session holds them. The user is a *U,
-// of the type given to [Auth]. An error from fn fails the sign-in's response. A failed sign-in doesn't run fn.
+// of the type given to [Auth]. An error from fn signs them back out and fails the sign-in's response. A failed
+// sign-in doesn't run fn.
 //
 //	larakit.Auth[models.User]().OnSignIn(func(r *web.Request, user any) error {
 //		return models.TouchLastLogin(r.Context(), user.(*models.User))
@@ -423,7 +424,7 @@ func (a *AuthPages) signInHandler(r *web.Request) *web.Response {
 	}
 	if a.onSignIn != nil {
 		if err := a.onSignIn(r, user); err != nil {
-			return web.Fail(err)
+			return web.Fail(errors.Join(err, auth.Logout(r)))
 		}
 	}
 	return web.JSON(map[string]any{"redirect": intended(r, a.panel.Path)})
