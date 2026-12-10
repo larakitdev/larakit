@@ -3593,10 +3593,11 @@ async fn on_sign_in_fails_the_sign_in(app: Application) {
         .json(serde_json::json!({ "email": "ada@example.com", "password": "password" }))
         .await;
     failed.assert_status(500);
-    app.get("/admin")
+    app.get("/admin/api/panel")
+        .header("accept", "application/json")
         .with_cookies_from(&failed)
         .await
-        .assert_redirect_to("/admin/login");
+        .assert_status(401);
 }
 
 #[test]

@@ -206,7 +206,7 @@ func TestOnSignInFailsTheSignIn(t *testing.T) {
 		p.Auth.(*larakit.AuthPages).OnSignIn(func(*web.Request, any) error { return errors.New("no last login") })
 	})
 	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertStatus(http.StatusInternalServerError)
-	c.Get("/admin").AssertRedirect("/admin/login")
+	c.GetJSON("/admin/api/panel").AssertUnauthorized()
 }
 
 func TestTheSignInPageIsChecked(t *testing.T) {
