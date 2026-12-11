@@ -538,14 +538,17 @@ ${chain.map((c) => `\t\t${c}`).join('.\n')}
 }
 `;
 
+  // A Go column makes its label from its key ("published_at" is "Published at"); .Label is written only where ours differs.
+  const goMade = (key) => key.replace(/[_.]/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  const goColumnOf = (kind, key, label) => `larakit.${kind}(${q(key)})${goMade(key) === label ? '' : `.Label(${q(label)})`}`;
   const columnLines = table.map(({ field, related }) => {
-    if (related) return `larakit.Text(${q(`${goColumn(related.field.name)}.${related.label.column}`)}, ${q(labelOf(goColumn(related.field.name)))}),`;
-    const head = `(${q(field.column)}, ${q(labelOf(field.column))})`;
-    if (field.kind === 'bool') return `larakit.Bool${head},`;
-    if (field.kind === 'text') return `larakit.Text${head}.Searchable(),`;
-    if (field.kind === 'number') return `larakit.Text${head}.Sortable(),`;
-    if (field.kind === 'time') return `larakit.Text${head}.DateTime().Sortable(),`;
-    return `larakit.Text${head},`;
+    if (related) return `${goColumnOf('TextColumn', `${goColumn(related.field.name)}.${related.label.column}`, labelOf(goColumn(related.field.name)))},`;
+    const text = goColumnOf('TextColumn', field.column, labelOf(field.column));
+    if (field.kind === 'bool') return `${goColumnOf('IconColumn', field.column, labelOf(field.column))},`;
+    if (field.kind === 'text') return `${text}.Searchable(),`;
+    if (field.kind === 'number') return `${text}.Sortable(),`;
+    if (field.kind === 'time') return `${text}.DateTime().Sortable(),`;
+    return `${text},`;
   });
   const tableGo = `package ${pkg}
 

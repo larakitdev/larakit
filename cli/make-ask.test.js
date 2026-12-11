@@ -173,7 +173,7 @@ test('make resource asks for the model, the one with its name first', async () =
   assert.match(printed, /Invoice\s+models\/invoice\.go/);
   assert.match(printed, /✓ {2}Which model is the Order resource for\?\n│ {2}Order/);
   assert.match(made.text, /Created admin\/resources\/order\/resource\.go \(go resource "order" for Order\), admin\/resources\/order\/table\.go and admin\/resources\/order\/form\.go\./);
-  assert.match(readFileSync(join(dir, 'admin/resources/order/table.go'), 'utf8'), /larakit\.Bool\("paid", "Paid"\),/);
+  assert.match(readFileSync(join(dir, 'admin/resources/order/table.go'), 'utf8'), /larakit\.IconColumn\("paid"\),/);
 
   // Another one, picked with the arrows.
   const other = await asking(dir, 'resource', 'Bills', {}, [DOWN, ENTER]);

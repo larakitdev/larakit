@@ -353,7 +353,7 @@ test('Go: make writes into the folders and lists them in admin/discovered.go, an
   assert.match(read(dir, 'admin/pages/authors.go'), /^package pages\n[\s\S]*func Authors\(\) \*larakit\.Page \{/);
   assert.match(read(dir, 'admin/widgets/post_stats.go'), /^package widgets\n[\s\S]*func PostStats\(\) \*larakit\.Widget \{/);
   assert.match(read(dir, 'admin/resources/post/resource.go'), /^package post\n[\s\S]*func Resource\(\) \*larakit\.Resource\[models\.Post\] \{\n\treturn larakit\.For\[models\.Post\]\("post", "Post"\)\.\n\t\tIcon\("file"\)\.\n\t\tColumns\(columns\(\)\.\.\.\)\./);
-  assert.match(read(dir, 'admin/resources/post/table.go'), /^package post\n[\s\S]*func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.Text\("id", "ID"\)\.Sortable\(\),\n\t\tlarakit\.Text\("user\.name", "User"\),\n\t\tlarakit\.Text\("title", "Title"\)\.Searchable\(\),\n\t\tlarakit\.Text\("created_at", "Created at"\)\.DateTime\(\)\.Sortable\(\),\n\t\}/);
+  assert.match(read(dir, 'admin/resources/post/table.go'), /^package post\n[\s\S]*func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.TextColumn\("id"\)\.Label\("ID"\)\.Sortable\(\),\n\t\tlarakit\.TextColumn\("user\.name"\)\.Label\("User"\),\n\t\tlarakit\.TextColumn\("title"\)\.Searchable\(\),\n\t\tlarakit\.TextColumn\("created_at"\)\.DateTime\(\)\.Sortable\(\),\n\t\}/);
   const form = read(dir, 'admin/resources/post/form.go');
   assert.match(form, /type Input struct \{\n\tUserID int64  `json:"user_id"`\n\tTitle  string `json:"title"`\n\}/);
   assert.match(form, /larakit\.SelectFrom\[models\.User\]\("user_id", "User", "name", nil\)\.Required\(\),\n\t\tlarakit\.TextInput\("title", "Title"\)\.Required\(\),/);

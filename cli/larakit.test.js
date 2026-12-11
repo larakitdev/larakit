@@ -279,7 +279,7 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   assert.match(goResCode, /"github\.com\/acme\/shop\/models"/);
   assert.match(goResCode, /func Resource\(\) \*larakit\.Resource\[models\.BlogPost\]/);
   assert.match(goResCode, /larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)\.\n\t\tIcon\("file"\)\.\n\t\tColumns\(columns\(\)\.\.\.\)\.\n\t\tForm\[Input\]\(nil, fields\(\)\.\.\.\)\.\n\t\tDefaultSort\("-id"\)/);
-  assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/table.go'), 'utf8'), /func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.Text\("id", "ID"\)\.Sortable\(\),\n\t\tlarakit\.Text\("name", "Name"\)\.Searchable\(\),\n\t\}/);
+  assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/table.go'), 'utf8'), /func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.TextColumn\("id"\)\.Label\("ID"\)\.Sortable\(\),\n\t\tlarakit\.TextColumn\("name"\)\.Searchable\(\),\n\t\}/);
   assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/form.go'), 'utf8'), /type Input struct \{\n\tName string `json:"name"`\n\}[\s\S]*larakit\.TextInput\("name", "Name"\)\.Required\(\),/);
   assert.ok(!existsSync(join(goApp, 'admin/blog_post.go')));
 

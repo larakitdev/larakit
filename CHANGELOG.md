@@ -82,7 +82,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   and the input: the model's `PostInput` when there is one, else an `Input` it writes with the required fields. Go
   copies the input with a `nil` fill when it can (#34), else writes `fill`; Rust writes `create_post` and
   `update_post` with `create!` and `update!`. A model that hides a column a new record needs, such as a user's
-  password, gets no form, and the command says so.
+  password, gets no form, and the command says so. Its Go table uses the columns named by their key,
+  such as `larakit.TextColumn("title")` (#32).
 - In a terminal, `npx larakit make` asks for what is missing instead of failing: the name (asked again when it
   can't be a package or module), where a page goes (a page of its own, or one of the resources it finds) and which of
   a resource's pages, how a widget is drawn, the language of a project that is both, whether to overwrite a file or

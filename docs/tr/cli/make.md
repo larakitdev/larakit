@@ -155,7 +155,7 @@ olur; yani id, `created_at`, `updated_at` ve gizli alanlar yoktur. Etiket alanı
 | bir sayı | `larakit.Text`, sıralanabilir | `Integer()` ya da `Numeric()` ile `larakit.TextInput` |
 | `time.Time` | `DateTime()` ile `larakit.Text`, sıralanabilir | `larakit.DateTimePicker` |
 | `*T` | `T` gibi | `T` gibi, zorunlu değil |
-| `model:"belongs_to"` etiketli `User *User` ile `UserID` | `larakit.Text("user.name", "User")`: ilişkili satırın adı | kullanıcıları adlarıyla arayan `larakit.SelectFrom[models.User]` |
+| `model:"belongs_to"` etiketli `User *User` ile `UserID` | `larakit.TextColumn("user.name").Label("User")`: ilişkili satırın adı | kullanıcıları adlarıyla arayan `larakit.SelectFrom[models.User]` |
 | `json:"-"` etiketli | dışarıda kalır | dışarıda kalır |
 | `model:"has_many"` gibi başka bir ilişki | dışarıda kalır | dışarıda kalır |
 | `*db.JSON[...]` gibi başka bir tür | `larakit.Text` | dışarıda kalır |
@@ -178,14 +178,14 @@ Bu, rehberdeki yazının, ait olduğu bir `User`'ı olan `Post`'un tablosudur:
 ```go fragment
 func columns() []larakit.Column {
 	return []larakit.Column{
-		larakit.Text("id", "ID").Sortable(),
-		larakit.Text("user.name", "User"),
-		larakit.Text("title", "Title").Searchable(),
-		larakit.Text("body", "Body").Searchable(),
-		larakit.Text("status", "Status").Searchable(),
-		larakit.Text("published_at", "Published at").DateTime().Sortable(),
-		larakit.Text("created_at", "Created at").DateTime().Sortable(),
-		larakit.Text("updated_at", "Updated at").DateTime().Sortable(),
+		larakit.TextColumn("id").Label("ID").Sortable(),
+		larakit.TextColumn("user.name").Label("User"),
+		larakit.TextColumn("title").Searchable(),
+		larakit.TextColumn("body").Searchable(),
+		larakit.TextColumn("status").Searchable(),
+		larakit.TextColumn("published_at").DateTime().Sortable(),
+		larakit.TextColumn("created_at").DateTime().Sortable(),
+		larakit.TextColumn("updated_at").DateTime().Sortable(),
 	}
 }
 ```

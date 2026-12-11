@@ -154,7 +154,7 @@ people fill in, so not the id, `created_at`, `updated_at` or a hidden field. A l
 | a number | `larakit.Text`, sortable | `larakit.TextInput` with `Integer()` or `Numeric()` |
 | `time.Time` | `larakit.Text` with `DateTime()`, sortable | `larakit.DateTimePicker` |
 | `*T` | as `T` | as `T`, not required |
-| `UserID` with `User *User` tagged `model:"belongs_to"` | `larakit.Text("user.name", "User")`: the related row's name | `larakit.SelectFrom[models.User]`, which searches the users by name |
+| `UserID` with `User *User` tagged `model:"belongs_to"` | `larakit.TextColumn("user.name").Label("User")`: the related row's name | `larakit.SelectFrom[models.User]`, which searches the users by name |
 | tagged `json:"-"` | left out | left out |
 | another relationship, such as `model:"has_many"` | left out | left out |
 | another type, such as `*db.JSON[...]` | `larakit.Text` | left out |
@@ -177,14 +177,14 @@ This is the table of the guide's post, `Post` with a `User` it belongs to:
 ```go fragment
 func columns() []larakit.Column {
 	return []larakit.Column{
-		larakit.Text("id", "ID").Sortable(),
-		larakit.Text("user.name", "User"),
-		larakit.Text("title", "Title").Searchable(),
-		larakit.Text("body", "Body").Searchable(),
-		larakit.Text("status", "Status").Searchable(),
-		larakit.Text("published_at", "Published at").DateTime().Sortable(),
-		larakit.Text("created_at", "Created at").DateTime().Sortable(),
-		larakit.Text("updated_at", "Updated at").DateTime().Sortable(),
+		larakit.TextColumn("id").Label("ID").Sortable(),
+		larakit.TextColumn("user.name").Label("User"),
+		larakit.TextColumn("title").Searchable(),
+		larakit.TextColumn("body").Searchable(),
+		larakit.TextColumn("status").Searchable(),
+		larakit.TextColumn("published_at").DateTime().Sortable(),
+		larakit.TextColumn("created_at").DateTime().Sortable(),
+		larakit.TextColumn("updated_at").DateTime().Sortable(),
 	}
 }
 ```

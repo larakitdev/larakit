@@ -297,7 +297,7 @@ test('Go: the table has a column per field, and a new Input is copied to the mod
   const files = goFiles(dir, 'Post');
   assert.deepEqual(Object.keys(files), ['resource.go', 'table.go', 'form.go']);
   assert.match(files['resource.go'], /\t\tColumns\(columns\(\)\.\.\.\)\.\n\t\tForm\[Input\]\(nil, fields\(\)\.\.\.\)\.\n\t\tDefaultSort\("-id"\)\n\}/);
-  assert.match(files['table.go'], /return \[\]larakit\.Column\{\n\t\tlarakit\.Text\("id", "ID"\)\.Sortable\(\),\n\t\tlarakit\.Text\("user\.name", "User"\),\n\t\tlarakit\.Text\("category\.name", "Category"\),\n\t\tlarakit\.Text\("title", "Title"\)\.Searchable\(\),\n\t\tlarakit\.Text\("body", "Body"\)\.Searchable\(\),\n\t\tlarakit\.Bool\("featured", "Featured"\),\n\t\tlarakit\.Text\("views", "Views"\)\.Sortable\(\),\n\t\tlarakit\.Text\("rating", "Rating"\)\.Sortable\(\),\n\t\tlarakit\.Text\("options", "Options"\),\n\t\tlarakit\.Text\("published_at", "Published at"\)\.DateTime\(\)\.Sortable\(\),/);
+  assert.match(files['table.go'], /return \[\]larakit\.Column\{\n\t\tlarakit\.TextColumn\("id"\)\.Label\("ID"\)\.Sortable\(\),\n\t\tlarakit\.TextColumn\("user\.name"\)\.Label\("User"\),\n\t\tlarakit\.TextColumn\("category\.name"\)\.Label\("Category"\),\n\t\tlarakit\.TextColumn\("title"\)\.Searchable\(\),\n\t\tlarakit\.TextColumn\("body"\)\.Searchable\(\),\n\t\tlarakit\.IconColumn\("featured"\),\n\t\tlarakit\.TextColumn\("views"\)\.Sortable\(\),\n\t\tlarakit\.TextColumn\("rating"\)\.Sortable\(\),\n\t\tlarakit\.TextColumn\("options"\),\n\t\tlarakit\.TextColumn\("published_at"\)\.DateTime\(\)\.Sortable\(\),/);
   // No has-many, no belongs-to-many.
   assert.doesNotMatch(files['table.go'], /comments|tags/);
   const form = files['form.go'];
@@ -326,7 +326,7 @@ test('Go: the model\'s own Input is used, copied with no fill or with a fill wri
 
   // A belongs-to with its own foreign key.
   const comment = goFiles(dir, 'Comment');
-  assert.match(comment['table.go'], /larakit\.Text\("author\.name", "Author"\),/);
+  assert.match(comment['table.go'], /larakit\.TextColumn\("author\.name"\)\.Label\("Author"\),/);
   assert.match(comment['form.go'], /larakit\.SelectFrom\[models\.User\]\("author_id", "Author", "name", nil\)\.Required\(\)/);
 });
 
