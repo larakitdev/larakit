@@ -100,11 +100,20 @@ Sonda projeyi build eder ve [doctor](tools.md#doctor) komutunu çalıştırır. 
 geri getirir: "All changes were rolled back." Yükseltilmiş bir projede yeniden çalıştırmak hiçbir şeyi değiştirmez.
 
 Proje yalnızca çalışan komutun sürümüne taşınır. Proje sunucu tarafında ya da `@larakit/react`'te zaten daha yeni
-bir Larakit'teyse komut durur ve `npx larakit@latest upgrade` çalıştırmanızı söyler.
+bir Larakit'teyse eski olan komuttur: komut durur ve çalıştığı yola göre yenisini nasıl alacağınızı söyler. bun ile
+kurulmuş bir `larakit` "Update it with `bun add -g larakit@latest`, then run larakit upgrade again." der (npm ve pnpm
+kendi komutlarıyla aynısını), `bunx` ile çalıştırılmış biri "Run `bunx larakit@latest upgrade`." der, başka bir yolla
+çalıştırılmış biri de "Run `npx larakit@latest upgrade`, or update the larakit you installed." der.
 
-Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.5.4, Laravel 0.3 ister. Uygulama başka bir Laravel
+Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.5.4, Laravel 0.3 ister. Uygulama daha eski bir Laravel
 sürümündeyse komut hiçbir şeyi değiştirmeden durur ve önce Laravel'i yükseltmenizi söyler: agent'ınızdan Laravel'in
-upgrade skill'ini kullanmasını isteyin, sonra `npx larakit@latest upgrade`'i yeniden çalıştırın.
+upgrade skill'ini kullanmasını isteyin, sonra `npx larakit@latest upgrade`'i yeniden çalıştırın. Daha yeni bir
+sürümdeyse eski olan büyük olasılıkla komuttur: daha yeni bir `larakit`'in onu destekleyebileceğini, onu alacak aynı
+komutla söyler.
+
+`npx` ya da `bunx` ile çalıştırılan bir yükseltmeden sonra `PATH` üzerinde global kurulmuş bir `larakit` varsa ve
+projenin taşındığı sürümden eskiyse, özet "The larakit you installed is 0.5.2. Update it with `bun add -g
+larakit@latest`." gibi bir satırla biter. Komut onu kendisi hiçbir zaman güncellemez.
 
 | Seçenek | Ne yapar |
 |---|---|

@@ -98,11 +98,20 @@ At the end it builds the project and runs the [doctor](tools.md#doctor). When a 
 back: "All changes were rolled back." Running it again on an upgraded project changes nothing.
 
 The project moves only to the version of the command that runs. When the project is already on a newer Larakit,
-on the server side or in `@larakit/react`, the command stops and says to run `npx larakit@latest upgrade`.
+on the server side or in `@larakit/react`, the command is the old one: it stops and says how to get the newer one,
+for the way it runs. A `larakit` installed with bun says "Update it with `bun add -g larakit@latest`, then run larakit
+upgrade again." (npm and pnpm the same with their own command), one run with `bunx` says
+"Run `bunx larakit@latest upgrade`.", and one run another way says "Run `npx larakit@latest upgrade`, or update the
+larakit you installed."
 
-Larakit moves with Laravel's minor version: Larakit 0.5.4 needs Laravel 0.3. When the application is on another
+Larakit moves with Laravel's minor version: Larakit 0.5.4 needs Laravel 0.3. When the application is on an older
 Laravel version, the command stops before it changes anything and says to upgrade Laravel first: ask your agent to
-use Laravel's upgrade skill, then run `npx larakit@latest upgrade` again.
+use Laravel's upgrade skill, then run `npx larakit@latest upgrade` again. On a newer one, the command is likely the
+old one, and it says a newer `larakit` may support it, with the same command to get it.
+
+After an upgrade run with `npx` or `bunx`, when a `larakit` installed globally is on the `PATH` and older than the
+version the project moved to, the summary ends with a line such as "The larakit you installed is 0.5.2. Update it
+with `bun add -g larakit@latest`." The command never updates it itself.
 
 | Option | What it does |
 |---|---|

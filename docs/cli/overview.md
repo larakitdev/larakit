@@ -23,7 +23,8 @@ and run the same command again after each release:
 npm install -g larakit
 ```
 
-`larakit --version` shows which version runs.
+`larakit --version` shows which version runs. An installed `larakit` that is older than the project says so, with
+the command that updates it.
 
 ```bash
 npx larakit@latest --version

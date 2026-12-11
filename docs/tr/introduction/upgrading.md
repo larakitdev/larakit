@@ -28,6 +28,16 @@ Bir sürümden sonrakine, örneğin 0.5.3'ten 0.5.4'e geçmek için yapılacak o
 - **Her zaman `@latest`.** Onsuz `npx` daha önceki bir çalıştırmadan sakladığı bir kopyayı çalıştırabilir; komut da
   projeyi yalnızca kendi sürümüne kadar taşır. Hangi sürümün çalıştığını `npx larakit --version` gösterir.
 
+Yalnızca `larakit upgrade` yazmak için `larakit` komutunu kurduysanız önce komutu güncelleyin. `@latest` ona
+dokunmaz; aynı komutu yeniden çalıştırana kadar kurduğunuz sürümde kalır:
+
+```bash
+npm install -g larakit
+```
+
+Ardından `larakit upgrade`, `npx larakit@latest upgrade` ile aynı işi yapar. Bkz.
+[larakit komutu](installation.md#larakit-komutu).
+
 ## Başlamadan önce
 
 - Çalışmanızı commit'leyin. Böylece yükseltmenin değişikliklerini git'te görmek ve geri almak kolay olur.

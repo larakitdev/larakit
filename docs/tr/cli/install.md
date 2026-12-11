@@ -120,6 +120,11 @@ kurulu kalır:
 
 Komutu yeniden çalıştırmak yalnızca eksik olanı yapar, örneğin veritabanını ve ilk yöneticiyi.
 
+Proje komuttan daha yeni bir Larakit'teyse eski olan komuttur: hiçbir şeyi değiştirmeden durur ve yenisini nasıl
+alacağınızı söyler, örneğin bun ile kurulmuş bir `larakit` için "Update it with `bun add -g larakit@latest`, then run
+larakit install again.", `bunx` ile çalıştırılmış biri için "Run `bunx larakit@latest install`." Kendi Laravel'inden
+daha yeni bir Laravel'de de aynı şekilde daha yeni bir `larakit`'in onu destekleyebileceğini söyler.
+
 | Seçenek | Ne yapar |
 |---|---|
 | `--path /admin` | Panelin adresi. Küçük harfler, rakamlar ve tireler, örneğin `/admin` ya da `/blog/admin` |

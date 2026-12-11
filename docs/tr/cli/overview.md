@@ -23,7 +23,8 @@ için komutu bir kez kurun ve her sürümden sonra aynı komutu yeniden çalış
 npm install -g larakit
 ```
 
-Hangi sürümün çalıştığını `larakit --version` gösterir.
+Hangi sürümün çalıştığını `larakit --version` gösterir. Projeden eski, kurulmuş bir `larakit` bunu, onu güncelleyen
+komutla birlikte söyler.
 
 ```bash
 npx larakit@latest --version

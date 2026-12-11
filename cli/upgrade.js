@@ -13,6 +13,7 @@ import { BASE, PAGES, ignorePlugins, larakitPackages, packageManager, planFronte
 import { VERSION, detect } from './install.js';
 import { doctor as appDoctor, language, registerUi } from './plugin.js';
 import { checkout, frameworkAdvice, frameworkOf, onFramework, run, runJSON } from './setup.js';
+import { installedNote, staleAdvice } from './self.js';
 import { lineDiff, mask } from './source.js';
 import { ask, createView, cyan, firstLine, gray, interactive, took } from './view.js';
 
@@ -443,13 +444,13 @@ export async function upgradeProject(dir, values) {
   view.intro(`Larakit ${from === to ? to : `${from} → ${to}`} · Laravel ${Lang}${local ? ' · local checkout' : ''}${dry ? ' · dry run' : ''}`);
   const newer = [[from, `Larakit ${from}`], [now.npm, `@larakit/react ${now.npm}`]].find(([v]) => v && compareVersions(v, to) > 0);
   if (newer) {
-    view.outro(`This app has ${newer[1]}, newer than this larakit (${to}). Run npx larakit@latest upgrade, or update the larakit you installed.`);
+    view.outro(`This app has ${newer[1]}, newer than this larakit (${to}). ${staleAdvice('upgrade')}`);
     return 1;
   }
   // Larakit moves with Laravel's minor version: on another, the app's own code has to move first.
   const framework = frameworkOf(dir, lang);
   if (framework && !onFramework(framework)) {
-    view.outro(frameworkAdvice(lang, framework));
+    view.outro(frameworkAdvice(lang, framework, 'upgrade'));
     return 1;
   }
 
@@ -602,8 +603,11 @@ export async function upgradeProject(dir, values) {
     }
     const todo = todoList(view, project);
     view.gap();
+    // Run once (npx, bunx): the larakit installed globally may be the one left behind.
+    const installed = installedNote();
     view.box(todo ? 'Upgraded with follow-up steps' : `Upgraded to ${to}`, [
       todo ? 'Finish the remaining manual steps shown above.' : `Everything is up to date on Larakit ${cyan(to)}.`,
+      ...(installed ? [installed] : []),
     ], { tone: todo ? 'warn' : 'success', icon: todo ? '▲' : '✓' });
     return todo ? 1 : 0;
   } finally {

@@ -30,6 +30,7 @@
     "codemods.js",
     "source.js",
     "setup.js",
+    "self.js",
     "doctor.js",
     "plugin.js",
     "frontend.js",

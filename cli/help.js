@@ -79,7 +79,8 @@ It warns about uncommitted changes.
   --no-build   Leave building to you.
   --from       The version to start from, in place of the one it reads from the project.
 
-Run the newest CLI, as in npx larakit@latest upgrade: a project moves only to the version of the command.`,
+Run the newest CLI, as in npx larakit@latest upgrade: a project moves only to the version of the command. On a
+project that is ahead of it, it says how to update the larakit that runs.`,
 
   doctor: `larakit doctor [--lang go|rust]
 

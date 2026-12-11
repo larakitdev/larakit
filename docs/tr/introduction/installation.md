@@ -109,6 +109,8 @@ npx larakit@latest install
 ```
 
 `@latest`, `npx`'in sakladığı eski bir kopyayı değil en yeni sürümü çalıştırır; bkz. [Komut satırı](../cli/overview.md).
+Yalnızca `larakit` yazmak için komutu bir kez kurun ve her sürümden sonra güncelleyin: bkz.
+[larakit komutu](#larakit-komutu).
 
 Komut üç soru sorar. Gösterdiği cevabı almak için Enter'a basın:
 
@@ -292,8 +294,17 @@ Oluşturacağı ya da değiştireceği her dosyayı ve çalıştıracağı her k
 Migration'lar sormadan çalışır; yalnızca `APP_ENV` değeri `production` olduğunda komut sorar ve varsayılan No'dur.
 Uygulamanızın kendi `migrate` komutunu çalıştırır; asla bir sıfırlama ya da seeder çalıştırmaz.
 
-Yalnızca `larakit` yazmak için, örneğin `larakit install`, komutu bir kez `npm install -g larakit` ile kurun ve her
-sürümden sonra yeniden kurun.
+## larakit komutu
+
+Yalnızca `larakit` yazmak için, örneğin `larakit install` ya da `larakit upgrade`, komutu bir kez kurun:
+
+```bash
+npm install -g larakit
+```
+
+Kendini güncellemez; `npx larakit@latest` de onu güncellemez. Her Larakit sürümünden sonra aynı komutu yeniden
+çalıştırın, yoksa projeleriniz ilerlerken o kurduğunuz sürümde kalır. Hangi sürüm olduğunu `larakit --version`
+gösterir. Projeden eski bir `larakit` bunu söyler ve onu güncelleyen komutu verir.
 
 ## Bir şey başarısız olduğunda
 

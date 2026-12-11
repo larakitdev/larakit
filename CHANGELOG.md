@@ -57,6 +57,12 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Changed
 
+- `larakit install` and `larakit upgrade` on a project that is ahead of the CLI (a newer Larakit, or a newer Laravel)
+  say the CLI is the old one and how to update it, for the way it runs: "Update it with `bun add -g larakit@latest`,
+  then run larakit upgrade again." for one installed with bun (npm and pnpm alike), "Run `bunx larakit@latest
+  upgrade`." for one run with `bunx` or `npx`. `install` stops there before it changes anything, where it went on before. An
+  upgrade run with `npx` or `bunx` ends with a line when the `larakit` installed globally is older, such as "The
+  larakit you installed is 0.5.2. Update it with `bun add -g larakit@latest`."
 - `npx larakit make` adds nothing to the panel file any more: it writes into the panel's folders and writes the list
   again (#22). `make page` writes Go `admin/pages/<name>.go` in package `pages`, Rust `src/admin/pages/<name>.rs`;
   `make widget` writes Go `admin/widgets/<name>.go` in package `widgets`, Rust `src/admin/widgets/<name>.rs`, where

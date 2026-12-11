@@ -103,6 +103,8 @@ npx larakit@latest install
 ```
 
 `@latest` runs the newest version, not an older copy that `npx` kept; see [The command line](../cli/overview.md).
+To type only `larakit`, install the command once, and update it after each release: see
+[The larakit command](#the-larakit-command).
 
 It asks three questions. Press Enter to take the answer it shows:
 
@@ -282,8 +284,17 @@ It lists each file it would create or change, and each command it would run.
 The migrations run without asking, except when `APP_ENV` is `production`: then the command asks, with No as the
 default. It runs your application's own `migrate` command, never a reset or seeders.
 
-To type only `larakit`, as in `larakit install`, install the command once with `npm install -g larakit`, and again
-after each release.
+## The larakit command
+
+To type only `larakit`, as in `larakit install` or `larakit upgrade`, install the command once:
+
+```bash
+npm install -g larakit
+```
+
+It doesn't update itself, and `npx larakit@latest` doesn't update it either. Run the same command again after each
+Larakit release, or it stays on the version you installed while your projects move on. `larakit --version` shows
+which version it is. A `larakit` older than the project says so, and names the command that updates it.
 
 ## When something fails
 

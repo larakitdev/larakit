@@ -28,6 +28,16 @@ again, with `laravel dev`, and commit what changed.
 - **Always `@latest`.** Without it, `npx` may run a copy it kept from an earlier run, and the command moves the
   project only as far as its own version. `npx larakit --version` shows which version runs.
 
+If you installed the `larakit` command to type only `larakit upgrade`, update the command first. `@latest` doesn't
+touch it, and it stays on the version you installed until you run the same command again:
+
+```bash
+npm install -g larakit
+```
+
+Then `larakit upgrade` does what `npx larakit@latest upgrade` does. See
+[The larakit command](installation.md#the-larakit-command).
+
 ## Before you start
 
 - Commit your work. The upgrade's changes are then easy to see and to undo in git. With uncommitted changes, the

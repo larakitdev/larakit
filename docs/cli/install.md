@@ -118,6 +118,11 @@ installed:
 
 Running the command again does only what is missing, such as the database and the first admin.
 
+When the project is already on a newer Larakit than the command, the command is the old one: it stops before it changes
+anything and says how to get the newer one, such as "Update it with `bun add -g larakit@latest`, then run larakit install
+again." for a `larakit` installed with bun, or "Run `bunx larakit@latest install`." for one run with `bunx`. On a newer
+Laravel than its own, it says the same way that a newer `larakit` may support it.
+
 | Option | What it does |
 |---|---|
 | `--path /admin` | The panel's address. Lowercase letters, digits and dashes, such as `/admin` or `/blog/admin` |
