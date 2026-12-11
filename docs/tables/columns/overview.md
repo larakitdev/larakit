@@ -113,14 +113,44 @@ turns into JSON: text, a number, a `bool`, or an `Option`, where `None` is no va
 relationships the functions read, as `.with(Post::user)` does above.
 <!-- /rust -->
 
-<!-- rust -->
 ## Columns made from the model
 
+<!-- go -->
+`TextColumn`, `IconColumn`, `ImageColumn` and `ColorColumn` take only the key, so each column is named once. The label
+is made from the key: `published_at` is shown as "Published at", and `user.name` as "User name".
+<!-- /go -->
+<!-- rust -->
 `TextColumn::make`, `IconColumn::make`, `ImageColumn::make` and `ColorColumn::make` make a column from a column of the
 model, so each column is named once. The key is the column's name, the label is made from it (`published_at` is
 shown as "Published at") and the value is read from the record. `sortable()` and `searchable()` take no argument, as
 the column already knows what to sort and search by.
 <!-- /rust -->
+
+```go
+// admin/posts.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Posts is the screen of the blog's posts, at /admin/posts.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").
+		Columns(
+			larakit.ImageColumn("cover").Size(48),
+			larakit.TextColumn("title").Sortable().Searchable(),
+			larakit.TextColumn("status").Badge().
+				Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.IconColumn("featured").Center(),
+			larakit.TextColumn("published_at").Label("Published").Since().Sortable(),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.Text("views", "Views").Number(0),
+		)
+}
+```
 
 ```rust
 // src/admin/posts.rs
@@ -145,6 +175,15 @@ pub fn resource() -> Resource<Post> {
     ])
 }
 ```
+
+<!-- go -->
+`.Label()` replaces the label made from the key, and `.Badge()` shows a text column as a [badge](badge.md). Every
+format and method on this page works on these columns. They are the same type as the columns below, so one list
+holds both, as the views column above shows. The panel check refuses an `IconColumn` on a field that isn't a `bool` or
+`*bool`.
+
+The label is in the column's `Text` field. Before 0.6.0 that field was called `Label`.
+<!-- /go -->
 
 <!-- rust -->
 `.label()` replaces the label made from the name, and `.badge()` shows a text column as a [badge](badge.md). Every
@@ -197,6 +236,7 @@ The panel checks the columns once, when it starts, and stops with a message if o
 - a key that the model doesn't have,
 - an editable column whose field doesn't fit, or a related one without `UpdateCell`,
 - a sum or average of a column that doesn't hold numbers,
+- an `IconColumn` on a field that isn't a `bool`, or `.Badge()` on a column that isn't text,
 <!-- /go -->
 - a currency that isn't three capital letters, or more than 20 decimals,
 - a size over 1000 pixels,
@@ -215,6 +255,7 @@ The panel checks the columns once, when it starts, and stops with a message if o
 <!-- go -->
 | Method | Section |
 | --- | --- |
+| `TextColumn`, `IconColumn`, `ImageColumn`, `ColorColumn`, `Label`, `Badge` | [Columns made from the model](#columns-made-from-the-model) |
 | `Text`, `Badge`, `Bool`, `Image`, `Color`, `Custom` | [Kinds of columns](#kinds-of-columns) |
 | `Sortable()`, `Searchable()` | [Tables](../sorting-and-searching.md#sorting) |
 | `Toggleable()`, `Hidden()` | [Tables](../overview.md#columns-people-can-hide) |

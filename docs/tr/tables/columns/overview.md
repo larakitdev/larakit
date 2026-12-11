@@ -113,14 +113,44 @@ döndürebilir: metin, bir sayı, bir `bool` ya da `None` değerinin değer yok 
 sorgusu, fonksiyonların okuduğu ilişkileri yükler; yukarıda `.with(Post::user)` bunu yapar.
 <!-- /rust -->
 
-<!-- rust -->
 ## Modelden yapılan sütunlar
 
+<!-- go -->
+`TextColumn`, `IconColumn`, `ImageColumn` ve `ColorColumn` yalnızca anahtarı alır; böylece her sütun bir kez
+adlandırılır. Etiket anahtardan yapılır: `published_at` "Published at", `user.name` ise "User name" olarak görünür.
+<!-- /go -->
+<!-- rust -->
 `TextColumn::make`, `IconColumn::make`, `ImageColumn::make` ve `ColorColumn::make`, modelin bir sütunundan bir tablo
 sütunu yapar; böylece her sütun bir kez adlandırılır. Anahtar sütunun adıdır, etiket bu addan yapılır (`published_at`
 "Published at" olarak görünür) ve değer kayıttan okunur. `sortable()` ve `searchable()` argüman almaz, çünkü sütun neye
 göre sıralayıp arayacağını zaten bilir.
 <!-- /rust -->
+
+```go
+// admin/posts.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Posts, blogun yazılarının ekranıdır, /admin/posts adresinde.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").
+		Columns(
+			larakit.ImageColumn("cover").Size(48),
+			larakit.TextColumn("title").Sortable().Searchable(),
+			larakit.TextColumn("status").Badge().
+				Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.IconColumn("featured").Center(),
+			larakit.TextColumn("published_at").Label("Published").Since().Sortable(),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.Text("views", "Views").Number(0),
+		)
+}
+```
 
 ```rust
 // src/admin/posts.rs
@@ -145,6 +175,15 @@ pub fn resource() -> Resource<Post> {
     ])
 }
 ```
+
+<!-- go -->
+`.Label()` anahtardan yapılan etiketin yerine geçer, `.Badge()` ise bir metin sütununu [badge](badge.md) olarak
+gösterir. Bu sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Aşağıdaki sütunlarla aynı türdendirler, bu yüzden
+tek bir liste ikisini de tutar; yukarıdaki views sütunu bunu gösterir. Panel denetimi, `bool` ya da `*bool` olmayan bir
+alandaki `IconColumn` sütununu reddeder.
+
+Etiket sütunun `Text` alanındadır. 0.6.0 öncesinde bu alanın adı `Label` idi.
+<!-- /go -->
 
 <!-- rust -->
 `.label()` addan yapılan etiketin yerine geçer, `.badge()` ise bir metin sütununu [badge](badge.md) olarak gösterir. Bu
@@ -197,6 +236,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 - modelde olmayan bir anahtar,
 - alanı uymayan düzenlenebilir bir sütun ya da `UpdateCell` olmadan ilişkili bir sütun,
 - sayı tutmayan bir sütunun toplamı ya da ortalaması,
+- `bool` olmayan bir alandaki `IconColumn` ya da metin olmayan bir sütundaki `.Badge()`,
 <!-- /go -->
 - üç büyük harf olmayan bir para birimi ya da 20'den fazla ondalık,
 - 1000 pikselden büyük bir boyut,
@@ -215,6 +255,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 <!-- go -->
 | Metot | Bölüm |
 | --- | --- |
+| `TextColumn`, `IconColumn`, `ImageColumn`, `ColorColumn`, `Label`, `Badge` | [Modelden yapılan sütunlar](#modelden-yaplan-stunlar) |
 | `Text`, `Badge`, `Bool`, `Image`, `Color`, `Custom` | [Sütun türleri](#stun-trleri) |
 | `Sortable()`, `Searchable()` | [Tablolar](../sorting-and-searching.md#sralama) |
 | `Toggleable()`, `Hidden()` | [Tablolar](../overview.md#gizlenebilen-stunlar) |

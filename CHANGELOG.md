@@ -28,6 +28,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   values no single column holds. The compiler checks that a column belongs to the resource's model and that an
   `IconColumn` shows a `bool`. Resources and list widgets take them; the current `text`, `badge`, `boolean`, `image`
   and `color` keep working, and `.into()` puts both kinds in one list.
+- Go: table columns named by their key, with a label made from it (#32): `larakit.TextColumn("title")`,
+  `IconColumn("featured")`, `ImageColumn("cover")` and `ColorColumn("tint")`. `published_at` is labelled
+  "Published at" and `user.name` "User name"; `.Label(...)` replaces it, and `.Badge()` shows a text column as a
+  badge. The panel check refuses an `IconColumn` on a field that isn't a `bool` or `*bool`, and `.Badge()` on a column
+  that isn't text. They are the same `Column` as `Text`, `Badge`, `Bool`, `Image` and `Color`, which keep working.
 - Rust: `searchable(column)` and `larakit::contains` take a column of `Option<String>` too, not only `String`.
 - A resource's own pages, list, create, edit and view, drawn by your component with data from the server (#24):
   Go `Resource.Pages(larakit.ListPage[T](component), CreatePage, EditPage, ViewPage)`, Rust
@@ -57,7 +62,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   `make widget` writes Go `admin/widgets/<name>.go` in package `widgets`, Rust `src/admin/widgets/<name>.rs`, where
   they were one file in `admin/` or `src/admin/` before. Pages and widgets made before keep working, registered by
   hand.
-
+- Go: a column's label is in the field `Column.Text` (still `"label"` in JSON), so that `Column.Label(...)` can set
+  it (#32). Code that read or set the `Column.Label` field uses `Text` now; columns made with `Text`, `Badge` and the
+  other functions need no change.
 - `npx larakit make resource` writes a resource in a folder of its own (#24): Go `admin/resources/<name>/resource.go`
   and `table.go`, a package named as the folder (`BlogPost` is `blogpost`); Rust `src/admin/resources/<name>/mod.rs`
   and `table.rs`. The panel finds it there (#22). A
