@@ -1,7 +1,8 @@
 /* Larakit's look: its tokens (protocol/theme.json) as CSS variables and its component classes, which the app's
    Tailwind compiles (add `@source "../../node_modules/@larakit/react";` next to the import). The variables are named
    --lk-* and live on :root, so the panel's theme can set them; every class and base style is scoped to .larakit, so
-   nothing here touches the rest of the application. Dark mode: data-lk-mode="dark" on <html>, which the panel sets. */
+   nothing here touches the rest of the application. Dark mode: data-lk-mode="dark" on <html>, which the panel sets;
+   before it does, data-lk-theme on the panel's root element. */
 
 @layer base {
   :root {
@@ -40,7 +41,9 @@
     --lk-space: 1;
     color-scheme: light;
   }
-  :root[data-lk-mode="dark"] {
+  /* Until the panel's script sets data-lk-mode, a page the server drew follows the mode on the panel's root element
+     (data-lk-theme, the theme's or the visitor's choice), or the system's when it has none. */
+  :root[data-lk-mode="dark"], :root:not([data-lk-mode]):has(.larakit[data-lk-theme="dark"]) {
     --lk-bg: #111214;
     --lk-surface: #181a1d;
     --lk-surface-2: #202328;
@@ -61,6 +64,30 @@
     --lk-chart-3: #a78bfa;
     --lk-chart-4: #fbbf24;
     color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-lk-mode]):has(.larakit:not([data-lk-theme="light"])) {
+      --lk-bg: #111214;
+      --lk-surface: #181a1d;
+      --lk-surface-2: #202328;
+      --lk-text: #ededef;
+      --lk-muted: #969aa3;
+      --lk-border: #26292f;
+      --lk-primary: #22b573;
+      --lk-on-primary: #042216;
+      --lk-accent: #142921;
+      --lk-on-accent: #6ee7b7;
+      --lk-info: #3b82f6;
+      --lk-success: #22c55e;
+      --lk-warning: #f59e0b;
+      --lk-danger: #f87171;
+      --lk-shadow: 0 1px 2px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.03);
+      --lk-chart: #2bc480;
+      --lk-chart-2: #38bdf8;
+      --lk-chart-3: #a78bfa;
+      --lk-chart-4: #fbbf24;
+      color-scheme: dark;
+    }
   }
   :root[data-lk-preset]:not([data-lk-preset="ink"]) { --lk-chart: var(--lk-primary); }
   :root[data-lk-preset="petrol"] { --lk-bg: #f8fafa; --lk-primary: #0f766e; --lk-on-primary: #fff; --lk-accent: #ccfbf1; --lk-on-accent: #134e4a; }

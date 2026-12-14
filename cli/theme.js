@@ -80,7 +80,11 @@ export function publishTheme(cwd, preset = 'ink', { out, force } = {}) {
   }
   mkdirSync(dirname(dest), { recursive: true });
 
-  const formatVars = (map) => Object.entries(map).map(([k, v]) => `  --lk-${k}: ${v};`).join('\n');
+  const formatVars = (map, indent = '  ') => Object.entries(map).map(([k, v]) => `${indent}--lk-${k}: ${v};`).join('\n');
+  const darkVars = (indent) => `${formatVars(base.dark, indent)}
+${indent}--lk-info: #3b82f6;
+${indent}--lk-success: #22c55e;
+${indent}--lk-warning: #f59e0b;`;
   const css = `/* Larakit Panel Custom Theme (seeded from "${name}")
  * All Larakit styles live in @layer base and @layer components,
  * so any rules here override cleanly without !important.
@@ -106,11 +110,16 @@ ${formatVars(base.light)}
   --lk-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-:root[data-lk-mode="dark"] {
-${formatVars(base.dark)}
-  --lk-info: #3b82f6;
-  --lk-success: #22c55e;
-  --lk-warning: #f59e0b;
+/* Until the panel's script sets data-lk-mode, a page the server drew follows the mode on the panel's root element
+   (data-lk-theme), or the system's when it has none. */
+:root[data-lk-mode="dark"], :root:not([data-lk-mode]):has(.larakit[data-lk-theme="dark"]) {
+${darkVars('  ')}
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-lk-mode]):has(.larakit:not([data-lk-theme="light"])) {
+${darkVars('    ')}
+  }
 }
 
 /* Optional: override specific components via stable [data-lk] & [data-variant] hooks.

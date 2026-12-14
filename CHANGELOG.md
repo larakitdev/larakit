@@ -6,6 +6,14 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Added
 
+- The visitor's choice of light or dark is kept by the server (#55), so a page drawn with Inertia SSR is in it from
+  the start instead of light until the scripts run. `POST {p}/mode` keeps it in an encrypted `larakit_mode` cookie,
+  one for the whole application, and `/api/panel`, the `larakit` prop and the sign-in pages send it as `mode`. A
+  choice the browser kept before is sent to the server once. A theme's fixed `light` or `dark` still wins. Until the
+  scripts run, `theme.css` follows the mode on the panel's root element (`data-lk-theme`), or the system's.
+  `npx larakit theme publish` writes those selectors too: a theme file published before has only the dark tokens for
+  after the scripts run, so publish it again or copy them.
+
 - A resource that edits but never creates: Go `Resource.Creatable(false)`, Rust `Resource::creatable(false)`. Its
   table has no New button (`canCreate` is false for everyone), the Roles screen lists no `{screen}.create`, and the
   create page, saving a new record and the import answer 404, as an unknown address of the panel does. Editing works

@@ -205,6 +205,9 @@ test('theme list and theme publish generate editable CSS themes', () => {
   const css = readFileSync(join(app, 'resources/css/larakit-theme.css'), 'utf8');
   assert.match(css, /--lk-primary: #1d4ed8/);
   assert.match(css, /:root\[data-lk-mode="dark"\]/);
+  // A page the server drew is dark before the scripts run, as the panel's root element or the system says.
+  assert.match(css, /:root:not\(\[data-lk-mode\]\):has\(\.larakit\[data-lk-theme="dark"\]\) \{/);
+  assert.match(css, /@media \(prefers-color-scheme: dark\) \{\n  :root:not\(\[data-lk-mode\]\):has\(\.larakit:not\(\[data-lk-theme="light"\]\)\) \{\n    --lk-bg: /);
 
   const conflict = run(app, 'publish', 'forest');
   assert.equal(conflict.code, 2);

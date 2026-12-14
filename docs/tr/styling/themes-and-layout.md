@@ -106,7 +106,11 @@ Bir [plugin](../plugins/using.md) kendi preset'lerini getirebilir. Birini plugin
 ### Karanlık mod
 
 `system` modunda panel ziyaretçinin bilgisayarını izler; ziyaretçi de kullanıcı menüsünden (panelde kullanıcı menüsü
-yoksa üst çubuktaki bir butonla) aydınlık, karanlık ya da sistem seçebilir. Tarayıcı bu seçimi hatırlar.
+yoksa üst çubuktaki bir butonla) aydınlık, karanlık ya da sistem seçebilir. Sunucu bu seçimi bir yıl boyunca
+`larakit_mode` çerezinde tutar. Aydınlık ya da karanlık bir panelin değil ziyaretçinin tercihi olduğundan, bütün
+uygulama için tek bir çerezdir. Böylece sunucuda çizilen bir sayfa (bkz.
+[Sunucu tarafında render](../deployment/overview.md#sunucu-tarafnda-render)) en baştan ziyaretçinin modundadır,
+giriş sayfası da öyle.
 
 `light` ya da `dark` modu herkes için sabitler ve seçenek menüden kalkar.
 
@@ -211,7 +215,10 @@ temasından sonra import eder:
 ```
 
 Dosya her token'ı `--lk-` ve token'ın adından oluşan bir CSS değişkeni olarak; aydınlık mod için `:root` içinde,
-karanlık mod için `:root[data-lk-mode="dark"]` içinde tanımlar:
+karanlık mod için `:root[data-lk-mode="dark"]` içinde tanımlar. Karanlık token'lar iki kez daha yer alır: panelin kök
+öğesinin adlandırdığı mod (`data-lk-theme`) için ve karanlık moddaki bir sistem için. Bunlar yalnızca panelin script'i
+`data-lk-mode`'u ayarlayana kadar geçerlidir; böylece sunucunun çizdiği bir sayfa bir anlığına aydınlık görünmez. Üçünü
+birlikte değiştirin:
 
 ```css
 :root {
@@ -219,8 +226,14 @@ karanlık mod için `:root[data-lk-mode="dark"]` içinde tanımlar:
   --lk-radius: 0.5rem;
 }
 
-:root[data-lk-mode="dark"] {
+:root[data-lk-mode="dark"], :root:not([data-lk-mode]):has(.larakit[data-lk-theme="dark"]) {
   --lk-primary: #38bdf8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-lk-mode]):has(.larakit:not([data-lk-theme="light"])) {
+    --lk-primary: #38bdf8;
+  }
 }
 ```
 

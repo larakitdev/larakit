@@ -70,6 +70,39 @@ describe('on the server', () => {
     expect(html).toContain('/admin/api/orders/files/receipt?path=orders%2Fr.png&amp;record=7');
   });
 
+  // theme.css draws a page in the mode on the root element until the scripts set data-lk-mode on <html>.
+  const drawn = async (component: string, page: object) => {
+    const { renderToString } = await import('react-dom/server');
+    const { createInertiaApp } = await import('@inertiajs/react');
+    const pages = await import('./pages');
+    const own = component === 'larakit/Auth/Login' ? pages.Login : pages.ResourceIndex;
+    const { body: html } = await createInertiaApp({
+      page: { component, props: { errors: {}, ...page }, url: '/admin/orders', version: '1', flash: {} } as never,
+      render: renderToString,
+      resolve: () => own as never,
+      setup: ({ App, props }) => <App {...props} />,
+    });
+    return html.match(/class="larakit"[^>]*/)?.[0] ?? '';
+  };
+
+  it("draws the panel in the visitor's mode", async () => {
+    expect(await drawn('larakit/Resource/Index', { ...props, larakit: { ...props.larakit, mode: 'dark' } })).toContain('data-lk-theme="dark"');
+  });
+
+  it("draws the panel in the theme's own mode, whatever the visitor chose", async () => {
+    const larakit = { ...props.larakit, mode: 'dark', theme: { ...props.larakit.theme, mode: 'light' } };
+    expect(await drawn('larakit/Resource/Index', { ...props, larakit })).toContain('data-lk-theme="light"');
+  });
+
+  it('leaves the mode to the system when nobody chose one', async () => {
+    expect(await drawn('larakit/Resource/Index', props)).not.toContain('data-lk-theme');
+  });
+
+  it("draws the sign-in page in the visitor's mode", async () => {
+    const auth = { name: 'Shop', theme: props.larakit.theme, login: '/admin/login', home: '/admin', reset: true, mode: 'dark' };
+    expect(await drawn('larakit/Auth/Login', { auth })).toContain('data-lk-theme="dark"');
+  });
+
   it("draws the application's components that load later, from the first page on", async () => {
     const { renderToString } = await import('react-dom/server');
     const { larakit, larakitReady, Part } = await import('./index');

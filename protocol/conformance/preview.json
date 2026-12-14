@@ -832,6 +832,44 @@
     }
   },
   {
+    "name": "preview: choosing light or dark is the visitor's own, not a change",
+    "method": "POST",
+    "path": "/mode",
+    "headers": {
+      "X-User": "2"
+    },
+    "body": {
+      "mode": "dark"
+    },
+    "status": 204,
+    "expect": {}
+  },
+  {
+    "name": "preview: and the panel says it",
+    "method": "GET",
+    "path": "/api/panel",
+    "headers": {
+      "X-User": "2"
+    },
+    "status": 200,
+    "expect": {
+      "mode": "dark"
+    }
+  },
+  {
+    "name": "preview: the visitor follows the system again",
+    "method": "POST",
+    "path": "/mode",
+    "headers": {
+      "X-User": "2"
+    },
+    "body": {
+      "mode": "system"
+    },
+    "status": 204,
+    "expect": {}
+  },
+  {
     "name": "preview: end",
     "method": "DELETE",
     "path": "/preview",

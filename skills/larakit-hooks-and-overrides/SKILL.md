@@ -70,7 +70,7 @@ npx larakit theme publish ink   # writes resources/css/larakit-theme.css and imp
 ```
 
 - **8 built-in presets:** `ink` (default), `petrol`, `cobalt`, `savanna`, `ocean`, `forest`, `mono`, `contrast`.
-- **3 modes:** `system` (default), `light`, `dark`.
+- **3 modes:** `system` (default), `light`, `dark`. With `system`, the visitor's choice is kept by the server: `POST {path}/mode` `{"mode": "light"|"dark"|"system"}` (+ CSRF, 204, 422 otherwise; allowed during a role preview) sets or removes the encrypted `larakit_mode` cookie, one for the whole app. `/api/panel`, the `larakit` prop and the sign-in pages' `auth` prop then carry `mode: "light"|"dark"` (left out for the system), so Inertia SSR draws the page in it. A fixed theme mode wins. The kit puts the drawn mode on the root `.larakit` as `data-lk-theme`; `theme.css` and a published theme use it (or `prefers-color-scheme`) until the script sets `data-lk-mode` on `<html>`. A theme file published before 0.6.0 lacks those dark selectors: publish it again.
 - **33 CSS tokens (`--lk-<token>`):**
   - Surfaces & Text: `bg`, `surface`, `surface-2`, `text`, `muted`, `border`, `ring`, `shadow`
   - Brand & Semantics: `primary`, `on-primary`, `accent`, `on-accent`, `info`, `success`, `warning`, `danger`

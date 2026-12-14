@@ -1,9 +1,17 @@
 import { useEffect } from 'react';
 import { useBrowserState } from './hooks';
-import type { Theme } from './api';
+import { setMode, type Theme } from './api';
 
+type Mode = 'light' | 'dark';
+type Choice = Mode | 'system';
+
+const isMode = (value: unknown): value is Mode => value === 'light' || value === 'dark';
+// Where the browser kept the visitor's choice before the server kept it in a cookie.
 const key = 'larakit:mode';
-const saved = () => { try { return typeof localStorage === 'undefined' ? null : localStorage.getItem(key); } catch { return null; } };
+const saved = (): Mode | undefined => {
+  try { const value = typeof localStorage === 'undefined' ? null : localStorage.getItem(key); return isMode(value) ? value : undefined; } catch { return undefined; }
+};
+const forget = () => { try { localStorage.removeItem(key); } catch { /* private window */ } };
 // Asked when the page draws, not when the module loads: a server that draws the page first has no matchMedia.
 const system = () => (typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-color-scheme: dark)'));
 
@@ -20,9 +28,16 @@ function readable(color: string): string | undefined {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
 }
 
-/** Applies the panel's theme and lets the visitor switch light and dark. */
-export function useTheme(theme?: Theme): ['light' | 'dark', (choice: 'light' | 'dark' | 'system') => void, 'light' | 'dark' | 'system'] {
-  const [choice, setChoice] = useBrowserState<string | null>(null, saved);
+/** The mode the theme or the visitor asks for, or none when the system decides. A theme's own light or dark wins. */
+export const wantedMode = (theme: Theme | undefined, choice: Choice | undefined): Mode | undefined =>
+  theme && theme.mode !== 'system' ? theme.mode : isMode(choice) ? choice : undefined;
+
+/**
+ * Applies the panel's theme and lets the visitor switch light and dark. `chosen` is the visitor's choice as the
+ * server knows it, so the page the server draws is already in it.
+ */
+export function useTheme(theme?: Theme, chosen?: Mode): [Mode, (choice: Choice) => void, Choice] {
+  const [choice, setChoice] = useBrowserState<Choice>(chosen ?? 'system', () => chosen ?? saved() ?? 'system');
   const [dark, setDark] = useBrowserState(false, () => system()?.matches ?? false);
   useEffect(() => {
     const query = system();
@@ -31,8 +46,7 @@ export function useTheme(theme?: Theme): ['light' | 'dark', (choice: 'light' | '
     query.addEventListener('change', change);
     return () => query.removeEventListener('change', change);
   }, []);
-  const wanted = theme && theme.mode !== 'system' ? theme.mode : choice;
-  const mode = wanted === 'light' || wanted === 'dark' ? wanted : dark ? 'dark' : 'light';
+  const mode = wantedMode(theme, choice) ?? (dark ? 'dark' : 'light');
   useEffect(() => {
     const el = document.documentElement;
     el.dataset.lkMode = mode;
@@ -51,7 +65,18 @@ export function useTheme(theme?: Theme): ['light' | 'dark', (choice: 'light' | '
     }
   }, [theme, mode]);
   return [mode, (next) => {
-    try { localStorage.setItem(key, next); } catch { /* private window */ }
+    forget();
     setChoice(next);
-  }, choice === 'light' || choice === 'dark' ? choice : 'system'];
+    void setMode(next);
+  }, choice];
+}
+
+/** A choice the browser kept before the server did goes to the server once, unless the server has one already. */
+export function useSavedChoice(chosen: Mode | undefined) {
+  useEffect(() => {
+    const old = saved();
+    forget();
+    if (old && !chosen) void setMode(old);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the panel first draws in the browser
+  }, []);
 }

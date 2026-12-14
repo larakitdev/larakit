@@ -9,7 +9,7 @@ import { I18nProvider, setI18n, t, useT } from './kit/i18n';
 import { complain, Notices, say } from './kit/notice';
 import { Shell } from './kit/shell';
 import { missingPlugins } from './plugins';
-import { useTheme } from './kit/theme';
+import { useSavedChoice, useTheme, wantedMode } from './kit/theme';
 
 /**
  * The panel around a page: the menu with its groups, badges and narrow form, the bar with the search, the bell,
@@ -23,7 +23,9 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
   setPanelPath(path);
   setI18n(panel.locale, panel.dir, panel.messages);
   setLoadingDelay(panel.layout?.loadingDelay);
-  const theme = useTheme(panel.theme as never);
+  const theme = useTheme(panel.theme as never, panel.mode);
+  const [, , choice] = theme;
+  useSavedChoice(panel.mode);
   const badges = useBadges(panel);
   const items = panel.menu.map((m) => ({
     name: m.name, label: m.label, href: m.href, current: m.name === current,
@@ -44,7 +46,7 @@ export function PanelLayout({ kit, current, title = '', children }: { kit: Larak
   return (
     <LarakitProvider value={kit}>
       <I18nProvider locale={panel.locale} dir={panel.dir} messages={panel.messages}>
-        <div className="larakit" dir={panel.dir} lang={panel.locale} onClickCapture={follow(path)}>
+        <div className="larakit" data-lk-theme={wantedMode(panel.theme as never, choice)} dir={panel.dir} lang={panel.locale} onClickCapture={follow(path)}>
           <Shell panel={shell} theme={theme} items={items} name={current ?? ''} onTenantChange={chooseTenant}>
             {panel.preview && <PreviewBar label={panel.preview.label} />}
             {children}
