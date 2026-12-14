@@ -110,6 +110,14 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   working; write Go `Pages(larakit.EditPage[T](component))` or Rust `.pages([ResourcePage::edit(component)])`
   instead, which also takes a loader.
 
+### Fixed
+
+- With the system in dark mode and the panel in light mode, badges were drawn in dark colors on a light page and
+  barely readable, and the menu, table rows and plain buttons showed dark hover backgrounds (#53). They used
+  Tailwind's `dark:` classes, which follow the system. Badges now take their tones from `theme.css`, and the
+  backgrounds mix `--lk-border`, so both follow the panel's mode. `theme.css` still leaves the application's own
+  `dark:` classes alone.
+
 ## 0.5.4 (2026-12-10)
 
 A security fix for the panel's forms, and a hook after sign-in. An application on 0.5.3 moves with

@@ -188,7 +188,7 @@ export function Table({ columns, rows, sort, sortBy, Cell: CellHere, Actions }: 
             </td></tr>
           )}
           {rows.map((row) => (
-            <tr key={row.id} data-id={row.id} className="hover:bg-black/2 dark:hover:bg-white/2">
+            <tr key={row.id} data-id={row.id} className="hover:bg-[color-mix(in_srgb,var(--lk-border)_20%,transparent)]">
               {columns.map((c) => (
                 <td key={c.key} data-key={c.partKey ?? c.key} className={'px-4 py-2.5 align-top ' + (c.look?.align === 'end' ? 'text-right ' : '') + (c.look?.noWrap ? 'whitespace-nowrap' : '')}>
                   <CellHere column={c} row={row} />

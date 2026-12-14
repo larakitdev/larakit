@@ -199,7 +199,7 @@ export function Nav({ items }: Own<NavProps>) {
           <ul className="space-y-0.5">
             {items.map((item) => (
               <li key={item.name}>
-                <Link href={item.href} aria-current={item.current ? 'page' : undefined} className={'block rounded-(--lk-radius) px-2 py-1.5 text-sm ' + (item.current ? 'bg-black/5 font-medium dark:bg-white/10' : 'text-(--lk-muted) hover:bg-black/5 dark:hover:bg-white/5')}>
+                <Link href={item.href} aria-current={item.current ? 'page' : undefined} className={'block rounded-(--lk-radius) px-2 py-1.5 text-sm ' + (item.current ? 'bg-[color-mix(in_srgb,var(--lk-border)_70%,transparent)] font-medium' : 'text-(--lk-muted) hover:bg-[color-mix(in_srgb,var(--lk-border)_42%,transparent)]')}>
                   {item.label}
                 </Link>
               </li>
