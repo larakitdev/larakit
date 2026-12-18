@@ -250,7 +250,7 @@ import (
 func LatestPosts() *larakit.Widget {
 	return larakit.List("latest", "Latest posts", 5, func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
 		return q.OrderByDesc("created_at")
-	}, larakit.Text("title", "Title"), larakit.Badge("status", "Status")).
+	}, larakit.TextColumn("title"), larakit.TextColumn("status").Badge()).
 		Screen("posts").Link("View all", "posts")
 }
 ```
@@ -260,7 +260,7 @@ func LatestPosts() *larakit.Widget {
 <!-- rust -->
 ```rust
 // src/admin/widgets/latest_posts.rs
-use larakit::{Widget, badge, list, text};
+use larakit::{TextColumn, Widget, list};
 
 use crate::models::Post;
 
@@ -268,8 +268,8 @@ use crate::models::Post;
 pub fn widget() -> Widget {
     let newest = || Post::query().order_by(Post::created_at.desc());
     let columns = [
-        text("title", "Title", |p: &Post| p.title.clone()),
-        badge("status", "Status", |p: &Post| p.status.clone()),
+        TextColumn::make(Post::title),
+        TextColumn::make(Post::status).badge(),
     ];
     list("latest", "Latest posts", 5, newest, columns)
         .screen("posts")

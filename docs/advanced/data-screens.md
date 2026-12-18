@@ -46,10 +46,10 @@ func Logs() *larakit.DataScreen[LogFile] {
 		Group("System").
 		Key(func(f *LogFile) string { return f.Name }).
 		Columns(
-			larakit.Text("name", "File").Sortable().Searchable().Copyable(),
-			larakit.Text("size", "Size").Number(0).Suffix(" bytes").End().Sortable().
+			larakit.TextColumn("name").Label("File").Sortable().Searchable().Copyable(),
+			larakit.TextColumn("size").Number(0).Suffix(" bytes").End().Sortable().
 				Summarize(larakit.Sum().Label("Total").Number(0).Suffix(" bytes")),
-			larakit.Text("modified", "Changed").Since().Sortable(),
+			larakit.TextColumn("modified").Label("Changed").Since().Sortable(),
 		).
 		DefaultSort("-modified").
 		Tabs(
@@ -202,9 +202,9 @@ column keys are its keys, and a dot follows a nested object:
 ```go fragment
 larakit.Data[map[string]any]("jobs", "Jobs", loadJobs).
 	Columns(
-		larakit.Text("queue", "Queue").Sortable().Searchable(),
-		larakit.Text("status", "Status").Searchable(),
-		larakit.Text("worker.host", "Host"),
+		larakit.TextColumn("queue").Sortable().Searchable(),
+		larakit.TextColumn("status").Searchable(),
+		larakit.TextColumn("worker.host").Label("Host"),
 	)
 ```
 <!-- /go -->

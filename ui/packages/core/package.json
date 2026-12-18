@@ -1,6 +1,6 @@
 {
   "name": "@larakit/core",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Larakit's framework-free part: protocol types, list state, formatting and form rules.",
   "type": "module",
   "exports": {

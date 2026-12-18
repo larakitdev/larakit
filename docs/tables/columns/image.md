@@ -9,11 +9,11 @@ A picture is 40 pixels high. A size sets another height, up to 1000 pixels, and 
 suits avatars.
 
 ```go fragment
-larakit.Image("photo", "Photo").Size(64).Round()
+larakit.ImageColumn("photo").Size(64).Round()
 ```
 
 ```rust fragment
-image("photo", "Photo", |p: &Product| p.photo.clone()).size(64).round()
+ImageColumn::make(Product::photo).size(64).round()
 ```
 
 The value is the picture's address. For files uploaded with a form, see [File uploads](../../forms/file-uploads.md).

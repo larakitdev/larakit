@@ -273,6 +273,16 @@ function restore(saved) {
   }
 }
 
+/**
+ * The lines of larakit:doctor's output that say something is wrong with a plugin. The output reaches the CLI through a
+ * pipe, so it has no ◆/▲/■ markers: the one line about plugins that says all is well is left out by its words.
+ */
+export function pluginNotes(out) {
+  return out.split('\n')
+    .map((l) => l.replace(/\x1b\[[0-9;]*m/g, '').replace(/^\s*[◆◇▲■●]\s*/, '').trim())
+    .filter((l) => /\bplugin\b/i.test(l) && !/^The ui of the (\d+ )?plugins? is copied and imported\.$/.test(l));
+}
+
 export async function doctor(view, dir, lang, packageProblems = 0) {
   const [program, args] = lang === 'go' ? ['go', ['run', '.', 'larakit:doctor']] : ['cargo', ['run', '--quiet', '--', 'larakit:doctor']];
   let out;
@@ -281,7 +291,7 @@ export async function doctor(view, dir, lang, packageProblems = 0) {
   } catch (error) {
     out = error.output ?? error.message;
   }
-  const plugin = out.split('\n').filter((l) => /\bplugin\b/i.test(l)).map((l) => l.replace(/\x1b\[[0-9;]*m/g, '').trim());
+  const plugin = pluginNotes(out);
   const summary = out.replace(/\x1b\[[0-9;]*m/g, '').match(/^\s*(No problems[^\n]*|\d+ problems?, [^\n]*)$/m)?.[1] ?? 'no answer';
   if (packageProblems) view.warn('Doctor', `${packageProblems} with the packages, in the list below`);
   else if (/^No problems/.test(summary)) view.done('Doctor', summary.replace(/\.$/, '').toLowerCase());

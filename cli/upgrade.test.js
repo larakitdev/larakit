@@ -117,6 +117,9 @@ test('versions: steps between them, and what the app uses', () => {
   assert.equal(compareVersions('v0.5.0', '0.5.0'), 0);
   assert.equal(stepsBetween('0.4.5', '0.5.0').length, 1);
   assert.equal(stepsBetween('0.5.0', '0.5.0').length, 0);
+  assert.equal(stepsBetween('0.4.5', '0.6.2').length, 2);
+  assert.equal(stepsBetween('0.5.5', '0.6.2').length, 1);
+  assert.equal(stepsBetween('0.6.0', '0.6.2').length, 0);
   assert.throws(() => stepsBetween('0.3.0', '0.5.0'), /older than this upgrade knows/);
   assert.deepEqual(currentVersions(goApp(), 'go'), { server: '0.4.5', npm: undefined, local: false });
   const rs = app({ 'Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.4"\n', 'package.json': '{"dependencies":{"@larakit/react":"^0.4.5"}}' });
@@ -140,6 +143,8 @@ test('Go: sign-in, CSP, favicon, stylesheets and plugin files', () => {
   assert.match(staged(p, 'resources/css/larakit-theme.css'), /--lk-bg/);
   assert.match(staged(p, 'resources/css/app.css'), /@import '@larakit\/react\/theme\.css';\n@import '\.\/larakit-theme\.css';\n/);
   assert.match(todo(p), /public\/css\/panel\.css:0 Copied to resources\/css\/larakit-theme\.css/);
+  // That theme has no dark colors, so 0.6's step has nothing to say about it.
+  assert.doesNotMatch(todo(p), /A theme published before 0\.6/);
   // The plugin's Files and its assets embed go; its manifest gets a ui folder, copied into the app.
   const themes = staged(p, 'themes/plugin.go');
   assert.doesNotMatch(themes, /io\/fs|assets|Files|fs\.Sub|panic/);
@@ -162,7 +167,7 @@ test('Go: sign-in, CSP, favicon, stylesheets and plugin files', () => {
   assert.match(shown, /admin\/admin\.go:18 Favicon "\/icon\.svg" {2}→ {2}<link rel="icon"> in resources\/views\/app\.html/);
   assert.match(shown, /admin\/admin\.go:\d+ panelui\.Plugin\(\) {2}→ {2}Parts: "section": "parts\/Section"/);
   // And the frontend: the packages and pages.
-  assert.match(staged(p, 'package.json'), /"@larakit\/react": "\^0\.6\.1"/);
+  assert.match(staged(p, 'package.json'), /"@larakit\/react": "\^0\.6\.2"/);
   assert.equal(staged(p, 'resources/js/pages/larakit/Dashboard.tsx'), "export { Dashboard as default } from '@larakit/react/pages';\n");
 });
 
@@ -203,7 +208,7 @@ test('Go: an app without a frontend gets one, and the Inertia middleware', () =>
   });
   const p = plan(dir, 'go');
   assert.equal(p.front.scaffold, true);
-  assert.match(staged(p, 'package.json'), /"@larakit\/core": "\^0\.6\.1"[\s\S]*"laravel-vite-plugin"/);
+  assert.match(staged(p, 'package.json'), /"@larakit\/core": "\^0\.6\.2"[\s\S]*"laravel-vite-plugin"/);
   assert.match(staged(p, 'vite.config.ts'), /refresh: \["app\/views\/\*\*"\]/);
   assert.match(staged(p, 'app/views/app.html'), /<link rel="icon" href="\/i\.svg">\n {8}\{\{viteReactRefresh\}\}/);
   assert.match(staged(p, 'resources/js/app.tsx'), /larakit\(\{ components/);
@@ -285,6 +290,83 @@ test('Rust: a chain on one line, and leftovers', () => {
   assert.match(todo(p), /panel-ui\/larakit\.json:1 Take the panel-ui plugin out of the panel/);
 });
 
+// An app of Larakit 0.5.
+const go05 = (files) => app({ ...frontend, 'go.mod': goMod.replace('v0.4.5', 'v0.5.5'), ...files });
+const theme05 = '/* Larakit Panel Custom Theme (seeded from "ink")\n */\n\n:root {\n  --lk-bg: #fff;\n}\n\n:root[data-lk-mode="dark"] {\n  --lk-bg: #111;\n  --lk-brand: #f0f;\n}\n\n/* Optional */\n';
+
+test('0.5 → 0.6, Go: empty labels, spread options, label fields and never creating', () => {
+  const dir = go05({
+    'admin/posts.go': `package admin
+
+import (
+\tlarakit "github.com/larakitdev/larakit-go"
+
+\t"shop/models"
+)
+
+func form() []larakit.Field {
+\treturn []larakit.Field{
+\t\tlarakit.Repeater("items", "", larakit.TextInput("name", "Name")),
+\t\tlarakit.SelectFrom[models.User]("user_id", "", "name", nil),
+\t\tlarakit.SelectMany[models.Tag]("tags", "", "name", nil).Label("Tags"),
+\t\tlarakit.SelectSearch("city", "City", nil, nil),
+\t\tlarakit.Select("country", "Country", models.Countries...),
+\t\tlarakit.Radio("size", "Size", "s", "m"),
+\t\tlarakit.Field{Key: "x", Label: "X", Type: "text"},
+\t}
+}
+
+func columns(c larakit.Column) larakit.Column {
+\tc.Label = "Name"
+\treturn larakit.Column{Key: "name", Label: "Name"}
+}
+
+func resource() *larakit.Resource[models.Post] {
+\treturn larakit.NewResource[models.Post]().AllowCreate(func(ctx context.Context) bool { return false })
+}
+`,
+    'resources/css/larakit-theme.css': theme05,
+  });
+  const p = plan(dir, 'go', '0.5.5');
+  const posts = staged(p, 'admin/posts.go');
+  assert.match(posts, /larakit\.Repeater\("items", "", larakit\.TextInput\("name", "Name"\)\)\.Label\(""\),/);
+  assert.match(posts, /larakit\.SelectFrom\[models\.User\]\("user_id", "", "name", nil\)\.Label\(""\),/);
+  assert.match(posts, /larakit\.SelectMany\[models\.Tag\]\("tags", "", "name", nil\)\.Label\("Tags"\),/);
+  assert.match(posts, /larakit\.SelectSearch\("city", "City", nil, nil\),/);
+  assert.match(posts, /larakit\.Field\{Key: "x", Text: "X", Type: "text"\}/);
+  assert.match(posts, /return larakit\.Column\{Key: "name", Text: "Name"\}/);
+  assert.match(posts, /larakit\.Select\("country", "Country", models\.Countries\.\.\.\),/);
+  const list = todo(p);
+  assert.match(list, /admin\/posts\.go:15 larakit\.Select\("country", "Country", models\.Countries\.\.\.\) no longer compiles.*larakit\.Select\("country"\)\.Label\("Country"\)\.Choices\(\.\.\.\)/);
+  assert.doesNotMatch(list, /Radio/);
+  assert.match(list, /admin\/posts\.go:22 If this sets the label of a Column, Field or Entry, write \.Text/);
+  assert.match(list, /admin\/posts\.go:27 AllowCreate returning false keeps working\. Write \.Creatable\(false\)/);
+  const shown = p.project.shown.map((s) => `${s.file}:${s.line} ${s.text}`).join('\n');
+  assert.match(shown, /admin\/posts\.go:11 larakit\.Repeater\("items", "", …\) {2}→ {2}…\.Label\(""\)/);
+  assert.match(shown, /admin\/posts\.go:17 larakit\.Field\{Label: …\} {2}→ {2}larakit\.Field\{Text: …\}/);
+  // The published theme's dark colors, the app's own, also follow the panel's mode before the script runs.
+  const theme = staged(p, 'resources/css/larakit-theme.css');
+  assert.match(theme, /:root\[data-lk-mode="dark"\], :root:not\(\[data-lk-mode\]\):has\(\.larakit\[data-lk-theme="dark"\]\) \{\n {2}--lk-bg: #111;\n {2}--lk-brand: #f0f;\n\}\n/);
+  assert.match(theme, /@media \(prefers-color-scheme: dark\) \{\n {2}:root:not\(\[data-lk-mode\]\):has\(\.larakit:not\(\[data-lk-theme="light"\]\)\) \{\n {4}--lk-bg: #111;\n {4}--lk-brand: #f0f;\n {2}\}\n\}\n\n\/\* Optional \*\/\n$/);
+  assert.match(shown, /resources\/css\/larakit-theme\.css:8 dark colors/);
+  // Upgrading again changes the theme no more.
+  assert.equal(plan(dir, 'go', '0.6.0').project.staged.get('resources/css/larakit-theme.css'), undefined);
+});
+
+test('0.5 → 0.6, Rust: never creating, and a theme it cannot read', () => {
+  const p = plan(app({
+    ...frontend,
+    'Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nlarakit = "=0.5.5"\nlaravel-rust = "0.3"\n',
+    'src/admin.rs': 'pub fn posts() -> larakit::Resource<Post> {\n    larakit::Resource::new("posts")\n        .allow_create(|_request| false)\n        .allow_update(|_| false)\n}\n',
+    'resources/css/theme.css': theme05.replace('--lk-brand: #f0f;', '--lk-brand: #f0f;\n  & .x { color: red; }'),
+  }), 'rust', '0.5.5');
+  const list = todo(p);
+  assert.match(list, /src\/admin\.rs:3 \.allow_create\(\) answering false keeps working\. Write \.creatable\(false\)/);
+  assert.doesNotMatch(list, /allow_update/);
+  assert.match(list, /resources\/css\/theme\.css:8 A theme published before 0\.6/);
+  assert.equal(staged(p, 'resources/css/theme.css'), undefined);
+});
+
 test('copies: unchanged pages are replaced, changed ones get a .new beside them', () => {
   const page = (name) => `export { ${name} as default } from '@larakit/react/pages';\n`;
   const ui = app({ 'index.tsx': 'export default 2;\n', 'a.css': '.a{}\n', 'new.ts': 'export {};\n' });
@@ -328,11 +410,11 @@ test('--dry-run shows the changes and the list, and changes nothing', () => {
   const before = readFileSync(join(dir, 'admin/admin.go'), 'utf8');
   const r = cli(dir, ['upgrade', '--dry-run']);
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /Larakit 0\.4\.5 → 0\.6\.1 · Laravel Go · dry run/);
+  assert.match(r.out, /Larakit 0\.4\.5 → 0\.6\.2 · Laravel Go · dry run/);
   assert.match(r.out, /These code changes will be made:\n│ {2}admin\/admin\.go:16 +Login: "\/login" \/ Logout {2}→ {2}Auth: larakit\.AppAuth\("\/login"\)/);
   assert.match(r.out, /change {2}admin\/admin\.go/);
   assert.match(r.out, /delete {2}panel-ui\/ui\.go/);
-  assert.match(r.out, /go get github\.com\/larakitdev\/larakit-go@v0\.6\.1/);
+  assert.match(r.out, /go get github\.com\/larakitdev\/larakit-go@v0\.6\.2/);
   assert.match(r.out, /Do this yourself:/);
   assert.match(r.out, /Dry run: nothing changed\./);
   assert.equal(readFileSync(join(dir, 'admin/admin.go'), 'utf8'), before);

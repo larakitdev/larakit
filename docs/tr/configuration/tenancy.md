@@ -69,7 +69,7 @@ func Customers() *larakit.Resource[models.Customer] {
 		Query(func(ctx context.Context, q *model.Builder[models.Customer]) *model.Builder[models.Customer] {
 			return q.WhereEq("team_id", larakit.TenantID(ctx))
 		}).
-		Columns(larakit.Text("name", "Name"), larakit.Text("email", "Email")).
+		Columns(larakit.TextColumn("name"), larakit.TextColumn("email")).
 		Form(func(in models.CustomerInput, c *models.Customer) {
 			c.Name, c.Email, c.Country = in.Name, in.Email, in.Country
 		},
@@ -82,7 +82,7 @@ func Customers() *larakit.Resource[models.Customer] {
 
 ```rust
 // src/admin.rs
-use larakit::{Panel, Resource, Tenant, TextInput, text};
+use larakit::{Panel, Resource, Tenant, TextColumn, TextInput};
 use laravel::http::Request;
 use laravel::model::{create, update};
 
@@ -124,8 +124,8 @@ pub fn customers() -> Resource<Customer> {
         .icon("users")
         .query(|request, q| q.filter(Customer::team_id.eq(team_of(request))))
         .columns([
-            text("name", "Name", |c: &Customer| c.name.clone()),
-            text("email", "Email", |c: &Customer| c.email.clone()),
+            TextColumn::make(Customer::name),
+            TextColumn::make(Customer::email),
         ])
         .form_with_request(
             [

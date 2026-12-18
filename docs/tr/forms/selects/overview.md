@@ -32,9 +32,9 @@ import (
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").Icon("file").
 		Columns(
-			larakit.Text("title", "Title"),
-			larakit.Text("user.name", "Author"),
-			larakit.Text("category.name", "Category"),
+			larakit.TextColumn("title"),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.TextColumn("category.name").Label("Category"),
 		).
 		Form(fillPost,
 			larakit.TextInput("title").Required(),
@@ -73,7 +73,7 @@ func fillPost(in models.PostInput, p *models.Post) {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Choice, Resource, Select, SelectFrom, SelectMany, TextInput, text};
+use larakit::{Choice, Resource, Select, SelectFrom, SelectMany, TextColumn, TextInput};
 use laravel::model::{create, update};
 
 use crate::models::{Category, Post, PostInput, Tag, TagInput, User};
@@ -83,8 +83,8 @@ pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", || Post::query().with(Post::tags))
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("status", "Status", |p: &Post| p.status.clone()),
+            TextColumn::make(Post::title),
+            TextColumn::make(Post::status),
         ])
         .form(
             [
@@ -306,4 +306,5 @@ kayda yalnızca bakabilen biri, kaydın zaten sahip olduğu değerlerin etiketle
 
 Kendi listesi olan bir select her formda çalışır: bir ekranın formu, bir [ilişki yöneticisi](../../resources/relation-managers.md),
 bir [aksiyonun formu](../../actions/modals.md#aksiyon-iinde-bir-form) ve bir [sayfanın formu](../../configuration/page-forms.md).
-Sunucuya soran ve seçenek ekleyen select'ler yalnızca bir ekranın ve bir ilişki yöneticisinin formlarında çalışır.
+Sunucuya soran ve seçenek ekleyen select'ler yalnızca bir ekranın ve bir ilişki yöneticisinin formlarında ve oradaki bir
+[repeater](../fields/repeater.md#bir-satrdaki-selectler)'ın satırlarında çalışır.

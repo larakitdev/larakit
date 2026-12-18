@@ -2,6 +2,47 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.6.2 (2026-12-18)
+
+`npx larakit upgrade` moves a project from 0.5 to 0.6 with codemods, and a select in a repeater's row asks the server
+for its options.
+
+Thanks to @cMoney667 for the repeater row select of #65 in #68.
+
+### Added
+
+- `npx larakit upgrade` has a step from 0.5 to 0.6. In Go it adds `.Label("")` to `Repeater`, `RepeatableEntry`,
+  `SelectFrom`, `SelectMany` and `SelectSearch` called with `""` as their label, which 0.6 reads as a label made from
+  the key, and writes `Text` for `Label` in a `larakit.Column{...}`, `larakit.Field{...}` or `larakit.Entry{...}`. A
+  theme published before 0.6 gets 0.6's dark selectors, with its own colors, so a page drawn with Inertia SSR is dark
+  from the start. It lists, with the file and line, the options spread from a slice that no longer compile
+  (`larakit.Select("tags", "Tags", tags...)`), an `AllowCreate` (Go) or `.allow_create(...)` (Rust) that always
+  answers `false`, and assignments to `.Label`. Moving from 0.5 to 0.6 only raised the versions, and the build failed
+  on the first spread options.
+- `SelectFrom::keyed` and `SelectSearch::keyed` in Rust make a select that asks the server in the rows of a repeater.
+  `Field` of `@larakit/react` takes an optional `options`, the address where a select asks for its options. It is
+  `{api}/options` by default, and a repeater gives its rows `{options}/{repeater key}`.
+
+### Fixed
+
+- A select that asks the server in a repeater's row of a resource's form now gets its options, and can add one with
+  `Creating` (Go) or `.creating(...)` (Rust), at `options/{repeater}/{field}`, also under a relation manager. It
+  asked at `options/{field}`, which doesn't exist, so it stayed empty. Who may ask follows the repeater field, and
+  someone who only views a record sees the labels of the values in its rows. The view page also shows a repeater's
+  rows by their labels instead of raw `key: value` pairs.
+- Go checks a repeater's rows in the forms of actions and pages as Rust does: a select that asks the server, a select
+  that adds options and a hidden field in a row are refused when the panel starts. Both languages also refuse a
+  relationship select (`SelectMany`) in a row.
+- The doctor summary at the end of `npx larakit upgrade` and `plugin add` lists only what is wrong with a plugin. It
+  also showed "The ui of the plugin is copied and imported.", which says all is well, under the problems.
+
+### Docs
+
+- The README, the docs (in English and Turkish) and the resources skill write their columns in 0.6's form: Go
+  `larakit.TextColumn("title")` and Rust `TextColumn::make(Post::title)` or `TextColumn::computed(key, read)`, as their
+  form fields already did. The Columns page lists these first and says the constructors with the label written out
+  keep working.
+
 ## 0.6.1 (2026-12-18)
 
 Larakit moves to Laravel Go and Laravel Rust 0.4. Upgrade Laravel first (ask your agent to use Laravel's upgrade

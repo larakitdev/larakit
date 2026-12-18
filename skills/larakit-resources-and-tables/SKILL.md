@@ -71,17 +71,17 @@ A resource with a form creates by default (`Creatable(true)` / `.creatable(true)
 ### Column Constructors
 | Type | Go | Rust |
 |---|---|---|
-| Text | `larakit.Text("title", "Title")` | `text("title", "Title", \|p: &Post\| p.title.clone())` |
-| Badge | `larakit.Badge("status", "Status")` | `badge("status", "Status", \|p: &Post\| p.status.clone())` |
-| Boolean | `larakit.Bool("published", "Published")` | `boolean("published", "Published", \|p: &Post\| p.published)` |
-| Image | `larakit.Image("avatar", "Avatar")` | `image("avatar", "Avatar", \|p: &Post\| p.avatar.clone())` |
-| Color | `larakit.Color("hex", "Color")` | `color("hex", "Color", \|p: &Post\| p.hex.clone())` |
+| Text | `larakit.TextColumn("title")` | `TextColumn::make(Post::title)` |
+| Badge | `larakit.TextColumn("status").Badge()` | `TextColumn::make(Post::status).badge()` |
+| Boolean | `larakit.IconColumn("published")` | `IconColumn::make(Post::published)` |
+| Image | `larakit.ImageColumn("avatar")` | `ImageColumn::make(Post::avatar)` |
+| Color | `larakit.ColorColumn("hex").Label("Color")` | `ColorColumn::make(Post::hex).label("Color")` |
 | Plugin | `larakit.Custom("stars/stars", "rating", "Rating")` | `custom("stars/stars", "rating", "Rating", \|p: &Post\| p.rating)` |
 
-*(In Go, dotted relation keys like `"user.name"` automatically eager-load the `User` relation via `With(...)`.)*
+*(In Go, dotted relation keys like `"user.name"` automatically eager-load the `User` relation via `With(...)`. In Rust, a value no single column holds is `TextColumn::computed("user.name", |p: &Post| p.user.name.clone())`, sorted and searched only with `sortable_by` / `searchable_by`. The older constructors with the label written out, Go `larakit.Text("title", "Title")` and Rust `text("title", "Title", |p: &Post| p.title.clone())` with `badge`, `boolean`, `image`, `color`, keep working; Rust data screens, whose rows aren't a model, use them.)*
 
 ### Column Look & Modifiers
-- **Sort & Search:** `.Sortable()`, `.Searchable()` (Go); `.sortable(Post::title)`, `.searchable(Post::title)` or `.sortable_by(...)` / `.searchable_by(...)` (Rust).
+- **Sort & Search:** `.Sortable()`, `.Searchable()` (Go); `.sortable()`, `.searchable()` on a column made from the model, or `.sortable_by(...)` / `.searchable_by(...)` (Rust).
 - **Columns named once (Go):** `larakit.TextColumn("title")`, `IconColumn("featured")` (the field must be a `bool` or `*bool`; the panel check fails otherwise), `ImageColumn("cover")`, `ColorColumn("tint")` take only the key. The label is made from it (`published_at` is "Published at", `user.name` is "User name"), or is the app's text `labels.<key>` (`labels.published_at`, `labels.user.name`) in the visitor's language when there is one; `.Label("...")` replaces it and is never looked up and `.Badge()` turns a text column into a badge (only a text column; the panel check fails otherwise). They are plain `Column`s, so one `Columns(...)` list mixes them with `Text`, `Badge`... The label lives in the field `Column.Text` (`json:"label"`); it was `Column.Label` before 0.6.0.
 - **Columns made from the model (Rust):** `TextColumn::make(Post::title)`, `IconColumn::make(Post::featured)` (a `bool` or `Option<bool>`), `ImageColumn::make(Post::cover)`, `ColorColumn::make(Post::color)` take a model column. The key is the column name, the label is made from it (`user.name` is "User name"), or is the app's text `labels.<key>` in the visitor's language when there is one (`.label("...")` replaces it and is never looked up), `.badge()` turns a text column into a badge, and `.sortable()` / `.searchable()` take no argument. Only `String` and `Option<String>` columns can be searched; the panel check fails otherwise. `TextColumn::computed(key, read)` is for values no single column holds (sort and search with `sortable_by` / `searchable_by`). A `columns([...])` list holds one kind; end these with `.into()` to mix them with plain ones (`text`, `badge`...), e.g. `TextColumn::make(Post::title).searchable().into()`.
 - **Dates & Numbers:** `.Date()`, `.DateTime()` (`.date_time()` in Rust), `.Time()`, `.Since()`, `.Number(2)`, `.Money("EUR")`, `.Cents()`.
@@ -130,7 +130,7 @@ non-dotted key must be in `M::META.columns`). Duplicate summary kinds on one col
 
 ```go
 // Go
-larakit.Text("amount_cents", "Amount").Money("USD").Cents().
+larakit.TextColumn("amount_cents").Label("Amount").Money("USD").Cents().
 	Summarize(
 		larakit.Sum().Label("Total").Money("USD").Cents(),
 		larakit.Avg().Number(2),
@@ -142,7 +142,8 @@ larakit.Text("amount_cents", "Amount").Money("USD").Cents().
 // Rust
 use larakit::Summary;
 
-text("amount_cents", "Amount", |o: &Order| o.amount_cents)
+TextColumn::make(Order::amount_cents)
+    .label("Amount")
     .money("USD")
     .cents()
     .summarize([
@@ -167,7 +168,7 @@ posts.Columns(
 		larakit.Choice{Value: "published", Label: "Published"},
 	),
 	larakit.TextInputColumn("title", "Title"),
-	larakit.Text("priority", "Priority").EditableNumber(),
+	larakit.TextColumn("priority").EditableNumber(),
 ).
 	UpdateCell("status", func(ctx context.Context, p *models.Post, val any) error {
 		p.Status = fmt.Sprint(val)
@@ -181,12 +182,13 @@ posts.Columns(
 ```rust
 // Rust — each editable_* takes its async save callback
 posts.columns([
-    boolean("featured", "Featured", |p: &Post| p.featured)
+    IconColumn::make(Post::featured)
         .editable_toggle(|mut p: Post, val: bool| async move {
             update!(p { featured: val }).await?;
             Ok(p)
         }),
-    badge("status", "Status", |p: &Post| p.status.clone())
+    TextColumn::make(Post::status)
+        .badge()
         .editable_select(
             [Choice::new("draft", "Draft"), Choice::new("published", "Published")],
             |mut p: Post, val| async move {
@@ -196,12 +198,12 @@ posts.columns([
             },
         )
         .allow_edit(|_req, p| !p.locked),
-    text("title", "Title", |p: &Post| p.title.clone())
+    TextColumn::make(Post::title)
         .editable_text(|mut p: Post, val: String| async move {
             update!(p { title: val }).await?;
             Ok(p)
         }),
-    text("priority", "Priority", |p: &Post| p.priority)
+    TextColumn::make(Post::priority)
         .editable_number(|mut p: Post, val: f64| async move {
             update!(p { priority: val as i64 }).await?;
             Ok(p)
@@ -296,9 +298,9 @@ audit := larakit.Data("audit", "Audit Log", func(ctx context.Context) ([]AuditRo
 	return loadAuditRows(ctx)
 }).
 	Columns(
-		larakit.Text("id", "ID"),
-		larakit.Text("actor", "Actor").Sortable().Searchable(),
-		larakit.Badge("level", "Level").Colors(map[string]string{"warn": "warning", "error": "danger"}),
+		larakit.TextColumn("id").Label("ID"),
+		larakit.TextColumn("actor").Sortable().Searchable(),
+		larakit.TextColumn("level").Badge().Colors(map[string]string{"warn": "warning", "error": "danger"}),
 	).
 	Tabs(larakit.NewTab[AuditRow]("errors", "Errors").Filter(func(_ context.Context, r AuditRow) bool {
 		return r.Level == "error"
@@ -337,8 +339,8 @@ Rows answer `can: {update: false, actions: [...], bulk: []}`; the list answer in
 
 ## 10. Drawing It Your Own Way
 
-- **One column's cells:** Go `larakit.Text("title", "Title").Component("posts/Title").Props(map[string]any{"max": 40})`,
-  Rust `text(...).component("posts/Title").props(serde_json::json!({ "max": 40 }))` →
+- **One column's cells:** Go `larakit.TextColumn("title").Component("posts/Title").Props(map[string]any{"max": 40})`,
+  Rust `TextColumn::make(Post::title).component("posts/Title").props(serde_json::json!({ "max": 40 }))` →
   `resources/js/larakit/components/posts/Title.tsx`:
 
 ```tsx

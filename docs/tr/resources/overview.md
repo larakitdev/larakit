@@ -40,10 +40,10 @@ func Posts() *larakit.Resource[models.Post] {
 		Icon("file").
 		Group("Blog").
 		Columns(
-			larakit.Text("title", "Title").Sortable().Searchable(),
-			larakit.Text("user.name", "Author").Sortable(),
-			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
-			larakit.Text("published_at", "Published").Date().Sortable(),
+			larakit.TextColumn("title").Sortable().Searchable(),
+			larakit.TextColumn("user.name").Label("Author").Sortable(),
+			larakit.TextColumn("status").Badge().Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.TextColumn("published_at").Label("Published").Date().Sortable(),
 		).
 		DefaultSort("-published_at").
 		Filters(
@@ -78,7 +78,7 @@ gönderdiğini `models.PostInput` kurallarıyla doğrular ve verilen fonksiyon b
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, select_filter, text,
+    Choice, Resource, Select, SelectFrom, TextColumn, TextInput, Textarea, select_filter,
 };
 use laravel::model::{create, update};
 
@@ -90,17 +90,12 @@ pub fn resource() -> Resource<Post> {
         .icon("file")
         .group("Blog")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone())
-                .sortable(Post::title)
-                .searchable(Post::title),
-            text("user.name", "Author", |p: &Post| p.user.name.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone())
+            TextColumn::make(Post::title).sortable().searchable(),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+            TextColumn::make(Post::status)
+                .badge()
                 .colors([("draft", "warning"), ("published", "success")]),
-            text("published_at", "Published", |p: &Post| {
-                p.published_at.map(|t| t.to_string())
-            })
-            .date()
-            .sortable(Post::published_at),
+            TextColumn::make(Post::published_at).label("Published").date().sortable(),
         ])
         .default_sort("-published_at")
         .filters([select_filter(
@@ -158,8 +153,8 @@ pub fn resource() -> Resource<Post> {
 }
 ```
 
-Her sütun değerini bir fonksiyonla okur. `Resource::new`'a verilen sorgu, ekranın her okumasının başlangıcıdır ve
-sütunların gösterdiği ilişkileri yükler; burada `.with(Post::user)` ile. `.form(...)` formun gönderdiğini bir
+Her sütun değerini kayıttan okur, yazar gibi hesaplanan bir sütun da kendi closure'ıyla. `Resource::new`'a verilen
+sorgu, ekranın her okumasının başlangıcıdır ve sütunların gösterdiği ilişkileri yükler; burada `.with(Post::user)` ile. `.form(...)` formun gönderdiğini bir
 `PostInput` olarak doğrular, ardından yazı oluşturmak için ilk fonksiyonu, değiştirmek için ikincisini çalıştırır.
 <!-- /rust -->
 

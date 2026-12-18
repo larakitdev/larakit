@@ -36,12 +36,12 @@ func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
 		Columns(
-			larakit.Text("title", "Title").Sortable().Searchable(),
-			larakit.Text("user.name", "Author").Sortable().Searchable(),
-			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
-			larakit.Text("views", "Views").Number(0).End().Sortable(),
-			larakit.Text("published_at", "Published").Date().Sortable(),
-			larakit.Text("created_at", "Created").DateTime().Hidden(),
+			larakit.TextColumn("title").Sortable().Searchable(),
+			larakit.TextColumn("user.name").Label("Author").Sortable().Searchable(),
+			larakit.TextColumn("status").Badge().Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.TextColumn("views").Number(0).End().Sortable(),
+			larakit.TextColumn("published_at").Label("Published").Date().Sortable(),
+			larakit.TextColumn("created_at").Label("Created").DateTime().Hidden(),
 		).
 		DefaultSort("-published_at").
 		PerPage(25, 50, 100).
@@ -65,7 +65,7 @@ func Posts() *larakit.Resource[models.Post] {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{GroupBy, Resource, Tab, badge, contains, text};
+use larakit::{GroupBy, Resource, Tab, TextColumn, contains};
 use laravel::db;
 use laravel::model::Relation;
 
@@ -76,30 +76,21 @@ pub fn resource() -> Resource<Post> {
     Resource::new("posts", "Posts", || Post::query().with(Post::user))
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone())
-                .sortable(Post::title)
-                .searchable(Post::title),
-            text("user.name", "Author", |p: &Post| p.user.name.clone())
+            TextColumn::make(Post::title).sortable().searchable(),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone())
+                .label("Author")
                 .sortable_by(|| {
                     db::table("users")
                         .select([User::name])
                         .filter(User::id.eq(Post::user_id))
                 })
                 .searchable_by(|text| Post::user.exists_where(contains(User::name, text))),
-            badge("status", "Status", |p: &Post| p.status.clone())
+            TextColumn::make(Post::status)
+                .badge()
                 .colors([("draft", "warning"), ("published", "success")]),
-            text("views", "Views", |p: &Post| p.views)
-                .number(0)
-                .end()
-                .sortable(Post::views),
-            text("published_at", "Published", |p: &Post| {
-                p.published_at.map(|t| t.to_string())
-            })
-            .date()
-            .sortable(Post::published_at),
-            text("created_at", "Created", |p: &Post| p.created_at.to_string())
-                .date_time()
-                .hidden(),
+            TextColumn::make(Post::views).number(0).end().sortable(),
+            TextColumn::make(Post::published_at).label("Published").date().sortable(),
+            TextColumn::make(Post::created_at).label("Created").date_time().hidden(),
         ])
         .default_sort("-published_at")
         .per_page([25, 50, 100])
@@ -172,15 +163,13 @@ Açılıp kapatılabilir (toggleable) bir sütunu, tablonun üstündeki Columns 
 Gizli (hidden) bir sütun da aynısını yapar, ama gizli başlar. Tarayıcı her kişinin seçimini hatırlar.
 
 ```go fragment
-larakit.Text("category.name", "Category").Toggleable()
-larakit.Text("created_at", "Created").DateTime().Hidden()
+larakit.TextColumn("category.name").Label("Category").Toggleable()
+larakit.TextColumn("created_at").Label("Created").DateTime().Hidden()
 ```
 
 ```rust fragment
-text("views", "Views", |p: &Post| p.views).toggleable()
-text("created_at", "Created", |p: &Post| p.created_at.to_string())
-    .date_time()
-    .hidden()
+TextColumn::make(Post::views).toggleable()
+TextColumn::make(Post::created_at).label("Created").date_time().hidden()
 ```
 
 Columns butonu yalnızca tabloda böyle bir sütun varsa görünür.

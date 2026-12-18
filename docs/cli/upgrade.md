@@ -91,6 +91,28 @@ From 0.4 to 0.5 it changes:
 | `theme publish` output in `public/` | `resources/css/larakit-theme.css`, imported from `app.css` |
 <!-- /rust -->
 
+From 0.5 to 0.6 it changes:
+
+<!-- go -->
+| 0.5 | 0.6 |
+|---|---|
+| `""` as the label of `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` and `SelectSearch` | The same call with `.Label("")`, which keeps no label |
+| `Label:` in a `larakit.Column{...}`, `larakit.Field{...}` or `larakit.Entry{...}` | `Text:` |
+| The dark colors of a theme published before 0.6 | The same colors, also before the panel's script runs (Inertia SSR) |
+
+It lists options spread from a slice (`larakit.Select("tags", "Tags", tags...)`, which no longer compiles), an
+`AllowCreate` that always answers `false`, and an assignment to `.Label` in a file that uses columns, fields or
+entries.
+<!-- /go -->
+<!-- rust -->
+| 0.5 | 0.6 |
+|---|---|
+| The dark colors of a theme published before 0.6 | The same colors, also before the panel's script runs (Inertia SSR) |
+
+It lists an `.allow_create(...)` that always answers `false`.
+<!-- /rust -->
+See the [Upgrade guide](../introduction/upgrading.md#from-05-to-06).
+
 It also copies the thin pages and the plugins' `ui` folders again. A copy you didn't change is replaced. A copy you
 changed is kept, with the new file beside it as `<name>.new`, and the summary says how many lines differ.
 
@@ -104,7 +126,7 @@ upgrade again." (npm and pnpm the same with their own command), one run with `bu
 "Run `bunx larakit@latest upgrade`.", and one run another way says "Run `npx larakit@latest upgrade`, or update the
 larakit you installed."
 
-Larakit moves with Laravel's minor version: Larakit 0.6.1 needs Laravel 0.4. When the application is on an older
+Larakit moves with Laravel's minor version: Larakit 0.6.2 needs Laravel 0.4. When the application is on an older
 Laravel version, the command stops before it changes anything and says to upgrade Laravel first: ask your agent to
 use Laravel's upgrade skill, then run `npx larakit@latest upgrade` again. On a newer one, the command is likely the
 old one, and it says a newer `larakit` may support it, with the same command to get it.

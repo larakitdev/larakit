@@ -55,3 +55,130 @@ input bir liste tutar. Kurallarınız bir öğenin bir alanını reddettiğinde 
 Bkz. [doğrulama hataları](../validation.md).
 
 Bir repeater başka bir repeater ya da dosya alanı içeremez.
+
+## Bir satırdaki select'ler
+
+Sunucuya soran bir select, bir repeater'ın satırlarında, örneğin bir siparişin her satırındaki ürün olarak
+bulunabilir. Bir ekranın ve bir [ilişki yöneticisinin](../../resources/relation-managers.md) formunda çalışır.
+Seçenekleri `/admin/api/orders/options/items/product_id` adresinden gelir ve kimin sorabileceğini repeater belirler:
+formu doldurabilenler. Bir satırın select'i <!-- go -->`Creating`<!-- /go --><!-- rust -->`creating`<!-- /rust -->
+ile seçenek de ekleyebilir; bkz. [select'ler ve ilişkiler](../selects/relations.md#yeni-bir-seenek-oluturma).
+Bir siparişe yalnızca bakan biri, her satırda ürünün etiketini görür.
+
+```go
+// admin/orders.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/db"
+
+	"github.com/larakitdev/larakit-go/internal/doccheck/app/models"
+)
+
+// Orders is the screen of orders. Each line of an order chooses a product.
+func Orders() *larakit.Resource[models.Order] {
+	return larakit.For[models.Order]("orders", "Orders").Icon("cart").
+		Columns(larakit.TextColumn("number")).
+		Form(fillOrder,
+			larakit.TextInput("number").Required(),
+			larakit.SelectFrom[models.Customer]("customer_id", "Customer", "name", nil).Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "new", Label: "New"},
+				larakit.Choice{Value: "paid", Label: "Paid"},
+			).Default("new").Required(),
+			larakit.TextInput("total").Integer().Min(0),
+			larakit.Repeater("items", "",
+				larakit.SelectFrom[models.Product]("product_id", "", "name", nil).Required(),
+				larakit.TextInput("quantity").Integer().Min(1).Required(),
+			).Table().MinItems(1),
+		)
+}
+
+// fillOrder copies the validated input to the order, rows included.
+func fillOrder(in models.OrderInput, o *models.Order) {
+	o.Number, o.Status, o.Total, o.CustomerID = in.Number, in.Status, in.Total, in.CustomerID
+	items := db.NewJSON(append([]models.OrderLine{}, in.Items...))
+	o.Items = &items
+}
+```
+
+```rust
+// src/admin/orders.rs
+use larakit::{Choice, Repeater, Resource, Select, SelectFrom, TextColumn, TextInput};
+use laravel::db::Json;
+use laravel::model::{create, update};
+use laravel::time::Timestamp;
+
+use crate::models::{Customer, Order, OrderInput, Product};
+
+/// The screen of orders. Each line of an order chooses a product.
+pub fn orders() -> Resource<Order> {
+    Resource::new("orders", "Orders", Order::query)
+        .icon("cart")
+        .columns([TextColumn::make(Order::number)])
+        .form(
+            [
+                TextInput::make(Order::number).required(),
+                SelectFrom::make(Order::customer_id, Customer::query, Customer::name)
+                    .label("Customer")
+                    .required(),
+                Select::make(Order::status)
+                    .choices([Choice::new("new", "New"), Choice::new("paid", "Paid")])
+                    .default_value("new")
+                    .required(),
+                TextInput::make(Order::total).integer().min(0),
+                Repeater::make(
+                    Order::items,
+                    [
+                        SelectFrom::keyed("product_id", Product::query, Product::name).required(),
+                        TextInput::keyed("quantity").integer().min(1).required(),
+                    ],
+                )
+                .table()
+                .min_items(1),
+            ],
+            create_order,
+            update_order,
+        )
+}
+
+/// Makes a new order from the validated input, rows included.
+async fn create_order(input: OrderInput) -> laravel::Result<Order> {
+    create!(Order {
+        number: input.number,
+        customer_id: input.customer_id,
+        status: input.status,
+        total: input.total,
+        placed_at: Timestamp::now(),
+        items: Some(Json(input.items.unwrap_or_default())),
+    })
+    .await
+}
+
+/// Changes the order being edited, rows included.
+async fn update_order(mut order: Order, input: OrderInput) -> laravel::Result<Order> {
+    update!(order {
+        number: input.number,
+        customer_id: input.customer_id,
+        status: input.status,
+        total: input.total,
+        items: Some(Json(input.items.unwrap_or_default())),
+    })
+    .await?;
+    Ok(order)
+}
+```
+
+<!-- go -->
+Bir satırda select her yerdeki gibi `SelectFrom` ile yapılır. `SelectMany` orada kullanılamaz.
+<!-- /go -->
+<!-- rust -->
+Bir satırda select `keyed` ile yapılır: `SelectFrom::keyed(key, query, name)` ya da
+`SelectSearch::keyed(key, search, find)`. `SelectMany` orada kullanılamaz.
+<!-- /rust -->
+
+[Aksiyonların](../../actions/modals.md#aksiyon-iinde-bir-form) ve [sayfaların](../../configuration/page-forms.md)
+formları sunucuya sormaz; bu yüzden bir repeater'ın satırında sunucuya soran bir select'i, seçenek ekleyen bir
+select'i ve gizli bir alanı panel başlarken reddeder. Her form, bir satırda ilişkiden seçen bir select'i
+(`SelectMany`) reddeder.

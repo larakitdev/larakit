@@ -816,12 +816,159 @@ function to05(project, opts) {
   leftovers(project);
 }
 
+/* ------------------------------------------------------------------------------------------------------------------ */
+/* 0.5 → 0.6                                                                                                           */
+
+/** The calls chained after `from` in Go: `.Name(...)`, as { name, end }. */
+function goChain(masked, from) {
+  const calls = [];
+  let at = from;
+  for (;;) {
+    const m = masked.slice(at).match(/^\s*\.\s*([A-Za-z_]\w*)\s*\(/);
+    if (!m) break;
+    const close = closing(masked, at + m[0].length - 1);
+    if (close < 0) break;
+    calls.push({ name: m[1], end: close + 1 });
+    at = close + 1;
+  }
+  return calls;
+}
+
+/** The calls `alias.Name(...)` (or `alias.Name[T](...)`) of a Go file: { start, open, close, args }. */
+function goCalls(f, names) {
+  const out = [];
+  const re = new RegExp(`\\b${f.alias}\\s*\\.\\s*(${names.join('|')})\\s*(?:\\[[^\\]\\n]*\\])?\\s*\\(`, 'g');
+  for (const m of f.masked.matchAll(re)) {
+    const open = m.index + m[0].length - 1;
+    const found = items(f.masked, open);
+    if (found) out.push({ name: m[1], start: m.index, open, close: found.close, args: found.list });
+  }
+  return out;
+}
+
+const EMPTY_LABEL = ['Repeater', 'RepeatableEntry', 'SelectFrom', 'SelectMany', 'SelectSearch'];
+const OFFERS = ['Select', 'Radio', 'ToggleButtons', 'CheckboxList'];
+
+/** Go: `""` as the label of Repeater and the others meant none; in 0.6 it means a label made from the key. */
+function goEmptyLabels(f) {
+  for (const call of goCalls(f, EMPTY_LABEL)) {
+    const label = call.args[1];
+    if (!label || literal(f.text.slice(label.start, label.end)) !== '') continue;
+    if (goChain(f.masked, call.close + 1).some((c) => c.name === 'Label')) continue;
+    f.editRaw(call.close + 1, call.close + 1, '.Label("")');
+    f.show(call.start, `${f.alias}.${call.name}(${short(f.text.slice(call.args[0].start, call.args[0].end), 20)}, "", …)  →  ….Label("") (no label, as in 0.5)`);
+  }
+}
+
+/** Go: options spread from a slice no longer compile on Select, Radio, ToggleButtons and CheckboxList. */
+function goSpreadOptions(f) {
+  for (const call of goCalls(f, OFFERS)) {
+    const last = call.args.at(-1);
+    if (!last || !f.masked.slice(last.start, last.end).endsWith('...')) continue;
+    const key = f.text.slice(call.args[0].start, call.args[0].end).trim();
+    const label = call.args.length > 2 ? f.text.slice(call.args[1].start, call.args[1].end).trim() : undefined;
+    f.manual(call.start, `${f.alias}.${call.name}(${short(f.text.slice(call.open + 1, call.close), 64)}) no longer compiles: options spread from a slice are gone. Write ${f.alias}.${call.name}(${key})${label ? `.Label(${label})` : ''}.Choices(...) with ${f.alias}.Choice values made from ${short(f.text.slice(last.start, last.end - 3), 30)}.`);
+  }
+}
+
+/** Go: the label of Column, Field and Entry is the field Text now, so that .Label(...) can set it. */
+function goLabelFields(f) {
+  for (const type of ['Column', 'Field', 'Entry']) {
+    for (const lit of goLiterals(f.masked, f.alias, type)) {
+      const label = field(lit, 'Label');
+      if (!label) continue;
+      f.editRaw(label.start, label.start + 'Label'.length, 'Text');
+      f.show(label.start, `${f.alias}.${type}{Label: …}  →  ${f.alias}.${type}{Text: …}`);
+    }
+  }
+  // An assignment can't be told apart from that of the many other types with a Label field: it is only said.
+  if (!new RegExp(`\\b${f.alias}\\s*\\.\\s*(Column|Field|Entry)\\b(?!\\s*\\()`).test(f.masked)) return;
+  for (const m of f.masked.matchAll(/\.\s*Label\s*=[^=]/g)) {
+    f.manual(m.index, 'If this sets the label of a Column, Field or Entry, write .Text: in 0.6 the field is Text, and Label is the method that sets it.');
+  }
+}
+
+/** Go: AllowCreate that always answers false keeps working, but Creatable(false) is what says so. */
+function goNeverCreates(f) {
+  const re = /\.\s*AllowCreate\s*\(\s*func\s*\([^)]*\)\s*bool\s*\{\s*return\s+false\s*;?\s*\}\s*\)/g;
+  for (const m of f.masked.matchAll(re)) {
+    f.manual(m.index, 'AllowCreate returning false keeps working. Write .Creatable(false) instead: the Roles screen then lists no create permission, and the create page and saving a new record answer 404 where they answered 403. Change a test that expects 403 there.');
+  }
+}
+
+/** Rust: the same for allow_create. */
+function rustNeverCreates(f) {
+  const re = /\.\s*allow_create\s*\(\s*(?:move\s*)?\|[^|]*\|\s*(?:\{\s*false\s*\}|false)\s*\)/g;
+  for (const m of f.masked.matchAll(re)) {
+    f.manual(m.index, '.allow_create() answering false keeps working. Write .creatable(false) instead: the Roles screen then lists no create permission, and the create page and saving a new record answer 404 where they answered 403. Change a test that expects 403 there.');
+  }
+}
+
+const OLD_DARK = ':root[data-lk-mode="dark"] {';
+const NEW_DARK = ':root[data-lk-mode="dark"], :root:not([data-lk-mode]):has(.larakit[data-lk-theme="dark"]) {';
+
+/**
+ * A theme written by `npx larakit theme publish` before 0.6: its dark colors only follow data-lk-mode, which the
+ * panel's script sets, so a page drawn with Inertia SSR is light until then. The dark block, with the app's colors,
+ * also follows the panel's root element and the system's mode, as 0.6's theme publish writes it.
+ */
+function oldTheme(project) {
+  for (const file of project.files((r) => r.endsWith('.css') && r.startsWith('resources/'))) {
+    const css = project.read(file);
+    // A theme without dark colors has nothing that waits for the script.
+    if (!/^\/\*\s*Larakit Panel Custom Theme/.test(css) || !css.includes('data-lk-mode') || css.includes(':root:not([data-lk-mode])')) continue;
+    const m = css.match(/^:root\[data-lk-mode="dark"\]\s*\{\n([^{}]*?)\n?\}[ \t]*\n/m);
+    if (!m) {
+      project.manual(file, css.includes(OLD_DARK) ? lineAt(css, css.indexOf(OLD_DARK)) : 1, 'A theme published before 0.6 draws a page drawn with Inertia SSR in light colors until the scripts run. Publish it again (npx larakit theme publish --out <another file>) and carry your changes over.');
+      continue;
+    }
+    const body = m[1].replace(/\s+$/, '');
+    const indented = body.split('\n').map((l) => (l.trim() ? `  ${l}` : l)).join('\n');
+    const block = `/* Until the panel's script sets data-lk-mode, a page the server drew follows the mode on the panel's root element
+   (data-lk-theme), or the system's when it has none. */
+${NEW_DARK}
+${body}
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-lk-mode]):has(.larakit:not([data-lk-theme="light"])) {
+${indented}
+  }
+}
+`;
+    project.write(file, css.slice(0, m.index) + block + css.slice(m.index + m[0].length), 'code');
+    project.show(file, lineAt(css, m.index), 'dark colors  →  also before the script runs (Inertia SSR), from the panel\'s mode or the system\'s');
+  }
+}
+
+/** The 0.5 → 0.6 codemods. */
+function to06(project) {
+  const ext = project.lang === 'go' ? '.go' : '.rs';
+  for (const file of project.files((r) => r.endsWith(ext) && !r.startsWith(COPIES + '/'))) {
+    const text = project.read(file);
+    if (project.lang === 'go') {
+      const alias = goAlias(text);
+      if (!alias || alias === '.') continue;
+      const f = sourceFile(project, file, text);
+      goEmptyLabels(f); goSpreadOptions(f); goLabelFields(f); goNeverCreates(f);
+      f.done();
+    } else {
+      if (!/\blarakit\b/.test(text)) continue;
+      const f = sourceFile(project, file, text);
+      rustNeverCreates(f);
+      f.done();
+    }
+  }
+  oldTheme(project);
+}
+
 /**
  * The version steps. `since` is the oldest version the step can start from; a step runs when the app's version is
  * below `to` and the target is at least `to`. Each brings its own codemods.
  */
 export const STEPS = [
   { since: '0.4.0', to: '0.5.0', run: to05 },
+  { since: '0.5.0', to: '0.6.0', run: to06 },
 ];
 
 const parts = (v) => v.replace(/^v/, '').split(/[.-]/).slice(0, 3).map((n) => parseInt(n, 10) || 0);

@@ -29,17 +29,17 @@ func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
 		Columns(
-			larakit.Image("cover", "Cover").Size(48),
-			larakit.Text("title", "Title").Sortable().Searchable().Limit(40).Description("slug"),
-			larakit.Text("user.name", "Author").Sortable().Icon("user"),
-			larakit.Text("category.name", "Category").Placeholder("None"),
-			larakit.Badge("status", "Status").
+			larakit.ImageColumn("cover").Size(48),
+			larakit.TextColumn("title").Sortable().Searchable().Limit(40).Description("slug"),
+			larakit.TextColumn("user.name").Label("Author").Sortable().Icon("user"),
+			larakit.TextColumn("category.name").Label("Category").Placeholder("None"),
+			larakit.TextColumn("status").Badge().
 				Colors(map[string]string{"draft": "warning", "published": "success"}).
 				Labels(map[string]string{"draft": "Draft", "published": "Published"}),
-			larakit.Bool("featured", "Featured").Center(),
-			larakit.Text("views", "Views").Number(0).End().Sortable().Summarize(larakit.Sum().Label("Total")),
-			larakit.Text("published_at", "Published").Date().Sortable(),
-			larakit.Text("updated_at", "Updated").Since().Hidden(),
+			larakit.IconColumn("featured").Center(),
+			larakit.TextColumn("views").Number(0).End().Sortable().Summarize(larakit.Sum().Label("Total")),
+			larakit.TextColumn("published_at").Label("Published").Date().Sortable(),
+			larakit.TextColumn("updated_at").Label("Updated").Since().Hidden(),
 		).
 		DefaultSort("-published_at")
 }
@@ -47,7 +47,7 @@ func Posts() *larakit.Resource[models.Post] {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Resource, Summary, badge, boolean, image, text};
+use larakit::{IconColumn, ImageColumn, Resource, Summary, TextColumn};
 
 use crate::models::Post;
 
@@ -58,34 +58,32 @@ pub fn resource() -> Resource<Post> {
     })
     .icon("file")
     .columns([
-        image("cover", "Cover", |p: &Post| p.cover.clone()).size(48),
-        text("title", "Title", |p: &Post| p.title.clone())
-            .sortable(Post::title)
-            .searchable(Post::title)
+        ImageColumn::make(Post::cover).size(48),
+        TextColumn::make(Post::title)
+            .sortable()
+            .searchable()
             .limit(40)
             .description(|p: &Post| p.slug.clone()),
-        text("user.name", "Author", |p: &Post| p.user.name.clone()).icon("user"),
-        text("category.name", "Category", |p: &Post| {
+        TextColumn::computed("user.name", |p: &Post| p.user.name.clone())
+            .label("Author")
+            .icon("user"),
+        TextColumn::computed("category.name", |p: &Post| {
             p.category.as_ref().map(|c| c.name.clone())
         })
+        .label("Category")
         .placeholder("None"),
-        badge("status", "Status", |p: &Post| p.status.clone())
+        TextColumn::make(Post::status)
+            .badge()
             .colors([("draft", "warning"), ("published", "success")])
             .labels([("draft", "Draft"), ("published", "Published")]),
-        boolean("featured", "Featured", |p: &Post| p.featured).center(),
-        text("views", "Views", |p: &Post| p.views)
+        IconColumn::make(Post::featured).center(),
+        TextColumn::make(Post::views)
             .number(0)
             .end()
-            .sortable(Post::views)
+            .sortable()
             .summarize([Summary::sum().label("Total")]),
-        text("published_at", "Published", |p: &Post| {
-            p.published_at.map(|t| t.to_string())
-        })
-        .date()
-        .sortable(Post::published_at),
-        text("updated_at", "Updated", |p: &Post| p.updated_at.to_string())
-            .since()
-            .hidden(),
+        TextColumn::make(Post::published_at).label("Published").date().sortable(),
+        TextColumn::make(Post::updated_at).label("Updated").since().hidden(),
     ])
     .default_sort("-published_at")
 }
@@ -108,9 +106,10 @@ söyleyen alan. Nokta bir ilişkiyi izler; böylece `user.name`, yazının `User
 başlarken her anahtarı denetler ve sütunların andığı ilişkileri yükler.
 <!-- /go -->
 <!-- rust -->
-Anahtar sizin seçtiğiniz bir addır; etiketten sonraki fonksiyon da değeri okur. Fonksiyon JSON'a dönüşen her şeyi
-döndürebilir: metin, bir sayı, bir `bool` ya da `None` değerinin değer yok anlamına geldiği bir `Option`. Kaynağın
-sorgusu, fonksiyonların okuduğu ilişkileri yükler; yukarıda `.with(Post::user)` bunu yapar.
+`TextColumn::make` modelin bir sütununu alır ve değer kayıttan okunur. Tek bir sütunun tutmadığı bir değer, örneğin
+yazarın adı, `TextColumn::computed(key, read)` olur: anahtar sizin seçtiğiniz bir addır, closure da JSON'a dönüşen her
+şeyi döndürebilir: metin, bir sayı, bir `bool` ya da `None` değerinin değer yok anlamına geldiği bir `Option`.
+Kaynağın sorgusu, closure'ların okuduğu ilişkileri yükler; yukarıda `.with(Post::user)` bunu yapar.
 <!-- /rust -->
 
 ## Modelden yapılan sütunlar
@@ -147,7 +146,7 @@ func Posts() *larakit.Resource[models.Post] {
 			larakit.IconColumn("featured").Center(),
 			larakit.TextColumn("published_at").Label("Published").Since().Sortable(),
 			larakit.TextColumn("user.name").Label("Author"),
-			larakit.Text("views", "Views").Number(0),
+			larakit.TextColumn("views").Number(0),
 		)
 }
 ```
@@ -167,10 +166,7 @@ pub fn resource() -> Resource<Post> {
             .badge()
             .colors([("draft", "warning"), ("published", "success")]),
         IconColumn::make(Post::featured).center(),
-        TextColumn::make(Post::published_at)
-            .label("Published")
-            .since()
-            .sortable(),
+        TextColumn::make(Post::published_at).label("Published").since().sortable(),
         TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
     ])
 }
@@ -180,9 +176,9 @@ pub fn resource() -> Resource<Post> {
 `.Label()` anahtardan yapılan etiketin yerine geçer, `.Badge()` ise bir metin sütununu [badge](badge.md) olarak
 gösterir. Anahtardan yapılan bir etiket, uygulamanız ona `labels.published_at` gibi bir metin verdiğinde ziyaretçinin
 dilinde gösterilir: bkz. [Anahtardan yapılan etiketler](../../configuration/localization.md#anahtardan-yaplan-etiketler).
-Bu sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Aşağıdaki sütunlarla aynı türdendirler, bu yüzden
-tek bir liste ikisini de tutar; yukarıdaki views sütunu bunu gösterir. Panel denetimi, `bool` ya da `*bool` olmayan bir
-alandaki `IconColumn` sütununu reddeder.
+Bu sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. `Text(key, label)` ve diğerleriyle yapılan sütunlarla
+([Sütun türleri](#stun-trleri)) aynı türdendirler, bu yüzden tek bir liste ikisini de tutar. Panel denetimi, `bool` ya
+da `*bool` olmayan bir alandaki `IconColumn` sütununu reddeder.
 
 Etiket sütunun `Text` alanındadır. 0.6.0 öncesinde bu alanın adı `Label` idi.
 <!-- /go -->
@@ -198,14 +194,15 @@ Tek bir sütunun tutmadığı bir değer, örneğin yazarın adı, bir `TextColu
 closure alır, yalnızca `sortable_by` ve `searchable_by` ile sıralanır ve aranır. Yalnızca `String` ya da
 `Option<String>` türündeki bir sütunda arama yapılabilir.
 
-Bir `columns([...])` listesi tek bir türde sütun tutar. Bu sütunları aşağıdaki sütunların yanında kullanmak için,
-örneğin bir kaynağı sütun sütun taşırken, her birini `.into()` ile bitirin:
+Bir `columns([...])` listesi tek bir türde sütun tutar. Bu sütunları `text(key, label, read)` ve diğerleriyle yapılan
+sütunların ([Sütun türleri](#stun-trleri)) yanında kullanmak için, örneğin bir kaynağı sütun sütun taşırken, her
+birini `.into()` ile bitirin:
 <!-- /rust -->
 
 ```rust fragment
 .columns([
     TextColumn::make(Post::title).sortable().searchable().into(),
-    badge("status", "Status", |p: &Post| p.status.clone()),
+    TextColumn::make(Post::status).badge(),
 ])
 ```
 
@@ -214,22 +211,30 @@ Bir `columns([...])` listesi tek bir türde sütun tutar. Bu sütunları aşağ�
 <!-- go -->
 | Sütun | Ne gösterir |
 | --- | --- |
-| `Text(key, label)` | Değeri metin olarak. [Biçimler](text.md#biimler) onu paraya, sayıya ya da tarihe çevirir. |
-| `Badge(key, label)` | Değeri her değer için bir renkle [badge](badge.md) olarak. |
-| `Bool(key, label)` | Doğru için bir tik, yanlış için bir çarpı. `1`, `"1"` ve `"true"` doğru sayılır. |
-| `Image(key, label)` | Bir [resim](image.md). Değer resmin adresidir. |
-| `Color(key, label)` | Küçük bir renk örneği ve `#bef264` gibi bir CSS rengi olan değer. |
+| `TextColumn(key)` | Değeri metin olarak. [Biçimler](text.md#biimler) onu paraya, sayıya ya da tarihe çevirir. |
+| `TextColumn(key).Badge()` | Değeri her değer için bir renkle [badge](badge.md) olarak. |
+| `IconColumn(key)` | Bir `bool` ya da `*bool` alanı için doğruysa bir tik, yanlışsa bir çarpı. |
+| `ImageColumn(key)` | Bir [resim](image.md). Değer resmin adresidir. |
+| `ColorColumn(key)` | Küçük bir renk örneği ve `#bef264` gibi bir CSS rengi olan değer. |
 | `Custom(kind, key, label)` | Değeri bir plugin'in bileşeniyle. Bkz. [Plugin'lerden gelen sütunlar](custom.md#pluginlerden-gelen-stunlar). |
+
+`Text(key, label)`, `Badge`, `Bool`, `Image` ve `Color` aynı sütunları etiketi açıkça yazarak yapar. Çalışmaya devam
+ederler. `Bool` her değeri alır: `1`, `"1"` ve `"true"` doğru sayılır.
 <!-- /go -->
 <!-- rust -->
 | Sütun | Ne gösterir |
 | --- | --- |
-| `text(key, label, read)` | Değeri metin olarak. [Biçimler](text.md#biimler) onu paraya, sayıya ya da tarihe çevirir. |
-| `badge(key, label, read)` | Değeri her değer için bir renkle [badge](badge.md) olarak. |
-| `boolean(key, label, read)` | Doğru için bir tik, yanlış için bir çarpı. `1`, `"1"` ve `"true"` doğru sayılır. |
-| `image(key, label, read)` | Bir [resim](image.md). Değer resmin adresidir. |
-| `color(key, label, read)` | Küçük bir renk örneği ve `#bef264` gibi bir CSS rengi olan değer. |
+| `TextColumn::make(column)` | Değeri metin olarak. [Biçimler](text.md#biimler) onu paraya, sayıya ya da tarihe çevirir. |
+| `TextColumn::computed(key, read)` | Tek bir sütunun tutmadığı bir değeri metin olarak. |
+| `TextColumn::make(column).badge()` | Değeri her değer için bir renkle [badge](badge.md) olarak. |
+| `IconColumn::make(column)` | Bir `bool` ya da `Option<bool>` için doğruysa bir tik, yanlışsa bir çarpı. |
+| `ImageColumn::make(column)` | Bir [resim](image.md). Değer resmin adresidir. |
+| `ColorColumn::make(column)` | Küçük bir renk örneği ve `#bef264` gibi bir CSS rengi olan değer. |
 | `custom(kind, key, label, read)` | Değeri bir plugin'in bileşeniyle. Bkz. [Plugin'lerden gelen sütunlar](custom.md#pluginlerden-gelen-stunlar). |
+
+`text(key, label, read)`, `badge`, `boolean`, `image` ve `color` bir anahtar, bir etiket ve bir closure'dan sütun
+yapar. Çalışmaya devam ederler; satırları bir model olmayan bir [veri ekranı](../../advanced/data-screens.md) bunları
+kullanır, yukarıdaki `.into()` de bunlar içindir.
 <!-- /rust -->
 
 ## Panel başlarken yapılan denetimler
@@ -260,7 +265,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 | Metot | Bölüm |
 | --- | --- |
 | `TextColumn`, `IconColumn`, `ImageColumn`, `ColorColumn`, `Label`, `Badge` | [Modelden yapılan sütunlar](#modelden-yaplan-stunlar) |
-| `Text`, `Badge`, `Bool`, `Image`, `Color`, `Custom` | [Sütun türleri](#stun-trleri) |
+| `Custom`, ve etiketi açıkça yazılan `Text`, `Badge`, `Bool`, `Image`, `Color` | [Sütun türleri](#stun-trleri) |
 | `Sortable()`, `Searchable()` | [Tablolar](../sorting-and-searching.md#sralama) |
 | `Toggleable()`, `Hidden()` | [Tablolar](../overview.md#gizlenebilen-stunlar) |
 | `Money`, `Cents`, `Number`, `Date`, `DateTime`, `Time`, `Since` | [Biçimler](text.md#biimler) |
@@ -269,7 +274,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 | `Colors`, `Labels` | [Badge'ler](badge.md) |
 | `Size`, `Round` | [Resimler](image.md) |
 | `EditableText`, `EditableNumber`, `EditableToggle`, `EditableSelect` | [Tabloda düzenleme](editable.md) |
-| `TextInputColumn`, `ToggleColumn`, `SelectColumn` | Aynısı, tek çağrıyla: `Text(...).EditableText()` ve benzerleri |
+| `TextInputColumn`, `ToggleColumn`, `SelectColumn` | Aynısı, tek çağrıyla: `TextColumn(...).EditableText()` ve benzerleri |
 | Kaynakta `UpdateCell`, `AllowEditCell` | [Tabloda düzenleme](editable.md) |
 | `Sum`, `Avg`, `Min`, `Max`, `Count` ile `Summarize` | [Sütunun altındaki toplamlar](../summaries.md) |
 | `Component`, `Props`, `PartKey` | [Kendi hücreleriniz](custom.md#kendi-hcreleriniz) |
@@ -278,7 +283,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 | Metot | Bölüm |
 | --- | --- |
 | `TextColumn::make`, `IconColumn::make`, `ImageColumn::make`, `ColorColumn::make`, `TextColumn::computed`, `label`, `badge` | [Modelden yapılan sütunlar](#modelden-yaplan-stunlar) |
-| `text`, `badge`, `boolean`, `image`, `color`, `custom` | [Sütun türleri](#stun-trleri) |
+| `custom`, ve closure alan `text`, `badge`, `boolean`, `image`, `color` | [Sütun türleri](#stun-trleri) |
 | `sortable`, `sortable_by`, `searchable`, `searchable_by` | [Tablolar](../sorting-and-searching.md#sralama) |
 | `toggleable`, `hidden` | [Tablolar](../overview.md#gizlenebilen-stunlar) |
 | `money`, `cents`, `number`, `date`, `date_time`, `time`, `since` | [Biçimler](text.md#biimler) |

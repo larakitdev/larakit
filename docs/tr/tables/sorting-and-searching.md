@@ -17,8 +17,8 @@ sırayı tersine çevirir.
 sürece ilişkili değere göre sıralar.
 
 ```go fragment
-larakit.Text("title", "Title").Sortable()
-larakit.Text("user.name", "Author").Sortable()
+larakit.TextColumn("title").Sortable()
+larakit.TextColumn("user.name").Label("Author").Sortable()
 ```
 <!-- /go -->
 <!-- rust -->
@@ -26,8 +26,8 @@ larakit.Text("user.name", "Author").Sortable()
 `sortable_by`, geçerli satır için o tek değeri seçen bir sorgu alır.
 
 ```rust fragment
-text("title", "Title", |p: &Post| p.title.clone()).sortable(Post::title)
-text("user.name", "Author", |p: &Post| p.user.name.clone()).sortable_by(|| {
+TextColumn::make(Post::title).sortable()
+TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author").sortable_by(|| {
     db::table("users")
         .select([User::name])
         .filter(User::id.eq(Post::user_id))
@@ -58,8 +58,8 @@ birinde yazılan metni büyük-küçük harf ayırmadan içeren kayıtları bulu
 ilişkileri üzerinden çalışır.
 
 ```go fragment
-larakit.Text("title", "Title").Searchable()
-larakit.Text("user.name", "Author").Searchable()
+larakit.TextColumn("title").Searchable()
+larakit.TextColumn("user.name").Label("Author").Searchable()
 ```
 <!-- /go -->
 <!-- rust -->
@@ -67,8 +67,9 @@ larakit.Text("user.name", "Author").Searchable()
 üzerindeki bir koşul. `larakit::contains`, bir metin sütununun metni büyük-küçük harf ayırmadan içermesi koşuludur.
 
 ```rust fragment
-text("title", "Title", |p: &Post| p.title.clone()).searchable(Post::title)
-text("user.name", "Author", |p: &Post| p.user.name.clone())
+TextColumn::make(Post::title).searchable()
+TextColumn::computed("user.name", |p: &Post| p.user.name.clone())
+    .label("Author")
     .searchable_by(|text| Post::user.exists_where(contains(User::name, text)))
 ```
 

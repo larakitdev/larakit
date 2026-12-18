@@ -10,13 +10,14 @@ A badge column's colors give each value a tone: `gray`, `primary`, `info`, `succ
 without a color keeps the plain badge look, and a value without a label shows itself.
 
 ```go fragment
-larakit.Badge("status", "Status").
+larakit.TextColumn("status").Badge().
 	Colors(map[string]string{"new": "info", "paid": "success", "cancelled": "danger"}).
 	Labels(map[string]string{"new": "New", "paid": "Paid", "cancelled": "Cancelled"})
 ```
 
 ```rust fragment
-badge("status", "Status", |o: &Order| o.status.clone())
+TextColumn::make(Order::status)
+    .badge()
     .colors([("new", "info"), ("paid", "success"), ("cancelled", "danger")])
     .labels([("new", "New"), ("paid", "Paid"), ("cancelled", "Cancelled")])
 ```

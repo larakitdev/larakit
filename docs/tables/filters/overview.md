@@ -32,11 +32,11 @@ func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
 		Columns(
-			larakit.Text("title", "Title").Searchable(),
-			larakit.Text("user.name", "Author"),
-			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
-			larakit.Text("views", "Views").Number(0).End(),
-			larakit.Text("published_at", "Published").Date(),
+			larakit.TextColumn("title").Searchable(),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.TextColumn("status").Badge().Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.TextColumn("views").Number(0).End(),
+			larakit.TextColumn("published_at").Label("Published").Date(),
 		).
 		Filters(
 			larakit.SelectFilter[models.Post]("status", "Status",
@@ -58,7 +58,7 @@ func Posts() *larakit.Resource[models.Post] {
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Choice, Resource, badge, date_filter, empty_filter, select_filter, select_filter_from, text,
+    Choice, Resource, TextColumn, date_filter, empty_filter, select_filter, select_filter_from,
     toggle_filter, yes_no_filter,
 };
 
@@ -69,15 +69,13 @@ pub fn resource() -> Resource<Post> {
     Resource::new("posts", "Posts", || Post::query().with(Post::user))
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()).searchable(Post::title),
-            text("user.name", "Author", |p: &Post| p.user.name.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone())
+            TextColumn::make(Post::title).searchable(),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+            TextColumn::make(Post::status)
+                .badge()
                 .colors([("draft", "warning"), ("published", "success")]),
-            text("views", "Views", |p: &Post| p.views).number(0).end(),
-            text("published_at", "Published", |p: &Post| {
-                p.published_at.map(|t| t.to_string())
-            })
-            .date(),
+            TextColumn::make(Post::views).number(0).end(),
+            TextColumn::make(Post::published_at).label("Published").date(),
         ])
         .filters([
             select_filter(

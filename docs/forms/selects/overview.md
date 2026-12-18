@@ -31,9 +31,9 @@ import (
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").Icon("file").
 		Columns(
-			larakit.Text("title", "Title"),
-			larakit.Text("user.name", "Author"),
-			larakit.Text("category.name", "Category"),
+			larakit.TextColumn("title"),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.TextColumn("category.name").Label("Category"),
 		).
 		Form(fillPost,
 			larakit.TextInput("title").Required(),
@@ -72,7 +72,7 @@ func fillPost(in models.PostInput, p *models.Post) {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Choice, Resource, Select, SelectFrom, SelectMany, TextInput, text};
+use larakit::{Choice, Resource, Select, SelectFrom, SelectMany, TextColumn, TextInput};
 use laravel::model::{create, update};
 
 use crate::models::{Category, Post, PostInput, Tag, TagInput, User};
@@ -82,8 +82,8 @@ pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", || Post::query().with(Post::tags))
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("status", "Status", |p: &Post| p.status.clone()),
+            TextColumn::make(Post::title),
+            TextColumn::make(Post::status),
         ])
         .form(
             [
@@ -303,4 +303,5 @@ record gets the labels of the values it already has, and nothing more. See [secu
 
 A select with a list of its own works in every form: a screen's form, a [relation manager](../../resources/relation-managers.md), an
 [action's form](../../actions/modals.md#a-form-in-an-action) and a [page's form](../../configuration/page-forms.md). A select that asks the
-server, and one that adds options, work in the forms of a screen and of a relation manager only.
+server, and one that adds options, work in the forms of a screen and of a relation manager only, and in the rows of a
+[repeater](../fields/repeater.md#selects-in-a-row) there.

@@ -186,10 +186,10 @@ import (
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").Icon("file").
 		Columns(
-			larakit.Text("title", "Title"),
-			larakit.Text("user.name", "Author"),
-			larakit.Badge("status", "Status"),
-			larakit.Text("created_at", "Created").DateTime(),
+			larakit.TextColumn("title"),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.TextColumn("status").Badge(),
+			larakit.TextColumn("created_at").Label("Created").DateTime(),
 		)
 }
 ```
@@ -210,7 +210,7 @@ Create `src/admin/posts.rs`. It is the module `posts` of the panel file `src/adm
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Resource, badge, text};
+use larakit::{Resource, TextColumn};
 
 use crate::models::Post;
 
@@ -219,16 +219,17 @@ pub fn resource() -> Resource<Post> {
     Resource::new("posts", "Posts", || Post::query().with(Post::user))
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("user.name", "Author", |p: &Post| p.user.name.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone()),
-            text("created_at", "Created", |p: &Post| p.created_at.to_string()).date_time(),
+            TextColumn::make(Post::title),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+            TextColumn::make(Post::status).badge(),
+            TextColumn::make(Post::created_at).label("Created").date_time(),
         ])
 }
 ```
 
-Each column reads its value with a closure. The query loads the authors with `.with(Post::user)`, for a whole page
-at once, so a page takes the same few queries however many rows it has.
+Each column is made from a column of the post, and the author, which no single column holds, is a computed column
+that reads it with a closure. The query loads the authors with `.with(Post::user)`, for a whole page at once, so a
+page takes the same few queries however many rows it has.
 
 Then add the screen to the panel. In `src/admin.rs`, declare the module under the `use` lines, and add the screen
 after `.auth(...)`:
@@ -298,10 +299,10 @@ import (
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").Icon("file").
 		Columns(
-			larakit.Text("title", "Title"),
-			larakit.Text("user.name", "Author"),
-			larakit.Badge("status", "Status"),
-			larakit.Text("created_at", "Created").DateTime(),
+			larakit.TextColumn("title"),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.TextColumn("status").Badge(),
+			larakit.TextColumn("created_at").Label("Created").DateTime(),
 		).
 		Form(func(in models.PostInput, p *models.Post) {
 			p.Title, p.Body, p.Status, p.UserID = in.Title, in.Body, in.Status, in.UserID
@@ -354,7 +355,7 @@ Then add the form to the resource. This is the whole of `src/admin/posts.rs` now
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, text};
+use larakit::{Choice, Resource, Select, SelectFrom, TextColumn, TextInput, Textarea, items};
 use laravel::model::{create, update};
 
 use crate::models::{Post, PostInput, User};
@@ -364,10 +365,10 @@ pub fn resource() -> Resource<Post> {
     Resource::new("posts", "Posts", || Post::query().with(Post::user))
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("user.name", "Author", |p: &Post| p.user.name.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone()),
-            text("created_at", "Created", |p: &Post| p.created_at.to_string()).date_time(),
+            TextColumn::make(Post::title),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+            TextColumn::make(Post::status).badge(),
+            TextColumn::make(Post::created_at).label("Created").date_time(),
         ])
         .form(
             items![
@@ -431,24 +432,21 @@ color the status, and show the date as a time ago. Replace the columns with thes
 
 ```go fragment
 Columns(
-	larakit.Text("title", "Title").Sortable().Searchable(),
-	larakit.Text("user.name", "Author"),
-	larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
-	larakit.Text("created_at", "Created").Since().Sortable(),
+	larakit.TextColumn("title").Sortable().Searchable(),
+	larakit.TextColumn("user.name").Label("Author"),
+	larakit.TextColumn("status").Badge().Colors(map[string]string{"draft": "warning", "published": "success"}),
+	larakit.TextColumn("created_at").Label("Created").Since().Sortable(),
 ).
 ```
 
 ```rust fragment
 .columns([
-    text("title", "Title", |p: &Post| p.title.clone())
-        .sortable(Post::title)
-        .searchable(Post::title),
-    text("user.name", "Author", |p: &Post| p.user.name.clone()),
-    badge("status", "Status", |p: &Post| p.status.clone())
+    TextColumn::make(Post::title).sortable().searchable(),
+    TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+    TextColumn::make(Post::status)
+        .badge()
         .colors([("draft", "warning"), ("published", "success")]),
-    text("created_at", "Created", |p: &Post| p.created_at.to_string())
-        .since()
-        .sortable(Post::created_at),
+    TextColumn::make(Post::created_at).label("Created").since().sortable(),
 ])
 ```
 
@@ -564,10 +562,10 @@ import (
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").Icon("file").GloballySearchable().
 		Columns(
-			larakit.Text("title", "Title").Sortable().Searchable(),
-			larakit.Text("user.name", "Author"),
-			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
-			larakit.Text("created_at", "Created").Since().Sortable(),
+			larakit.TextColumn("title").Sortable().Searchable(),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.TextColumn("status").Badge().Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.TextColumn("created_at").Label("Created").Since().Sortable(),
 		).
 		DefaultSort("-created_at").
 		Filters(
@@ -607,7 +605,7 @@ This is the whole of `src/admin/posts.rs`, ready to copy. When a step above does
 // src/admin/posts.rs
 use larakit::action::Action;
 use larakit::{
-    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, select_filter, text,
+    Choice, Resource, Select, SelectFrom, TextColumn, TextInput, Textarea, items, select_filter,
 };
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
@@ -620,15 +618,12 @@ pub fn resource() -> Resource<Post> {
         .icon("file")
         .globally_searchable()
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone())
-                .sortable(Post::title)
-                .searchable(Post::title),
-            text("user.name", "Author", |p: &Post| p.user.name.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone())
+            TextColumn::make(Post::title).sortable().searchable(),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+            TextColumn::make(Post::status)
+                .badge()
                 .colors([("draft", "warning"), ("published", "success")]),
-            text("created_at", "Created", |p: &Post| p.created_at.to_string())
-                .since()
-                .sortable(Post::created_at),
+            TextColumn::make(Post::created_at).label("Created").since().sortable(),
         ])
         .default_sort("-created_at")
         .filters([select_filter(

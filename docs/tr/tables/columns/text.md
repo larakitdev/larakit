@@ -38,11 +38,11 @@ Toplamlar kesin olsun diye birçok uygulama parayı tam sayı olarak, kuruş cin
 öyle:
 
 ```go fragment
-larakit.Text("total", "Total").Money("EUR").Cents().End()
+larakit.TextColumn("total").Money("EUR").Cents().End()
 ```
 
 ```rust fragment
-text("total", "Total", |o: &Order| o.total).money("EUR").cents().end()
+TextColumn::make(Order::total).money("EUR").cents().end()
 ```
 
 Cents ile tarayıcı değeri para biriminin en küçük birimine böler: EUR için 100'e, JPY için 1'e, KWD için 1000'e.
@@ -74,13 +74,13 @@ Saatler ziyaretçinin saat diliminde gösterilir. `2026-03-04` gibi saatsiz bir 
 <!-- /rust -->
 
 ```go fragment
-larakit.Text("id", "ID").Prefix("#").Copyable()
-larakit.Text("status", "Status").Tooltip("Drafts are only seen in the panel")
+larakit.TextColumn("id").Label("ID").Prefix("#").Copyable()
+larakit.TextColumn("status").Tooltip("Drafts are only seen in the panel")
 ```
 
 ```rust fragment
-text("id", "ID", |p: &Post| p.id).prefix("#").copyable()
-text("status", "Status", |p: &Post| p.status.clone()).tooltip("Drafts are only seen in the panel")
+TextColumn::make(Post::id).label("ID").prefix("#").copyable()
+TextColumn::make(Post::status).tooltip("Drafts are only seen in the panel")
 ```
 
 ## İkonlar ve hizalama

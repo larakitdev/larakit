@@ -45,14 +45,14 @@ func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
 		Group("Blog").
-		Columns(larakit.Text("title", "Title"))
+		Columns(larakit.TextColumn("title"))
 }
 
 func Categories() *larakit.Resource[models.Category] {
 	return larakit.For[models.Category]("categories", "Categories").
 		Icon("folder").
 		Group("Blog").
-		Columns(larakit.Text("name", "Name"))
+		Columns(larakit.TextColumn("name"))
 }
 
 func Comments() *larakit.Resource[models.Comment] {
@@ -62,20 +62,20 @@ func Comments() *larakit.Resource[models.Comment] {
 		NavigationBadge(func(ctx context.Context) (int, error) {
 			return model.Query[models.Comment]().WhereEq("approved", false).Count(ctx)
 		}).
-		Columns(larakit.Text("body", "Comment"))
+		Columns(larakit.TextColumn("body").Label("Comment"))
 }
 
 func Users() *larakit.Resource[models.User] {
 	return larakit.For[models.User]("users", "Users").
 		Icon("users").
 		Group("Team").
-		Columns(larakit.Text("name", "Name"), larakit.Text("email", "Email"))
+		Columns(larakit.TextColumn("name"), larakit.TextColumn("email"))
 }
 ```
 
 ```rust
 // src/admin.rs
-use larakit::{Panel, Resource, text};
+use larakit::{Panel, Resource, TextColumn};
 
 use crate::models::{Category, Comment, Post, User};
 
@@ -91,14 +91,14 @@ pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", Post::query)
         .icon("file")
         .group("Blog")
-        .columns([text("title", "Title", |p: &Post| p.title.clone())])
+        .columns([TextColumn::make(Post::title)])
 }
 
 pub fn categories() -> Resource<Category> {
     Resource::new("categories", "Categories", Category::query)
         .icon("folder")
         .group("Blog")
-        .columns([text("name", "Name", |c: &Category| c.name.clone())])
+        .columns([TextColumn::make(Category::name)])
 }
 
 pub fn comments() -> Resource<Comment> {
@@ -111,7 +111,7 @@ pub fn comments() -> Resource<Comment> {
                 .count()
                 .await
         })
-        .columns([text("body", "Comment", |c: &Comment| c.body.clone())])
+        .columns([TextColumn::make(Comment::body).label("Comment")])
 }
 
 pub fn users() -> Resource<User> {
@@ -119,8 +119,8 @@ pub fn users() -> Resource<User> {
         .icon("users")
         .group("Team")
         .columns([
-            text("name", "Name", |u: &User| u.name.clone()),
-            text("email", "Email", |u: &User| u.email.clone()),
+            TextColumn::make(User::name),
+            TextColumn::make(User::email),
         ])
 }
 ```
@@ -240,7 +240,7 @@ func Panel() *larakit.Panel {
 		Screens: []larakit.Screen{
 			larakit.For[models.Post]("posts", "Posts").
 				Icon("pen").
-				Columns(larakit.Text("title", "Title")),
+				Columns(larakit.TextColumn("title")),
 		},
 	}
 }
@@ -248,7 +248,7 @@ func Panel() *larakit.Panel {
 
 ```rust
 // src/admin.rs
-use larakit::{Panel, Resource, text};
+use larakit::{Panel, Resource, TextColumn};
 
 use crate::models::Post;
 
@@ -258,7 +258,7 @@ pub fn panel() -> Panel {
         .screen(
             Resource::new("posts", "Posts", Post::query)
                 .icon("pen")
-                .columns([text("title", "Title", |p: &Post| p.title.clone())]),
+                .columns([TextColumn::make(Post::title)]),
         )
 }
 ```

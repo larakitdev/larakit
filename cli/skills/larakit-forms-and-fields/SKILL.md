@@ -122,11 +122,16 @@ through the panel's text `labels.<key>`. `.Label("...")` replaces it and is show
 "made from the key". Give `Select`, `Radio`, `ToggleButtons` and `CheckboxList` their options with
 `.Choices(larakit.Choice{Value: "draft", Label: "Draft"})`. Texts after the key are the deprecated form, gone in 0.7.0:
 the first is the label, so never write `Select("status", "draft", "published")`.
+A `SelectFrom` or `SelectSearch` in a `Repeater`'s rows (`larakit.SelectFrom[models.Product]("product_id", "", "name", nil)`) asks the server at `options/{repeater}/{field}` (`GET|POST {p}/api/{resource}/options/{repeater}/{field}`, also under a relation manager), and `Creating` adds an option there. Who may ask follows the repeater field. Someone who only views gets the labels of the row values. Forms of actions and pages refuse a remote or creating select, and a hidden field, in a row at start-up. Do not put a `SelectMany` there.
 
 **Rust constructors.** Every type has `make(Post::title)` (a column of the model: key, label and value come from it),
 `keyed("title")` (gives `Field<()>`, for page forms, action forms, repeater rows and `creating` fields) and
-`computed("title", |p: &Post| ...)` (a value no single column holds). `SelectFrom` and `SelectSearch` have no `keyed`, as only
-a resource's form asks the server for options, and `SelectMany` has only `computed`. `Toggle` and `Checkbox` take a `bool`
+`computed("title", |p: &Post| ...)` (a value no single column holds). `SelectFrom::keyed(key, query, name)` and `SelectSearch::keyed(key, search, find)` (both `Field<()>`) are for a
+repeater's rows in a resource's form. The row's select asks `GET|POST {p}/api/{resource}/options/{repeater}/{field}`
+(also under a relation manager), and `.creating(...)` adds an option there. Who may ask follows the repeater field.
+Someone who only views gets the labels of the row values. Forms of actions and pages refuse a remote or creating
+select, and a hidden field, in a row at start-up. Every form refuses a `SelectMany` in a row: "larakit: field
+{repeater}: {sub} in a repeater's row can't choose from a relationship". `SelectMany` has only `computed`. `Toggle` and `Checkbox` take a `bool`
 or `Option<bool>` column. A password is `TextInput::password(User::password)`, whose value is never read. Roles are
 `RolesField::make()`. Pickers write a `Timestamp` column in the right form. Options go through
 `.choices([Choice::new("draft", "Draft")])`. The label is made and translated as in Go; `.label("...")` replaces it. The

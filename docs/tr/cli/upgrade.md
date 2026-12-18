@@ -92,6 +92,27 @@ gibi, onların listesini de yeniden yazar ve `larakit install`'un oluşturduğu 
 | `public/` içindeki `theme publish` çıktısı | `app.css` içinden import edilen `resources/css/larakit-theme.css` |
 <!-- /rust -->
 
+0.5'ten 0.6'ya şunları değiştirir:
+
+<!-- go -->
+| 0.5 | 0.6 |
+|---|---|
+| `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` ve `SelectSearch` için etiket olarak `""` | Etiketsiz bırakan `.Label("")` ile aynı çağrı |
+| Bir `larakit.Column{...}`, `larakit.Field{...}` ya da `larakit.Entry{...}` içinde `Label:` | `Text:` |
+| 0.6'dan önce yayımlanmış bir temanın koyu renkleri | Aynı renkler, panelin script'i çalışmadan önce de (Inertia SSR) |
+
+Bir slice'tan açılan seçenekleri (artık derlenmeyen `larakit.Select("tags", "Tags", tags...)`), her zaman `false`
+döndüren bir `AllowCreate`'i ve sütun, alan ya da girdi kullanan bir dosyadaki `.Label` atamalarını listeler.
+<!-- /go -->
+<!-- rust -->
+| 0.5 | 0.6 |
+|---|---|
+| 0.6'dan önce yayımlanmış bir temanın koyu renkleri | Aynı renkler, panelin script'i çalışmadan önce de (Inertia SSR) |
+
+Her zaman `false` döndüren bir `.allow_create(...)`'i listeler.
+<!-- /rust -->
+Bkz. [Yükseltme rehberi](../introduction/upgrading.md#05ten-06ya).
+
 İnce sayfaları ve plugin'lerin `ui` klasörlerini de yeniden kopyalar. Değiştirmediğiniz bir kopyanın yerine yenisi
 konur. Değiştirdiğiniz bir kopya korunur, yeni dosya yanına `<name>.new` olarak konur ve özet kaç satırın farklı
 olduğunu söyler.
@@ -105,7 +126,7 @@ kurulmuş bir `larakit` "Update it with `bun add -g larakit@latest`, then run la
 kendi komutlarıyla aynısını), `bunx` ile çalıştırılmış biri "Run `bunx larakit@latest upgrade`." der, başka bir yolla
 çalıştırılmış biri de "Run `npx larakit@latest upgrade`, or update the larakit you installed." der.
 
-Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.6.1, Laravel 0.4 ister. Uygulama daha eski bir Laravel
+Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.6.2, Laravel 0.4 ister. Uygulama daha eski bir Laravel
 sürümündeyse komut hiçbir şeyi değiştirmeden durur ve önce Laravel'i yükseltmenizi söyler: agent'ınızdan Laravel'in
 upgrade skill'ini kullanmasını isteyin, sonra `npx larakit@latest upgrade`'i yeniden çalıştırın. Daha yeni bir
 sürümdeyse eski olan büyük olasılıkla komuttur: daha yeni bir `larakit`'in onu destekleyebileceğini, onu alacak aynı

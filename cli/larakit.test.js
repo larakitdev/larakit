@@ -744,3 +744,19 @@ test('JSON a command prints is read without the warnings beside it', async () =>
   // Other commands still show what they printed on both.
   assert.match(await run(process.cwd(), process.execPath, ['-e', script]), /downloading/);
 });
+
+test('the doctor summary of an upgrade lists plugin problems, not the line that says all is well', async () => {
+  const { pluginNotes } = await import('./plugin.js');
+  const out = [
+    'APP_KEY is set.',
+    '\x1b[32m◆\x1b[0m The ui of the plugin is copied and imported.',
+    'The ui of the 2 plugins is copied and imported.',
+    'The plugin Stars has no copy of its ui at resources/js/larakit/plugins/stars. Copy its ui folder there, with its larakit.json beside it: npx larakit plugin update stars',
+    '▲ No file in resources/js imports ./larakit/plugins/stars: pass the plugin Stars to larakit({ plugins: [...] }) in app.tsx.',
+    '2 problems, 0 warnings.',
+  ].join('\n');
+  assert.deepEqual(pluginNotes(out), [
+    'The plugin Stars has no copy of its ui at resources/js/larakit/plugins/stars. Copy its ui folder there, with its larakit.json beside it: npx larakit plugin update stars',
+    'No file in resources/js imports ./larakit/plugins/stars: pass the plugin Stars to larakit({ plugins: [...] }) in app.tsx.',
+  ]);
+});

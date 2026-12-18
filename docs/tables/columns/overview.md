@@ -29,17 +29,17 @@ func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
 		Columns(
-			larakit.Image("cover", "Cover").Size(48),
-			larakit.Text("title", "Title").Sortable().Searchable().Limit(40).Description("slug"),
-			larakit.Text("user.name", "Author").Sortable().Icon("user"),
-			larakit.Text("category.name", "Category").Placeholder("None"),
-			larakit.Badge("status", "Status").
+			larakit.ImageColumn("cover").Size(48),
+			larakit.TextColumn("title").Sortable().Searchable().Limit(40).Description("slug"),
+			larakit.TextColumn("user.name").Label("Author").Sortable().Icon("user"),
+			larakit.TextColumn("category.name").Label("Category").Placeholder("None"),
+			larakit.TextColumn("status").Badge().
 				Colors(map[string]string{"draft": "warning", "published": "success"}).
 				Labels(map[string]string{"draft": "Draft", "published": "Published"}),
-			larakit.Bool("featured", "Featured").Center(),
-			larakit.Text("views", "Views").Number(0).End().Sortable().Summarize(larakit.Sum().Label("Total")),
-			larakit.Text("published_at", "Published").Date().Sortable(),
-			larakit.Text("updated_at", "Updated").Since().Hidden(),
+			larakit.IconColumn("featured").Center(),
+			larakit.TextColumn("views").Number(0).End().Sortable().Summarize(larakit.Sum().Label("Total")),
+			larakit.TextColumn("published_at").Label("Published").Date().Sortable(),
+			larakit.TextColumn("updated_at").Label("Updated").Since().Hidden(),
 		).
 		DefaultSort("-published_at")
 }
@@ -47,7 +47,7 @@ func Posts() *larakit.Resource[models.Post] {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Resource, Summary, badge, boolean, image, text};
+use larakit::{IconColumn, ImageColumn, Resource, Summary, TextColumn};
 
 use crate::models::Post;
 
@@ -58,34 +58,32 @@ pub fn resource() -> Resource<Post> {
     })
     .icon("file")
     .columns([
-        image("cover", "Cover", |p: &Post| p.cover.clone()).size(48),
-        text("title", "Title", |p: &Post| p.title.clone())
-            .sortable(Post::title)
-            .searchable(Post::title)
+        ImageColumn::make(Post::cover).size(48),
+        TextColumn::make(Post::title)
+            .sortable()
+            .searchable()
             .limit(40)
             .description(|p: &Post| p.slug.clone()),
-        text("user.name", "Author", |p: &Post| p.user.name.clone()).icon("user"),
-        text("category.name", "Category", |p: &Post| {
+        TextColumn::computed("user.name", |p: &Post| p.user.name.clone())
+            .label("Author")
+            .icon("user"),
+        TextColumn::computed("category.name", |p: &Post| {
             p.category.as_ref().map(|c| c.name.clone())
         })
+        .label("Category")
         .placeholder("None"),
-        badge("status", "Status", |p: &Post| p.status.clone())
+        TextColumn::make(Post::status)
+            .badge()
             .colors([("draft", "warning"), ("published", "success")])
             .labels([("draft", "Draft"), ("published", "Published")]),
-        boolean("featured", "Featured", |p: &Post| p.featured).center(),
-        text("views", "Views", |p: &Post| p.views)
+        IconColumn::make(Post::featured).center(),
+        TextColumn::make(Post::views)
             .number(0)
             .end()
-            .sortable(Post::views)
+            .sortable()
             .summarize([Summary::sum().label("Total")]),
-        text("published_at", "Published", |p: &Post| {
-            p.published_at.map(|t| t.to_string())
-        })
-        .date()
-        .sortable(Post::published_at),
-        text("updated_at", "Updated", |p: &Post| p.updated_at.to_string())
-            .since()
-            .hidden(),
+        TextColumn::make(Post::published_at).label("Published").date().sortable(),
+        TextColumn::make(Post::updated_at).label("Updated").since().hidden(),
     ])
     .default_sort("-published_at")
 }
@@ -108,9 +106,10 @@ tag says so. A dot follows a relationship, so `user.name` is the `Name` of the p
 when the panel starts and loads the relationships that the columns name.
 <!-- /go -->
 <!-- rust -->
-The key is a name of your choice, and the function after the label reads the value. It may return anything that
-turns into JSON: text, a number, a `bool`, or an `Option`, where `None` is no value. The resource's query loads the
-relationships the functions read, as `.with(Post::user)` does above.
+`TextColumn::make` takes a column of the model, and the value is read from the record. A value that no single column
+holds, such as the author's name, is `TextColumn::computed(key, read)`: the key is a name of your choice, and the
+closure may return anything that turns into JSON: text, a number, a `bool`, or an `Option`, where `None` is no value.
+The resource's query loads the relationships the closures read, as `.with(Post::user)` does above.
 <!-- /rust -->
 
 ## Columns made from the model
@@ -147,7 +146,7 @@ func Posts() *larakit.Resource[models.Post] {
 			larakit.IconColumn("featured").Center(),
 			larakit.TextColumn("published_at").Label("Published").Since().Sortable(),
 			larakit.TextColumn("user.name").Label("Author"),
-			larakit.Text("views", "Views").Number(0),
+			larakit.TextColumn("views").Number(0),
 		)
 }
 ```
@@ -167,10 +166,7 @@ pub fn resource() -> Resource<Post> {
             .badge()
             .colors([("draft", "warning"), ("published", "success")]),
         IconColumn::make(Post::featured).center(),
-        TextColumn::make(Post::published_at)
-            .label("Published")
-            .since()
-            .sortable(),
+        TextColumn::make(Post::published_at).label("Published").since().sortable(),
         TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
     ])
 }
@@ -180,9 +176,9 @@ pub fn resource() -> Resource<Post> {
 `.Label()` replaces the label made from the key, and `.Badge()` shows a text column as a [badge](badge.md). A label
 made from the key is shown in the visitor's language when your application gives it one, such as
 `labels.published_at`: see [Labels made from keys](../../configuration/localization.md#labels-made-from-keys). Every
-format and method on this page works on these columns. They are the same type as the columns below, so one list
-holds both, as the views column above shows. The panel check refuses an `IconColumn` on a field that isn't a `bool` or
-`*bool`.
+format and method on this page works on these columns. They are the same type as the columns made with
+`Text(key, label)` and the others ([Kinds of columns](#kinds-of-columns)), so one list holds both. The panel check
+refuses an `IconColumn` on a field that isn't a `bool` or `*bool`.
 
 The label is in the column's `Text` field. Before 0.6.0 that field was called `Label`.
 <!-- /go -->
@@ -198,14 +194,15 @@ A value that no single column holds, such as the author's name, is a `TextColumn
 a closure, and sorts and searches only with `sortable_by` and `searchable_by`. Only a column of `String` or
 `Option<String>` can be searched.
 
-A `columns([...])` list holds one kind of column. To use these columns next to the columns below, for example while
-moving a resource over one column at a time, end each of them with `.into()`:
+A `columns([...])` list holds one kind of column. To use these columns next to the columns made with
+`text(key, label, read)` and the others ([Kinds of columns](#kinds-of-columns)), for example while moving a resource
+over one column at a time, end each of them with `.into()`:
 <!-- /rust -->
 
 ```rust fragment
 .columns([
     TextColumn::make(Post::title).sortable().searchable().into(),
-    badge("status", "Status", |p: &Post| p.status.clone()),
+    TextColumn::make(Post::status).badge(),
 ])
 ```
 
@@ -214,22 +211,30 @@ moving a resource over one column at a time, end each of them with `.into()`:
 <!-- go -->
 | Column | Shows |
 | --- | --- |
-| `Text(key, label)` | The value as text. The [formats](text.md#formats) turn it into money, numbers or dates. |
-| `Badge(key, label)` | The value as a [badge](badge.md), with a color for each value. |
-| `Bool(key, label)` | A check for true, a cross for false. `1`, `"1"` and `"true"` count as true. |
-| `Image(key, label)` | A [picture](image.md). The value is its address. |
-| `Color(key, label)` | A small swatch and the value, a CSS color such as `#bef264`. |
+| `TextColumn(key)` | The value as text. The [formats](text.md#formats) turn it into money, numbers or dates. |
+| `TextColumn(key).Badge()` | The value as a [badge](badge.md), with a color for each value. |
+| `IconColumn(key)` | A check for true, a cross for false, from a `bool` or `*bool` field. |
+| `ImageColumn(key)` | A [picture](image.md). The value is its address. |
+| `ColorColumn(key)` | A small swatch and the value, a CSS color such as `#bef264`. |
 | `Custom(kind, key, label)` | The value with a plugin's component. See [Columns from plugins](custom.md#columns-from-plugins). |
+
+`Text(key, label)`, `Badge`, `Bool`, `Image` and `Color` make the same columns with the label written out. They keep
+working. `Bool` takes any value: `1`, `"1"` and `"true"` count as true.
 <!-- /go -->
 <!-- rust -->
 | Column | Shows |
 | --- | --- |
-| `text(key, label, read)` | The value as text. The [formats](text.md#formats) turn it into money, numbers or dates. |
-| `badge(key, label, read)` | The value as a [badge](badge.md), with a color for each value. |
-| `boolean(key, label, read)` | A check for true, a cross for false. `1`, `"1"` and `"true"` count as true. |
-| `image(key, label, read)` | A [picture](image.md). The value is its address. |
-| `color(key, label, read)` | A small swatch and the value, a CSS color such as `#bef264`. |
+| `TextColumn::make(column)` | The value as text. The [formats](text.md#formats) turn it into money, numbers or dates. |
+| `TextColumn::computed(key, read)` | A value that no single column holds, as text. |
+| `TextColumn::make(column).badge()` | The value as a [badge](badge.md), with a color for each value. |
+| `IconColumn::make(column)` | A check for true, a cross for false, from a `bool` or an `Option<bool>`. |
+| `ImageColumn::make(column)` | A [picture](image.md). The value is its address. |
+| `ColorColumn::make(column)` | A small swatch and the value, a CSS color such as `#bef264`. |
 | `custom(kind, key, label, read)` | The value with a plugin's component. See [Columns from plugins](custom.md#columns-from-plugins). |
+
+`text(key, label, read)`, `badge`, `boolean`, `image` and `color` make a column from a key, a label and a closure.
+They keep working, a [data screen](../../advanced/data-screens.md), whose rows aren't a model, uses them, and they are
+the columns that `.into()` above is for.
 <!-- /rust -->
 
 ## Checks when the panel starts
@@ -260,7 +265,7 @@ The panel checks the columns once, when it starts, and stops with a message if o
 | Method | Section |
 | --- | --- |
 | `TextColumn`, `IconColumn`, `ImageColumn`, `ColorColumn`, `Label`, `Badge` | [Columns made from the model](#columns-made-from-the-model) |
-| `Text`, `Badge`, `Bool`, `Image`, `Color`, `Custom` | [Kinds of columns](#kinds-of-columns) |
+| `Custom`, and `Text`, `Badge`, `Bool`, `Image`, `Color` with the label written out | [Kinds of columns](#kinds-of-columns) |
 | `Sortable()`, `Searchable()` | [Tables](../sorting-and-searching.md#sorting) |
 | `Toggleable()`, `Hidden()` | [Tables](../overview.md#columns-people-can-hide) |
 | `Money`, `Cents`, `Number`, `Date`, `DateTime`, `Time`, `Since` | [Formats](text.md#formats) |
@@ -269,7 +274,7 @@ The panel checks the columns once, when it starts, and stops with a message if o
 | `Colors`, `Labels` | [Badges](badge.md) |
 | `Size`, `Round` | [Pictures](image.md) |
 | `EditableText`, `EditableNumber`, `EditableToggle`, `EditableSelect` | [Editing in the table](editable.md) |
-| `TextInputColumn`, `ToggleColumn`, `SelectColumn` | The same, as one call: `Text(...).EditableText()` and so on |
+| `TextInputColumn`, `ToggleColumn`, `SelectColumn` | The same, as one call: `TextColumn(...).EditableText()` and so on |
 | `UpdateCell`, `AllowEditCell` on the resource | [Editing in the table](editable.md) |
 | `Summarize` with `Sum`, `Avg`, `Min`, `Max`, `Count` | [Totals below a column](../summaries.md) |
 | `Component`, `Props`, `PartKey` | [Cells of your own](custom.md#cells-of-your-own) |
@@ -278,7 +283,7 @@ The panel checks the columns once, when it starts, and stops with a message if o
 | Method | Section |
 | --- | --- |
 | `TextColumn::make`, `IconColumn::make`, `ImageColumn::make`, `ColorColumn::make`, `TextColumn::computed`, `label`, `badge` | [Columns made from the model](#columns-made-from-the-model) |
-| `text`, `badge`, `boolean`, `image`, `color`, `custom` | [Kinds of columns](#kinds-of-columns) |
+| `custom`, and `text`, `badge`, `boolean`, `image`, `color` with a closure | [Kinds of columns](#kinds-of-columns) |
 | `sortable`, `sortable_by`, `searchable`, `searchable_by` | [Tables](../sorting-and-searching.md#sorting) |
 | `toggleable`, `hidden` | [Tables](../overview.md#columns-people-can-hide) |
 | `money`, `cents`, `number`, `date`, `date_time`, `time`, `since` | [Formats](text.md#formats) |
