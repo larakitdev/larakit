@@ -69,7 +69,7 @@ oturumunu ve giriş sistemini kullanır.
 | | Sürüm |
 |---|---|
 | Go | 1.27.4 ya da üstü (`net/http` içindeki bir çökmeyi düzeltir, GO-2026-6859) |
-| Laravel Go | go.laravel.com v0.3 ve uygulamayı oluşturup çalıştıran `laravel` komutu |
+| Laravel Go | go.laravel.com v0.4 ve uygulamayı oluşturup çalıştıran `laravel` komutu |
 | Node.js | 20.11 ya da üstü; `npx larakit` komutu ve uygulamanın Vite build'i için |
 | Veritabanları | SQLite, PostgreSQL ve MySQL |
 <!-- /go -->
@@ -77,7 +77,7 @@ oturumunu ve giriş sistemini kullanır.
 | | Sürüm |
 |---|---|
 | Rust | 1.99 ya da üstü |
-| Laravel Rust | laravel-rust 0.3 ve uygulamayı oluşturup çalıştıran `laravel` komutu |
+| Laravel Rust | laravel-rust 0.4 ve uygulamayı oluşturup çalıştıran `laravel` komutu |
 | Node.js | 20.11 ya da üstü; `npx larakit` komutu ve uygulamanın Vite build'i için |
 | Veritabanları | SQLite, PostgreSQL ve MySQL |
 <!-- /rust -->

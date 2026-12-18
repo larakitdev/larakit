@@ -2,6 +2,21 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+Larakit moves to Laravel Go and Laravel Rust 0.4. Upgrade Laravel first (ask your agent to use Laravel's upgrade
+skill, or follow its upgrade guide), then run `npx larakit@latest upgrade`.
+
+### Changed
+
+- The Go module, the Rust crate, the stars plugin and the projects `larakit install` makes need Laravel 0.4
+  (`go.laravel.com` v0.4, `laravel-rust` 0.4). `npx larakit install` and `upgrade` take an app on Laravel 0.4 and stop
+  on another version with one line: upgrade Laravel first, then run the command again.
+
+### Docs
+
+- The Rust examples write `#[validate(one_of([...]))]` with an array, as Laravel Rust 0.4 asks.
+
 ## 0.6.0 (2026-12-18)
 
 Resources and pages are found by the panel, and `make resource` writes a resource's table and form from its model in

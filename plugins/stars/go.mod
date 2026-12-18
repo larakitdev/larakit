@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/larakitdev/larakit-go v0.6.0
-	go.laravel.com v0.3.0
+	go.laravel.com v0.4.0
 )
 
 require (

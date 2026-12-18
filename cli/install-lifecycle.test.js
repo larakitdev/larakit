@@ -7,8 +7,8 @@ import { test } from 'node:test';
 
 const matrix = process.env.LARAKIT_INSTALL_MATRIX;
 const suites = {
-  go: { tag: 'v0.3.0', old: 'v0.2.0', panel: 'admin/admin.go', app: 'bootstrap/app.go', manifest: 'go.mod', lock: 'go.sum' },
-  rust: { tag: 'v0.3.0', old: 'v0.2.0', panel: 'src/admin.rs', app: 'src/app.rs', manifest: 'Cargo.toml', lock: 'Cargo.lock' },
+  go: { tag: 'v0.4.0', old: 'v0.3.0', panel: 'admin/admin.go', app: 'bootstrap/app.go', manifest: 'go.mod', lock: 'go.sum' },
+  rust: { tag: 'v0.4.0', old: 'v0.3.0', panel: 'src/admin.rs', app: 'src/app.rs', manifest: 'Cargo.toml', lock: 'Cargo.lock' },
 };
 const repo = resolve(import.meta.dirname, '..');
 const run = (cwd, cmd, args, vars = {}) => {

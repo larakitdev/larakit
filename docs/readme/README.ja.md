@@ -57,7 +57,7 @@ Larakit 0.4 からの移行ですか？ `npx larakit upgrade` がアプリケー
 
 | | バージョン |
 |---|---|
-| Go | 1.27.4 以降, go.laravel.com v0.3 |
+| Go | 1.27.4 以降, go.laravel.com v0.4 |
 | Rust | 1.99 以降, laravel-rust 0.2 |
 | Node.js | 20.11 以降 (アプリケーションのフロントエンドと `larakit` コマンド用) |
 | データベース | SQLite, PostgreSQL, MySQL |

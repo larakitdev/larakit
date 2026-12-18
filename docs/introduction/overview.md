@@ -67,7 +67,7 @@ under its own path, such as `/admin`, and uses your application's database, mode
 | | Version |
 |---|---|
 | Go | 1.27.4 or later (it fixes a crash in `net/http`, GO-2026-6859) |
-| Laravel Go | go.laravel.com v0.3, and the `laravel` command that makes and runs an application |
+| Laravel Go | go.laravel.com v0.4, and the `laravel` command that makes and runs an application |
 | Node.js | 20.11 or later, for the `npx larakit` command and the app's Vite build |
 | Databases | SQLite, PostgreSQL and MySQL |
 <!-- /go -->
@@ -75,7 +75,7 @@ under its own path, such as `/admin`, and uses your application's database, mode
 | | Version |
 |---|---|
 | Rust | 1.99 or later |
-| Laravel Rust | laravel-rust 0.3, and the `laravel` command that makes and runs an application |
+| Laravel Rust | laravel-rust 0.4, and the `laravel` command that makes and runs an application |
 | Node.js | 20.11 or later, for the `npx larakit` command and the app's Vite build |
 | Databases | SQLite, PostgreSQL and MySQL |
 <!-- /rust -->

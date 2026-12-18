@@ -82,7 +82,7 @@ bir PostgreSQL sunucusu.
   `Cargo.toml` içinde `laravel-rust` paketinin `database-postgres` özelliğini `database-sqlite` yapın:
 
   ```toml
-  laravel-rust = { version = "0.3", features = ["database-sqlite", "redis", "sqs"] }
+  laravel-rust = { version = "0.4", features = ["database-sqlite", "redis", "sqs"] }
   ```
 
   Ardından `.env` dosyasını bu dosyaya yönlendirin:
@@ -344,7 +344,7 @@ cargo build --release
 ## Sorun giderme
 
 <!-- go -->
-- **"Larakit needs Laravel Go 0.3.x".** Larakit go.laravel.com v0.3 ister. Önce uygulamayı yükseltin: agent'ınızdan
+- **"Larakit needs Laravel Go 0.4.x".** Larakit go.laravel.com v0.4 ister. Önce uygulamayı yükseltin: agent'ınızdan
   Laravel'in upgrade skill'ini kullanmasını isteyin ya da
   [Laravel Go yükseltme rehberini](https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md) izleyin. Sonra
   komutu yeniden çalıştırın.
@@ -358,7 +358,7 @@ cargo build --release
   `go.mod` dosyasıyla çalıştırın.
 <!-- /go -->
 <!-- rust -->
-- **"Larakit needs Laravel Rust 0.3.x".** Larakit laravel-rust 0.3 ister. Önce uygulamayı yükseltin: agent'ınızdan
+- **"Larakit needs Laravel Rust 0.4.x".** Larakit laravel-rust 0.4 ister. Önce uygulamayı yükseltin: agent'ınızdan
   Laravel'in upgrade skill'ini kullanmasını isteyin ya da
   [Laravel Rust yükseltme rehberini](https://github.com/laravel/rust-framework/blob/0.x/docs/upgrade.md) izleyin.
   Sonra komutu yeniden çalıştırın.

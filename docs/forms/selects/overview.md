@@ -172,7 +172,7 @@ The input checks every value, because the lists only help in the browser and any
 `rule.Each(rule.Exists("tags", "id"))`.
 <!-- /go -->
 <!-- rust -->
-`PostInput` checks the status with `one_of("draft", "published")`, the author and the category with
+`PostInput` checks the status with `one_of(["draft", "published"])`, the author and the category with
 `exists("users", "id")` and `exists("categories", "id")`, and each tag with `each(exists("tags", "id"))`.
 <!-- /rust -->
 If only some records may be chosen, such as no Archive category, check that in your rules too.

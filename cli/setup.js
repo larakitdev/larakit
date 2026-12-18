@@ -18,13 +18,13 @@ import { ask, bold, createView, cyan, emerald, firstLine, gray, interactive, min
 
 const goPackage = 'github.com/larakitdev/larakit-go';
 /** The minor version of Laravel Go and Laravel Rust that this Larakit is built on. */
-export const FRAMEWORK = '0.3';
+export const FRAMEWORK = '0.4';
 const frameworkHelp = {
   go: 'https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md',
   rust: 'https://github.com/laravel/rust-framework/blob/0.x/docs/upgrade.md',
 };
 
-/** Whether a Go module version (v0.3.1) or a Cargo requirement (0.3, ^0.3.1) is on FRAMEWORK. */
+/** Whether a Go module version (v0.4.1) or a Cargo requirement (0.4, ^0.4.1) is on FRAMEWORK. */
 export function onFramework(version) {
   const [major, minor] = String(version).replace(/^[v=~^]\s*/, '').split('.');
   return `${major}.${minor}` === FRAMEWORK;

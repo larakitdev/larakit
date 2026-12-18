@@ -104,7 +104,7 @@ upgrade again." (npm and pnpm the same with their own command), one run with `bu
 "Run `bunx larakit@latest upgrade`.", and one run another way says "Run `npx larakit@latest upgrade`, or update the
 larakit you installed."
 
-Larakit moves with Laravel's minor version: Larakit 0.6.0 needs Laravel 0.3. When the application is on an older
+Larakit moves with Laravel's minor version: Larakit 0.6.1 needs Laravel 0.4. When the application is on an older
 Laravel version, the command stops before it changes anything and says to upgrade Laravel first: ask your agent to
 use Laravel's upgrade skill, then run `npx larakit@latest upgrade` again. On a newer one, the command is likely the
 old one, and it says a newer `larakit` may support it, with the same command to get it.

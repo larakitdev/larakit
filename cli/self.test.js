@@ -51,11 +51,11 @@ test('how to get the latest larakit, and what to say when the app is ahead', () 
 });
 
 test('an app on a newer Laravel is told this larakit may be old; an older one, to upgrade Laravel', () => {
-  assert.match(frameworkAdvice('rust', '^0.4', 'install', paths.bun),
-    /^This larakit \(\d+\.\d+\.\d+\) is for Laravel Rust 0\.3\.x and the app uses \^0\.4\. A newer larakit may support it: bun add -g larakit@latest\.$/);
-  assert.match(frameworkAdvice('go', 'v0.4.1', 'upgrade', paths.bunx), /Laravel Go 0\.3\.x and the app uses v0\.4\.1\. A newer larakit may support it: bunx larakit@latest upgrade\.$/);
+  assert.match(frameworkAdvice('rust', '^0.5', 'install', paths.bun),
+    /^This larakit \(\d+\.\d+\.\d+\) is for Laravel Rust 0\.4\.x and the app uses \^0\.5\. A newer larakit may support it: bun add -g larakit@latest\.$/);
+  assert.match(frameworkAdvice('go', 'v0.5.1', 'upgrade', paths.bunx), /Laravel Go 0\.4\.x and the app uses v0\.5\.1\. A newer larakit may support it: bunx larakit@latest upgrade\.$/);
   assert.match(frameworkAdvice('go', 'v1.0.0', 'upgrade', paths.checkout), /A newer larakit may support it: npx larakit@latest upgrade\.$/);
-  assert.match(frameworkAdvice('rust', '0.2', 'install', paths.bun), /^Larakit needs Laravel Rust 0\.3\.x; this app uses 0\.2\. Upgrade Laravel first/);
+  assert.match(frameworkAdvice('rust', '0.3', 'install', paths.bun), /^Larakit needs Laravel Rust 0\.4\.x; this app uses 0\.3\. Upgrade Laravel first/);
 });
 
 // A larakit package at dir with version, and the file to start it.
@@ -114,7 +114,7 @@ const app = (name, files) => {
   }
   return dir;
 };
-const goMod = (larakit, laravel = 'v0.3.0') => `module shop\n\ngo 1.27\n\nrequire (\n\tgithub.com/larakitdev/larakit-go ${larakit}\n\tgo.laravel.com ${laravel}\n)\n`;
+const goMod = (larakit, laravel = 'v0.4.0') => `module shop\n\ngo 1.27\n\nrequire (\n\tgithub.com/larakitdev/larakit-go ${larakit}\n\tgo.laravel.com ${laravel}\n)\n`;
 const files = { 'package.json': '{"private":true}\n', 'bootstrap/app.go': 'package bootstrap\n' };
 
 test('install on an app with a newer Larakit stops before changing anything', () => {
@@ -129,7 +129,7 @@ test('upgrade on an app with a newer Larakit, or on a newer Laravel, says how to
   const ahead = cli(app('ahead-upgrade', { ...files, 'go.mod': goMod('v9.0.0') }), ['upgrade', '--dry-run']);
   assert.equal(ahead.code, 1, ahead.out);
   assert.match(ahead.out, /This app has Larakit 9\.0\.0, newer than this larakit \(\d+\.\d+\.\d+\)\. Run npx larakit@latest upgrade, or update the larakit you installed\./);
-  const laravel = cli(app('laravel-ahead', { ...files, 'go.mod': goMod('v0.5.0', 'v0.4.0') }), ['upgrade', '--dry-run']);
+  const laravel = cli(app('laravel-ahead', { ...files, 'go.mod': goMod('v0.5.0', 'v0.5.0') }), ['upgrade', '--dry-run']);
   assert.equal(laravel.code, 1, laravel.out);
-  assert.match(laravel.out, /is for Laravel Go 0\.3\.x and the app uses v0\.4\.0\. A newer larakit may support it: npx larakit@latest upgrade\./);
+  assert.match(laravel.out, /is for Laravel Go 0\.4\.x and the app uses v0\.5\.0\. A newer larakit may support it: npx larakit@latest upgrade\./);
 });

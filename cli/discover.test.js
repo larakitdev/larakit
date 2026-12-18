@@ -29,7 +29,7 @@ const formatted = (tool, args, text) => {
   return r.error ? true : r.stdout === text;
 };
 
-const goMod = 'module example.com/shop\n\ngo 1.27\n\nrequire go.laravel.com v0.3.0\n';
+const goMod = 'module example.com/shop\n\ngo 1.27\n\nrequire go.laravel.com v0.4.0\n';
 const goResource = (pkg) => `package ${pkg}\n\nimport larakit "github.com/larakitdev/larakit-go"\n\n// Resource is it.\nfunc Resource() *larakit.Resource[models.X] {\n\treturn nil\n}\n`;
 const goFolders = {
   'go.mod': goMod,
@@ -45,7 +45,7 @@ const goFolders = {
   'admin/widgets/sales.go': 'package widgets\n\nfunc Sales() *larakit.Widget { return nil }\n',
 };
 const rustFolders = {
-  'Cargo.toml': '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n',
+  'Cargo.toml': '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.4"\n',
   'src/admin/resources/orders/mod.rs': 'mod table;\n\npub fn resource() -> Resource<Order> { todo!() }\n',
   'src/admin/resources/customers.rs': 'pub fn resource() -> Resource<Customer> { todo!() }\n',
   'src/admin/resources/shared.rs': 'pub fn helper() {}\n',
@@ -295,7 +295,7 @@ test('a dashboard set by hand, in the order its widgets go, stays as it is', () 
 });
 
 test('upgrade writes the list for an app with resources in folders, and shows it first', () => {
-  const dir = app({ ...goFolders, 'go.mod': 'module example.com/shop\n\ngo 1.27\n\nrequire (\n\tgithub.com/larakitdev/larakit-go v0.5.4\n\tgo.laravel.com v0.3.0\n)\n', 'admin/admin.go': goPanel, 'package.json': '{"dependencies":{}}' });
+  const dir = app({ ...goFolders, 'go.mod': 'module example.com/shop\n\ngo 1.27\n\nrequire (\n\tgithub.com/larakitdev/larakit-go v0.5.4\n\tgo.laravel.com v0.4.0\n)\n', 'admin/admin.go': goPanel, 'package.json': '{"dependencies":{}}' });
   const p = planUpgrade(dir, { lang: 'go', from: '0.5.4' });
   const staged = (f) => p.project.staged.get(f)?.text;
   assert.match(staged('admin/discovered.go'), /\t\torders\.Resource\(\),/);

@@ -10,7 +10,7 @@ const work = mkdtempSync(join(tmpdir(), 'larakit-app-'));
 after(() => rmSync(work, { recursive: true }));
 
 test('make user runs larakit:user in a Go app', () => {
-  writeFileSync(join(work, 'go.mod'), 'module example.com/app\n\nrequire go.laravel.com v0.3.0\n');
+  writeFileSync(join(work, 'go.mod'), 'module example.com/app\n\nrequire go.laravel.com v0.4.0\n');
   assert.deepEqual(appCommand(work, 'larakit:user', { name: 'Ada', email: 'ada@example.com' }),
     { program: 'go', args: ['run', '.', 'larakit:user', '--name', 'Ada', '--email', 'ada@example.com'] });
 });
