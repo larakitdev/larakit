@@ -486,7 +486,7 @@ func (s *Resource[T]) holds(r *web.Request, sel, gate Field) bool {
 		return false
 	}
 	has := texts(sel.value(&m))
-	if gate.Key != sel.Key {
+	if r.PathValue("repeater") != "" {
 		has = rowValues(gate.value(&m), sel.Key)
 	}
 	for _, v := range asked {

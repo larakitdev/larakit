@@ -88,3 +88,10 @@ func TestRowValues(t *testing.T) {
 		t.Errorf("nil: %v", got)
 	}
 }
+
+func TestRowValuesOfAKeyThatNamesTheRepeater(t *testing.T) {
+	rows := []map[string]any{{"tags": []int{1, 2}}, {"tags": 3}}
+	if got := larakit.RowValues(rows, "tags"); !slices.Equal(got, []string{"1", "2", "3"}) {
+		t.Errorf("got %v", got)
+	}
+}
