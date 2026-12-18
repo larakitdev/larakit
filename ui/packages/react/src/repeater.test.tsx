@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import type { Field } from '@larakit/core';
@@ -44,5 +44,21 @@ describe('a repeater', () => {
     expect(JSON.parse(screen.getByTestId('values').textContent!).items).toEqual([{ sku: 'A-1', quantity: '1' }, { sku: 'B-2', quantity: '' }]);
     fireEvent.click(screen.getAllByText('Remove')[0]);
     expect(JSON.parse(screen.getByTestId('values').textContent!).items).toEqual([{ sku: 'B-2', quantity: '' }]);
+  });
+
+  it("asks a row's select at options/{repeater}/{field}", () => {
+    const fetched: string[] = [];
+    const stub = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      fetched.push(String(input));
+      return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ options: [] }) } as Response;
+    });
+    const lines: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [{ key: 'product_id', label: 'Product', type: 'select', select: { remote: true } }] } };
+    render(
+      <LarakitProvider value={kitFor(panel('Shop'), '/admin')}>
+        <Form fields={[lines]} mode="create" values={{ items: [{ product_id: '' }] }} set={() => {}} errors={{}} api="/admin/api/orders" />
+      </LarakitProvider>,
+    );
+    expect(fetched.some((u) => u.startsWith('/admin/api/orders/options/items/product_id'))).toBe(true);
+    stub.mockRestore();
   });
 });

@@ -7,7 +7,7 @@ import { Button } from './ui';
  * Larakit's repeater: a row of fields for each item. The server checks the rows and names an error by its place,
  * `items.0.sku`, which Inertia gives back as it is; each row shows its own errors under its fields.
  */
-export function Repeater({ id, field: f, value, set, invalid, describedBy, disabled, api, record, errors, path = f.key }: ControlProps) {
+export function Repeater({ id, field: f, value, set, invalid, describedBy, disabled, api, options, record, errors, path = f.key }: ControlProps) {
   const { t } = useLarakit();
   const look = f.look ?? {};
   const subs = look.fields ?? [];
@@ -32,7 +32,7 @@ export function Repeater({ id, field: f, value, set, invalid, describedBy, disab
           <div className={'grid gap-3 ' + grid}>
             {subs.filter((s) => holds(s.visibleWhen, row)).map((s) => (
               <Field key={s.key} field={s} id={`${id}-${i}-${s.key}`} path={`${path}.${i}.${s.key}`} value={row[s.key]} set={(v) => change(i, s.key, v)}
-                error={errorAt(errors, path, i, s.key)} errors={errors} required={required(s, row)} disabled={disabled} api={api} record={record} />
+                error={errorAt(errors, path, i, s.key)} errors={errors} required={required(s, row)} disabled={disabled} api={api} options={options ? `${options}/${f.key}` : undefined} record={record} />
             ))}
           </div>
           {errorAt(errors, path, i) && <p data-lk="row-error" className="mt-2 text-xs text-(--lk-danger)">{errorAt(errors, path, i)}</p>}
