@@ -41,7 +41,7 @@ import { RelationManagers } from './relations';
 import { RichEditor, sanitizeHtml } from './rich';
 import { RecordPage, Rows, Table } from './table';
 import { Shell } from './shell';
-import { Labels, RecordId, Select } from './select';
+import { RecordId, Select } from './select';
 import { PageForm } from './pageform';
 
 // The server sends the messages with the panel. Without a panel here, the pieces speak English.
@@ -426,13 +426,16 @@ describe('Repeater', () => {
     const lines: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [
       { key: 'product_id', label: 'Product', type: 'select', select: { remote: true } },
       { key: 'size', label: 'Size', type: 'select', options: [{ value: 's', label: 'Small' }] },
+      { key: 'token', label: 'Token', type: 'hidden' },
+      { key: 'note', label: 'Note', type: 'text', visibleWhen: [{ field: 'size', values: ['xl'] }] },
     ] } };
     render(createElement(I18nProvider, { locale: 'en', children: createElement(RecordId.Provider, { value: '7' }, createElement(Entry, {
-      resource: { name: 'orders', columns: [] } as never, baseUrl: '/orders', field: lines, value: [{ product_id: '1', size: 's' }],
+      resource: { name: 'orders', columns: [] } as never, baseUrl: '/orders', field: lines, value: [{ product_id: '1', size: 's', token: 'abc', note: 'secret' }],
     })) }));
     await waitFor(() => expect(screen.getByText(/Widget/)).toBeTruthy());
     expect(screen.getByText(/Small/)).toBeTruthy();
     expect(screen.queryByText(/Product: 1/)).toBeNull();
+    expect(screen.queryByText(/Token|abc|Note|secret/)).toBeNull();
     expect(seen).toEqual(['/api/orders/options/items/product_id?value=1&record=7']);
   });
 
