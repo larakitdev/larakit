@@ -60,7 +60,7 @@ func TestNotCreatableResourceOnlyEdits(t *testing.T) {
 func TestRelationManagerAnswersARowSelect(t *testing.T) {
 	c := notCreatable(t)
 	base := "/admin/api/users/1/relations/posts/options/credits/"
-	c.GetJSON(base + "user_id?search=lin").AssertOK().AssertJSONPath("options.0.label", "Linus")
+	c.GetJSON(base+"user_id?search=lin").AssertOK().AssertJSONPath("options.0.label", "Linus")
 	c.GetJSON(base + "nope").AssertStatus(http.StatusNotFound)
 }
 
