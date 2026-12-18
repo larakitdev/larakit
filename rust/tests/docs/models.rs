@@ -129,6 +129,14 @@ pub struct Order {
     pub updated_at: Timestamp,
     #[belongs_to]
     pub customer: BelongsTo<Customer>,
+    pub items: Option<Json<Vec<OrderLine>>>,
+}
+
+/// One line of an order: a product and how many of it.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct OrderLine {
+    pub product_id: i64,
+    pub quantity: i64,
 }
 
 /// Something for sale. `price` is in cents.

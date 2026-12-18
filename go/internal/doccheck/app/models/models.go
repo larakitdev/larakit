@@ -129,6 +129,13 @@ type Order struct {
 	UpdatedAt  time.Time
 
 	Customer *Customer `model:"belongs_to"`
+	Items    *db.JSON[[]OrderLine]
+}
+
+// OrderLine is one line of an order: a product and how many of it.
+type OrderLine struct {
+	ProductID int64 `json:"product_id"`
+	Quantity  int64 `json:"quantity"`
 }
 
 // Product is something for sale. Price is in cents.

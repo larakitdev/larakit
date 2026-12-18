@@ -303,4 +303,5 @@ record gets the labels of the values it already has, and nothing more. See [secu
 
 A select with a list of its own works in every form: a screen's form, a [relation manager](../../resources/relation-managers.md), an
 [action's form](../../actions/modals.md#a-form-in-an-action) and a [page's form](../../configuration/page-forms.md). A select that asks the
-server, and one that adds options, work in the forms of a screen and of a relation manager only.
+server, and one that adds options, work in the forms of a screen and of a relation manager only, and in the rows of a
+[repeater](../fields/repeater.md#selects-in-a-row) there.
