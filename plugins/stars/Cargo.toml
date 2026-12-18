@@ -11,12 +11,12 @@ categories = ["web-programming"]
 include = ["src/**", "ui/**", "larakit.json", "README.md"]
 
 [dependencies]
-larakit = "0.6.0"
-laravel-rust = { version = "0.3", default-features = false }
+larakit = "0.6.1"
+laravel-rust = { version = "0.4", default-features = false }
 serde_json = "1.0.157"
 
 [dev-dependencies]
-laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite"] }
+laravel-rust = { version = "0.4", default-features = false, features = ["database-sqlite"] }
 
 # Inside the Larakit repository the plugin is built with the Larakit next to it. Cargo ignores this in an
 # application that adds the plugin, which keeps its own larakit: the plugin and the application share one.

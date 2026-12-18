@@ -7,8 +7,8 @@ import { test } from 'node:test';
 
 const matrix = process.env.LARAKIT_INSTALL_MATRIX;
 const suites = {
-  go: { tag: 'v0.3.0', old: 'v0.2.0', panel: 'admin/admin.go', app: 'bootstrap/app.go', manifest: 'go.mod', lock: 'go.sum' },
-  rust: { tag: 'v0.3.0', old: 'v0.2.0', panel: 'src/admin.rs', app: 'src/app.rs', manifest: 'Cargo.toml', lock: 'Cargo.lock' },
+  go: { tag: 'v0.4.0', old: 'v0.3.0', panel: 'admin/admin.go', app: 'bootstrap/app.go', manifest: 'go.mod', lock: 'go.sum' },
+  rust: { tag: 'v0.4.0', old: 'v0.3.0', panel: 'src/admin.rs', app: 'src/app.rs', manifest: 'Cargo.toml', lock: 'Cargo.lock' },
 };
 const repo = resolve(import.meta.dirname, '..');
 const run = (cwd, cmd, args, vars = {}) => {
@@ -45,7 +45,7 @@ for (const [lang, config] of Object.entries(suites)) {
       const legacy = clone(config.old, 'legacy');
       const rejected = install(legacy, ['--yes']);
       assert.notEqual(rejected.code, 0);
-      assert.match(rejected.out, /Larakit needs Laravel .* 0\.3\.x; this app uses [v^]?0\.2/);
+      assert.match(rejected.out, /Larakit needs Laravel .* 0\.4\.x; this app uses [v^]?0\.3/);
       assert.equal(ok(run(legacy, 'git', ['status', '--porcelain'])), '');
       assert.equal(existsSync(join(legacy, config.panel)), false);
       assert.equal(existsSync(join(legacy, '.larakit-install.lock')), false);

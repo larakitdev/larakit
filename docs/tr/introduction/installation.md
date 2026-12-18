@@ -82,7 +82,7 @@ bir PostgreSQL sunucusu.
   `Cargo.toml` içinde `laravel-rust` paketinin `database-postgres` özelliğini `database-sqlite` yapın:
 
   ```toml
-  laravel-rust = { version = "0.3", features = ["database-sqlite", "redis", "sqs"] }
+  laravel-rust = { version = "0.4", features = ["database-sqlite", "redis", "sqs"] }
   ```
 
   Ardından `.env` dosyasını bu dosyaya yönlendirin:
@@ -125,7 +125,7 @@ Ardından her adımı çalışırken gösterir:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.6.0 · Laravel Go
+┌   LARAKIT   Larakit 0.6.1 · Laravel Go
 │
 ✓  First admin
 │  ada@example.com · Ada
@@ -148,7 +148,7 @@ Ardından her adımı çalışırken gösterir:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.6.0 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.1 · Laravel Rust
 │
 ✓  First admin
 │  ada@example.com · Ada
@@ -173,7 +173,7 @@ Ardından her adımı çalışırken gösterir:
 Adımlar şunlardır:
 
 <!-- go -->
-1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.6.0`, ve `package.json` içinde `@larakit/core`
+1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.6.1`, ve `package.json` içinde `@larakit/core`
    ile `@larakit/react`; projenin kullandığı paket yöneticisiyle (lock dosyasından bulunur) kurulur.
 2. **Panel created**: panel dosyası `admin/admin.go`, klasörlerinde olanların listesi `admin/discovered.go`, ve
    `bootstrap/app.go` içinde `Packages` listesinde `admin.Panel()`.
@@ -185,7 +185,7 @@ Adımlar şunlardır:
 6. **Admin created**: ilk yöneticinin adı, e-postası ve şifresiyle `go run . larakit:user`.
 <!-- /go -->
 <!-- rust -->
-1. **Larakit added**: `cargo add larakit@=0.6.0`, ve `package.json` içinde `@larakit/core` ile `@larakit/react`;
+1. **Larakit added**: `cargo add larakit@=0.6.1`, ve `package.json` içinde `@larakit/core` ile `@larakit/react`;
    projenin kullandığı paket yöneticisiyle (lock dosyasından bulunur) kurulur.
 2. **Panel created**: panel dosyası `src/admin.rs`, klasörlerinde olanların listesi `src/admin/discovered.rs` ve
    klasörlerin `mod.rs` dosyaları, `src/lib.rs` içinde `pub mod admin;`, ve `src/app.rs` içinde `with_providers`
@@ -344,7 +344,7 @@ cargo build --release
 ## Sorun giderme
 
 <!-- go -->
-- **"Larakit needs Laravel Go 0.3.x".** Larakit go.laravel.com v0.3 ister. Önce uygulamayı yükseltin: agent'ınızdan
+- **"Larakit needs Laravel Go 0.4.x".** Larakit go.laravel.com v0.4 ister. Önce uygulamayı yükseltin: agent'ınızdan
   Laravel'in upgrade skill'ini kullanmasını isteyin ya da
   [Laravel Go yükseltme rehberini](https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md) izleyin. Sonra
   komutu yeniden çalıştırın.
@@ -358,7 +358,7 @@ cargo build --release
   `go.mod` dosyasıyla çalıştırın.
 <!-- /go -->
 <!-- rust -->
-- **"Larakit needs Laravel Rust 0.3.x".** Larakit laravel-rust 0.3 ister. Önce uygulamayı yükseltin: agent'ınızdan
+- **"Larakit needs Laravel Rust 0.4.x".** Larakit laravel-rust 0.4 ister. Önce uygulamayı yükseltin: agent'ınızdan
   Laravel'in upgrade skill'ini kullanmasını isteyin ya da
   [Laravel Rust yükseltme rehberini](https://github.com/laravel/rust-framework/blob/0.x/docs/upgrade.md) izleyin.
   Sonra komutu yeniden çalıştırın.

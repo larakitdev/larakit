@@ -173,7 +173,7 @@ Input her değeri kontrol eder, çünkü listeler yalnızca tarayıcıda yardım
 `rule.Exists("categories", "id")` ile, her etiketi de `rule.Each(rule.Exists("tags", "id"))` ile kontrol eder.
 <!-- /go -->
 <!-- rust -->
-`PostInput` durumu `one_of("draft", "published")` ile, yazarı ve kategoriyi `exists("users", "id")` ve
+`PostInput` durumu `one_of(["draft", "published"])` ile, yazarı ve kategoriyi `exists("users", "id")` ve
 `exists("categories", "id")` ile, her etiketi de `each(exists("tags", "id"))` ile kontrol eder.
 <!-- /rust -->
 Yalnızca bazı kayıtlar seçilebiliyorsa, örneğin Archive kategorisi seçilemiyorsa, bunu kurallarınızda da kontrol

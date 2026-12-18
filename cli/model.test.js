@@ -392,7 +392,7 @@ test('Rust: a model with a hidden column a create needs gets no form', () => {
 });
 
 test('a resource made again with --force from a model with no form loses the form it had', () => {
-  const dir = app({ 'go.mod': 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n', 'models/models.go': goModels });
+  const dir = app({ 'go.mod': 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.4.0\n', 'models/models.go': goModels });
   make(dir, 'resource', 'Post', { lang: 'go' });
   const form = join(dir, 'admin/resources/post/form.go');
   assert.ok(existsSync(form));

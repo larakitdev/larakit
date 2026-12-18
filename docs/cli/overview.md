@@ -74,4 +74,4 @@ npx larakit --version
 `help`, `--help`, `-h`, or no command at all, lists the commands, one line each. `help <command>`, or `--help` after
 a command, shows that command's options. A command it doesn't know gets one line back, with the closest command, such
 as `doctor` for `doct` or `make resource` for `make resorce`. `version`, `--version` or `-v` prints
-the version of Larakit that this command installs and upgrades to, such as `0.6.0`.
+the version of Larakit that this command installs and upgrades to, such as `0.6.1`.

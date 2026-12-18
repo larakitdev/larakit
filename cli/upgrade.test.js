@@ -36,7 +36,7 @@ const frontend = {
   'resources/views/app.html': '<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="utf-8">\n        {{viteReactRefresh}}\n        {{.Head}}\n    </head>\n    <body>{{.Body}}</body>\n</html>\n',
   'vite.config.ts': "import inertia from '@inertiajs/vite';\nimport react from '@vitejs/plugin-react';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({\n    plugins: [inertia(), react()],\n});\n",
 };
-const goMod = 'module shop\n\ngo 1.27\n\nrequire (\n\tgithub.com/larakitdev/larakit-go v0.4.5\n\tgo.laravel.com v0.3.0\n)\n';
+const goMod = 'module shop\n\ngo 1.27\n\nrequire (\n\tgithub.com/larakitdev/larakit-go v0.4.5\n\tgo.laravel.com v0.4.0\n)\n';
 
 const goPanel = `package admin
 
@@ -119,7 +119,7 @@ test('versions: steps between them, and what the app uses', () => {
   assert.equal(stepsBetween('0.5.0', '0.5.0').length, 0);
   assert.throws(() => stepsBetween('0.3.0', '0.5.0'), /older than this upgrade knows/);
   assert.deepEqual(currentVersions(goApp(), 'go'), { server: '0.4.5', npm: undefined, local: false });
-  const rs = app({ 'Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.3"\n', 'package.json': '{"dependencies":{"@larakit/react":"^0.4.5"}}' });
+  const rs = app({ 'Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.4"\n', 'package.json': '{"dependencies":{"@larakit/react":"^0.4.5"}}' });
   assert.deepEqual(currentVersions(rs, 'rust'), { server: '0.4.5', npm: '0.4.5', local: false });
   const linked = app({ 'Cargo.toml': '[dependencies]\nlarakit = { path = "../larakit/rust" }\n' });
   assert.equal(currentVersions(linked, 'rust').local, true);
@@ -162,7 +162,7 @@ test('Go: sign-in, CSP, favicon, stylesheets and plugin files', () => {
   assert.match(shown, /admin\/admin\.go:18 Favicon "\/icon\.svg" {2}→ {2}<link rel="icon"> in resources\/views\/app\.html/);
   assert.match(shown, /admin\/admin\.go:\d+ panelui\.Plugin\(\) {2}→ {2}Parts: "section": "parts\/Section"/);
   // And the frontend: the packages and pages.
-  assert.match(staged(p, 'package.json'), /"@larakit\/react": "\^0\.6\.0"/);
+  assert.match(staged(p, 'package.json'), /"@larakit\/react": "\^0\.6\.1"/);
   assert.equal(staged(p, 'resources/js/pages/larakit/Dashboard.tsx'), "export { Dashboard as default } from '@larakit/react/pages';\n");
 });
 
@@ -203,7 +203,7 @@ test('Go: an app without a frontend gets one, and the Inertia middleware', () =>
   });
   const p = plan(dir, 'go');
   assert.equal(p.front.scaffold, true);
-  assert.match(staged(p, 'package.json'), /"@larakit\/core": "\^0\.6\.0"[\s\S]*"laravel-vite-plugin"/);
+  assert.match(staged(p, 'package.json'), /"@larakit\/core": "\^0\.6\.1"[\s\S]*"laravel-vite-plugin"/);
   assert.match(staged(p, 'vite.config.ts'), /refresh: \["app\/views\/\*\*"\]/);
   assert.match(staged(p, 'app/views/app.html'), /<link rel="icon" href="\/i\.svg">\n {8}\{\{viteReactRefresh\}\}/);
   assert.match(staged(p, 'resources/js/app.tsx'), /larakit\(\{ components/);
@@ -234,7 +234,7 @@ pub fn panel() -> Panel {
 }
 `;
 const rustApp = (extra = {}) => app({
-  ...frontend, 'Cargo.toml': '[package]\nname = "shop"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.3"\n',
+  ...frontend, 'Cargo.toml': '[package]\nname = "shop"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.4"\n',
   'src/admin.rs': rustPanel,
   'plugins/hello/larakit.json': '{\n  "id": "hello",\n  "name": "Hello",\n  "version": "1.0.0",\n  "protocol": 1,\n  "languages": ["rust"],\n  "script": "hello.js",\n  "replaces": ["empty"],\n  "hooks": ["topbar.end"]\n}\n',
   'plugins/hello/assets/hello.js': 'export default () => {};\n',
@@ -328,11 +328,11 @@ test('--dry-run shows the changes and the list, and changes nothing', () => {
   const before = readFileSync(join(dir, 'admin/admin.go'), 'utf8');
   const r = cli(dir, ['upgrade', '--dry-run']);
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /Larakit 0\.4\.5 → 0\.6\.0 · Laravel Go · dry run/);
+  assert.match(r.out, /Larakit 0\.4\.5 → 0\.6\.1 · Laravel Go · dry run/);
   assert.match(r.out, /These code changes will be made:\n│ {2}admin\/admin\.go:16 +Login: "\/login" \/ Logout {2}→ {2}Auth: larakit\.AppAuth\("\/login"\)/);
   assert.match(r.out, /change {2}admin\/admin\.go/);
   assert.match(r.out, /delete {2}panel-ui\/ui\.go/);
-  assert.match(r.out, /go get github\.com\/larakitdev\/larakit-go@v0\.6\.0/);
+  assert.match(r.out, /go get github\.com\/larakitdev\/larakit-go@v0\.6\.1/);
   assert.match(r.out, /Do this yourself:/);
   assert.match(r.out, /Dry run: nothing changed\./);
   assert.equal(readFileSync(join(dir, 'admin/admin.go'), 'utf8'), before);
@@ -341,21 +341,21 @@ test('--dry-run shows the changes and the list, and changes nothing', () => {
 });
 
 test('an app on another Laravel version is told to upgrade Laravel first, and nothing changes', () => {
-  const dir = goApp({ 'go.mod': goMod.replace('go.laravel.com v0.3.0', 'go.laravel.com v0.2.0') });
+  const dir = goApp({ 'go.mod': goMod.replace('go.laravel.com v0.4.0', 'go.laravel.com v0.3.0') });
   const before = readFileSync(join(dir, 'admin/admin.go'), 'utf8');
   const r = cli(dir, ['upgrade', '--dry-run']);
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /Larakit needs Laravel Go 0\.3\.x; this app uses v0\.2\.0\. Upgrade Laravel first \(ask your agent to use Laravel's upgrade skill/);
+  assert.match(r.out, /Larakit needs Laravel Go 0\.4\.x; this app uses v0\.3\.0\. Upgrade Laravel first \(ask your agent to use Laravel's upgrade skill/);
   assert.equal(readFileSync(join(dir, 'admin/admin.go'), 'utf8'), before);
 });
 
 test('the Laravel version an app asks for', () => {
-  assert.equal(frameworkOf(goApp(), 'go'), 'v0.3.0');
-  assert.equal(frameworkOf(app({ 'Cargo.toml': '[dependencies]\nlaravel-rust = { version = "0.2", features = ["database"] }\n' }), 'rust'), '0.2');
-  assert.equal(frameworkOf(app({ 'Cargo.toml': '[dependencies]\nlaravel-rust = "^0.3.1"\n' }), 'rust'), '^0.3.1');
+  assert.equal(frameworkOf(goApp(), 'go'), 'v0.4.0');
+  assert.equal(frameworkOf(app({ 'Cargo.toml': '[dependencies]\nlaravel-rust = { version = "0.3", features = ["database"] }\n' }), 'rust'), '0.3');
+  assert.equal(frameworkOf(app({ 'Cargo.toml': '[dependencies]\nlaravel-rust = "^0.4.1"\n' }), 'rust'), '^0.4.1');
   assert.equal(frameworkOf(app({}), 'go'), undefined);
-  for (const v of ['v0.3.0', 'v0.3.12', '0.3', '^0.3.1', '=0.3.0']) assert.ok(onFramework(v), v);
-  for (const v of ['v0.2.0', '0.2', 'v1.3.0', '0.30']) assert.ok(!onFramework(v), v);
+  for (const v of ['v0.4.0', 'v0.4.12', '0.4', '^0.4.1', '=0.4.0']) assert.ok(onFramework(v), v);
+  for (const v of ['v0.3.0', '0.3', 'v1.4.0', '0.40']) assert.ok(!onFramework(v), v);
 });
 
 test('a build that breaks puts every file back', () => {

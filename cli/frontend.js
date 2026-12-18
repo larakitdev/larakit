@@ -105,7 +105,8 @@ export function planFrontend(dir, { lang, version, local }) {
       if (!vite.includes(from)) manual.push(`Add ${plugin}() from '${from}' to the plugins in ${viteFile}.`);
     }
     if (local && !vite.includes('preserveSymlinks')) {
-      const open = vite.match(/defineConfig\(\{[ \t]*\n/);
+      // The object given to defineConfig, or returned by the function given to it, as in defineConfig(({ isSsrBuild }) => ({.
+      const open = vite.match(/defineConfig\((?:\([^()]*\)\s*=>\s*\(?)?\{[ \t]*\n/);
       if (!open || /^\s*resolve\s*:/m.test(vite) || /^\s*optimizeDeps\s*:/m.test(vite)) manual.push(`Add resolve: { preserveSymlinks: true } and optimizeDeps: { exclude: ['@larakit/core', '@larakit/react'] } to ${viteFile}, for the linked @larakit/* packages.`);
       else {
         const pad = vite.slice(open.index + open[0].length).match(/^[ \t]*/)[0] || '    ';

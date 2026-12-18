@@ -77,7 +77,7 @@ A new application uses PostgreSQL. Its `.env` file has `DB_CONNECTION=postgres` 
   change the `database-postgres` feature of `laravel-rust` to `database-sqlite`:
 
   ```toml
-  laravel-rust = { version = "0.3", features = ["database-sqlite", "redis", "sqs"] }
+  laravel-rust = { version = "0.4", features = ["database-sqlite", "redis", "sqs"] }
   ```
 
   Then point `.env` at the file:
@@ -119,7 +119,7 @@ Then it shows each step as it runs:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.6.0 · Laravel Go
+┌   LARAKIT   Larakit 0.6.1 · Laravel Go
 │
 ✓  First admin
 │  ada@example.com · Ada
@@ -142,7 +142,7 @@ Then it shows each step as it runs:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.6.0 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.1 · Laravel Rust
 │
 ✓  First admin
 │  ada@example.com · Ada
@@ -167,7 +167,7 @@ Then it shows each step as it runs:
 The steps are:
 
 <!-- go -->
-1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.6.0`, and `@larakit/core` and `@larakit/react` in
+1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.6.1`, and `@larakit/core` and `@larakit/react` in
    `package.json`, installed with the package manager the project uses (found from its lock file).
 2. **Panel created**: the panel file `admin/admin.go`, the list of what is in its folders `admin/discovered.go`, and
    `admin.Panel()` in `Packages` in `bootstrap/app.go`.
@@ -178,7 +178,7 @@ The steps are:
 6. **Admin created**: `go run . larakit:user` with the first admin's name, email and password.
 <!-- /go -->
 <!-- rust -->
-1. **Larakit added**: `cargo add larakit@=0.6.0`, and `@larakit/core` and `@larakit/react` in `package.json`,
+1. **Larakit added**: `cargo add larakit@=0.6.1`, and `@larakit/core` and `@larakit/react` in `package.json`,
    installed with the package manager the project uses (found from its lock file).
 2. **Panel created**: the panel file `src/admin.rs`, the list of what is in its folders `src/admin/discovered.rs`
    with their `mod.rs`, `pub mod admin;` in `src/lib.rs`, and the panel in `with_providers` in `src/app.rs`.
@@ -334,7 +334,7 @@ application. See [Deployment](../deployment/overview.md).
 ## Troubleshooting
 
 <!-- go -->
-- **"Larakit needs Laravel Go 0.3.x".** Larakit needs go.laravel.com v0.3. Upgrade the application first: ask your
+- **"Larakit needs Laravel Go 0.4.x".** Larakit needs go.laravel.com v0.4. Upgrade the application first: ask your
   agent to use Laravel's upgrade skill, or follow the
   [Laravel Go upgrade guide](https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md). Then run the command
   again.
@@ -347,7 +347,7 @@ application. See [Deployment](../deployment/overview.md).
   `go.mod`.
 <!-- /go -->
 <!-- rust -->
-- **"Larakit needs Laravel Rust 0.3.x".** Larakit needs laravel-rust 0.3. Upgrade the application first: ask your
+- **"Larakit needs Laravel Rust 0.4.x".** Larakit needs laravel-rust 0.4. Upgrade the application first: ask your
   agent to use Laravel's upgrade skill, or follow the
   [Laravel Rust upgrade guide](https://github.com/laravel/rust-framework/blob/0.x/docs/upgrade.md). Then run the
   command again.
