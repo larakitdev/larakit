@@ -2,6 +2,13 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Docs
+
+- The README examples write their columns in 0.6's form: Go `larakit.TextColumn("title")` and Rust
+  `TextColumn::make(Post::title)`, as their form fields already did.
+
 ## 0.6.1 (2026-12-18)
 
 Larakit moves to Laravel Go and Laravel Rust 0.4. Upgrade Laravel first (ask your agent to use Laravel's upgrade
