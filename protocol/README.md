@@ -146,6 +146,8 @@ for a new CSRF token after a 419; everything it holds also comes with every page
 | `PATCH {p}/api/{resource}/{id}/cell` | `{column, value}`. `200 {id, cells}`, inline cell edit, see Tables |
 | `GET {p}/api/{resource}/options/{field}` | `{options, more}`, see Selects |
 | `POST {p}/api/{resource}/options/{field}` | 201 `{option}`, see Selects |
+| `GET {p}/api/{resource}/options/{repeater}/{field}` | `{options, more}`, a select in a repeater's row, see Selects |
+| `POST {p}/api/{resource}/options/{repeater}/{field}` | 201 `{option}`, see Selects |
 | `GET {p}/api/notifications` | `{data, unread}`, see Topbar |
 | `POST {p}/api/notifications/read` | `{ids}` (at most 100) or `{all: true}`. Answers as above, or 422 |
 | `POST {p}/api/topbar/actions/{action}` | `200 {message?}`, a topbar action (permission `topbar.action.{name}`), see Topbar |
@@ -172,6 +174,8 @@ for a new CSRF token after a 419; everything it holds also comes with every page
 | `PATCH {p}/api/{resource}/{id}/relations/{relation}/{childId}/cell` | `{column, value}`. `200 {id, cells}`, see Relation managers |
 | `GET {p}/api/{resource}/{id}/relations/{relation}/options/{field}` | `{options, more}`, see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}/options/{field}` | 201 `{option}`, see Relation managers |
+| `GET {p}/api/{resource}/{id}/relations/{relation}/options/{repeater}/{field}` | `{options, more}`, see Selects |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/options/{repeater}/{field}` | 201 `{option}`, see Selects |
 | `POST {p}/api/{resource}/{id}/relations/{relation}` | 201 `{id}`, see Relation managers |
 | `PUT {p}/api/{resource}/{id}/relations/{relation}/{childId}` | 200 `{id}`, or 409 `{message, version, values}`, see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}/{childId}/actions/{action}` | 200 `{message}`, see Relation managers |
@@ -509,6 +513,11 @@ record has in the field, its labels are sent. A view page asks so.
 
 `POST {p}/api/{resource}/options/{field}` adds an option and answers 201 `{option: {value, label}}`. Invalid input answers 422,
 a visitor who may not 403, a field without `create` 404. The option stays when the record is not saved after all.
+
+A select in a repeater's row asks `{p}/api/{resource}/options/{repeater}/{field}` instead (under a relation manager,
+`{p}/api/{resource}/{id}/relations/{relation}/options/{repeater}/{field}`), with the same `search`, `value`, `record`
+and `POST` rules. Who may ask follows the repeater, which is a field of the form. A viewer with `record` gets only the
+labels that the record's rows hold. A field that is not a repeater, or a row field without options, answers 404.
 
 A select of a belongs-to-many relationship has `multiple` and `remote`. Its value lists the linked keys in order, and the
 links count for `version`. The record and its links are written in one transaction. Go: `SelectMany` and `Related`.
