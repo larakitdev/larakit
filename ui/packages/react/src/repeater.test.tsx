@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import type { Field } from '@larakit/core';
 import { kitFor, LarakitProvider } from './context';
 import { panel } from './fixtures';
 import { Form } from './Form';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const items: Field = { key: 'items', label: 'Items', type: 'repeater', look: { addLabel: 'Add line', fields: [
   { key: 'sku', label: 'SKU', type: 'text', look: { required: true } },
@@ -46,9 +46,9 @@ describe('a repeater', () => {
     expect(JSON.parse(screen.getByTestId('values').textContent!).items).toEqual([{ sku: 'B-2', quantity: '' }]);
   });
 
-  it("asks a row's select at options/{repeater}/{field}", () => {
+  it("asks a row's select at options/{repeater}/{field}", async () => {
     const fetched: string[] = [];
-    const stub = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       fetched.push(String(input));
       return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ options: [] }) } as Response;
     });
@@ -58,7 +58,6 @@ describe('a repeater', () => {
         <Form fields={[lines]} mode="create" values={{ items: [{ product_id: '' }] }} set={() => {}} errors={{}} api="/admin/api/orders" />
       </LarakitProvider>,
     );
-    expect(fetched.some((u) => u.startsWith('/admin/api/orders/options/items/product_id'))).toBe(true);
-    stub.mockRestore();
+    await waitFor(() => expect(fetched.some((u) => u.startsWith('/admin/api/orders/options/items/product_id'))).toBe(true));
   });
 });

@@ -29,6 +29,7 @@ import { OneTimeCode } from './fields/OneTimeCode';
 import { Slider } from './fields/Slider';
 import { TagsInput } from './fields/TagsInput';
 import { Filters, FiltersAbove } from './filters';
+import { Entry } from './entry';
 import { Form } from './form';
 import { filterVisiblePlaces } from './form-shared';
 import { I18nProvider, useT } from './i18n';
@@ -419,7 +420,23 @@ describe('KeyValue', () => {
 });
 
 describe('Repeater', () => {
-  it("asks a row's select at {prefix}/options/{repeater}/{field}, and its labels with the record", async () => {
+  it("shows a repeater row's select by its label in view mode, asking with the record", async () => {
+    const seen: string[] = [];
+    mockFetchJson((url) => { seen.push(url); return { body: { options: [{ value: '1', label: 'Widget' }] } }; });
+    const lines: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [
+      { key: 'product_id', label: 'Product', type: 'select', select: { remote: true } },
+      { key: 'size', label: 'Size', type: 'select', options: [{ value: 's', label: 'Small' }] },
+    ] } };
+    render(createElement(I18nProvider, { locale: 'en', children: createElement(RecordId.Provider, { value: '7' }, createElement(Entry, {
+      resource: { name: 'orders', columns: [] } as never, baseUrl: '/orders', field: lines, value: [{ product_id: '1', size: 's' }],
+    })) }));
+    await waitFor(() => expect(screen.getByText(/Widget/)).toBeTruthy());
+    expect(screen.getByText(/Small/)).toBeTruthy();
+    expect(screen.queryByText(/Product: 1/)).toBeNull();
+    expect(seen).toEqual(['/api/orders/options/items/product_id?value=1&record=7']);
+  });
+
+  it("asks a row's select at {prefix}/options/{repeater}/{field}", async () => {
     const seen: string[] = [];
     mockFetchJson((url) => { seen.push(url); return { body: { options: [{ value: '1', label: 'Widget' }] } }; });
     const lines: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [{ key: 'product_id', label: 'Product', type: 'select', select: { remote: true } }] } };
@@ -427,10 +444,6 @@ describe('Repeater', () => {
       id: 'f-items', errorId: 'e-items', url: '/orders/options/items', field: lines, value: [{ product_id: '1' }], values: {} as Vals, onKnown: () => {}, set: () => {},
     }) }));
     await waitFor(() => expect(seen.some((u) => u.startsWith('/api/orders/options/items/product_id?'))).toBe(true));
-    cleanup();
-    seen.length = 0;
-    render(createElement(RecordId.Provider, { value: '7' }, createElement(Labels, { url: '/orders/options/items/product_id', settings: { remote: true }, value: ['1'] })));
-    await waitFor(() => expect(seen.some((u) => u.startsWith('/api/orders/options/items/product_id?') && u.includes('record=7'))).toBe(true));
   });
 
   it('renders card mode (collapse, clone, reorder, add/remove) and table mode', () => {

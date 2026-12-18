@@ -14,6 +14,7 @@ export function Repeater({ id, field: f, value, set, invalid, describedBy, disab
   const list = rows(value);
   const full = look.maxItems !== undefined && look.maxItems > 0 && list.length >= look.maxItems;
   const change = (i: number, key: string, v: unknown) => set(list.map((row, j) => (j === i ? { ...row, [key]: v } : row)));
+  const rowOptions = options ? `${options}/${f.key}` : undefined;
   const columns = look.columns ?? Math.min(subs.length, 3);
   const grid = columns >= 3 ? 'sm:grid-cols-3' : columns === 2 ? 'sm:grid-cols-2' : '';
   const title = (row: Record<string, unknown>, i: number) => (look.itemLabel && text(row[look.itemLabel]).trim()) || `#${i + 1}`;
@@ -32,7 +33,7 @@ export function Repeater({ id, field: f, value, set, invalid, describedBy, disab
           <div className={'grid gap-3 ' + grid}>
             {subs.filter((s) => holds(s.visibleWhen, row)).map((s) => (
               <Field key={s.key} field={s} id={`${id}-${i}-${s.key}`} path={`${path}.${i}.${s.key}`} value={row[s.key]} set={(v) => change(i, s.key, v)}
-                error={errorAt(errors, path, i, s.key)} errors={errors} required={required(s, row)} disabled={disabled} api={api} options={options ? `${options}/${f.key}` : undefined} record={record} />
+                error={errorAt(errors, path, i, s.key)} errors={errors} required={required(s, row)} disabled={disabled} api={api} options={rowOptions} record={record} />
             ))}
           </div>
           {errorAt(errors, path, i) && <p data-lk="row-error" className="mt-2 text-xs text-(--lk-danger)">{errorAt(errors, path, i)}</p>}

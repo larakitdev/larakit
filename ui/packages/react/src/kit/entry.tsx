@@ -31,7 +31,11 @@ export function Entry({ resource, field: f, value, cells, baseUrl }: { resource:
       : <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'repeater') {
     const rows = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
-    body = rows.length ? <ul className="space-y-1 text-sm">{rows.map((r, i) => <li key={i} className="surface-fill border px-2.5 py-1.5" style={{ borderRadius: 'var(--lk-radius)' }}>{Object.entries(r).map(([k, v]) => `${k}: ${text(v)}`).join(' · ')}</li>)}</ul>
+    body = rows.length ? <ul className="space-y-1 text-sm">{rows.map((r, i) => <li key={i} className="surface-fill border px-2.5 py-1.5" style={{ borderRadius: 'var(--lk-radius)' }}>{(l.fields ?? []).map((sub, n) => {
+        const held = list(r[sub.key]);
+        const shownValue = !held.length ? '—' : choosing(sub) ? <Labels url={`${url}/${sub.key}`} options={sub.options} settings={sub.select} value={held} /> : text(r[sub.key]);
+        return <span key={sub.key}>{n > 0 && ' · '}{sub.label}: {shownValue}</span>;
+      })}</li>)}</ul>
       : <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'slider') {
     const label = Array.isArray(value) ? `${value[0] ?? ''} – ${value[1] ?? ''}` : text(value);
