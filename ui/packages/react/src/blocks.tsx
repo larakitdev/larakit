@@ -15,7 +15,7 @@ export function ResourceTable({ resource, form = 'dialog', ...rest }: Omit<Compo
   return <Table {...rest} resource={resource as never} form={form} />;
 }
 
-/** A record's form, or its view with `view`: a new one when `id` is null. */
+/** A record's form, or its view with `view`: a new one when `id` is null. `only` draws just those fields, by key; the others are saved as they were. */
 export function RecordForm({ resource, ...rest }: Omit<ComponentProps<typeof Form>, 'resource'> & { resource: Screen }) {
   return <Form {...rest} resource={resource as never} />;
 }

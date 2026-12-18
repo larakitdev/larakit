@@ -33,7 +33,7 @@ bir bölüm de bir ızgara içerebilir.
 | `step(heading, items)` | `wizard` içindeki bir adım. |
 
 Bir grubun öğeleri bir listedir. `items![...]`, farklı türden alan ve gruplardan bir liste oluşturur.
-`[text_input(...), textarea(...)]` gibi yalnızca alanlardan oluşan bir liste de çalışır.
+`[TextInput::make(...), Textarea::make(...)]` gibi yalnızca alanlardan oluşan bir liste de çalışır.
 <!-- /rust -->
 
 [Bir form](overview.md#bir-form) bölümündeki yazı formu, iki sekmeye bölünmüş ve üstünde bir uyarı kutusuyla. Bu satırlar `posts` içindeki alanların
@@ -45,12 +45,15 @@ larakit.Callout("Check before publishing").
 	Icon("warning").Color("warning"),
 larakit.Tabs(
 	larakit.Tab("Post",
-		larakit.TextInput("title", "Title").Required(),
-		larakit.Textarea("body", "Body").Autosize(),
+		larakit.TextInput("title").Required(),
+		larakit.Textarea("body").Autosize(),
 	).Icon("file"),
 	larakit.Tab("Publishing",
-		larakit.Select("status", "Status", "draft", "published").Default("draft"),
-		larakit.DateTimePicker("published_at", "Published at"),
+		larakit.Select("status").Choices(
+			larakit.Choice{Value: "draft", Label: "Draft"},
+			larakit.Choice{Value: "published", Label: "Published"},
+		).Default("draft"),
+		larakit.DateTimePicker("published_at"),
 	).Icon("calendar").Badge("Optional").BadgeColor("gray"),
 ),
 ```
@@ -63,16 +66,18 @@ items![
         .color("warning"),
     tabs([
         tab("Post", items![
-            text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-            textarea("body", "Body", |p: &Post| p.body.clone()).autosize(),
+            TextInput::make(Post::title).required(),
+            Textarea::make(Post::body).autosize(),
         ])
         .icon("file"),
         tab("Publishing", items![
-            select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+            Select::make(Post::status)
+                .choices([
+                    Choice::new("draft", "Draft"),
+                    Choice::new("published", "Published"),
+                ])
                 .default_value("draft"),
-            date_time_picker("published_at", "Published at", |p: &Post| {
-                p.published_at.as_ref().map(|t| t.to_string())
-            }),
+            DateTimePicker::make(Post::published_at),
         ])
         .icon("calendar")
         .badge("Optional")
@@ -85,18 +90,16 @@ Adımlardan oluşan bir form; her adım, sonraki açılmadan önce kontrol edili
 
 ```go fragment
 larakit.Wizard(
-	larakit.Step("Details", larakit.TextInput("title", "Title").Required()).Icon("file"),
-	larakit.Step("Schedule", larakit.DateTimePicker("published_at", "Published at")),
+	larakit.Step("Details", larakit.TextInput("title").Required()).Icon("file"),
+	larakit.Step("Schedule", larakit.DateTimePicker("published_at")),
 ).Skippable(),
 ```
 
 ```rust fragment
 items![wizard([
-    step("Details", [text_input("title", "Title", |p: &Post| p.title.clone()).required()])
+    step("Details", [TextInput::make(Post::title).required()])
         .icon("file"),
-    step("Schedule", [date_time_picker("published_at", "Published at", |p: &Post| {
-        p.published_at.as_ref().map(|t| t.to_string())
-    })]),
+    step("Schedule", [DateTimePicker::make(Post::published_at)]),
 ])
 .skippable()],
 ```

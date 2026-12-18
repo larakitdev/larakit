@@ -7,6 +7,7 @@ export const COMMANDS = [
   ['upgrade', '', 'Move the project to this Larakit version'],
   ['doctor', '', 'Check the packages, the panel\'s pages and the app'],
   ['make', '<kind> <Name>', 'Write a resource, page, widget or user'],
+  ['discover', '', 'List the resources, pages and widgets of the folders for the panel'],
   ['roles', '<install|remove>', 'Turn roles and the Roles screen on or off'],
   ['plugin', '<add|update|new|test>', 'Add, update, create or test a plugin'],
   ['ui', '<list|publish>', 'Draw a part of the layout with your own component'],
@@ -28,6 +29,7 @@ export const ARGS = {
   'make page': [1, 1, 'a name, such as larakit make page Reports'],
   'make widget': [1, 1, 'a name, such as larakit make widget Sales'],
   'make user': [0, 0],
+  discover: [0, 0],
   'roles install': [0, 0],
   'roles remove': [0, 0],
   'plugin add': [1, 1, 'what to add: a Go module, a crate, a git URL or a folder, such as larakit plugin add github.com/you/larakit-x'],
@@ -77,35 +79,61 @@ It warns about uncommitted changes.
   --no-build   Leave building to you.
   --from       The version to start from, in place of the one it reads from the project.
 
-Run the newest CLI, as in npx larakit@latest upgrade: a project moves only to the version of the command.`,
+Run the newest CLI, as in npx larakit@latest upgrade: a project moves only to the version of the command. On a
+project that is ahead of it, it says how to update the larakit that runs.`,
 
   doctor: `larakit doctor [--lang go|rust]
 
 Checks that @larakit/* match the Go module or Rust crate and that the panel's pages are there, then runs the
 app's larakit:doctor (settings, components, plugins' ui copies, tables and users).`,
 
-  make: `larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
-    Writes the resource's server file, admin/<name>.go or src/admin/<name>.rs, and registers the resource in the
-    panel that larakit install made.
+  make: `larakit make resource <Name> [--model <Model>] [--lang go|rust] [--force] [--dry-run]
+    Writes the resource in a folder of its own, admin/resources/<name>/ (resource.go, table.go and form.go) or
+    src/admin/resources/<name>/ (mod.rs, table.rs and form.rs), from the fields of its model: the one --model
+    names, else the one with the resource's name, read from models/ or src/models/. The table has a column for
+    each field, the form a field for each one people fill in. A resource made before in one file, admin/<name>.go
+    or src/admin/<name>.rs, is only registered in the panel that larakit install made.
 
 larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
-    Writes the page's server file and resources/js/larakit/components/pages/<Name>.tsx, which draws it, and
-    registers the page in the panel that larakit install made.
+    Writes the page in admin/pages/<name>.go or src/admin/pages/<name>.rs, and
+    resources/js/larakit/components/pages/<Name>.tsx, which draws it.
 
 larakit make page <Name> --resource <resource> --type list|create|edit|view [--force] [--dry-run]
-    Draws one of a resource's own pages with your component: writes only
-    resources/js/larakit/components/<resource>/<Name>.tsx, which wraps Larakit's page, and names it in the
-    resource's server file.
+    Draws one of a resource's own pages with your component, resources/js/larakit/components/<resource>/<Name>.tsx,
+    which wraps Larakit's page. Writes the page, with what it loads, in the resource's folder (pages/<type>.go or
+    pages/<type>.rs) and adds it to the resource's Pages (Go) or .pages (Rust). A resource made in one file gets
+    the component named with PageComponent or .page_component instead.
 
 larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
-    Writes the widget's server file and resources/js/larakit/components/widgets/<Name>.tsx, which draws it, and
-    puts it on the dashboard. --stats writes a stats widget that Larakit draws, with no component.
+    Writes the widget in admin/widgets/<name>.go or src/admin/widgets/<name>.rs, and
+    resources/js/larakit/components/widgets/<Name>.tsx, which draws it, for the dashboard. --stats writes a stats
+    widget that Larakit draws, with no component.
 
 larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
     Adds someone who signs in to a panel with its own sign-in page. It asks what you leave out, the password
     hidden, and runs the app's larakit:user command.
 
-A file that is there is kept; --force writes it again. --dry-run says what would be written.`,
+Nothing is added to the panel file: make writes admin/discovered.go or src/admin/discovered.rs again (see
+larakit help discover), and the panel has what is in the folders. A file that is there is kept; --force writes it
+again. --dry-run says what would be written.
+
+In a terminal it asks for what you leave out: the kind and the name, the model of a resource, where a page goes
+and which of a resource's pages, how a widget is drawn, whether to overwrite a file that is there, and the language of a project that is both.
+Without one (CI, a pipe, an agent) it asks nothing: pass the name and the flags.`,
+
+  discover: `larakit discover [--dry-run] [--lang go|rust]
+
+Lists what is in the panel's folders: the resources of admin/resources/<name>/ (Go, func Resource() in
+resource.go) or src/admin/resources/ (Rust, pub fn resource()), and the pages and widgets of admin/pages and
+admin/widgets (exported functions that give a *larakit.Page or a *larakit.Widget) or src/admin/pages and
+src/admin/widgets (pub fn page() and pub fn widget()). It writes the list to admin/discovered.go, or to
+src/admin/discovered.rs with the folders' mod.rs, which the panel names once. larakit make does it by itself;
+run it after adding, renaming or removing a file there by hand. larakit doctor says when the list is behind.
+
+A panel larakit install made that doesn't name the list yet gets it, and loses what it registered by hand that
+the list has now, with the imports only that needed. Another panel gets the lines to add.
+
+  --dry-run    Only show what it would change.`,
 
   roles: `larakit roles install [--super id,id] [--yes] [--migrate | --no-migrate]
 larakit roles remove [--yes]
@@ -177,7 +205,7 @@ export function usage(version) {
 
   for (const [heading, names] of [
     ['Setup & Health', ['install', 'upgrade', 'doctor', 'roles']],
-    ['Generators', ['make']],
+    ['Generators', ['make', 'discover']],
     ['Customization & AI', ['ui', 'theme', 'lang', 'hooks', 'skills']],
     ['Plugins', ['plugin']],
   ]) {

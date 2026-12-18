@@ -23,11 +23,11 @@ Textarea birkaç satırlık metindir.
 <!-- /rust -->
 
 ```go fragment
-larakit.Textarea("body", "Body").Rows(10).Autosize(),
+larakit.Textarea("body").Rows(10).Autosize(),
 ```
 
 ```rust fragment
-textarea("body", "Body", |p: &Post| p.body.clone()).rows(10).autosize(),
+Textarea::make(Post::body).rows(10).autosize(),
 ```
 
 ## Zengin metin editörü
@@ -36,11 +36,11 @@ Zengin metin editörü biçimli metin yazar: kalın, italik, başlıklar, listel
 HTML'dir.
 
 ```go fragment
-larakit.RichEditor("body", "Body").Toolbar("bold", "italic", "h2", "bulletList", "link").MinHeight(200),
+larakit.RichEditor("body").Toolbar("bold", "italic", "h2", "bulletList", "link").MinHeight(200),
 ```
 
 ```rust fragment
-rich_editor("body", "Body", |p: &Post| p.body.clone())
+RichEditor::make(Post::body)
     .toolbar(["bold", "italic", "h2", "bulletList", "link"])
     .min_height(200),
 ```
@@ -76,15 +76,15 @@ renklendirir. İkisi de metin gönderir.
 <!-- /rust -->
 
 ```go fragment
-larakit.MarkdownEditor("body", "Body").MinHeight(180).MaxHeight(600),
-larakit.CodeEditor("settings", "Settings").Language("json").Wrap().Rows(12),
+larakit.MarkdownEditor("body").MinHeight(180).MaxHeight(600),
+larakit.CodeEditor("settings").Language("json").Wrap().Rows(12),
 ```
 
 ```rust fragment
-markdown_editor("body", "Body", |p: &Post| p.body.clone())
+MarkdownEditor::make(Post::body)
     .min_height(180)
     .max_height(600),
-code_editor("settings", "Settings", |s: &Site| s.settings.clone())
+CodeEditor::make(Site::settings)
     .language("json")
     .wrap()
     .rows(12),

@@ -11,7 +11,7 @@ geçebilir. Görüntülenebilir bir kaynağın bir formu ya da bilgi listesi olm
 
 ```go fragment
 larakit.For[models.Post]("posts", "Posts").
-	Form(fill, larakit.TextInput("title", "Title")).
+	Form(fill, larakit.TextInput("title")).
 	Viewable()
 ```
 

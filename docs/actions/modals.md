@@ -103,9 +103,9 @@ and the validated input, here a `Reason`. Its rules are those of any input of
 [Laravel Go](https://laravel.com/go): a `Rules()` method.
 <!-- /go -->
 <!-- rust -->
-`Action::ask` makes the action: the name, the label, the fields and then the function. The fields read `nothing`,
-because they start empty. The function gets the record and the validated input, here a `Reason`, a
-`#[laravel::input]` struct with its `#[validate]` rules.
+`Action::ask` makes the action: the name, the label, the fields and then the function. The fields are
+made with `keyed`, because the form has no model and starts empty. The function gets the record and the validated
+input, here a `Reason`, a `#[laravel::input]` struct with its `#[validate]` rules.
 <!-- /rust -->
 
 An action with a form is an action like any other, so who may run it, its icon, its question and its looks work the
@@ -154,7 +154,7 @@ func Products() *larakit.Resource[models.Product] {
 		).
 		Actions(
 			larakit.Ask("photo", "New photo", newPhoto,
-				larakit.FileUpload("file", "Photo").Image().MaxSize(2048).Directory("products/photos"),
+				larakit.FileUpload("file").Label("Photo").Image().MaxSize(2048).Directory("products/photos"),
 			).Icon("image"),
 		)
 }
@@ -169,7 +169,7 @@ func newPhoto(ctx context.Context, p *models.Product, in NewPhoto) (string, erro
 ```rust
 // src/admin/products.rs
 use larakit::action::Action;
-use larakit::{Resource, file_upload, nothing, text};
+use larakit::{FileUpload, Resource, text};
 use laravel::model::update;
 
 use crate::models::Product;
@@ -193,7 +193,8 @@ pub fn products() -> Resource<Product> {
         .actions([Action::ask(
             "photo",
             "New photo",
-            [file_upload("file", "Photo", nothing)
+            [FileUpload::keyed("file")
+                .label("Photo")
                 .image()
                 .max_size(2048)
                 .directory("products/photos")],

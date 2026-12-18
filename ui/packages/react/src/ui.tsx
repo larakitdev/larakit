@@ -1,25 +1,16 @@
 import { useEffect, type ReactNode } from 'react';
+import { TONES } from './kit/hooks';
 import { LayoutPart, type BadgeProps, type ButtonProps, type LoadingProps, type ModalProps, type PartOwn, type TabsProps } from './components';
-
-const tones: Record<string, string> = {
-  primary: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20 dark:bg-indigo-500/10 dark:text-indigo-300',
-  info: 'bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300',
-  success: 'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-500/10 dark:text-green-300',
-  warning: 'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300',
-  danger: 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-300',
-  indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20 dark:bg-indigo-500/10 dark:text-indigo-300',
-  gray: 'bg-gray-50 text-gray-600 ring-gray-500/20 dark:bg-gray-500/10 dark:text-gray-300',
-};
 
 /** A small colored label: `part("badge", ...)` can draw it. */
 export function Badge(props: PartOwn<BadgeProps>) {
   return <LayoutPart part="badge" props={props} Default={DefaultBadge} />;
 }
 
-/** Larakit's badge. */
+/** Larakit's badge, in the tone of its color: theme.css draws the tones in the panel's mode, not the system's. */
 export function DefaultBadge({ color, children }: PartOwn<BadgeProps>) {
   return (
-    <span data-lk="badge" className={'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ' + (tones[color ?? 'gray'] ?? tones.gray)}>
+    <span data-lk="badge" data-color={color && TONES.includes(color) ? color : 'gray'} className="badge inline-flex items-center px-2 py-0.5 text-xs">
       {children}
     </span>
   );
@@ -35,7 +26,7 @@ export function DefaultButton({ tone = 'plain', className = '', partKey: _partKe
   const look = {
     primary: 'bg-(--lk-primary) text-(--lk-on-primary) hover:opacity-90',
     danger: 'bg-(--lk-danger) text-white hover:opacity-90',
-    plain: 'bg-(--lk-surface) text-(--lk-text) ring-1 ring-inset ring-(--lk-border) hover:bg-black/5 dark:hover:bg-white/5',
+    plain: 'bg-(--lk-surface) text-(--lk-text) ring-1 ring-inset ring-(--lk-border) hover:bg-[color-mix(in_srgb,var(--lk-border)_42%,transparent)]',
   }[tone];
   return <button type="button" className={`inline-flex items-center justify-center gap-1.5 rounded-(--lk-radius) px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${look} ${className}`} {...props} />;
 }

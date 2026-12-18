@@ -11,6 +11,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { packageManager } from './frontend.js';
 import { addSuperAdmin, detect, hasRoles, panelFile, planInstall, VERSION } from './install.js';
+import { howRunning, entry, staleAdvice, updateLine } from './self.js';
+import { currentVersions } from './upgrade.js';
+import { compareVersions } from './codemods.js';
 import { ask, bold, createView, cyan, emerald, firstLine, gray, interactive, mint, took } from './view.js';
 
 const goPackage = 'github.com/larakitdev/larakit-go';
@@ -38,9 +41,24 @@ export function frameworkOf(dir, lang) {
   return found?.[1] ?? found?.[2];
 }
 
-/** What to say about an app on another Laravel version: upgrade Laravel first. */
-export function frameworkAdvice(lang, current) {
-  return `Larakit needs Laravel ${lang === 'go' ? 'Go' : 'Rust'} ${FRAMEWORK}.x; this app uses ${current}. Upgrade Laravel first (ask your agent to use Laravel's upgrade skill, or follow ${frameworkHelp[lang]}), then run larakit again.`;
+/** Whether a Go module version or a Cargo requirement is on a Laravel newer than FRAMEWORK. */
+export function aheadOfFramework(version) {
+  const [major, minor] = String(version).replace(/^[v=~^]\s*/, '').split('.').map(Number);
+  const [fMajor, fMinor] = FRAMEWORK.split('.').map(Number);
+  if (!Number.isInteger(major) || !Number.isInteger(minor)) return false;
+  return major > fMajor || (major === fMajor && minor > fMinor);
+}
+
+/**
+ * What to say about an app on another Laravel version: on a newer one, this larakit is likely old, so how to get a
+ * newer one; on an older one, upgrade Laravel first.
+ */
+export function frameworkAdvice(lang, current, command = 'install', path = entry()) {
+  const Lang = lang === 'go' ? 'Go' : 'Rust';
+  if (aheadOfFramework(current)) {
+    return `This larakit (${VERSION}) is for Laravel ${Lang} ${FRAMEWORK}.x and the app uses ${current}. A newer larakit may support it: ${updateLine(howRunning(path), command, path)}.`;
+  }
+  return `Larakit needs Laravel ${Lang} ${FRAMEWORK}.x; this app uses ${current}. Upgrade Laravel first (ask your agent to use Laravel's upgrade skill, or follow ${frameworkHelp[lang]}), then run larakit again.`;
 }
 
 export function run(cwd, command, args, { limit = 16 * 1024 * 1024, env, quiet = false } = {}) {
@@ -257,6 +275,13 @@ export async function installProject(dir, values) {
   const env = environment(dir);
   const production = env.APP_ENV === 'production';
   view.intro(`Larakit ${VERSION} · Laravel ${lang === 'go' ? 'Go' : 'Rust'}${local ? ' · local checkout' : ''}${dry ? ' · dry run' : ''}`);
+  // An app on a newer Larakit than this larakit: this larakit is old, not the app.
+  const now = currentVersions(dir, lang);
+  const newer = [[now.server, `Larakit ${now.server}`], [now.npm, `@larakit/react ${now.npm}`]].find(([v]) => v && compareVersions(v, VERSION) > 0);
+  if (newer) {
+    view.outro(`This app has ${newer[1]}, newer than this larakit (${VERSION}). ${staleAdvice('install')}`);
+    return 1;
+  }
 
   const lock = join(dir, '.larakit-install.lock');
   let fd;

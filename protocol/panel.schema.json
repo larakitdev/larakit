@@ -262,6 +262,10 @@
         }
       }
     },
+    "mode": {
+      "description": "The visitor's own choice of light or dark, which the larakit_mode cookie keeps (POST {p}/mode). Left out when the visitor follows the system. A theme whose mode is light or dark wins over it.",
+      "enum": ["light", "dark"]
+    },
     "preview": {
       "type": "object",
       "description": "The role the panel is seen as: kept in the session by POST {p}/preview. Nothing is saved during a preview.",

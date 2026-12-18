@@ -11,9 +11,9 @@ gives the options to show. `find` gets values and gives their options, so that a
 values a record already has. `SelectFrom` is a `SelectSearch` that Larakit writes for you.
 <!-- /go -->
 <!-- rust -->
-`select_search` asks your code for the options while people type. `search` gets the text, which is empty at first,
+`SelectSearch` asks your code for the options while people type. `search` gets the text, which is empty at first,
 and gives the options to show. `find` gets values and gives their options, so that a form can show the labels of the
-values a record already has. `select_from` is a `select_search` that Larakit writes for you.
+values a record already has. `SelectFrom` is a `SelectSearch` that Larakit writes for you.
 <!-- /rust -->
 
 The options can come from anywhere: a list in your code, another table, or a service. This customers screen searches
@@ -49,9 +49,9 @@ func Customers() *larakit.Resource[models.Customer] {
 			larakit.Text("country", "Country"),
 		).
 		Form(fillCustomer,
-			larakit.TextInput("name", "Name").Required(),
-			larakit.TextInput("email", "Email").Email().Required(),
-			larakit.SelectSearch("country", "Country", searchCountries, findCountries).Clearable(),
+			larakit.TextInput("name").Required(),
+			larakit.TextInput("email").Email().Required(),
+			larakit.SelectSearch("country", "", searchCountries, findCountries).Clearable(),
 		)
 }
 
@@ -77,7 +77,7 @@ func fillCustomer(in models.CustomerInput, c *models.Customer) {
 
 ```rust
 // src/admin/customers.rs
-use larakit::{Choice, Resource, select_search, text, text_input};
+use larakit::{Choice, Resource, SelectSearch, TextInput, text};
 use laravel::model::{create, update};
 
 use crate::models::{Customer, CustomerInput};
@@ -100,18 +100,12 @@ pub fn customers() -> Resource<Customer> {
         ])
         .form(
             [
-                text_input("name", "Name", |c: &Customer| c.name.clone()).required(),
-                text_input("email", "Email", |c: &Customer| c.email.clone())
+                TextInput::make(Customer::name).required(),
+                TextInput::make(Customer::email)
                     .email()
                     .required(),
-                select_search(
-                    "country",
-                    "Country",
-                    search_countries,
-                    find_countries,
-                    |c: &Customer| c.country.clone(),
-                )
-                .clearable(),
+                SelectSearch::make(Customer::country, search_countries, find_countries)
+                    .clearable(),
             ],
             create_customer,
             update_customer,

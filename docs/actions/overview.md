@@ -54,7 +54,7 @@ func Posts() *larakit.Resource[models.Post] {
 		Actions(
 			action.New("publish", "Publish", publish).Icon("send").Authorize(isDraft),
 			larakit.Ask("send-back", "Send back", sendBack,
-				larakit.Textarea("text", "Reason").Required().MaxLength(200),
+				larakit.Textarea("text").Label("Reason").Required().MaxLength(200),
 			).Icon("x").Authorize(isPublished),
 			action.New("archive", "Archive", archive).
 				Confirm("Archive this post? Readers can't see it any more.").
@@ -114,7 +114,7 @@ func refreshFeed(ctx context.Context) (string, error) {
 ```rust
 // src/admin/posts.rs
 use larakit::action::{Action, Bulk};
-use larakit::{Resource, badge, nothing, text, textarea};
+use larakit::{Resource, Textarea, badge, text};
 use laravel::http::Request;
 use laravel::model::update;
 
@@ -147,7 +147,8 @@ pub fn posts() -> Resource<Post> {
             Action::ask(
                 "send-back",
                 "Send back",
-                [textarea("text", "Reason", nothing)
+                [Textarea::keyed("text")
+                    .label("Reason")
                     .required()
                     .max_length(200)],
                 send_back,

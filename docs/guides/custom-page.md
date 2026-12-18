@@ -27,15 +27,16 @@ npx larakit make page Authors
 ```text
 ┌   LARAKIT   Make  page Authors
 │
-✓  Created admin/authors.go (go page "authors") and resources/js/larakit/components/pages/Authors.tsx.
+✓  Created admin/pages/authors.go (go page "authors") and resources/js/larakit/components/pages/Authors.tsx.
 ✓  Next ─────────────────────────────────────────────────────╮
-│  Registered in admin/admin.go.                             │
+│  Listed it in admin/discovered.go.                         │
 ╰────────────────────────────────────────────────────────────╯
 ```
 
-The command wrote two files and added `Pages: []*larakit.Page{Authors()}` to the panel in `admin/admin.go`:
+The command wrote two files, and listed `pages.Authors()` in `admin/discovered.go`, whose pages the panel has in
+`Pages` (see [larakit discover](../cli/discover.md)):
 
-- `admin/authors.go`, the server part: the page's name, its menu entry, the data it loads and the calls it may run.
+- `admin/pages/authors.go`, the server part: the page's name, its menu entry, the data it loads and the calls it may run.
 - `resources/js/larakit/components/pages/Authors.tsx`, the component that draws the page's body.
 <!-- /go -->
 <!-- rust -->
@@ -44,15 +45,16 @@ The command wrote two files and added `Pages: []*larakit.Page{Authors()}` to the
 ```text
 ┌   LARAKIT   Make  page Authors
 │
-✓  Created src/admin/authors.rs (rust page "authors") and resources/js/larakit/components/pages/Authors.tsx.
+✓  Created src/admin/pages/authors.rs (rust page "authors") and resources/js/larakit/components/pages/Authors.tsx.
 ✓  Next ─────────────────────────────────────────────────────╮
-│  Registered in src/admin.rs.                               │
+│  Listed it in src/admin/discovered.rs.                     │
 ╰────────────────────────────────────────────────────────────╯
 ```
 
-The command wrote two files and added `mod authors;` and `.page(authors::page())` to the panel in `src/admin.rs`:
+The command wrote two files, and listed `.page(pages::authors::page())` in `src/admin/discovered.rs`, which the
+panel's `.discovered()` adds (see [larakit discover](../cli/discover.md)):
 
-- `src/admin/authors.rs`, the server part: the page's name, its menu entry, the data it loads and the calls it may
+- `src/admin/pages/authors.rs`, the server part: the page's name, its menu entry, the data it loads and the calls it may
   run.
 - `resources/js/larakit/components/pages/Authors.tsx`, the component that draws the page's body.
 <!-- /rust -->
@@ -70,8 +72,8 @@ the drafts of the author whose id the component sends.
 
 <!-- go -->
 ```go
-// admin/authors.go
-package admin
+// admin/pages/authors.go
+package pages
 
 import (
 	"context"
@@ -147,7 +149,7 @@ func Authors() *larakit.Page {
 <!-- /go -->
 <!-- rust -->
 ```rust
-// src/admin/authors.rs
+// src/admin/pages/authors.rs
 use larakit::Page;
 use larakit::action::Action;
 use laravel::model::update;

@@ -22,7 +22,7 @@ Ardından her adımı, çalışırken bir spinner ile gösterir:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.5.5 · Laravel Go
+┌   LARAKIT   Larakit 0.6.0 · Laravel Go
 │
 ✓  Enable roles and permissions?
 │  Yes
@@ -48,7 +48,7 @@ Ardından her adımı, çalışırken bir spinner ile gösterir:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.5.5 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.0 · Laravel Rust
 │
 ✓  Enable roles and permissions?
 │  Yes
@@ -82,10 +82,15 @@ Komutun yaptıkları:
 - `github.com/larakitdev/larakit-go` Go modülünü `go.mod` dosyasına ekler.
 - Paneli `admin/admin.go` dosyasına yazar ve `admin.Panel()` çağrısını `bootstrap/app.go` içinde uygulamanın
   paketlerine ekler.
+- Panelin adlandırdığı listeyi, `admin/resources`, `admin/pages` ve `admin/widgets` içindeki kaynakların, sayfaların
+  ve widget'ların listesini `admin/discovered.go` dosyasına yazar. Bkz. [larakit discover](discover.md).
 <!-- /go -->
 <!-- rust -->
 - `larakit` crate'ini `Cargo.toml` dosyasına ekler.
 - Paneli `src/admin.rs` dosyasına yazar ve `src/app.rs` içinde kaydeder.
+- `src/admin/discovered.rs` dosyasını ve `src/admin/resources`, `src/admin/pages` ile `src/admin/widgets`
+  klasörlerinin `mod.rs` dosyalarını yazar: içlerinde olanların, panelin adlandırdığı listesi. Bkz.
+  [larakit discover](discover.md).
 <!-- /rust -->
 - `package.json` dosyasına `@larakit/core` ve `@larakit/react` ekler; eksikse Inertia ve React'i de.
 - Panelin gösterdiği ince sayfaları `resources/js/pages/larakit/` içine yazar.
@@ -114,6 +119,11 @@ kurulu kalır:
 <!-- /rust -->
 
 Komutu yeniden çalıştırmak yalnızca eksik olanı yapar, örneğin veritabanını ve ilk yöneticiyi.
+
+Proje komuttan daha yeni bir Larakit'teyse eski olan komuttur: hiçbir şeyi değiştirmeden durur ve yenisini nasıl
+alacağınızı söyler, örneğin bun ile kurulmuş bir `larakit` için "Update it with `bun add -g larakit@latest`, then run
+larakit install again.", `bunx` ile çalıştırılmış biri için "Run `bunx larakit@latest install`." Kendi Laravel'inden
+daha yeni bir Laravel'de de aynı şekilde daha yeni bir `larakit`'in onu destekleyebileceğini söyler.
 
 | Seçenek | Ne yapar |
 |---|---|

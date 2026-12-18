@@ -615,7 +615,7 @@ pub fn list<M: Model>(
     label: &'static str,
     limit: u64,
     query: impl Fn() -> Builder<M> + Send + Sync + 'static,
-    columns: impl IntoIterator<Item = Column<M>>,
+    columns: impl IntoIterator<Item = impl Into<Column<M>>>,
 ) -> Widget {
     list_with_request(name, label, limit, move |_| query(), columns)
 }
@@ -626,12 +626,13 @@ pub fn list_with_request<M: Model>(
     label: &'static str,
     limit: u64,
     query: impl Fn(&Request) -> Builder<M> + Send + Sync + 'static,
-    columns: impl IntoIterator<Item = Column<M>>,
+    columns: impl IntoIterator<Item = impl Into<Column<M>>>,
 ) -> Widget {
-    let columns: Arc<Vec<Column<M>>> = Arc::new(columns.into_iter().collect());
+    let columns: Arc<Vec<Column<M>>> = Arc::new(columns.into_iter().map(Into::into).collect());
     let types = columns.iter().map(|c| c.kind).collect();
     let mut widget = Widget::new(name, label, "list", move |request| {
         let (query, columns) = (query(request).limit(limit), columns.clone());
+        let words = crate::words::of(request);
         Box::pin(async move {
             let rows: Vec<Value> = query
                 .get()
@@ -642,7 +643,7 @@ pub fn list_with_request<M: Model>(
                     json!({ "id": M::META.key.get(m).to_string(), "cells": cells })
                 })
                 .collect();
-            let heads: Vec<Value> = columns.iter().map(Column::define).collect();
+            let heads: Vec<Value> = columns.iter().map(|c| c.define(&words)).collect();
             Ok(json!({ "columns": heads, "rows": rows }))
         })
     });

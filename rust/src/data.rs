@@ -673,7 +673,9 @@ impl<R: Send + Sync + 'static> DataResource<R> {
 
         let header = {
             let mut h = String::from("\u{FEFF}");
-            h.push_str(&csv_line(selected.iter().map(|c| c.label)));
+            let words = crate::words::of(&request);
+            let heads: Vec<String> = selected.iter().map(|c| c.label_in(&words)).collect();
+            h.push_str(&csv_line(heads.iter().map(String::as_str)));
             h
         };
 
@@ -733,6 +735,10 @@ fn compute_summaries_from_refs<R: 'static>(
 impl<R: Send + Sync + 'static> Screen for DataResource<R> {
     fn name(&self) -> &'static str {
         self.name
+    }
+
+    fn menu_group(&self) -> &'static str {
+        self.group
     }
 
     fn check(&self) -> Result<(), String> {
@@ -900,6 +906,7 @@ impl<R: Send + Sync + 'static> Screen for DataResource<R> {
     }
 
     fn define(&self, request: &Request) -> Value {
+        let words = crate::words::of(request);
         let mut table = self.table.clone();
         if self.exportable {
             table.insert("exportable".into(), true.into());
@@ -916,7 +923,7 @@ impl<R: Send + Sync + 'static> Screen for DataResource<R> {
             "canCreate": false,
             "view": false,
             "columns": self.columns.iter().map(|c| {
-                let mut v = c.define();
+                let mut v = c.define(&words);
                 v["sortable"] = self.is_sortable(c).into();
                 v["searchable"] = self.is_searchable(c).into();
                 v

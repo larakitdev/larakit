@@ -15,17 +15,25 @@ Attach a dedicated read-only view layout to any `Resource` with `.Infolist(...)`
 
 | Entry Type | Go Constructor | Rust Constructor |
 |---|---|---|
-| `text` | `TextEntry(key, label)` | `text_entry(key, label, \|m\| ...)` |
-| `badge` | `BadgeEntry(key, label)` | `badge_entry(key, label, \|m\| ...)` |
-| `boolean` | `BoolEntry(key, label)` | `bool_entry(key, label, \|m\| ...)` |
-| `icon` | `IconEntry(key, label)` | `icon_entry(key, label, \|m\| ...)` |
-| `image` | `ImageEntry(key, label)` | `image_entry(key, label, \|m\| ...)` |
-| `color` | `ColorEntry(key, label)` | `color_entry(key, label, \|m\| ...)` |
-| `keyvalue` | `KeyValueEntry(key, label)` | `key_value_entry(key, label, \|m\| ...)` |
-| `markdown` | `MarkdownEntry(key, label)` | `markdown_entry(key, label, \|m\| ...)` |
-| `rich` | `RichEntry(key, label)` | `rich_entry(key, label, \|m\| ...)` |
-| `code` | `CodeEntry(key, label)` | `code_entry(key, label, \|m\| ...)` |
-| `repeatable` | `RepeatableEntry(key, label, entries...)` | `repeatable_entry(key, label, entries, \|m\| ...)` |
+| `text` | `TextEntry(key)` | `TextEntry::make(col)` |
+| `badge` | `BadgeEntry(key)` | `BadgeEntry::make(col)` |
+| `boolean` | `BoolEntry(key)` | `BoolEntry::make(col)` |
+| `icon` | `IconEntry(key)` | `IconEntry::make(col)` |
+| `image` | `ImageEntry(key)` | `ImageEntry::make(col)` |
+| `color` | `ColorEntry(key)` | `ColorEntry::make(col)` |
+| `keyvalue` | `KeyValueEntry(key)` | `KeyValueEntry::make(col)` |
+| `markdown` | `MarkdownEntry(key)` | `MarkdownEntry::make(col)` |
+| `rich` | `RichEntry(key)` | `RichEntry::make(col)` |
+| `code` | `CodeEntry(key)` | `CodeEntry::make(col)` |
+| `repeatable` | `RepeatableEntry(key, "", entries...)` | `RepeatableEntry::make(col, [entries])` |
+
+In Go an entry's label is made from its key (`user.name` is "User name") and translated through `labels.<key>`;
+`.Label("...")` replaces it, and `""` in `RepeatableEntry` means "made from the key".
+
+In Rust `make(Post::title)` shows a column, `computed("user.name", |p: &Post| ...)` a value no single column holds, and
+`keyed("sku")` is for the entries of a `RepeatableEntry`. `BoolEntry::make` takes a `bool` or `Option<bool>` column. The label
+is made and translated as in Go; `.label("...")` replaces it. The functions `text_entry(key, label, read)` and so on are
+deprecated and go in 0.7.0.
 
 ### Entry Modifiers & Layout Groups
 - **Formatting:** `.Date()`, `.DateTime()` (`.date_time()`), `.Time()`, `.Since()`, `.Number(d)`, `.Money(curr)`, `.Cents()`, `.Prefix(...)`, `.Suffix(...)`, `.Limit(n)`, `.Copyable()`, `.Placeholder(...)`, `.Tooltip(...)`.
@@ -40,41 +48,40 @@ Attach a dedicated read-only view layout to any `Resource` with `.Infolist(...)`
 ```go
 orders.InfolistColumns(2).Infolist(
 	larakit.Section("Order Summary",
-		larakit.TextEntry("number", "Order #").Copyable().Icon("tag"),
-		larakit.BadgeEntry("status", "Status").Colors(map[string]string{
+		larakit.TextEntry("number").Label("Order #").Copyable().Icon("tag"),
+		larakit.BadgeEntry("status").Colors(map[string]string{
 			"pending": "warning",
 			"paid":    "success",
 		}),
-		larakit.TextEntry("total_cents", "Total").Money("USD").Cents(),
-		larakit.TextEntry("user.name", "Customer"),
-		larakit.TextEntry("internal_cost", "Margin").AllowSee(isAdmin),
+		larakit.TextEntry("total_cents").Label("Total").Money("USD").Cents(),
+		larakit.TextEntry("user.name").Label("Customer"),
+		larakit.TextEntry("internal_cost").Label("Margin").AllowSee(isAdmin),
 	).Columns(2),
-	larakit.RepeatableEntry("items", "Items",
-		larakit.TextEntry("sku", "SKU"),
-		larakit.TextEntry("quantity", "Qty").Number(0),
+	larakit.RepeatableEntry("items", "",
+		larakit.TextEntry("sku").Label("SKU"),
+		larakit.TextEntry("quantity").Label("Qty").Number(0),
 	).Columns(2).SpanFull(),
 )
 ```
 
 ### Rust Example
 ```rust
-use larakit::{
-    badge_entry, infolist_items, repeatable_entry, section, text_entry,
-};
+use larakit::{BadgeEntry, RepeatableEntry, TextEntry, infolist_items, section};
 
 orders.infolist_columns(2).infolist(infolist_items![
     section("Order Summary", [
-        text_entry("number", "Order #", |o: &Order| o.number.clone()).copyable().icon("tag"),
-        badge_entry("status", "Status", |o: &Order| o.status.clone())
+        TextEntry::make(Order::number).label("Order #").copyable().icon("tag"),
+        BadgeEntry::make(Order::status)
             .colors([("pending", "warning"), ("paid", "success")]),
-        text_entry("total_cents", "Total", |o: &Order| o.total_cents).money("USD").cents(),
-        text_entry("internal_cost", "Margin", |o: &Order| o.internal_cost)
+        TextEntry::make(Order::total_cents).label("Total").money("USD").cents(),
+        TextEntry::make(Order::internal_cost)
+            .label("Margin")
             .allow_see(|req| is_admin(req)),
     ]).columns(2),
-    repeatable_entry("items", "Items", [
-        text_entry("sku", "SKU", |_| ""),
-        text_entry("quantity", "Qty", |_| 0),
-    ], |o: &Order| serde_json::to_value(&o.items).unwrap_or_default())
+    RepeatableEntry::make(Order::items, [
+        TextEntry::keyed("sku").label("SKU"),
+        TextEntry::keyed("quantity").label("Qty"),
+    ])
     .columns(2)
     .span_full(),
 ])

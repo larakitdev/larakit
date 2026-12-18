@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
+import { generateGo, generateRust, generateRustMod, onlyMods, scan } from './discover.js';
 import { planFrontend } from './frontend.js';
 import { NOT_A_PROJECT } from './help.js';
 import { ask, createView, interactive } from './view.js';
@@ -9,7 +10,7 @@ import { ask, createView, interactive } from './view.js';
 const MADE = 'Created by larakit install.';
 const START = '// larakit:roles', END = '// larakit:roles end';
 // Last coordinated release available from both package registries.
-export const VERSION = '0.5.5';
+export const VERSION = '0.6.0';
 
 const files = {
   go: { panel: 'admin/admin.go', app: 'bootstrap/app.go' },
@@ -107,21 +108,25 @@ import (
 \t"go.laravel.com/web"${module === undefined ? '' : `\n\n\t"${module}/models"`}
 )
 
-// Panel is the admin panel at ${path}. Add your screens to Screens.
+// Panel is the admin panel at ${path}. The resources, pages and widgets in admin/resources, admin/pages and
+// admin/widgets are in it by themselves: admin/discovered.go lists them, and larakit make writes it again.
 func Panel() *larakit.Panel {
 \treturn &larakit.Panel{
 \t\tName: "Admin",
 \t\tPath: ${JSON.stringify(path)},
 \t\t// Only people who are logged in may enter.
 \t\tAccess:  func(r *web.Request) bool { return auth.Check(r) },
-\t\tDashboard: []*larakit.Widget{
+\t\tScreens: discoveredScreens(),
+\t\tPages:   discoveredPages(),
+\t\t// The widgets of admin/widgets come after these.
+\t\tDashboard: append([]*larakit.Widget{
 \t\t\tlarakit.Stats("welcome", "Welcome to Larakit", func(_ context.Context) ([]larakit.Stat, error) {
 \t\t\t\treturn []larakit.Stat{{Label: "Version", Value: larakit.Version()}}, nil
 \t\t\t}),
 \t\t\tlarakit.Stats("documentation", "Documentation", func(_ context.Context) ([]larakit.Stat, error) {
 \t\t\t\treturn []larakit.Stat{{Label: "Getting started", Value: "Build your first screen", Icon: "book", Note: "Follow the guide to scaffold and register a resource."}}, nil
 \t\t\t}).Link("Read the docs", "https://larakit.com/docs"),
-\t\t},
+\t\t}, discoveredWidgets()...),
 ${user}\t\t${START}
 ${roles ?? ''}\t\t${END}
 \t}
@@ -132,9 +137,17 @@ ${roles ?? ''}\t\t${END}
         .auth(larakit::auth::<User>())
 `;
   return `//! The admin panel. ${MADE}
+mod discovered;
+mod pages;
+mod resources;
+mod widgets;
+
 ${rustDependency ? `use ${rustDependency.replaceAll('-', '_')} as larakit;\n` : ''}use larakit::{Panel, Stat, stats};
-${module === undefined ? '' : '\nuse crate::models::User;\n'}
-/// The admin panel at ${path}. Add your screens with \`.screen(...)\`.
+
+${module === undefined ? '' : 'use crate::models::User;\n'}use discovered::Discovered;
+
+/// The admin panel at ${path}. The resources, pages and widgets in src/admin/resources, src/admin/pages and
+/// src/admin/widgets are in it by themselves: src/admin/discovered.rs lists them, and larakit make writes it again.
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", ${JSON.stringify(path)}, |request| larakit::user_id(request).is_some())
@@ -149,6 +162,8 @@ pub fn panel() -> Panel {
             })
             .link("Read the docs", "https://larakit.com/docs"),
         ])
+        // What is in src/admin/resources, pages and widgets, after the widgets above.
+        .discovered()
 ${user}        ${START}
 ${roles ?? ''}        ${END}
 }
@@ -212,6 +227,18 @@ export function planInstall(dir, { lang, path = '/admin', roles = false, superAd
   } else {
     const panel = panelCode(lang, path, roles ? rolesCode(lang, superAdmins) : undefined, !hasUser(dir, lang) ? undefined : lang === 'go' ? goModule(dir) : 'crate', rustDependency);
     changes.push({ file: f.panel, why: 'the panel', text: roles ? withRolesScreen(lang, panel) : panel });
+    // What is in the panel's folders, which the panel names: larakit make and larakit discover write it again.
+    const found = scan(dir, lang);
+    if (lang === 'go') changes.push({ file: 'admin/discovered.go', why: 'what is in admin/resources, pages and widgets', text: generateGo(found) });
+    else {
+      changes.push({ file: 'src/admin/discovered.rs', why: 'what is in src/admin/resources, pages and widgets', text: generateRust(found, { renamed: Boolean(rustDependency) }) });
+      for (const kind of ['pages', 'resources', 'widgets']) {
+        const mod = join(dir, `src/admin/${kind}/mod.rs`);
+        if (!existsSync(mod) || onlyMods(readFileSync(mod, 'utf8'))) {
+          changes.push({ file: `src/admin/${kind}/mod.rs`, why: `the modules of src/admin/${kind}`, text: generateRustMod(kind, found.modules[kind]) });
+        }
+      }
+    }
   }
   const appPath = join(dir, f.app);
   const app = existsSync(appPath) ? readFileSync(appPath, 'utf8') : undefined;

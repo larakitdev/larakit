@@ -140,7 +140,8 @@ The menu follows this order:
 5. The pages of the panel, in the order of <!-- go -->`Pages`<!-- /go --><!-- rust -->the `.page(...)` calls<!-- /rust -->. See [Pages](pages.md).
 6. The pages of plugins.
 
-To change the order, change the order of the screens and pages in code. There is no separate number for it.
+To change the order, change the order of the screens and pages in code. There is no separate number for it. To put
+the groups in another order, such as pages above screens, list them: see [The order of the groups](#the-order-of-the-groups).
 
 ## Groups
 
@@ -150,6 +151,24 @@ other entries come between them in code.
 Entries without a group come first, with the dashboard. Then come the groups, in the order in which their first entry
 appears. A [page](pages.md) and the Roles screen take a group the same way, so they can sit under the same
 heading as your screens.
+
+### The order of the groups
+
+To put the groups in another order, list their headings on the panel. A group of pages can then come before a group
+of screens:
+
+```go fragment
+MenuGroups: []string{"Dashboards", "User management"},
+```
+
+```rust fragment
+.menu_groups(["Dashboards", "User management"])
+```
+
+The listed groups come in that order, after the entries without a group. The groups the list leaves out come after
+it, in the order of their first entry. Within a group, the entries keep their order from code. The panel doesn't
+start when the list names a heading twice, or one that no screen or page has as its group, so a typo doesn't pass
+unseen.
 
 ### Groups that fold away
 

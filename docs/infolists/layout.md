@@ -39,7 +39,7 @@ When a group mixes entries with other groups, put the items in `infolist_items![
 into an item of the infolist:
 
 ```rust fragment
-use larakit::{callout, infolist_items, section, text_entry};
+use larakit::{TextEntry, callout, infolist_items, section};
 
 section(
     "Post",
@@ -48,7 +48,7 @@ section(
             .icon("help")
             .color("warning")
             .visible_when("status", "draft"),
-        text_entry("title", "Title", |p: &Post| p.title.clone()),
+        TextEntry::make(Post::title),
     ],
 )
 ```

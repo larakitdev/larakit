@@ -70,7 +70,7 @@ npx larakit theme publish ink   # writes resources/css/larakit-theme.css and imp
 ```
 
 - **8 built-in presets:** `ink` (default), `petrol`, `cobalt`, `savanna`, `ocean`, `forest`, `mono`, `contrast`.
-- **3 modes:** `system` (default), `light`, `dark`.
+- **3 modes:** `system` (default), `light`, `dark`. With `system`, the visitor's choice is kept by the server: `POST {path}/mode` `{"mode": "light"|"dark"|"system"}` (+ CSRF, 204, 422 otherwise; allowed during a role preview) sets or removes the encrypted `larakit_mode` cookie, one for the whole app. `/api/panel`, the `larakit` prop and the sign-in pages' `auth` prop then carry `mode: "light"|"dark"` (left out for the system), so Inertia SSR draws the page in it. A fixed theme mode wins. The kit puts the drawn mode on the root `.larakit` as `data-lk-theme`; `theme.css` and a published theme use it (or `prefers-color-scheme`) until the script sets `data-lk-mode` on `<html>`. The root `.larakit` also carries the theme's `data-lk-preset`, which the preset rules of `theme.css` follow until then, and the theme's own tokens (`tokens` + the drawn mode's, with `on-primary` for a hex `primary`, `chart` and `ring` filled in) as an inline `style` of `--lk-*` variables, dropped once `useTheme` has set them on `<html>`. With no drawn mode, a color token that differs between `light` and `dark` is written `light-dark(<light>, <dark>)`; other differing tokens and ones only one mode sets wait for the script. A theme file published before 0.6.0 lacks those dark selectors: publish it again.
 - **33 CSS tokens (`--lk-<token>`):**
   - Surfaces & Text: `bg`, `surface`, `surface-2`, `text`, `muted`, `border`, `ring`, `shadow`
   - Brand & Semantics: `primary`, `on-primary`, `accent`, `on-accent`, `info`, `success`, `warning`, `danger`
@@ -93,6 +93,7 @@ npx larakit lang publish en tr --dir lang/vendor/larakit
 - **Panel configuration:**
   - Go: `Locale`, `LocaleOf`, `LangDir`, `LangFS`, `Translations`, `TranslationsOf`.
   - Rust: `.locale(...)`, `.locale_by(...)`, `.lang_dir(...)`, `.lang_fs(...)`, `.translations(...)`, `.translations_by(...)`, `.no_lang_dir()`.
+- **Labels made from keys (`labels.<key>`):** a column label made from its key (Go `TextColumn("published_at")`/`IconColumn`/`ImageColumn`/`ColorColumn`, Rust `TextColumn::make(Post::published_at)`/`TextColumn::computed("user.name", ...)` and the other `::make`) is looked up per request as the text `labels.<key>`, the key as written (`labels.published_at`, `labels.user.name`), in any of the sources above (lang file `{"labels.published_at": "Yayın tarihi"}`, Go `Translations: {"tr": {"labels.published_at": "Yayın tarihi"}}`, Rust `.translations("tr", [("labels.published_at", "Yayın tarihi")])`); missing → the English made label. Used in the table, CSV export headers and dashboard `List`/`list` heads. A label written with Go `.Label(...)` / Rust `.label(...)` or an old constructor's label argument is never looked up. Larakit's shipped locales have no `labels.*` keys: they are the app's.
 
 ### Level 5: Layout Parts — Your Own `.tsx` Components (`larakit ui publish`)
 Every part of the layout (24: `brand`, the 22 below, `error`) can be drawn by the app's own React component in
@@ -176,7 +177,8 @@ layer of the part for that item. Go `Component("posts/Title")` + `Props(map[stri
 (`ColumnCellProps`, `FieldInputProps` — only the input, Larakit keeps the label/helper/error —, `SectionProps`,
 `ActionButtonProps`). Whole pages and widgets can be drawn by the app's components too: a panel page (Go `Page.Component(...)` +
 `Load` + `Calls`, Rust `.component(...)` + `.load(...)` + `.calls(...)`; props `PageProps`), one of a resource's pages
-(Go `PageComponent("edit", "orders/Edit")`, Rust `.page_component(...)`; props `ResourcePageProps` with `Default`), and
+(Go `Pages(larakit.EditPage[models.Order]("orders/Edit").Load(...))`, Rust `.pages([ResourcePage::edit("orders/Edit").load(...)])`;
+props `ResourcePageProps<R, T>` with `Default` and `data`; `PageComponent`/`.page_component` are deprecated), and
 a widget (Go `ComponentWidget(...)`, Rust `component_widget(...)`; props `ComponentWidgetProps`). `npx larakit make page`
 / `make widget` scaffold them; see `larakit-dashboards-and-widgets`.
 

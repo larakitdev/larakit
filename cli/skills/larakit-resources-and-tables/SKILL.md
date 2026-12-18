@@ -57,6 +57,13 @@ The table's state is in the query string: `?tab=published&search=release&sort=-p
 Dashboard links give the part after the panel path (`posts?filter.status=draft`). An unknown tab/filter/value is refused; an unsortable sort is left out.
 Rows, actions, inline edits, reorder, CSV and relation managers use JSON under `/admin/api/posts/...`.
 
+### Edit-only resources (`Creatable(false)` / `.creatable(false)`)
+A resource with a form creates by default (`Creatable(true)` / `.creatable(true)`; per request `AllowCreate(func(ctx) bool)` / `.allow_create(|request| bool)`).
+`(*Resource[T]).Creatable(false)` (Go) / `Resource::creatable(false)` (Rust) keeps the form for editing only:
+- `canCreate` is `false` for everyone (no New button), `{screen}.create` is left out of `Permissions()` / `.permissions()` (Roles screen), also for a relation manager's child resource.
+- `GET /admin/{screen}/create`, the Inertia `POST /admin/{screen}` and `POST /admin/api/{screen}` (and a relation manager's `POST .../relations/{rel}`) answer `404`; `/import` too. Editing is unchanged.
+- Start-up errors: with `AllowCreate` → `larakit: {screen}: it is not creatable, so AllowCreate has nothing to decide` (Rust: `allow_create`); with a create page (`CreatePage` in `Pages(...)`, deprecated `PageComponent("create", ...)`; Rust `ResourcePage::create` in `.pages([...])`, deprecated `.page_component("create", ...)`) → `larakit: {screen}: page create: the resource is not creatable`; with `Importable` → `larakit: {screen}: it is not creatable, so it can't be Importable` (Rust: `importable`).
+
 ---
 
 ## 2. Columns & Formatting
@@ -75,6 +82,8 @@ Rows, actions, inline edits, reorder, CSV and relation managers use JSON under `
 
 ### Column Look & Modifiers
 - **Sort & Search:** `.Sortable()`, `.Searchable()` (Go); `.sortable(Post::title)`, `.searchable(Post::title)` or `.sortable_by(...)` / `.searchable_by(...)` (Rust).
+- **Columns named once (Go):** `larakit.TextColumn("title")`, `IconColumn("featured")` (the field must be a `bool` or `*bool`; the panel check fails otherwise), `ImageColumn("cover")`, `ColorColumn("tint")` take only the key. The label is made from it (`published_at` is "Published at", `user.name` is "User name"), or is the app's text `labels.<key>` (`labels.published_at`, `labels.user.name`) in the visitor's language when there is one; `.Label("...")` replaces it and is never looked up and `.Badge()` turns a text column into a badge (only a text column; the panel check fails otherwise). They are plain `Column`s, so one `Columns(...)` list mixes them with `Text`, `Badge`... The label lives in the field `Column.Text` (`json:"label"`); it was `Column.Label` before 0.6.0.
+- **Columns made from the model (Rust):** `TextColumn::make(Post::title)`, `IconColumn::make(Post::featured)` (a `bool` or `Option<bool>`), `ImageColumn::make(Post::cover)`, `ColorColumn::make(Post::color)` take a model column. The key is the column name, the label is made from it (`user.name` is "User name"), or is the app's text `labels.<key>` in the visitor's language when there is one (`.label("...")` replaces it and is never looked up), `.badge()` turns a text column into a badge, and `.sortable()` / `.searchable()` take no argument. Only `String` and `Option<String>` columns can be searched; the panel check fails otherwise. `TextColumn::computed(key, read)` is for values no single column holds (sort and search with `sortable_by` / `searchable_by`). A `columns([...])` list holds one kind; end these with `.into()` to mix them with plain ones (`text`, `badge`...), e.g. `TextColumn::make(Post::title).searchable().into()`.
 - **Dates & Numbers:** `.Date()`, `.DateTime()` (`.date_time()` in Rust), `.Time()`, `.Since()`, `.Number(2)`, `.Money("EUR")`, `.Cents()`.
 - **Text & Layout:** `.Prefix("$")`, `.Suffix(" kg")`, `.Limit(40)`, `.Center()`, `.End()`, `.NoWrap()` (`.no_wrap()`), `.Copyable()`, `.Description("subtitle")` (Go) / `.description(|p| p.subtitle.clone())` (Rust), `.Placeholder("—")`, `.Tooltip("Info")`.
 - **Visibility:** `.Toggleable()`, `.Hidden()` (toggleable and hidden initially).
@@ -231,7 +240,7 @@ posts
 ## 7. CSV Export & Import
 
 - **Export:** `.Exportable()` (Go) / `.exportable()` (Rust) streams RFC-4180 UTF-8 CSV (BOM + formula-injection protection, up to 5000 rows, respects active search/filters/tab/selected IDs/visible columns).
-- **Import:** `.Importable(columns, callback)` (Go) / `.importable(columns, callback)` (Rust) accepts multipart CSV up to 10 MB / 5000 rows (requires `{screen}.create`).
+- **Import:** `.Importable(columns, callback)` (Go) / `.importable(columns, callback)` (Rust) accepts multipart CSV up to 10 MB / 5000 rows (requires `{screen}.create`, so not with `Creatable(false)` / `.creatable(false)`).
 
 ```go
 // Go
@@ -342,6 +351,6 @@ export default function Title({ value, data }: ColumnCellProps<{ max: number }, 
 ```
 
 - **Every table:** replace the layout parts `table`, `cell`, `filters`, `pagination`, `tabs`, `empty`, `badge` (see `larakit-hooks-and-overrides`).
-- **A whole page of the resource:** Go `PageComponent("edit", "orders/Edit")`, Rust `.page_component("edit", "orders/Edit")` (`list`, `create`, `edit`, `view`); the component gets `ResourcePageProps` with `Default` (Larakit's page) and `run(action, id?)`. Scaffold: `npx larakit make page Edit --resource orders --type edit`. See `larakit-dashboards-and-widgets`.
+- **A whole page of the resource:** Go `Pages(larakit.EditPage[models.Order]("orders/Edit"))` (`ListPage`, `CreatePage`, `EditPage`, `ViewPage` → `*larakit.ResourcePage[T]`), Rust `.pages([ResourcePage::edit("orders/Edit")])` (`ResourcePage::list/create/edit/view` → `ResourcePage<M>`); a second call replaces the pages. Optional loader: Go `.Load(func(ctx context.Context, record *T) (map[string]any, error))` (record nil on list/create), Rust `.load(|| async { ... })` on list/create, `.load(|post: Post| async move { ... })` on edit/view (`.load_with_request(|request: &Request, post: Post| ...)`), returning `laravel::Result<serde_json::Value>`. The component gets `ResourcePageProps<R, T>` with `Default` (Larakit's page), `data: T` (`{}` without a loader) and `run(action, id?)`. `PageComponent` / `.page_component` are deprecated since 0.6.0. Not to be confused with `RecordPages` (extra pages of a record) or the panel's `Pages`. Scaffold: `npx larakit make page Edit --resource orders --type edit`. See `larakit-dashboards-and-widgets`.
 - `npx larakit doctor` checks that every component a screen names exists. Saving, permissions and tenancy always stay on the server.
 

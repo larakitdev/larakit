@@ -205,6 +205,7 @@ gösteren bir zil ve adınız bulunur. Adınız kullanıcı menüsünü açar: "
 | `Dashboard` | İlk sayfanın widget'ları. [Panolar](../widgets/overview.md) sayfasına bakın |
 | `Dates` | Panoda, bu kadar son günü kapsayan bir tarih filtresi. [Panolar](../widgets/filters.md#tarih-filtresi) sayfasına bakın |
 | `Pages` | Menüde kendi sayfaları. [Sayfalar](pages.md) sayfasına bakın |
+| `MenuGroups` | Menüdeki grup başlıklarının sırası. [Navigasyon](navigation.md#gruplarn-sras) sayfasına bakın |
 | `Theme` | Renkler, fontlar ve karanlık mod. [Temalar ve layout](../styling/themes-and-layout.md) sayfasına bakın |
 | `Layout` | Menünün nerede durduğu, formların nerede açıldığı ve daha fazlası. [Temalar ve layout](../styling/themes-and-layout.md#layout) sayfasına bakın |
 | `Parts` | Kendi bileşenlerinizin çizdiği layout parçaları. [Layout parçaları](../styling/layout-parts.md) sayfasına bakın |
@@ -242,6 +243,7 @@ Birkaç ayar metottur; bunları paneli döndürmeden önce onun üzerinde çağ�
 | `.dashboard([...])` | İlk sayfanın widget'ları. [Panolar](../widgets/overview.md) sayfasına bakın |
 | `.dates(days)` | Panoda, bu kadar son günü kapsayan bir tarih filtresi. [Panolar](../widgets/filters.md#tarih-filtresi) sayfasına bakın |
 | `.page(page)` | Menüde kendi sayfaları. [Sayfalar](pages.md) sayfasına bakın |
+| `.menu_groups([...])` | Menüdeki grup başlıklarının sırası. [Navigasyon](navigation.md#gruplarn-sras) sayfasına bakın |
 | `.theme(...)` | Renkler, fontlar ve karanlık mod. [Temalar ve layout](../styling/themes-and-layout.md) sayfasına bakın |
 | `.layout(...)` | Menünün nerede durduğu, formların nerede açıldığı ve daha fazlası. [Temalar ve layout](../styling/themes-and-layout.md#layout) sayfasına bakın |
 | `.part(name, component)` | Kendi bileşeninizin çizdiği bir layout parçası. [Layout parçaları](../styling/layout-parts.md) sayfasına bakın |

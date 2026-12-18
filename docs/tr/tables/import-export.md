@@ -83,4 +83,4 @@ pub fn resource() -> Resource<Category> {
 
 Zorunlu bir sütunu olmayan bir dosya, hiçbir satırı okunmadan reddedilir. Dışa aktarma, ekranın `view` iznini
 gerektirir ve ekranın [sorgusuna](../resources/listing-records.md#ekrann-eritii-kaytlar) uyar. İçe aktarma `create` iznini ve oluşturma
-kuralını gerektirir.
+kuralını gerektirir; bu yüzden [oluşturulamayan](../resources/creating-records.md#yalnzca-dzenleme) bir kaynak içe aktaramaz.

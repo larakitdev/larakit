@@ -24,6 +24,8 @@ export type IndexProps = {
   modal?: Modal;
   /** Where the panel lives, such as /admin. */
   path?: string;
+  /** For a resource's own page with a loader (Go: the page's Load; Rust: its load): what the loader answered for the page being shown, which the application's component draws. Absent when that page has no loader. A partial reload of data runs only the loader. */
+  data?: Record<string, unknown>;
   errors: Errors;
 };
 
@@ -68,6 +70,7 @@ export type Panel = {
   } | null;
   profile?: true;
   topbarActions?: Action[];
+  mode?: "light" | "dark";
   preview?: {
     role: string;
     label: string;
@@ -242,6 +245,7 @@ export type AuthProps = {
     login: string;
     home: string;
     reset: boolean;
+    mode?: "light" | "dark";
     name: string;
     locale: string;
     dir: "ltr" | "rtl";
@@ -333,6 +337,11 @@ export type Conflict = {
 /** POST {p}/tenant {tenant}: the tenant the visitor chose, kept in the session for pages and JSON endpoints alike. 403 {message} for a tenant the visitor may not see. */
 export type TenantChosen = {
   tenant: string;
+};
+
+/** POST {p}/mode {mode}: the visitor's choice of light, dark or system. light and dark are kept in an encrypted larakit_mode cookie for a year, one for the whole application; system takes the cookie away. 204. Any other mode is refused (422). It asks for no permission, being the visitor's own preference, and is allowed while the panel is seen as a role. */
+export type ModeChosen = {
+  mode: "light" | "dark" | "system";
 };
 
 /** POST {p}/preview {role}: the role the panel is seen as from now on, kept in the session for pages and JSON endpoints alike. 403 when the visitor may not see the panel as that role, 404 for an unknown role. DELETE {p}/preview ends it (204). */

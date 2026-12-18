@@ -184,11 +184,11 @@ The screen keeps its own rules, on the server, so nobody gets more than they hav
 A users screen can give roles too, with one field. Add it to the form's fields:
 
 ```go fragment
-larakit.RolesField("Roles"),
+larakit.RolesField(),
 ```
 
 ```rust fragment
-larakit::roles_field("Roles"),
+larakit::RolesField::make(),
 ```
 
 It lists the roles as checkboxes and keeps them for the record's id, which must be the id that the roles setting

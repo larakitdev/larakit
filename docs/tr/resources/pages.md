@@ -13,36 +13,86 @@ Bir kaynağın kendine ait dört sayfası vardır: liste, kayıt oluşturan form
 sayfası. Bunlardan herhangi birini uygulamanızın bir React bileşeni çizebilir. Bileşen Larakit'in sayfasını sarar ve
 çevresine ihtiyacınız olanı ekler; örneğin bir siparişin formunun üstüne bir özet ya da onu gönderen bir buton.
 
-Bileşeni komut satırı yazar ve kaynağa adını verir:
+Bileşeni ve sayfayı komut satırı yazar, sayfayı da kaynağa ekler:
 
 ```bash
 npx larakit make page Edit --resource orders --type edit
 ```
 
 <!-- go -->
-Komut `resources/js/larakit/components/orders/Edit.tsx` dosyasını yazar ve `admin/orders.go` içindeki kaynağa,
-`larakit.For[...](...)` çağrısının hemen ardına `PageComponent("edit", "orders/Edit")` ekler:
+Komut `resources/js/larakit/components/orders/Edit.tsx` dosyasını yazar, sayfayı
+`admin/resources/orders/pages/edit.go` içine yazar ve `admin/resources/orders/resource.go` içindeki kaynağa,
+`larakit.For[...](...)` çağrısının hemen ardına `Pages(pages.Edit())` ekler:
 
 ```go fragment
 larakit.For[models.Order]("orders", "Orders").
-	PageComponent("edit", "orders/Edit").
-	Form(fill, larakit.TextInput("number", "Number"), larakit.TextInput("status", "Status"))
+	Pages(pages.Edit()).
+	Form(fill, larakit.TextInput("number"), larakit.TextInput("status"))
 ```
 
-Sayfalar `list`, `create`, `edit` ve `view`'dur; `larakit.ResourcePages` bunları listeler.
+Sayfa hangi sayfa olduğunu ve onu hangi bileşenin çizdiğini söyler:
+
+```go
+// admin/resources/orders/pages/edit.go
+package pages
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Edit, bir siparişin düzenleme sayfasıdır. Onu resources/js/larakit/components/orders/Edit.tsx çizer.
+func Edit() *larakit.ResourcePage[models.Order] {
+	return larakit.EditPage[models.Order]("orders/Edit")
+}
+```
+
+Komutun yazdığı dosyada bir de `Load` vardır; sayfaya açıldığı zamanı gönderir. Ne yaptığını
+[Sayfanın verisi](#sayfann-verisi) anlatır.
+
+`ListPage`, `CreatePage`, `EditPage` ve `ViewPage` dört sayfayı kurar, `larakit.ResourcePages` de adlarını listeler:
+`list`, `create`, `edit` ve `view`. `Pages` bunlardan herhangi birini alır, her sayfayı bir kez. `Pages`'i ikinci kez
+çağırmak, tıpkı `Columns`'u ikinci kez çağırmak gibi, ilk çağrının sayfalarının yerine geçer. Bir sayfa kendi dosyası
+olmadan yerinde de yazılabilir: `Pages(larakit.EditPage[models.Order]("orders/Edit"))`.
 <!-- /go -->
 <!-- rust -->
-Komut `resources/js/larakit/components/orders/Edit.tsx` dosyasını yazar ve `src/admin/orders.rs` içindeki kaynağa,
-`Resource::new(...)` çağrısının hemen ardına `.page_component("edit", "orders/Edit")` ekler:
+Komut `resources/js/larakit/components/orders/Edit.tsx` dosyasını yazar, sayfayı
+`src/admin/resources/orders/pages/edit.rs` içine, `pages/mod.rs` içindeki `pub mod edit;` satırıyla birlikte yazar ve
+`src/admin/resources/orders/mod.rs` içindeki kaynağa `mod pages;` satırını ve `Resource::new(...)` çağrısının hemen
+ardına `.pages([pages::edit::page()])` ekler:
 
 ```rust fragment
 Resource::new("orders", "Orders", Order::query)
-    .page_component("edit", "orders/Edit")
+    .pages([pages::edit::page()])
     .form(fields, create, update)
 ```
 
-Sayfalar `list`, `create`, `edit` ve `view`'dur; `larakit::RESOURCE_PAGES` bunları listeler.
+Sayfa hangi sayfa olduğunu ve onu hangi bileşenin çizdiğini söyler:
+
+```rust
+// src/admin/resources/orders/pages/edit.rs
+use larakit::ResourcePage;
+
+use crate::models::Order;
+
+/// Bir siparişin düzenleme sayfası. Onu resources/js/larakit/components/orders/Edit.tsx çizer.
+pub fn page() -> ResourcePage<Order> {
+    ResourcePage::edit("orders/Edit")
+}
+```
+
+Komutun yazdığı dosyada bir de `.load(...)` vardır; sayfaya açıldığı zamanı gönderir. Ne yaptığını
+[Sayfanın verisi](#sayfann-verisi) anlatır.
+
+`ResourcePage::list`, `create`, `edit` ve `view` dört sayfayı kurar, `larakit::RESOURCE_PAGES` de adlarını listeler:
+`list`, `create`, `edit` ve `view`. `.pages([...])` bunlardan herhangi birini alır, her sayfayı bir kez. `.pages`'i
+ikinci kez çağırmak, tıpkı `.columns`'u ikinci kez çağırmak gibi, ilk çağrının sayfalarının yerine geçer. Bir sayfa
+kendi dosyası olmadan yerinde de yazılabilir: `.pages([ResourcePage::edit("orders/Edit")])`.
 <!-- /rust -->
+
+Bunlar kaynağın Larakit'te zaten olan kendi sayfalarıdır. Bir kaydın bunlara ek olarak sahip olduğu sayfalar, örneğin
+geçmişi, [bir kaydın sayfalarıdır](#bir-kaydn-sayfalar); panelin kendi sayfaları ise [Sayfalar](../configuration/pages.md)'dır.
 
 Bileşen Larakit'in kendi sayfasını `Default` olarak alır ve istediği yere çizer:
 
@@ -85,13 +135,149 @@ Bileşenin aldıklarının tipini `@larakit/react`'teki `ResourcePageProps` veri
 | `page` | Bunun hangi sayfa olduğu: `list`, `create`, `edit` ya da `view` |
 | `id` | Düzenleme ve görüntüleme sayfalarında kaydın id'si, diğerlerinde `null` |
 | `record` | Düzenleme ve görüntüleme sayfalarında kayıt; değerleri ve ziyaretçinin onunla neler yapabileceğiyle |
+| `data` | Sayfanın yükleyicisinin gönderdiği, yükleyici yoksa `{}`: bkz. [Sayfanın verisi](#sayfann-verisi) |
 | `screen` | Kaynağın tanımı: sütunları, alanları, aksiyonları ve geri kalanı |
 | `table`, `query` | Listenin satırları ve toplamları; araması, sıralaması, filtreleri ve sayfası |
 | `errors` | Başarısız bir kaydetmeden sonraki alan hataları |
 | `run(action, id?)` | Kaynağın aksiyonlarından birini çalıştırır: `id` verilirse bir kaydın aksiyonunu, verilmezse bir başlık aksiyonunu. Aksiyonda varsa onay sorar ve formunu gösterir, mesajı gösterir ve sayfayı yeniden yükler |
-| `reload()` | Sayfanın prop'larını yeniden yükler |
+| `reload()` | Sayfanın prop'larını, `data` ile birlikte, yeniden yükler |
 | `href(to?)` | Kaynağın bir adresi: `href()` liste, `href('/7/edit')` bir kaydın formu |
 | `path` | Panelin bulunduğu yer, örneğin `/admin` |
+
+### Sayfanın verisi
+
+Bir sayfa sunucudan kendine ait veri getirebilir, örneğin bir yazının kaç kelime olduğunu. Sayfanın yükleyicisi sayfa
+her açıldığında çalışır, bileşen de onun cevabını `data` olarak alır:
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	"context"
+	"strings"
+
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:    "Blog",
+		Path:    "/admin",
+		Access:  func(r *web.Request) bool { return auth.Check(r) },
+		Screens: []larakit.Screen{Posts()},
+	}
+}
+
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").
+		Icon("file").
+		Viewable().
+		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status")).
+		Infolist(larakit.TextEntry("title"), larakit.MarkdownEntry("body")).
+		Pages(
+			larakit.ListPage[models.Post]("posts/List").
+				Load(func(ctx context.Context, _ *models.Post) (map[string]any, error) {
+					drafts, err := model.Query[models.Post]().WhereEq("status", "draft").Count(ctx)
+					if err != nil {
+						return nil, err
+					}
+					return map[string]any{"drafts": drafts}, nil
+				}),
+			larakit.ViewPage[models.Post]("posts/View").
+				Load(func(ctx context.Context, post *models.Post) (map[string]any, error) {
+					return map[string]any{"words": len(strings.Fields(post.Body))}, nil
+				}),
+		)
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::{MarkdownEntry, Panel, Resource, ResourcePage, TextEntry, text};
+use serde_json::json;
+
+use crate::models::Post;
+
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).screen(posts())
+}
+
+pub fn posts() -> Resource<Post> {
+    Resource::new("posts", "Posts", Post::query)
+        .icon("file")
+        .viewable()
+        .columns([
+            text("title", "Title", |p: &Post| p.title.clone()),
+            text("status", "Status", |p: &Post| p.status.clone()),
+        ])
+        .infolist([
+            TextEntry::make(Post::title),
+            MarkdownEntry::make(Post::body),
+        ])
+        .pages([
+            ResourcePage::list("posts/List").load(|| async {
+                let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
+                Ok(json!({ "drafts": drafts }))
+            }),
+            ResourcePage::view("posts/View").load(|post: Post| async move {
+                Ok(json!({ "words": post.body.split_whitespace().count() }))
+            }),
+        ])
+}
+```
+
+<!-- go -->
+Düzenleme ve görüntüleme sayfalarında `Load`, sayfanın gösterdiği kaydı alır. Kayıt sayfanın bulduğu gibi bulunur:
+kaynağın `Query`'si, tenancy'si ve onu kimin görebileceği içinde. Bu yüzden 7 numaralı yazıyı göremeyen bir ziyaretçi
+404 alır ve `Load` çalışmaz. Liste ve oluşturma sayfalarında kayıt yoktur, `record` nil'dir. `Load`'dan dönen bir
+hata sayfayı başarısız kılar.
+<!-- /go -->
+<!-- rust -->
+Düzenleme ve görüntüleme sayfalarında `.load(...)` sayfanın gösterdiği kaydı, tipi yazılmış olarak alır:
+`|post: Post| async move { ... }`. Kayıt sayfanın bulduğu gibi bulunur: kaynağın sorgusu, tenancy'si ve onu kimin
+görebileceği içinde. Bu yüzden 7 numaralı yazıyı göremeyen bir ziyaretçi 404 alır ve load çalışmaz. Liste ve
+oluşturma sayfalarında kayıt yoktur ve load hiçbir şey almaz: `|| async { ... }`. Bir `Err` sayfayı başarısız kılar.
+
+`.load_with_request(...)`, ziyaretçiyi ya da tenant'ı okumak için isteği ilk sırada verir: liste ve oluşturma
+sayfalarında `|request: &Request| ...`, düzenleme ve görüntüleme sayfalarında `|request: &Request, post: Post| ...`.
+İstekten gerekeni `async move` bloğundan önce okuyun:
+
+```rust fragment
+ResourcePage::view("posts/View").load_with_request(|request: &Request, post: Post| {
+    let mine = larakit::user_id(request) == Some(post.user_id.to_string().as_str());
+    async move { Ok(json!({ "mine": mine })) }
+})
+```
+<!-- /rust -->
+
+Bileşen `data`'nın tipini `ResourcePageProps`'un ikinci tipiyle verir; ilki kaydınkidir:
+
+```tsx
+// resources/js/larakit/components/posts/View.tsx
+import type { FormRecord } from '@larakit/core';
+import type { ResourcePageProps } from '@larakit/react';
+
+/** Bir yazının görüntüleme sayfası: Larakit'in görünümünün üstünde kaç kelime olduğu. */
+export default function View({ data, Default }: ResourcePageProps<FormRecord, { words: number }>) {
+    return (
+        <div className="space-y-4">
+            <p className="muted text-sm">{data.words} words</p>
+            <Default />
+        </div>
+    );
+}
+```
+
+`/admin/posts/7` adresini açın. Önce 7 numaralı yazının kaç kelime olduğu, sonra Larakit'in yazıyı gösteren görünümü
+görünür. Veri sayfayla birlikte gelir, bu yüzden sunucuda çizilen bir panel onu da çizer. `reload()` ve `run(...)`
+sayfanın tamamını, `data` dahil, yeniden yükler. Yükleyicisini yalnızca gösterilen sayfa çalıştırır: bir yazı
+açıldığında listeninki çalışmaz. Yükleyicisi olmayan bir sayfa `{}` alır.
 
 ### Larakit'in yapı taşları
 
@@ -120,7 +306,9 @@ export default function View({ id, screen, record, href }: ResourcePageProps) {
 ```
 
 Sayfanın kendi `screen`'ini alırlar. `ResourceTable`, `resource={screen}` ile birlikte `form` olarak bir kaydın
-nasıl açılacağını alır: `dialog` (varsayılan), `drawer` ya da `page`.
+nasıl açılacağını alır: `dialog` (varsayılan), `drawer` ya da `page`. `RecordForm`, yalnızca bazı alanları çizmek
+için alan anahtarlarından oluşan bir `only` listesi alır, örneğin `only={['status', 'notes']}`. Öteki alanlar
+değerlerini korur ve oldukları gibi kaydedilir.
 
 ### Uygulama başlarken denetlenenler
 
@@ -128,15 +316,32 @@ Panel adları uygulama başlarken denetler ve bir şey yanlışsa bir mesajla du
 
 - Sayfa `list`, `create`, `edit` ve `view`'dan biridir.
 - Bileşenin bir adı vardır ve bu ad `resources/js/larakit/components` içinde bir yoldur, örneğin `orders/Edit`.
+- Her sayfa bir kez verilir. İki kez verilen bir sayfa uygulamayı `larakit: posts: page edit is given twice` ile durdurur.
 <!-- go -->
 - `view` sayfası için bir bileşen, görüntülenebilir bir kaynak ister: onu `Viewable` ile işaretleyin.
 <!-- /go -->
 <!-- rust -->
 - `view` sayfası için bir bileşen, görüntülenebilir bir kaynak ister: onu `viewable` ile işaretleyin.
+- Bir load düzenleme ve görüntüleme sayfalarında kaydı, liste ve oluşturma sayfalarında hiçbir şey almaz. Yanlış
+  türde bir load uygulamayı durdurur, örneğin
+  `larakit: posts: page list: the page has no record, so its load takes none: || async { ... }`.
 <!-- /rust -->
 
 Bileşenin dosyası yoksa sayfa onu adıyla anan kırmızı bir kutu gösterir, `npx larakit doctor` da hangi kaynağın hangi
 sayfasını çizdiğini söyler.
+
+### 0.6.0'dan önce
+
+<!-- go -->
+`Pages`'ten önce bir sayfanın bileşenini `PageComponent("edit", "orders/Edit")` adlandırırdı. Hâlâ çalışır, ama
+0.6.0'dan beri kullanımdan kaldırılmıştır ve yükleyicisi yoktur. Yerine
+`Pages(larakit.EditPage[models.Order]("orders/Edit"))` yazın.
+<!-- /go -->
+<!-- rust -->
+`.pages`'ten önce bir sayfanın bileşenini `.page_component("edit", "orders/Edit")` adlandırırdı. Hâlâ çalışır, ama
+0.6.0'dan beri kullanımdan kaldırılmıştır ve load'u yoktur. Yerine `.pages([ResourcePage::edit("orders/Edit")])`
+yazın.
+<!-- /rust -->
 
 ## Bir kaydın sayfaları
 

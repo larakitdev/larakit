@@ -33,7 +33,7 @@ Larakit gives you rich, consistent button styling across every surface **without
 
 ### Go
 ```go
-larakit.ToggleButtons("status", "Status").
+larakit.ToggleButtons("status").
 	Choices(
 		larakit.Choice{Value: "draft", Label: "Draft", Icon: "edit"},
 		larakit.Choice{Value: "review", Label: "In Review", Icon: "clock"},
@@ -53,9 +53,9 @@ larakit.ToggleButtons("status", "Status").
 
 ### Rust
 ```rust
-use larakit::{Choice, toggle_buttons};
+use larakit::{Choice, ToggleButtons};
 
-toggle_buttons("status", "Status", &[], |p: &Post| p.status.clone())
+ToggleButtons::make(Post::status)
     .choices([
         Choice::new("draft", "Draft").icon("edit"),
         Choice::new("review", "In Review").icon("clock"),
@@ -132,7 +132,7 @@ p.TopbarAction(
 	}).Icon("refresh").Color("teal").Outline().Size("sm").Confirm("Clear all caches?"),
 	larakit.HeaderAsk("broadcast", "Broadcast", func(ctx context.Context, in NoteInput) (string, error) {
 		return "Sent: " + in.Text, nil
-	}, larakit.TextInput("text", "Message")).Icon("send").Color("primary").Solid().Size("sm"),
+	}, larakit.TextInput("text").Label("Message")).Icon("send").Color("primary").Solid().Size("sm"),
 )
 ```
 
@@ -155,7 +155,7 @@ panel
         Action::ask(
             "broadcast",
             "Broadcast",
-            [text_input("text", "Message", nothing).required()],
+            [TextInput::keyed("text").label("Message").required()],
             |_: (), input: NoteInput| async move { Ok(format!("Sent: {}", input.text)) },
         )
         .icon("send")
@@ -257,7 +257,7 @@ posts
     })
 ```
 
-- **Built-in New / Create button:** Rendered automatically whenever the resource has a `Form` and `AllowCreate` / `{screen}.create` permits it (`data-lk="new"`, `solid` `primary` with `plus` icon and `table.new` translation key). To change its text, override `table.new` via `npx larakit lang publish`.
+- **Built-in New / Create button:** Rendered automatically whenever the resource has a `Form`, is not `Creatable(false)` / `.creatable(false)`, and `AllowCreate` / `{screen}.create` permits it (`data-lk="new"`, `solid` `primary` with `plus` icon and `table.new` translation key). To change its text, override `table.new` via `npx larakit lang publish`.
 - **The `button` layout part:** To draw the panel's buttons with your own React component (e.g. extra Tailwind classes or an animation around `Default`):
 
 ```bash

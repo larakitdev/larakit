@@ -42,7 +42,8 @@ that is already there starts with the record's values.
 `fill` runs for both. When creating, `m` is a new, empty model, and Larakit saves it with `model.Create`. When
 editing, `m` is the record from the database, and Larakit saves it with `model.Save`. To do something only for a new
 record, check whether the model's key is still zero. Both run in a database transaction, together with the links of
-[many-to-many fields](../forms/selects/relations.md#many-to-many).
+[many-to-many fields](../forms/selects/relations.md#many-to-many). With a `nil` fill, Larakit copies the input to `m`
+itself, the same way for both: see [Forms](../forms/overview.md).
 <!-- /go -->
 <!-- rust -->
 `create` and `update` are two functions, so each does what its form needs. Both run in a database transaction: if one
@@ -59,6 +60,30 @@ depend on another field, such as "disabled while the status is Published", run i
 
 Who may create and who may update records is decided by <!-- go -->`AllowCreate` and `AllowUpdate`<!-- /go --><!-- rust -->`allow_create` and `allow_update`<!-- /rust -->,
 and by the panel's permissions. See [permissions](../users/permissions.md).
+
+## Edit only
+
+Some records are only ever made somewhere else, such as orders that come from the shop, but their form still changes
+them. <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> keeps the form for
+editing and takes creating away for everyone:
+
+```go fragment
+larakit.For[models.Order]("orders", "Orders").
+	Form(fill, larakit.TextInput("status")).
+	Creatable(false)
+```
+
+```rust fragment
+Resource::new("orders", "Orders", Order::query)
+    .form(fields, create, update)
+    .creatable(false)
+```
+
+The table has no New button, the screen has no `orders.create` permission on the [Roles screen](../users/roles.md),
+and its create addresses, the create page and saving a new record, answer 404. Editing works as before. A
+resource that isn't creatable can't also have <!-- go -->`AllowCreate`, a create page in `Pages` or `Importable`<!-- /go --><!-- rust -->`allow_create`, a create page in `.pages` or `.importable`<!-- /rust -->:
+the panel doesn't start, and says why. The same holds for the resource of a
+[relation manager](relation-managers.md). The default is <!-- go -->`Creatable(true)`<!-- /go --><!-- rust -->`.creatable(true)`<!-- /rust -->, which changes nothing.
 
 ## Create and create another
 

@@ -73,16 +73,16 @@ func Customers() *larakit.Resource[models.Customer] {
 		Form(func(in models.CustomerInput, c *models.Customer) {
 			c.Name, c.Email, c.Country = in.Name, in.Email, in.Country
 		},
-			larakit.TextInput("name", "Name").Required(),
-			larakit.TextInput("email", "Email").Email().Required(),
-			larakit.TextInput("country", "Country"),
+			larakit.TextInput("name").Required(),
+			larakit.TextInput("email").Email().Required(),
+			larakit.TextInput("country"),
 		)
 }
 ```
 
 ```rust
 // src/admin.rs
-use larakit::{Panel, Resource, Tenant, text, text_input};
+use larakit::{Panel, Resource, Tenant, TextInput, text};
 use laravel::http::Request;
 use laravel::model::{create, update};
 
@@ -129,11 +129,11 @@ pub fn customers() -> Resource<Customer> {
         ])
         .form_with_request(
             [
-                text_input("name", "Name", |c: &Customer| c.name.clone()).required(),
-                text_input("email", "Email", |c: &Customer| c.email.clone())
+                TextInput::make(Customer::name).required(),
+                TextInput::make(Customer::email)
                     .email()
                     .required(),
-                text_input("country", "Country", |c: &Customer| c.country.clone()),
+                TextInput::make(Customer::country),
             ],
             |request, input: CustomerInput| {
                 let team = team_of(request);

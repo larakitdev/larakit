@@ -82,4 +82,4 @@ pub fn resource() -> Resource<Category> {
 
 A file without a required column is refused before any row is read. Export needs the screen's `view` permission and
 keeps to its [query](../resources/listing-records.md#which-records-the-screen-reaches). Import needs the `create` permission and the
-rule for creating.
+rule for creating, so a resource that [isn't creatable](../resources/creating-records.md#edit-only) can't import.

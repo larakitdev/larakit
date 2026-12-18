@@ -205,6 +205,7 @@ wait, and your name. Your name opens the user menu: "Profile", "Help" and "Log o
 | `Dashboard` | The widgets of the first page. See [Dashboards](../widgets/overview.md) |
 | `Dates` | A date filter on the dashboard, with this many last days. See [Dashboards](../widgets/filters.md#the-date-filter) |
 | `Pages` | Pages of their own in the menu. See [Pages](pages.md) |
+| `MenuGroups` | The order of the menu's group headings. See [Navigation](navigation.md#the-order-of-the-groups) |
 | `Theme` | Colors, fonts and dark mode. See [Themes and layout](../styling/themes-and-layout.md) |
 | `Layout` | Where the menu sits, where forms open, and more. See [Themes and layout](../styling/themes-and-layout.md#layout) |
 | `Parts` | Parts of the layout drawn by components of your own. See [Layout parts](../styling/layout-parts.md) |
@@ -242,6 +243,7 @@ A few settings are methods, which you call on the panel before you return it:
 | `.dashboard([...])` | The widgets of the first page. See [Dashboards](../widgets/overview.md) |
 | `.dates(days)` | A date filter on the dashboard, with this many last days. See [Dashboards](../widgets/filters.md#the-date-filter) |
 | `.page(page)` | Pages of their own in the menu. See [Pages](pages.md) |
+| `.menu_groups([...])` | The order of the menu's group headings. See [Navigation](navigation.md#the-order-of-the-groups) |
 | `.theme(...)` | Colors, fonts and dark mode. See [Themes and layout](../styling/themes-and-layout.md) |
 | `.layout(...)` | Where the menu sits, where forms open, and more. See [Themes and layout](../styling/themes-and-layout.md#layout) |
 | `.part(name, component)` | A part of the layout drawn by a component of your own. See [Layout parts](../styling/layout-parts.md) |

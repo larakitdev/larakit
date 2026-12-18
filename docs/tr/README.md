@@ -141,6 +141,7 @@ Ne kuracağınızı görmek için [canlı demoyu](https://demo.larakit.com) dene
 - [upgrade](cli/upgrade.md): bir projeyi yeni bir sürüme taşıyın.
 - [roles](cli/roles.md): veritabanında roller ya da kodda izinler.
 - [make](cli/make.md): başlangıç kaynakları, sayfaları, widget'ları ve kullanıcıları.
+- [discover](cli/discover.md): panel klasörlerindeki kaynakları, sayfaları ve widget'ları kendisi bulur.
 - [Proje araçları](cli/tools.md): doctor, lang, theme, ui, hooks ve skills.
 - [plugin](cli/plugin.md): plugin'leri ekleyin, güncelleyin, başlatın ve denetleyin.
 

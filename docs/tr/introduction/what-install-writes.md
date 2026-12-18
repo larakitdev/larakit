@@ -12,6 +12,7 @@ görünür; her değişikliği `git diff` ile görebilir ve orada geri alabilirs
 | Dosya | Ne değişir |
 |---|---|
 | `admin/admin.go` | Yeni: panel. Bkz. [Panel](#panel) |
+| `admin/discovered.go` | Yeni: panelin klasörlerindeki kaynakların, sayfaların ve widget'ların listesi, şimdilik boş. Bkz. [larakit discover](../cli/discover.md) |
 | `bootstrap/app.go` | `Packages` içinde `admin.Panel()` ve `app/admin` import'u |
 | `go.mod`, `go.sum` | `github.com/larakitdev/larakit-go` modülü |
 | `package.json`, lock dosyası | `@larakit/core` ve `@larakit/react` |
@@ -24,6 +25,8 @@ görünür; her değişikliği `git diff` ile görebilir ve orada geri alabilirs
 | Dosya | Ne değişir |
 |---|---|
 | `src/admin.rs` | Yeni: panel. Bkz. [Panel](#panel) |
+| `src/admin/discovered.rs` | Yeni: panelin klasörlerindeki kaynakların, sayfaların ve widget'ların listesi, şimdilik boş. Bkz. [larakit discover](../cli/discover.md) |
+| `src/admin/resources/mod.rs`, `src/admin/pages/mod.rs`, `src/admin/widgets/mod.rs` | Yeni: panelin klasörlerinin modülleri, henüz hiçbiri yok |
 | `src/lib.rs` | `pub mod admin;` |
 | `src/app.rs` | `with_providers` içinde `providers.add(crate::admin::panel())` |
 | `Cargo.toml`, `Cargo.lock` | `larakit` crate'i |
@@ -46,7 +49,10 @@ Panel `admin/admin.go` dosyasıdır. Komutun yeni bir uygulama için yazdığı 
 Panel `src/admin.rs` dosyasıdır. Komutun yeni bir uygulama için yazdığı dosya şudur:
 <!-- /rust -->
 
-```go
+<!-- go -->
+Paket satırı ve import'larla başlar:
+
+```go fragment
 // Package admin is the admin panel. Created by larakit install.
 package admin
 
@@ -59,22 +65,30 @@ import (
 
 	"app/models"
 )
+```
 
-// Panel is the admin panel at /admin. Add your screens to Screens.
+Ardından panel:
+
+```go fragment
+// Panel is the admin panel at /admin. The resources, pages and widgets in admin/resources, admin/pages and
+// admin/widgets are in it by themselves: admin/discovered.go lists them, and larakit make writes it again.
 func Panel() *larakit.Panel {
 	return &larakit.Panel{
 		Name: "Admin",
 		Path: "/admin",
 		// Only people who are logged in may enter.
-		Access: func(r *web.Request) bool { return auth.Check(r) },
-		Dashboard: []*larakit.Widget{
+		Access:  func(r *web.Request) bool { return auth.Check(r) },
+		Screens: discoveredScreens(),
+		Pages:   discoveredPages(),
+		// The widgets of admin/widgets come after these.
+		Dashboard: append([]*larakit.Widget{
 			larakit.Stats("welcome", "Welcome to Larakit", func(_ context.Context) ([]larakit.Stat, error) {
 				return []larakit.Stat{{Label: "Version", Value: larakit.Version()}}, nil
 			}),
 			larakit.Stats("documentation", "Documentation", func(_ context.Context) ([]larakit.Stat, error) {
 				return []larakit.Stat{{Label: "Getting started", Value: "Build your first screen", Icon: "book", Note: "Follow the guide to scaffold and register a resource."}}, nil
 			}).Link("Read the docs", "https://larakit.com/docs"),
-		},
+		}, discoveredWidgets()...),
 		// Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
 		Auth: larakit.Auth[models.User](),
 		// larakit:roles
@@ -82,14 +96,28 @@ func Panel() *larakit.Panel {
 	}
 }
 ```
+<!-- /go -->
+<!-- rust -->
+Panelin klasörlerinin modülleri ve `use` satırlarıyla başlar:
 
-```rust
+```rust fragment
 //! The admin panel. Created by larakit install.
+mod discovered;
+mod pages;
+mod resources;
+mod widgets;
+
 use larakit::{Panel, Stat, stats};
 
 use crate::models::User;
+use discovered::Discovered;
+```
 
-/// The admin panel at /admin. Add your screens with `.screen(...)`.
+Ardından panel:
+
+```rust fragment
+/// The admin panel at /admin. The resources, pages and widgets in src/admin/resources, src/admin/pages and
+/// src/admin/widgets are in it by themselves: src/admin/discovered.rs lists them, and larakit make writes it again.
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
@@ -104,20 +132,26 @@ pub fn panel() -> Panel {
             })
             .link("Read the docs", "https://larakit.com/docs"),
         ])
+        // What is in src/admin/resources, pages and widgets, after the widgets above.
+        .discovered()
         // Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
         .auth(larakit::auth::<User>())
         // larakit:roles
         // larakit:roles end
 }
 ```
+<!-- /rust -->
 
 Her parçanın görevi:
 
 <!-- go -->
 - `Access` kimin girebileceğine karar verir: burada giriş yapmış herkes. Zorunludur. Bu ayarı olmayan bir panel
   uygulamayı başlangıçta durdurur; böylece bir panel hiçbir zaman yanlışlıkla açık kalmaz.
-- `Dashboard` ilk sayfadır: Larakit sürümünü ve bu dokümanlara bir bağlantıyı gösteren iki widget. Bunları kendi
-  widget'larınızla değiştirin; bkz. [Panolar](../widgets/overview.md).
+- `Screens` ve `Pages`, `admin/discovered.go`'nun listeledikleridir: `admin/resources` içindeki kaynaklar ve
+  `admin/pages` içindeki sayfalar. `npx larakit make` bu klasörlere yazar ve listeyi yeniden yazar; böylece yeni bir
+  kaynak ya da sayfa burada bir satır gerektirmez. Bkz. [larakit discover](../cli/discover.md).
+- `Dashboard` ilk sayfadır: Larakit sürümünü ve bu dokümanlara bir bağlantıyı gösteren iki widget, ardından
+  `admin/widgets` içindeki widget'lar. İkisini kendi widget'larınızla değiştirin; bkz. [Panolar](../widgets/overview.md).
 - `Auth` panele `/admin/login` adresinde, şifre sıfırlama ve profil sayfasıyla birlikte kendi giriş sayfasını verir.
   Komut bunu, projede yeni bir uygulamanın ad ve e-posta alanlı `User` modeli varsa yazar. Bkz.
   [Giriş yapmak](../configuration/sign-in.md).
@@ -130,6 +164,10 @@ Her parçanın görevi:
   böylece bir panel hiçbir zaman yanlışlıkla açık kalmaz.
 - `.dashboard(...)` ilk sayfadır: Larakit sürümünü ve bu dokümanlara bir bağlantıyı gösteren iki widget. Bunları
   kendi widget'larınızla değiştirin; bkz. [Panolar](../widgets/overview.md).
+- `.discovered()`, `src/admin/discovered.rs`'nin listelediklerini ekler: `src/admin/resources` içindeki kaynaklar,
+  `src/admin/pages` içindeki sayfalar ve iki widget'tan sonra `src/admin/widgets` içindeki widget'lar.
+  `npx larakit make` bu klasörlere yazar ve listeyi yeniden yazar; böylece yeni bir kaynak, sayfa ya da widget burada
+  bir satır gerektirmez. Bkz. [larakit discover](../cli/discover.md).
 - `.auth(...)` panele `/admin/login` adresinde, şifre sıfırlama ve profil sayfasıyla birlikte kendi giriş sayfasını
   verir. Komut bunu, projede yeni bir uygulamanın ad ve e-posta alanlı `User` modeli varsa yazar. Bkz.
   [Giriş yapmak](../configuration/sign-in.md).

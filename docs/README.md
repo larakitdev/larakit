@@ -140,6 +140,7 @@ Try the [live demo](https://demo.larakit.com) to see what you are building.
 - [upgrade](cli/upgrade.md): move a project to a new version.
 - [roles](cli/roles.md): roles in the database, or permissions in code.
 - [make](cli/make.md): starting resources, pages, widgets and users.
+- [discover](cli/discover.md): the panel finds the resources, pages and widgets in its folders.
 - [Project tools](cli/tools.md): doctor, lang, theme, ui, hooks and skills.
 - [plugin](cli/plugin.md): add, update, start and check plugins.
 

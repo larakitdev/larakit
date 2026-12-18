@@ -34,8 +34,11 @@ type Resource[T any] struct {
 	with            []string
 	read            func(r *web.Request) (func(m *T), error)
 	input           reflect.Type // the In of the form
+	copyErr         error        // why a Form without fill can't copy In to the model
+	forgotten       func() []string
 	update          func(ctx context.Context, m *T) bool
 	create          func(ctx context.Context) bool
+	noCreate        bool // Creatable(false)
 	view            func(ctx context.Context) bool
 	viewRecord      func(ctx context.Context, m *T) bool
 	gate            gate
@@ -48,6 +51,7 @@ type Resource[T any] struct {
 	table           tableLook
 	viewable        bool
 	pageComponents  map[string]string
+	ownPageList     []*ResourcePage[T] // of Pages
 	global          bool
 	deletable       bool
 	mayDelete       func(ctx context.Context, m *T) bool
@@ -224,7 +228,7 @@ func (s *Resource[T]) DefaultPerPage(size int) *Resource[T] { s.size = size; ret
 // Visitors who may change it can go on to edit it.
 func (s *Resource[T]) Viewable() *Resource[T] { s.viewable = true; return s }
 
-// ResourcePages are a resource's own pages, which PageComponent can give to the application's own component.
+// ResourcePages are a resource's own pages, which Pages can give to the application's own component.
 var ResourcePages = []string{"list", "create", "edit", "view"}
 
 // PageComponent draws one of the resource's own pages, list, create, edit or view, with the application's own
@@ -232,6 +236,8 @@ var ResourcePages = []string{"list", "create", "edit", "view"}
 // The component gets everything Larakit's page gets and Default, Larakit's own page, to wrap. Saving, validation,
 // permissions and tenancy stay with the resource's routes. A custom create, edit or view page is always a page of
 // its own, also when the panel's forms open as a dialog or a drawer over the list.
+//
+// Deprecated: Use Pages with ListPage, CreatePage, EditPage or ViewPage.
 func (s *Resource[T]) PageComponent(page, component string) *Resource[T] {
 	if s.pageComponents == nil {
 		s.pageComponents = map[string]string{}
@@ -266,6 +272,8 @@ func (s *Resource[T]) badge(ctx context.Context) (int, error) {
 
 // Group puts the screen below a heading in the menu.
 func (s *Resource[T]) Group(heading string) *Resource[T] { s.group = heading; return s }
+
+func (s *Resource[T]) menuGroup() string { return s.group }
 
 // IconActions shows the buttons of a row as icons only. A button without an icon keeps its text.
 func (s *Resource[T]) IconActions() *Resource[T] { s.table.IconActions = true; return s }
@@ -365,12 +373,27 @@ func (s *Resource[T]) start(ctx context.Context) *model.Builder[T] {
 }
 
 // Form sets the form. In is validated by its Rules, then fill copies it to the
-// model. Without Form the resource is read-only.
+// model. With a nil fill, Larakit copies each field of In to the model's field of
+// the same name (the column of its json name) and type, or a pointer to it on either
+// side; the panel doesn't start when a field has none, or is a relationship or a
+// password, which need fill. Without Form the resource is read-only.
 func (s *Resource[T]) Form[In any](fill func(in In, m *T), items ...Item) *Resource[T] {
 	s.items = items
 	s.input = reflect.TypeFor[In]()
 	s.fields, _ = layout(items)
+	s.copyErr, s.forgotten = nil, nil
 	fields := s.fields
+	if fill == nil {
+		plan, err := copyPlan(s.name, s.input, reflect.TypeFor[T](), fields)
+		s.copyErr = err
+		fill = func(in In, m *T) { copyInput(plan, reflect.ValueOf(in), reflect.ValueOf(m).Elem()) }
+	} else {
+		s.forgotten = func() []string {
+			return checkFill(s.name, s.input, reflect.TypeFor[T](), func(in, m reflect.Value) {
+				fill(in.Interface().(In), m.Interface().(*T))
+			})
+		}
+	}
 	s.read = func(r *web.Request) (func(m *T), error) {
 		in, err := validated[In](r, fields)
 		return func(m *T) { fill(in, m) }, err
@@ -378,11 +401,34 @@ func (s *Resource[T]) Form[In any](fill func(in In, m *T), items ...Item) *Resou
 	return s
 }
 
+// forgottenCopies are larakit:doctor's warnings about the fields of In that fill never copies.
+func (s *Resource[T]) forgottenCopies() []string {
+	var out []string
+	if s.forgotten != nil {
+		out = s.forgotten()
+	}
+	for _, rel := range s.relations {
+		if rel, ok := rel.(interface{ forgottenCopies() []string }); ok {
+			out = append(out, rel.forgottenCopies()...)
+		}
+	}
+	return out
+}
+
 // AllowCreate decides who may create. The default is everyone in the panel.
 func (s *Resource[T]) AllowCreate(f func(ctx context.Context) bool) *Resource[T] {
 	s.create = f
 	return s
 }
+
+// Creatable(false) makes a resource with a form edit its records but never create one: it has no New button,
+// no create page and no create permission, and its create addresses are not found. The default is true.
+func (s *Resource[T]) Creatable(creatable bool) *Resource[T] {
+	s.noCreate = !creatable
+	return s
+}
+
+func (s *Resource[T]) creatable() bool { return !s.noCreate }
 
 // AllowUpdate decides who may update a record. The default is everyone in the panel.
 func (s *Resource[T]) AllowUpdate(f func(ctx context.Context, m *T) bool) *Resource[T] {
@@ -436,7 +482,10 @@ func (s *Resource[T]) permissions() []Permission {
 	s.addDelete()
 	list := []Permission{{Name: s.name + ".view", Label: "View", Group: s.label}}
 	if s.read != nil {
-		list = append(list, Permission{Name: s.name + ".create", Label: "Create", Group: s.label}, Permission{Name: s.name + ".update", Label: "Update", Group: s.label})
+		if !s.noCreate {
+			list = append(list, Permission{Name: s.name + ".create", Label: "Create", Group: s.label})
+		}
+		list = append(list, Permission{Name: s.name + ".update", Label: "Update", Group: s.label})
 	} else if s.hasEditable() || s.table.Reorderable != "" {
 		list = append(list, Permission{Name: s.name + ".update", Label: "Update", Group: s.label})
 	}
@@ -465,7 +514,7 @@ func (s *Resource[T]) canViewRecord(ctx context.Context, m *T) bool {
 }
 
 func (s *Resource[T]) canCreate(ctx context.Context) bool {
-	return s.read != nil && s.gate.allows(ctx, s.name+".create") && (s.create == nil || s.create(ctx))
+	return s.read != nil && !s.noCreate && s.gate.allows(ctx, s.name+".create") && (s.create == nil || s.create(ctx))
 }
 
 func (s *Resource[T]) canUpdate(ctx context.Context, m *T) bool {
@@ -523,8 +572,15 @@ func (s *Resource[T]) prepare() error {
 		errs = append(errs, err, s.fields[i].checkChoices(), s.fields[i].checkLinked(t))
 	}
 	errs = append(errs, s.checkForm())
+	if s.noCreate && s.create != nil {
+		errs = append(errs, fmt.Errorf("larakit: %s: it is not creatable, so AllowCreate has nothing to decide", s.name))
+	}
+	if s.noCreate && s.table.Importable != nil {
+		errs = append(errs, fmt.Errorf("larakit: %s: it is not creatable, so it can't be Importable", s.name))
+	}
 	if s.input != nil {
 		errs = append(errs, checkInput(s.name, s.input, s.fields))
+		errs = append(errs, s.copyErr)
 	}
 	if s.infolist != nil {
 		with, err := s.infolist.prepare(t, s.name)
@@ -615,20 +671,24 @@ func (s *Resource[T]) prepare() error {
 	return errors.Join(errs...)
 }
 
-// ownPages are the components that draw the resource's own pages, by page.
-func (s *Resource[T]) ownPages() map[string]string { return s.pageComponents }
-
 // checkPageComponents checks the components that draw the resource's own pages.
 func (s *Resource[T]) checkPageComponents() error {
-	for _, page := range slices.Sorted(maps.Keys(s.pageComponents)) {
+	if err := s.checkOwnPages(); err != nil {
+		return err
+	}
+	own := s.ownPages()
+	for _, page := range slices.Sorted(maps.Keys(own)) {
 		if !slices.Contains(ResourcePages, page) {
 			return fmt.Errorf("larakit: %s: there is no page %q of a resource; there are %s", s.name, page, strings.Join(ResourcePages, ", "))
 		}
-		if s.pageComponents[page] == "" {
+		if own[page] == "" {
 			return fmt.Errorf("larakit: %s: page %s: name its component", s.name, page)
 		}
-		if err := checkCustom(s.name+": page "+page, s.pageComponents[page], ""); err != nil {
+		if err := checkCustom(s.name+": page "+page, own[page], ""); err != nil {
 			return err
+		}
+		if page == "create" && s.noCreate {
+			return fmt.Errorf("larakit: %s: page create: the resource is not creatable", s.name)
 		}
 		if page == "view" && !s.viewable {
 			return fmt.Errorf("larakit: %s: page view: the resource has no view page; make it Viewable", s.name)
@@ -682,7 +742,7 @@ func (s *Resource[T]) define(ctx context.Context) map[string]any {
 	}
 	out := map[string]any{
 		"name": s.name, "label": s.label, "icon": s.icon, "group": s.group, "canCreate": s.canCreate(ctx), "view": s.viewable,
-		"columns": append([]Column{}, s.columns...), "fields": s.formFields(ctx), "form": s.formLayout(), "actions": actions,
+		"columns": columnsIn(ctx, s.columns), "fields": s.formFields(ctx), "form": s.formLayout(), "actions": actions,
 		"filters": filters, "bulk": bulk, "headerActions": s.headerInfo(ctx), "sort": s.sort, "perPage": s.size, "perPages": s.sizes, "table": s.look(),
 	}
 	if s.global {
@@ -707,8 +767,8 @@ func (s *Resource[T]) define(ctx context.Context) map[string]any {
 	if s.infolist != nil {
 		out["infolist"] = s.infolist.define(ctx)
 	}
-	if len(s.pageComponents) > 0 {
-		out["pageComponents"] = maps.Clone(s.pageComponents)
+	if own := s.ownPages(); len(own) > 0 {
+		out["pageComponents"] = maps.Clone(own)
 	}
 	if rels := s.defineRelations(ctx); len(rels) > 0 {
 		out["relations"] = rels

@@ -90,7 +90,7 @@ func Reports() *larakit.Page {
 			}).Icon("refresh"),
 			larakit.HeaderAsk("send", "Send report", func(ctx context.Context, in Report) (string, error) {
 				return "Sent to " + in.Email + ".", nil
-			}, larakit.TextInput("email", "Email").Email().Required()).Icon("mail"),
+			}, larakit.TextInput("email").Email().Required()).Icon("mail"),
 		)
 }
 ```
@@ -98,7 +98,7 @@ func Reports() *larakit.Page {
 ```rust
 // src/admin.rs
 use larakit::action::Action;
-use larakit::{Page, Panel, Resource, Stat, nothing, stats, text, text_input};
+use larakit::{Page, Panel, Resource, Stat, TextInput, stats, text};
 
 use crate::models::Post;
 
@@ -151,7 +151,7 @@ pub fn reports() -> Page {
             Action::ask(
                 "send",
                 "Send report",
-                [text_input("email", "Email", nothing).email().required()],
+                [TextInput::keyed("email").email().required()],
                 |_: (), input: Report| async move { Ok(format!("Sent to {}.", input.email)) },
             )
             .icon("mail"),

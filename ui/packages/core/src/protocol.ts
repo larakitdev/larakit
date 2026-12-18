@@ -9,9 +9,10 @@ export type {
 
 /**
  * The props of `larakit/Resource/Index` as the page component gets them. A partial reload or a held once prop
- * leaves some out of the answer, but Inertia keeps the ones it had, so the page always has every one.
+ * leaves some out of the answer, but Inertia keeps the ones it had, so the page always has every one, except data,
+ * which comes only when the page being shown has a loader.
  */
-export type IndexProps = Required<Schema.IndexProps>;
+export type IndexProps = Required<Omit<Schema.IndexProps, 'data'>> & Pick<Schema.IndexProps, 'data'>;
 
 /** What every page in the panel has: the panel, which the browser keeps across visits, and where it lives. */
 type InPanel = { larakit: Schema.Panel; path: string; errors: Schema.Errors };

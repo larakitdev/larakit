@@ -105,7 +105,11 @@ as <!-- go -->`Preset: "stars/night"`<!-- /go --><!-- rust -->`preset: "stars/ni
 ### Dark mode
 
 With the mode `system`, the panel follows the visitor's computer, and the visitor can choose light, dark or system in
-the user menu (or with a button in the topbar when the panel has no user menu). The browser remembers the choice.
+the user menu (or with a button in the topbar when the panel has no user menu). The server keeps the choice in a
+cookie, `larakit_mode`, for a year. It is one cookie for the whole application, since light or dark is the visitor's
+preference rather than a panel's. So a page drawn on the server (see
+[Server-side rendering](../deployment/overview.md#server-side-rendering)) is in the visitor's mode from the start,
+and so is the sign-in page.
 
 `light` or `dark` fixes the mode for everyone, and the choice goes away from the menu.
 
@@ -175,6 +179,13 @@ Colors take any CSS color, such as `#7c3aed` or `oklch(55% 0.2 290)`. When you s
 the panel picks black or white text, whichever reads better on it. When you set `primary` without `chart`, the
 charts follow `primary` too.
 
+A page drawn on the server (see [Server-side rendering](../deployment/overview.md#server-side-rendering)) is in the
+preset and these tokens from the start. When the visitor follows the system, the server can't know the mode, so a
+color that differs between light and dark is written for both, and the browser picks one by the system's mode. A few
+things wait for the panel's script, a moment after the page shows: while the visitor follows the system, a token that
+isn't a color and differs between the modes, such as a different `radius` in dark mode, and a token that only one mode
+sets; and the black or white text on a `primary` that isn't a hex color.
+
 A value may not contain `;`, `{`, `}`, `<`, `>` or `url(`: such a value stops the application, so a token can't
 carry more CSS than one value.
 
@@ -210,7 +221,9 @@ theme:
 ```
 
 The file sets every token as a CSS variable, `--lk-` and the token's name, in `:root` for light mode and in
-`:root[data-lk-mode="dark"]` for dark mode:
+`:root[data-lk-mode="dark"]` for dark mode. The dark tokens are there twice more: for the mode the panel's root element
+names (`data-lk-theme`) and for a system in dark mode. Those hold only until the panel's script sets `data-lk-mode`,
+so a page the server drew is not light for a moment. Change all three together:
 
 ```css
 :root {
@@ -218,8 +231,14 @@ The file sets every token as a CSS variable, `--lk-` and the token's name, in `:
   --lk-radius: 0.5rem;
 }
 
-:root[data-lk-mode="dark"] {
+:root[data-lk-mode="dark"], :root:not([data-lk-mode]):has(.larakit[data-lk-theme="dark"]) {
   --lk-primary: #38bdf8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-lk-mode]):has(.larakit:not([data-lk-theme="light"])) {
+    --lk-primary: #38bdf8;
+  }
 }
 ```
 

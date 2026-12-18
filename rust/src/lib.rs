@@ -21,6 +21,7 @@ mod input;
 mod labels;
 mod layout;
 mod locale;
+mod mode;
 mod page;
 mod permission;
 mod plugin;
@@ -32,6 +33,9 @@ mod roles_screen;
 mod rolesfield;
 mod tenancy;
 mod theme;
+mod typed_column;
+mod typed_entry;
+mod typed_field;
 mod words;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -79,9 +83,10 @@ use plugin::{Installed, segment};
 pub use plugin::{Plugin, Preset};
 pub use relation_manager::{RelationManager, has_many, parent_record, relation_manager};
 pub use resource::{
-    Button, Column, ColumnName, Field, GroupBy, ImportColumn, RESOURCE_PAGES, Resource, Screen,
-    Summary, Tab, badge, boolean, color, contains, custom, custom_field, file_upload, image,
-    record, rich_editor, text, text_input, textarea,
+    Button, Column, ColumnName, Field, GroupBy, ImportColumn, PageLoader, PageRequestLoader, Plain,
+    RESOURCE_PAGES, Resource, ResourcePage, Screen, Summary, Tab, Text, badge, boolean, color,
+    contains, custom, custom_field, file_upload, image, record, rich_editor, text, text_input,
+    textarea,
 };
 pub use roles::{
     Role, Roles, delete_role, delete_role_for_tenant, get_role, get_role_for_tenant, give_role,
@@ -93,6 +98,17 @@ pub use rolesfield::roles_field;
 use serde_json::json;
 pub use tenancy::{IntoTenancy, Tenancy, Tenant, tenant, tenant_id};
 pub use theme::{PRESETS, TOKENS, Theme, Tokens};
+pub use typed_column::{ColorColumn, IconColumn, ImageColumn, TextColumn, Typed, YesOrNo};
+pub use typed_entry::{
+    BadgeEntry, BoolEntry, CodeEntry, ColorEntry, IconEntry, ImageEntry, KeyValueEntry,
+    MarkdownEntry, RepeatableEntry, RichEntry, TextEntry,
+};
+pub use typed_field::{
+    Checkbox, CheckboxList, CodeEditor, CustomField, DatePicker, DateTimePicker, FileUpload,
+    HiddenField, KeyValue, MarkdownEditor, OneTimeCode, Radio, Repeater, RichEditor, RolesField,
+    Select, SelectFrom, SelectMany, SelectSearch, Slider, TagsInput, TextInput, Textarea,
+    TimePicker, Toggle, ToggleButtons,
+};
 
 /// The version of Larakit the application is built with, such as `"0.5.0"`.
 pub fn version() -> &'static str {
@@ -118,6 +134,7 @@ pub struct Panel {
     screens: Vec<Arc<dyn Screen>>,
     dashboard: Vec<Widget>,
     pages: Vec<Page>,
+    menu_groups: Vec<&'static str>,
     dates: u32,
     plugins: Vec<Plugin>,
     user: Option<FindVisitor>,
@@ -242,11 +259,12 @@ impl Middleware for Guard {
             request.extensions_mut().insert(screen.clone());
         }
         // The panel seen as a role: its permissions, and nothing saved. The session keeps the one chosen with "See the
-        // panel as this role" (POST {panel}/preview). Starting or ending a preview, or choosing a tenant (which ends
-        // it), is not a change the preview would refuse.
+        // panel as this role" (POST {panel}/preview). Starting or ending a preview, choosing a tenant (which ends it)
+        // or choosing light or dark is not a change the preview would refuse.
         let previewing = match request.path() {
             at if at == format!("{}/preview", self.page)
-                || at == format!("{}/tenant", self.page) =>
+                || at == format!("{}/tenant", self.page)
+                || at == format!("{}/mode", self.page) =>
             {
                 None
             }
@@ -306,6 +324,7 @@ impl Panel {
             screens: Vec::new(),
             dashboard: Vec::new(),
             pages: Vec::new(),
+            menu_groups: Vec::new(),
             dates: 0,
             plugins: Vec::new(),
             user: None,
@@ -584,9 +603,25 @@ impl Panel {
         self
     }
 
+    /// Adds a widget to the end of the dashboard, after the widgets of [`Panel::dashboard`], which
+    /// sets the whole list: call it first. `.discovered()` puts the widgets of `src/admin/widgets`
+    /// on the dashboard this way.
+    pub fn widget(mut self, widget: Widget) -> Self {
+        self.dashboard.push(widget);
+        self
+    }
+
     /// Adds a page of its own to the menu, after the screens: a heading, buttons and widgets.
     pub fn page(mut self, page: Page) -> Self {
         self.pages.push(page);
+        self
+    }
+
+    /// Orders the headings of the menu: `.menu_groups(["Dashboards", "User management"])`. The
+    /// groups it doesn't list come after, in the order of their first entry. Entries without a
+    /// group stay first.
+    pub fn menu_groups(mut self, headings: impl IntoIterator<Item = &'static str>) -> Self {
+        self.menu_groups = headings.into_iter().collect();
         self
     }
 
@@ -666,6 +701,7 @@ impl Panel {
         for page in self.plugins.iter().flat_map(|p| &p.pages) {
             bar::check_icon(&self.icons, page.icon)?;
         }
+        self.check_menu_groups()?;
         let mut widgets = Vec::new();
         for widget in &self.all_widgets() {
             if !segment(widget.name) || widgets.contains(&widget.name) {
@@ -739,6 +775,35 @@ impl Panel {
     fn all_widgets(&self) -> Vec<Widget> {
         let more = self.plugins.iter().flat_map(|p| &p.widgets);
         self.dashboard.iter().chain(more).cloned().collect()
+    }
+
+    /// Refuses a heading of `menu_groups` that is empty, listed twice or under which nothing is,
+    /// so that a typo doesn't pass unseen.
+    fn check_menu_groups(&self) -> Result<(), String> {
+        let screens = self.all_screens();
+        let pages = self
+            .pages
+            .iter()
+            .chain(self.plugins.iter().flat_map(|p| &p.pages));
+        let used: HashSet<&str> = screens
+            .iter()
+            .map(|s| s.menu_group())
+            .chain(pages.map(|p| p.group))
+            .collect();
+        for (i, heading) in self.menu_groups.iter().enumerate() {
+            if heading.is_empty() {
+                return Err("larakit: menu_groups lists an empty heading".into());
+            }
+            if self.menu_groups[..i].contains(heading) {
+                return Err(format!("larakit: menu_groups lists {heading:?} twice"));
+            }
+            if !used.contains(heading) {
+                return Err(format!(
+                    "larakit: menu_groups lists {heading:?}, which no screen or page has as its group"
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn all_screens(&self) -> Vec<Arc<dyn Screen>> {
@@ -926,6 +991,7 @@ impl ServiceProvider for Panel {
         let (logo, logo_dark, icons) = (self.logo, self.logo_dark, self.icons.clone());
         let parts = json!(self.parts);
         let (layout, days) = (self.layout.clone(), self.dates);
+        let menu_groups = self.menu_groups.clone();
         let all = self.all_screens();
         let sees: dashboard::Sees = Arc::new(move |request: &Request, name: &str| {
             all.iter().any(|s| s.name() == name && s.visible(request))
@@ -1117,8 +1183,14 @@ impl ServiceProvider for Panel {
                     if profile {
                         body["profile"] = json!(true);
                     }
+                    if !menu_groups.is_empty() {
+                        body["menuGroups"] = json!(menu_groups);
+                    }
                     if !bar_actions.is_empty() {
                         body["topbarActions"] = serde_json::Value::Array(bar_actions);
+                    }
+                    if let Some(mode) = mode::visitor_mode(&request) {
+                        body["mode"] = json!(mode);
                     }
                     if let Some(seen_as) = request.extension::<roles::Granted>().and_then(|g| g.preview.clone()) {
                         body["preview"] = json!(seen_as);
@@ -1165,6 +1237,8 @@ impl ServiceProvider for Panel {
                         for plugin in body["plugins"].as_array_mut().into_iter().flatten() {
                             plugin.as_object_mut().map(|p| p.remove("ui"));
                         }
+                        // menuGroups only orders the Inertia pages' menu: the panel's JSON leaves it out.
+                        body.as_object_mut().map(|b| b.remove("menuGroups"));
                         Ok::<_, laravel::Error>(Json(body))
                     }
                 });
@@ -1238,11 +1312,15 @@ fn auth_routes(
             let (look, home, login) = (look.clone(), path.clone(), login.clone());
             Arc::new(move |request: &Request| {
                 let (locale, _, dir, messages) = look.locale.resolve(Some(request));
-                json!({
+                let mut info = json!({
                     "protocol": 1, "name": look.name, "logo": look.logo, "logoDark": look.logo_dark,
                     "theme": look.theme, "locale": locale, "dir": dir, "messages": messages,
                     "login": login, "home": home, "reset": reset,
-                })
+                });
+                if let Some(mode) = crate::mode::visitor_mode(request) {
+                    info["mode"] = json!(mode);
+                }
+                info
             })
         };
         let page = |kind: &'static str| {

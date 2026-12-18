@@ -103,6 +103,8 @@ npx larakit@latest install
 ```
 
 `@latest` runs the newest version, not an older copy that `npx` kept; see [The command line](../cli/overview.md).
+To type only `larakit`, install the command once, and update it after each release: see
+[The larakit command](#the-larakit-command).
 
 It asks three questions. Press Enter to take the answer it shows:
 
@@ -117,7 +119,7 @@ Then it shows each step as it runs:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.5.5 · Laravel Go
+┌   LARAKIT   Larakit 0.6.0 · Laravel Go
 │
 ✓  First admin
 │  ada@example.com · Ada
@@ -140,7 +142,7 @@ Then it shows each step as it runs:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.5.5 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.0 · Laravel Rust
 │
 ✓  First admin
 │  ada@example.com · Ada
@@ -165,9 +167,10 @@ Then it shows each step as it runs:
 The steps are:
 
 <!-- go -->
-1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.5.5`, and `@larakit/core` and `@larakit/react` in
+1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.6.0`, and `@larakit/core` and `@larakit/react` in
    `package.json`, installed with the package manager the project uses (found from its lock file).
-2. **Panel created**: the panel file `admin/admin.go`, and `admin.Panel()` in `Packages` in `bootstrap/app.go`.
+2. **Panel created**: the panel file `admin/admin.go`, the list of what is in its folders `admin/discovered.go`, and
+   `admin.Panel()` in `Packages` in `bootstrap/app.go`.
 3. **Frontend ready**: the panel's pages in `resources/js/pages/larakit/`, and a few lines in `resources/js/app.tsx`
    and `resources/css/app.css`.
 4. **Built**: `go build`, then the project's `npm run build` (or the same script of its package manager).
@@ -175,10 +178,10 @@ The steps are:
 6. **Admin created**: `go run . larakit:user` with the first admin's name, email and password.
 <!-- /go -->
 <!-- rust -->
-1. **Larakit added**: `cargo add larakit@=0.5.5`, and `@larakit/core` and `@larakit/react` in `package.json`,
+1. **Larakit added**: `cargo add larakit@=0.6.0`, and `@larakit/core` and `@larakit/react` in `package.json`,
    installed with the package manager the project uses (found from its lock file).
-2. **Panel created**: the panel file `src/admin.rs`, `pub mod admin;` in `src/lib.rs`, and the panel in
-   `with_providers` in `src/app.rs`.
+2. **Panel created**: the panel file `src/admin.rs`, the list of what is in its folders `src/admin/discovered.rs`
+   with their `mod.rs`, `pub mod admin;` in `src/lib.rs`, and the panel in `with_providers` in `src/app.rs`.
 3. **Frontend ready**: the panel's pages in `resources/js/pages/larakit/`, and a few lines in `resources/js/app.tsx`
    and `resources/css/app.css`.
 4. **Built**: `cargo build`, then the project's `npm run build` (or the same script of its package manager).
@@ -281,8 +284,17 @@ It lists each file it would create or change, and each command it would run.
 The migrations run without asking, except when `APP_ENV` is `production`: then the command asks, with No as the
 default. It runs your application's own `migrate` command, never a reset or seeders.
 
-To type only `larakit`, as in `larakit install`, install the command once with `npm install -g larakit`, and again
-after each release.
+## The larakit command
+
+To type only `larakit`, as in `larakit install` or `larakit upgrade`, install the command once:
+
+```bash
+npm install -g larakit
+```
+
+It doesn't update itself, and `npx larakit@latest` doesn't update it either. Run the same command again after each
+Larakit release, or it stays on the version you installed while your projects move on. `larakit --version` shows
+which version it is. A `larakit` older than the project says so, and names the command that updates it.
 
 ## When something fails
 

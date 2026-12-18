@@ -1425,6 +1425,9 @@
     }
    },
    "props": {
+    "data": {
+     "words": 3
+    },
     "errors": {},
     "head": "*",
     "modal": {

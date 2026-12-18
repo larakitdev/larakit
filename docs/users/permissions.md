@@ -72,11 +72,14 @@ func Posts() *larakit.Resource[models.Post] {
 		Icon("file").
 		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status")).
 		Form(fillPost,
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Select("status", "Status", "draft", "published").Default("draft").Required().
+			larakit.TextInput("title").Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Default("draft").Required().
 				AllowChange(isOwner),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
-			larakit.Toggle("featured", "Featured").AllowSee(isOwner),
+			larakit.Toggle("featured").AllowSee(isOwner),
 		).
 		AllowViewRecord(func(ctx context.Context, p *models.Post) bool {
 			return p.Status == "published" || wrote(ctx, p)
@@ -102,7 +105,7 @@ func publish(ctx context.Context, p *models.Post) (string, error) {
 ```rust
 // src/admin.rs
 use larakit::action::Action;
-use larakit::{Panel, Resource, items, select, select_from, text, text_input, toggle};
+use larakit::{Choice, Panel, Resource, Select, SelectFrom, TextInput, Toggle, items, text};
 use laravel::http::Request;
 use laravel::model::{create, update};
 
@@ -135,18 +138,19 @@ pub fn posts() -> Resource<Post> {
         ])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| {
-                    p.status.clone()
-                })
-                .default_value("draft")
-                .required()
-                .allow_change(is_owner),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                    p.user_id
-                })
-                .required(),
-                toggle("featured", "Featured", |p: &Post| p.featured).allow_see(is_owner),
+                TextInput::make(Post::title).required(),
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
+                    .default_value("draft")
+                    .required()
+                    .allow_change(is_owner),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
+                    .required(),
+                Toggle::make(Post::featured).allow_see(is_owner),
             ],
             create_post,
             update_post,
@@ -263,7 +267,7 @@ place. It is asked before the rules in code, and both must agree. Without it, ev
 | Name | Opens |
 |---|---|
 | `{screen}.view` | The screen in the menu and every address of it |
-| `{screen}.create`, `{screen}.update` | The form, and adding an option to a select. Only screens with a form have them |
+| `{screen}.create`, `{screen}.update` | The form, and adding an option to a select. Only screens with a form have them, and a screen that isn't creatable has no `{screen}.create` |
 | `{screen}.action.{name}` | One action, and the bulk action of the same name. A screen whose records can be deleted has `{screen}.action.delete` |
 | `{screen}.bulk.{name}` | A bulk action without an action of the same name |
 | `widget.{name}` | A dashboard widget |
@@ -277,7 +281,8 @@ place. It is asked before the rules in code, and both must agree. Without it, ev
 The list comes from what a screen has, not from its rules in code. A screen with a form has `{screen}.create` even
 when <!-- go -->`AllowCreate`<!-- /go --><!-- rust -->`allow_create`<!-- /rust --> says no to everyone: Larakit
 can't know that ahead of time, because the rule runs for each request. Giving such a permission opens nothing, since
-the rule in code must agree too. It still shows on the [Roles screen](roles.md).
+the rule in code must agree too. It still shows on the [Roles screen](roles.md). A screen that never creates says so with <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust -->: it has no `{screen}.create`,
+and its create addresses answer 404 (see [edit only](../resources/creating-records.md#edit-only)).
 
 Give the panel the function. Here user 1 may do everything, and everyone else may look at everything and change
 posts:

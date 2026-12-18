@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 
 use crate::resource::{Column, Read};
+use crate::words::Words;
 
 pub(crate) const TONES: [&str; 12] = [
     "gray", "primary", "info", "success", "warning", "danger", "indigo", "purple", "rose",
@@ -35,7 +36,7 @@ impl<M> Default for Look<M> {
     }
 }
 
-impl<M> Column<M> {
+impl<M, K> Column<M, K> {
     fn set(mut self, name: &str, value: impl Into<Value>) -> Self {
         self.look.settings.insert(name.into(), value.into());
         self
@@ -210,6 +211,9 @@ impl<M> Column<M> {
         self.custom.check(&format!("column {}", self.key))?;
         let l = &self.look.settings;
         let fail = |problem: &str| Err(format!("larakit: column {}: {problem}", self.key));
+        if let Some(problem) = self.problem {
+            return fail(problem);
+        }
         if let Some(code) = l.get("currency").and_then(Value::as_str)
             && !(code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase()))
         {
@@ -258,8 +262,14 @@ impl<M> Column<M> {
         Ok(())
     }
 
-    pub(crate) fn define(&self) -> Value {
-        let mut v = json!({ "key": self.key, "label": self.label, "type": self.kind });
+    /// The column's label in the visitor's language: one made from the key is looked up, one
+    /// written with [`label`](Column::label) or a constructor's label is shown as written.
+    pub(crate) fn label_in(&self, words: &Words) -> String {
+        words.label(self.key, self.label, self.made)
+    }
+
+    pub(crate) fn define(&self, words: &Words) -> Value {
+        let mut v = json!({ "key": self.key, "label": self.label_in(words), "type": self.kind });
         if let Some(v) = v.as_object_mut() {
             self.custom.define(v);
         }

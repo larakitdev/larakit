@@ -44,13 +44,13 @@ bir sayı ya da e-posta alanı yoktur: bunlar bir seçenek verilmiş metin giri�
 Bir müşterinin e-posta adresi ve ülkesi, birkaç ülke önerisiyle:
 
 ```go fragment
-larakit.TextInput("email", "Email").Email().Required(),
-larakit.TextInput("country", "Country").MaxLength(2).Datalist("DE", "NL", "PT"),
+larakit.TextInput("email").Email().Required(),
+larakit.TextInput("country").MaxLength(2).Datalist("DE", "NL", "PT"),
 ```
 
 ```rust fragment
-text_input("email", "Email", |c: &Customer| c.email.clone()).email().required(),
-text_input("country", "Country", |c: &Customer| c.country.clone())
+TextInput::make(Customer::email).email().required(),
+TextInput::make(Customer::country)
     .max_length(2)
     .datalist(&["DE", "NL", "PT"]),
 ```
@@ -65,11 +65,11 @@ de `#0e7a4d` gibi değeri gösterir; değer elle de yazılabilir. Değer metin o
 bir renk olması gerekiyorsa kurallarınızla kontrol edin. Tabloda onu bir [renk sütunu](../../tables/columns/overview.md) gösterir.
 
 ```go fragment
-larakit.TextInput("color", "Color").Color().Default("#0e7a4d"),
+larakit.TextInput("color").Color().Default("#0e7a4d"),
 ```
 
 ```rust fragment
-text_input("color", "Color", |b: &Brand| b.color.clone())
+TextInput::make(Brand::color)
     .color()
     .default_value("#0e7a4d"),
 ```
@@ -80,14 +80,17 @@ Sunucu bir parola alanının değerini tarayıcıya asla göndermez. Alan her fo
 parolayı "değişmedi" olarak ele alır, yeni bir parolayı da saklamadan önce hash'ler.
 
 ```go fragment
-larakit.TextInput("password", "Password").Password().Revealable(),
+larakit.TextInput("password").Password().Revealable(),
 ```
 
 ```rust fragment
-text_input("password", "Password", |_: &User| "").password().revealable(),
+TextInput::password(User::password).revealable(),
 ```
 
 Bir parola kopyalanabilir olamaz ve varsayılan değeri olamaz.
 <!-- go -->
 Larakit onu hiç okumadığı için anahtarının modelin bir sütunu olması gerekmez.
 <!-- /go -->
+<!-- rust -->
+`TextInput::password` sütundan yalnızca anahtarı ve etiketi alır. Larakit değerini hiç okumaz.
+<!-- /rust -->

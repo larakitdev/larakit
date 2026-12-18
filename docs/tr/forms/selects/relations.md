@@ -15,8 +15,8 @@ Bir select ilişkili kayıtları seçebilir ve insanların yenisini oluşturmas�
 kaydın anahtarıdır.
 <!-- /go -->
 <!-- rust -->
-`select_from`, başka bir modelin bir kaydını seçer; örneğin bir yazının yazarını. Üçüncü argüman başlanacak sorgudur,
-örneğin `User::query`; dördüncüsü kullanıcının okuduğu ve aradığı sütundur, örneğin `User::name`. Değer kaydın
+`SelectFrom`, başka bir modelin bir kaydını seçer; örneğin bir yazının yazarını. Sütundan sonra başlanacak sorgu gelir,
+örneğin `User::query`; ardından gelen kullanıcının okuduğu ve aradığı sütundur, örneğin `User::name`. Değer kaydın
 anahtarıdır.
 <!-- /rust -->
 
@@ -41,20 +41,21 @@ bu anahtarları tutar, `fill` de onları `larakit.Related` ile modellere çeviri
 kendisiyle aynı transaction içinde, tam olarak bu etiketlere bağlar.
 <!-- /go -->
 <!-- rust -->
-`select_many`, çoka çok bir ilişkinin kayıtlarını seçer; örneğin bir yazının etiketlerini. Değeri bağlı kayıtların
-anahtarlarından oluşan listedir. Okuma closure'ı bu anahtarları verir; bu yüzden kaynağın sorgusu ilişkiyi
-`Post::query().with(Post::tags)` ile yüklemelidir. `create` ve `update` fonksiyonlarınız yazıyı `sync` ile tam olarak
-seçilen etiketlere bağlar. İkisi de bir transaction içinde çalışır; böylece yazı ve bağlantıları birlikte kaydedilir.
+`SelectMany`, çoka çok bir ilişkinin kayıtlarını seçer; örneğin bir yazının etiketlerini. Değeri bağlı kayıtların
+anahtarlarından oluşan listedir. Bir ilişki sütun olmadığı için yalnızca `computed` vardır ve closure'ı bu anahtarları
+verir. Kaynağın sorgusu ilişkiyi `Post::query().with(Post::tags)` ile yüklemelidir. `create` ve `update`
+fonksiyonlarınız yazıyı `sync` ile tam olarak seçilen etiketlere bağlar. İkisi de bir transaction içinde çalışır;
+böylece yazı ve bağlantıları birlikte kaydedilir.
 <!-- /rust -->
 
 Kısa bir liste için kayıtları select yerine checkbox olarak gösterin:
 
 ```go fragment
-larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).AsCheckboxes(),
+larakit.SelectMany[models.Tag]("tags", "", "name", nil).AsCheckboxes(),
 ```
 
 ```rust fragment
-select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+SelectMany::computed("tags", Tag::query, Tag::name, |p: &Post| {
     p.tags.iter().map(|t| t.id).collect()
 })
 .as_checkboxes(),
@@ -72,7 +73,7 @@ verir. Bkz. [silme aksiyonu](../../actions/overview.md#silme).
 
 ## Yeni bir seçenek oluşturma
 
-Sunucuya soran ve <!-- go -->`SelectFrom`, `SelectMany` ya da `SelectSearch`<!-- /go --><!-- rust -->`select_from`, `select_many` ya da `select_search`<!-- /rust --> ile yapılan bir select,
+Sunucuya soran ve <!-- go -->`SelectFrom`, `SelectMany` ya da `SelectSearch`<!-- /go --><!-- rust -->`SelectFrom`, `SelectMany` ya da `SelectSearch`<!-- /rust --> ile yapılan bir select,
 yazılar ekranındaki etiketlerde olduğu gibi, henüz olmayan bir seçeneğin eklenmesine izin verebilir. Select, yazılan
 metinle birlikte "New" önerir. Bu, doldurulan formun üstünde, ilk alanı zaten doldurulmuş küçük bir form açar.
 Kaydedildiğinde yeni seçenek seçilir ve formda başka hiçbir şey değişmez.
@@ -84,7 +85,7 @@ Kaydedildiğinde yeni seçenek seçilir ve formda başka hiçbir şey değişmez
 <!-- rust -->
 `creating`, küçük formun alanlarını ve yeni seçeneği kaydeden fonksiyonu alır. Girdisi kendi kurallarıyla, burada
 `TagInput` ile doğrulanır ve fonksiyon yeni seçeneği bir `Choice` olarak geri verir. Henüz bir kayıt olmadığı için
-alanlar `nothing` okur.
+alanlar `keyed` ile oluşturulur.
 <!-- /rust -->
 
 Varsayılan olarak formu doldurabilen herkes seçenek ekleyebilir. Kimin ekleyebileceğine, örneğin yalnızca

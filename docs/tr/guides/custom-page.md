@@ -28,15 +28,16 @@ npx larakit make page Authors
 ```text
 ┌   LARAKIT   Make  page Authors
 │
-✓  Created admin/authors.go (go page "authors") and resources/js/larakit/components/pages/Authors.tsx.
+✓  Created admin/pages/authors.go (go page "authors") and resources/js/larakit/components/pages/Authors.tsx.
 ✓  Next ─────────────────────────────────────────────────────╮
-│  Registered in admin/admin.go.                             │
+│  Listed it in admin/discovered.go.                         │
 ╰────────────────────────────────────────────────────────────╯
 ```
 
-Komut iki dosya yazdı ve `admin/admin.go` içindeki panele `Pages: []*larakit.Page{Authors()}` ekledi:
+Komut iki dosya yazdı ve `pages.Authors()`'ı, sayfalarını panelin `Pages` alanında tuttuğu `admin/discovered.go`
+içinde listeledi (bkz. [larakit discover](../cli/discover.md)):
 
-- `admin/authors.go`, sunucu kısmı: sayfanın adı, menüdeki yeri, yüklediği veri ve çalıştırabileceği çağrılar.
+- `admin/pages/authors.go`, sunucu kısmı: sayfanın adı, menüdeki yeri, yüklediği veri ve çalıştırabileceği çağrılar.
 - `resources/js/larakit/components/pages/Authors.tsx`, sayfanın gövdesini çizen bileşen.
 <!-- /go -->
 <!-- rust -->
@@ -45,15 +46,16 @@ Komut iki dosya yazdı ve `admin/admin.go` içindeki panele `Pages: []*larakit.P
 ```text
 ┌   LARAKIT   Make  page Authors
 │
-✓  Created src/admin/authors.rs (rust page "authors") and resources/js/larakit/components/pages/Authors.tsx.
+✓  Created src/admin/pages/authors.rs (rust page "authors") and resources/js/larakit/components/pages/Authors.tsx.
 ✓  Next ─────────────────────────────────────────────────────╮
-│  Registered in src/admin.rs.                               │
+│  Listed it in src/admin/discovered.rs.                     │
 ╰────────────────────────────────────────────────────────────╯
 ```
 
-Komut iki dosya yazdı ve `src/admin.rs` içindeki panele `mod authors;` ile `.page(authors::page())` ekledi:
+Komut iki dosya yazdı ve `.page(pages::authors::page())` satırını, panelin `.discovered()` ile eklediği
+`src/admin/discovered.rs` içinde listeledi (bkz. [larakit discover](../cli/discover.md)):
 
-- `src/admin/authors.rs`, sunucu kısmı: sayfanın adı, menüdeki yeri, yüklediği veri ve çalıştırabileceği
+- `src/admin/pages/authors.rs`, sunucu kısmı: sayfanın adı, menüdeki yeri, yüklediği veri ve çalıştırabileceği
   çağrılar.
 - `resources/js/larakit/components/pages/Authors.tsx`, sayfanın gövdesini çizen bileşen.
 <!-- /rust -->
@@ -71,8 +73,8 @@ id'sini gönderdiği yazarın taslaklarını yayımlar.
 
 <!-- go -->
 ```go
-// admin/authors.go
-package admin
+// admin/pages/authors.go
+package pages
 
 import (
 	"context"
@@ -148,7 +150,7 @@ func Authors() *larakit.Page {
 <!-- /go -->
 <!-- rust -->
 ```rust
-// src/admin/authors.rs
+// src/admin/pages/authors.rs
 use larakit::Page;
 use larakit::action::Action;
 use laravel::model::update;

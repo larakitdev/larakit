@@ -24,6 +24,8 @@ machine; the project itself never needs Node.
 | `larakit roles install` | Keeps roles and permissions in the database |
 | `larakit roles remove` | Goes back to permissions in code |
 | `larakit doctor` | Checks the `@larakit/*` packages, the panel's pages, its settings, plugins and database |
+| `larakit make <kind> <Name>` | Writes a resource, page or widget into its folder, where the panel finds it |
+| `larakit discover` | Lists what is in the panel's folders in `admin/discovered.go` or `src/admin/discovered.rs` |
 | `larakit plugin add <plugin>` | Adds a plugin: its Go module or Rust crate, and a copy of its `ui` folder |
 | `larakit plugin update` | Updates plugins and their `ui` copies |
 | `larakit plugin new <id>` | Starts a plugin for Go and Rust, with a column, a field, a widget and a page |
@@ -37,7 +39,8 @@ machine; the project itself never needs Node.
   (No), and the first admin. Answering is the approval; `--yes` takes the defaults.
 - Finds out the rest itself: Go or Rust, the package manager, the user model, `.env` and `APP_KEY`, and the address
   from `APP_URL`.
-- Writes the panel to `admin/admin.go` or `src/admin.rs` and registers it, adds `@larakit/core` and `@larakit/react`,
+- Writes the panel to `admin/admin.go` or `src/admin.rs`, with the list of what is in its folders
+  (`admin/discovered.go` or `src/admin/discovered.rs`), and registers it, adds `@larakit/core` and `@larakit/react`,
   the panel's pages and a line in `app.tsx` and `app.css`, and builds the project.
 - Runs the migrations (in production only when you say yes) and creates the first admin, a super admin when roles are on.
 - Rolls every change back when a step fails. When the database can't be reached, the panel stays installed: run the

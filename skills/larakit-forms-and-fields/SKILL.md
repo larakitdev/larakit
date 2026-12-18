@@ -17,16 +17,42 @@ posts.
 		m.Status = in.Status
 		m.Tags = larakit.Related[models.Tag](in.Tags)
 	},
-		larakit.TextInput("title", "Title").Required().SpanFull(),
-		larakit.Select("status", "Status", "draft", "published").Default("draft"),
+		larakit.TextInput("title").Required().SpanFull(),
+		larakit.Select("status").Choices(
+			larakit.Choice{Value: "draft", Label: "Draft"},
+			larakit.Choice{Value: "published", Label: "Published"},
+		).Default("draft"),
 	)
+
+// fill may be nil: Larakit copies each field of In to the model's field of the same name.
+categories.Form[models.CategoryInput](nil,
+	larakit.TextInput("name").Required(),
+	larakit.TextInput("slug").Required(),
+)
 ```
+
+**Go `fill` is optional** (`Form[In](nil, items...)`). After validation, on create and edit, each exported field of `In`
+is copied to the model's top-level field whose column (`db` tag or snake_case Go name, as column keys resolve) is the
+`In` field's `json` name (or, untagged, the column its Go name makes); untagged embedded structs of `In` are walked.
+Types: assignable (same type), `T` → `*T` (a new pointer), or `*T` → `T` (`nil` copies the zero value). `Panel.Check`
+fails, saying to write `fill`, for a field with no model field of the same name and type
+(`larakit: posts: PostInput.Password has no field of the same name and type in Post; write fill to copy it`), a
+`SelectMany` field or a model field with a `model:"..."` tag (relationship: `...is for a relationship, which is not
+copied by itself; write fill to set it (with larakit.Related)`), and a `.Password()` field (`...is a password, which is
+not copied by itself; write fill to hash it`). The roles field is skipped. Write `fill` for relations, hashing and
+derived values. Page forms (`NewPageForm`) always take `save`.
+
+**`larakit:doctor` checks a Go `fill`**: it calls it once with every field of `In` set non-zero and a zero model, and
+warns for each `In` field whose same-named model field stays zero
+(`larakit: posts: fill never copies PostInput.Slug to Post.Slug`); a panic is a warning too
+(`larakit: posts: fill couldn't be checked: it panicked when every field of PostInput was set: ...`). Warnings don't
+change the exit code. So `fill` must have no side effects. Rust has no such check (`create!` names every column).
 
 ### Rust (`Resource::form` & `Resource::form_with_request`)
 Use `items![...]` when mixing fields and layout groups (`section`, `tabs`, `grid`, etc.), or a plain `[...]` array for flat fields. Use `form_with_request` when `create` or `update` needs `&Request` (e.g. for `larakit::user_id(req)` or `larakit::tenant_id(req)`):
 
 ```rust
-use larakit::{items, section, text_input, select};
+use larakit::{Choice, Select, TextInput, items, section};
 
 posts
     .form_columns(2)
@@ -34,8 +60,12 @@ posts
     .form_with_request(
         items![
             section("Post", [
-                text_input("title", "Title", |p: &Post| p.title.clone()).required().span_full(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                TextInput::make(Post::title).required().span_full(),
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft"),
             ])
         ],
@@ -62,29 +92,45 @@ name when there is none (`Title string` takes `"Title"`, not `"title"`); Rust ma
 
 | Field Type | Go Constructor | Rust Constructor | Key Modifiers |
 |---|---|---|---|
-| `text` | `TextInput(k, l)` | `text_input(k, l, r)` | `Email`, `Tel`, `URL`, `Search`, `Numeric`, `Integer`, `Color`, `Password`, `Revealable`, `Copyable`, `Mask`, `Datalist`, `Prefix`, `Suffix`, `Min`, `Max`, `Step`, `MinLength`, `MaxLength`, `Autocomplete`, `Autocapitalize`, `InputMode` |
-| `textarea` | `Textarea(k, l)` | `textarea(k, l, r)` | `Rows(n)`, `Autosize()`, `MinLength`, `MaxLength` |
-| `select` | `Select(k, l, opts...)` | `select(k, l, opts, r)` | `Choices`, `Searchable`, `Multiple`, `MaxItems`, `Clearable`, `Native`, `AsCheckboxes` |
-| `select` (remote) | `SelectSearch`, `SelectFrom`, `SelectMany` | `select_search`, `select_from`, `select_many` | `Creating` + `AllowCreating`, `Multiple`, `MaxItems`, `Clearable` |
-| `radio` | `Radio(k, l, opts...)` | `radio(k, l, opts, r)` | `Choices`, `Inline`, `Columns`, `Boolean`/`yes_no` |
-| `checkbox` | `Checkbox(k, l)` | `checkbox(k, l, r)` | `LabelAbove`, `Default`/`default_value` |
-| `checkboxes` | `CheckboxList(k, l, opts...)` | `checkbox_list(k, l, opts, r)` | `SelectAll`, `Columns`, `Searchable`, `Choices`, `ConfirmChanges` (Rust `confirm_changes`); choices with `Group` show grouped boxes |
-| `toggle` | `Toggle(k, l)` | `toggle(k, l, r)` | `OnColor`, `OffColor`, `LabelAbove` |
-| `buttons` | `ToggleButtons(k, l, opts...)` | `toggle_buttons(k, l, opts, r)` | `FullWidth`, `Grouped`, `Solid`/`Soft`/`Outline`, `Size`, `Colors`, `Boolean`/`yes_no`, `Choice.Icon` |
-| `date` | `DatePicker(k, l)` | `date_picker(k, l, r)` | `Min`, `Max` (format `YYYY-MM-DD`) |
-| `datetime` | `DateTimePicker(k, l)` | `date_time_picker(k, l, r)` | `Min`, `Max` (UTC RFC3339, localized in browser) |
-| `time` | `TimePicker(k, l)` | `time_picker(k, l, r)` | `Seconds`, `Min`, `Max` |
-| `file` | `FileUpload(k, l)` | `file_upload(k, l, r)` | `Image`, `Directory`, `Disk`, `Accept`, `MaxSize` (KB), `Multiple`, `MaxItems`, `KeepFiles` |
-| `rich` | `RichEditor(k, l)` | `rich_editor(k, l, r)` | `Toolbar(...)`, `MinHeight(px)`, `MaxHeight(px)` |
-| `markdown` | `MarkdownEditor(k, l)` | `markdown_editor(k, l, r)` | `MinHeight(px)`, `MaxHeight(px)` |
-| `code` | `CodeEditor(k, l)` | `code_editor(k, l, r)` | `Language("go")`, `Wrap()`, `Rows(n)` |
-| `tags` | `TagsInput(k, l)` | `tags_input(k, l, r)` | `Separator(",")`, `Suggestions(...)`, `MinItems(n)`, `MaxItems(n)`, `Tone(color)` |
-| `keyvalue` | `KeyValue(k, l)` | `key_value(k, l, r)` | `KeyLabel`, `ValueLabel`, `KeyPlaceholder`, `ValuePlaceholder`, `AddLabel`, `DisableEditingKeys`, `DisableEditingValues`, `Reorderable` |
-| `repeater` | `Repeater(k, l, fields...)` | `repeater(k, l, fields, r)` | `Table()`, `Collapsible()`, `Collapsed()`, `Cloneable()`, `Reorderable()`, `ItemLabel(key)`, `MinItems(n)`, `MaxItems(n)`, `AddLabel(s)`, `Columns(n)` (no nested repeaters or files) |
-| `slider` | `Slider(k, l)` | `slider(k, l, r)` | `Min`, `Max`, `Step`, `Range()`, `Marks()`, `Tone(color)` |
-| `otp` | `OneTimeCode(k, l)` | `one_time_code(k, l, r)` | `Length(2..12)`, `Numeric()`, `SubmitOnCompletion()` |
-| `hidden` | `HiddenField(k)` | `hidden_field(k, r)` | Server-validated via input struct |
-| plugin | `CustomField("stars/stars", k, l)` | `custom_field("stars/stars", k, l, r)` | `Props(map)` / `.props(json!(...))`; kind is `plugin/name`, a field the plugin's `larakit.json` lists (`fields`); the panel refuses to start otherwise |
+| `text` | `TextInput(k)` | `TextInput::make(col)` | `Email`, `Tel`, `URL`, `Search`, `Numeric`, `Integer`, `Color`, `Password`, `Revealable`, `Copyable`, `Mask`, `Datalist`, `Prefix`, `Suffix`, `Min`, `Max`, `Step`, `MinLength`, `MaxLength`, `Autocomplete`, `Autocapitalize`, `InputMode` |
+| `textarea` | `Textarea(k)` | `Textarea::make(col)` | `Rows(n)`, `Autosize()`, `MinLength`, `MaxLength` |
+| `select` | `Select(k)` | `Select::make(col)` | `Choices`, `Searchable`, `Multiple`, `MaxItems`, `Clearable`, `Native`, `AsCheckboxes` |
+| `select` (remote) | `SelectSearch`, `SelectFrom`, `SelectMany` | `SelectSearch::make(col, search, find)`, `SelectFrom::make(col, Model::query, Model::name)`, `SelectMany::computed(k, Model::query, Model::name, r)` | `Creating` + `AllowCreating`, `Multiple`, `MaxItems`, `Clearable` |
+| `radio` | `Radio(k)` | `Radio::make(col)` | `Choices`, `Inline`, `Columns`, `Boolean`/`yes_no` |
+| `checkbox` | `Checkbox(k)` | `Checkbox::make(col)` | `LabelAbove`, `Default`/`default_value` |
+| `checkboxes` | `CheckboxList(k)` | `CheckboxList::make(col)` | `SelectAll`, `Columns`, `Searchable`, `Choices`, `ConfirmChanges` (Rust `confirm_changes`); choices with `Group` show grouped boxes |
+| `toggle` | `Toggle(k)` | `Toggle::make(col)` | `OnColor`, `OffColor`, `LabelAbove` |
+| `buttons` | `ToggleButtons(k)` | `ToggleButtons::make(col)` | `FullWidth`, `Grouped`, `Solid`/`Soft`/`Outline`, `Size`, `Colors`, `Boolean`/`yes_no`, `Choice.Icon` |
+| `date` | `DatePicker(k)` | `DatePicker::make(col)` | `Min`, `Max` (format `YYYY-MM-DD`) |
+| `datetime` | `DateTimePicker(k)` | `DateTimePicker::make(col)` | `Min`, `Max` (UTC RFC3339, localized in browser) |
+| `time` | `TimePicker(k)` | `TimePicker::make(col)` | `Seconds`, `Min`, `Max` |
+| `file` | `FileUpload(k)` | `FileUpload::make(col)` | `Image`, `Directory`, `Disk`, `Accept`, `MaxSize` (KB), `Multiple`, `MaxItems`, `KeepFiles` |
+| `rich` | `RichEditor(k)` | `RichEditor::make(col)` | `Toolbar(...)`, `MinHeight(px)`, `MaxHeight(px)` |
+| `markdown` | `MarkdownEditor(k)` | `MarkdownEditor::make(col)` | `MinHeight(px)`, `MaxHeight(px)` |
+| `code` | `CodeEditor(k)` | `CodeEditor::make(col)` | `Language("go")`, `Wrap()`, `Rows(n)` |
+| `tags` | `TagsInput(k)` | `TagsInput::make(col)` | `Separator(",")`, `Suggestions(...)`, `MinItems(n)`, `MaxItems(n)`, `Tone(color)` |
+| `keyvalue` | `KeyValue(k)` | `KeyValue::make(col)` | `KeyLabel`, `ValueLabel`, `KeyPlaceholder`, `ValuePlaceholder`, `AddLabel`, `DisableEditingKeys`, `DisableEditingValues`, `Reorderable` |
+| `repeater` | `Repeater(k, "", fields...)` | `Repeater::make(col, [fields])` | `Table()`, `Collapsible()`, `Collapsed()`, `Cloneable()`, `Reorderable()`, `ItemLabel(key)`, `MinItems(n)`, `MaxItems(n)`, `AddLabel(s)`, `Columns(n)` (no nested repeaters or files) |
+| `slider` | `Slider(k)` | `Slider::make(col)` | `Min`, `Max`, `Step`, `Range()`, `Marks()`, `Tone(color)` |
+| `otp` | `OneTimeCode(k)` | `OneTimeCode::make(col)` | `Length(2..12)`, `Numeric()`, `SubmitOnCompletion()` |
+| `hidden` | `HiddenField(k)` | `HiddenField::make(col)` | Server-validated via input struct |
+| plugin | `CustomField("stars/stars", k)` | `CustomField::make("stars/stars", col)` | `Props(map)` / `.props(json!(...))`; kind is `plugin/name`, a field the plugin's `larakit.json` lists (`fields`); the panel refuses to start otherwise |
+
+**Go labels.** A field is made from its key alone, and its label from the key (`published_at` is "Published at"), translated
+through the panel's text `labels.<key>`. `.Label("...")` replaces it and is shown as written; the label is in `Field.Text`.
+`Repeater`, `SelectFrom`, `SelectMany` and `SelectSearch` take a label before their other arguments, where `""` means
+"made from the key". Give `Select`, `Radio`, `ToggleButtons` and `CheckboxList` their options with
+`.Choices(larakit.Choice{Value: "draft", Label: "Draft"})`. Texts after the key are the deprecated form, gone in 0.7.0:
+the first is the label, so never write `Select("status", "draft", "published")`.
+
+**Rust constructors.** Every type has `make(Post::title)` (a column of the model: key, label and value come from it),
+`keyed("title")` (gives `Field<()>`, for page forms, action forms, repeater rows and `creating` fields) and
+`computed("title", |p: &Post| ...)` (a value no single column holds). `SelectFrom` and `SelectSearch` have no `keyed`, as only
+a resource's form asks the server for options, and `SelectMany` has only `computed`. `Toggle` and `Checkbox` take a `bool`
+or `Option<bool>` column. A password is `TextInput::password(User::password)`, whose value is never read. Roles are
+`RolesField::make()`. Pickers write a `Timestamp` column in the right form. Options go through
+`.choices([Choice::new("draft", "Draft")])`. The label is made and translated as in Go; `.label("...")` replaces it. The
+functions `text_input(k, l, r)` and so on are deprecated and go in 0.7.0.
 
 ### Common Field Modifiers
 - Labels & Help: `.Required()`, `.Helper(...)`, `.Hint(...)`, `.Placeholder(...)`, `.HiddenLabel()`, `.InlineLabel()`, `.LabelAbove()`, `.Autofocus()`, `.ReadOnly()`, `.Default(...)` (`.default_value(...)`), `.Span(n)`, `.SpanFull()`.
@@ -100,20 +146,21 @@ larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).
 			return larakit.Choice{}, err
 		}
 		return larakit.Choice{Value: u.ID, Label: u.Name}, nil
-	}, larakit.TextInput("name", "Name").Required())
+	}, larakit.TextInput("name").Required())
 
-larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).AsCheckboxes()
+larakit.SelectMany[models.Tag]("tags", "", "name", nil).AsCheckboxes()
 ```
 
 ```rust
 // Rust
-select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
-    .creating([text_input("name", "Name", nothing).required()], |in_: AuthorInput| async move {
+SelectFrom::make(Post::user_id, User::query, User::name)
+    .label("Author")
+    .creating([TextInput::keyed("name").required()], |in_: AuthorInput| async move {
         let u = create!(User { name: in_.name }).await?;
         Ok(Choice::new(u.id, u.name))
     })
 
-select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+SelectMany::computed("tags", Tag::query, Tag::name, |p: &Post| {
     p.tags.iter().map(|t| t.id).collect()
 }).as_checkboxes()
 ```
@@ -123,23 +170,24 @@ select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
 ```go
 // Go
 larakit.Repeater("items", "Line Items",
-	larakit.TextInput("sku", "SKU").Required(),
-	larakit.TextInput("qty", "Qty").Integer().Default(1),
+	larakit.TextInput("sku").Label("SKU").Required(),
+	larakit.TextInput("qty").Integer().Default(1),
 ).Table().Reorderable().Cloneable().MinItems(1).MaxItems(10).AddLabel("Add line")
 ```
 
 ```rust
 // Rust
-repeater("items", "Line Items", [
-    text_input("sku", "SKU", nothing).required(),
-    text_input("qty", "Qty", nothing).integer().default_value(1),
-], |o: &Order| o.items.clone())
-    .table()
-    .reorderable()
-    .cloneable()
-    .min_items(1)
-    .max_items(10)
-    .add_label("Add line")
+Repeater::make(Order::items, [
+    TextInput::keyed("sku").label("SKU").required(),
+    TextInput::keyed("qty").integer().default_value(1),
+])
+.label("Line Items")
+.table()
+.reorderable()
+.cloneable()
+.min_items(1)
+.max_items(10)
+.add_label("Add line")
 ```
 
 ---

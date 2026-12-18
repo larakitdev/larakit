@@ -29,14 +29,15 @@ npx larakit make widget PostStats --stats
 ```text
 ┌   LARAKIT   Make  widget PostStats
 │
-✓  Created admin/post_stats.go (go widget "post-stats").
+✓  Created admin/widgets/post_stats.go (go widget "post-stats").
 ✓  Next ─────────────────────────────────────────────────────╮
-│  Registered in admin/admin.go.                             │
+│  Listed it in admin/discovered.go.                         │
 ╰────────────────────────────────────────────────────────────╯
 ```
 
-The command wrote `admin/post_stats.go`, and added `PostStats()` to `Dashboard` in `admin/admin.go`, after the two
-cards of the installer.
+The command wrote `admin/widgets/post_stats.go`, and listed `widgets.PostStats()` in `admin/discovered.go`. The panel
+puts the widgets of `admin/widgets` on the dashboard after the two cards of the installer (see
+[larakit discover](../cli/discover.md)).
 <!-- /go -->
 <!-- rust -->
 **You should see:**
@@ -44,14 +45,15 @@ cards of the installer.
 ```text
 ┌   LARAKIT   Make  widget PostStats
 │
-✓  Created src/admin/post_stats.rs (rust widget "post-stats").
+✓  Created src/admin/widgets/post_stats.rs (rust widget "post-stats").
 ✓  Next ─────────────────────────────────────────────────────╮
-│  Registered in src/admin.rs.                               │
+│  Listed it in src/admin/discovered.rs.                     │
 ╰────────────────────────────────────────────────────────────╯
 ```
 
-The command wrote `src/admin/post_stats.rs`, and added `mod post_stats;` and `post_stats::widget()` to the
-dashboard in `src/admin.rs`, after the two cards of the installer.
+The command wrote `src/admin/widgets/post_stats.rs`, and listed `.widget(widgets::post_stats::widget())` in
+`src/admin/discovered.rs`. The panel puts the widgets of `src/admin/widgets` on the dashboard after the two cards of
+the installer (see [larakit discover](../cli/discover.md)).
 <!-- /rust -->
 
 Open `/admin`. **You should see** a third card, "Post Stats", with the number 0 and "Updated just now" under it.
@@ -66,8 +68,8 @@ Replace the widget's file with this one. It counts the drafts and the published 
 
 <!-- go -->
 ```go
-// admin/post_stats.go
-package admin
+// admin/widgets/post_stats.go
+package widgets
 
 import (
 	"context"
@@ -107,7 +109,7 @@ the number a link to a screen, and `Href` to any address in the panel, here the 
 <!-- /go -->
 <!-- rust -->
 ```rust
-// src/admin/post_stats.rs
+// src/admin/widgets/post_stats.rs
 use larakit::{Stat, Widget, stats};
 
 use crate::models::Post;
@@ -142,12 +144,12 @@ the card stays fast however many posts there are.
 ## 3. A chart
 
 Larakit draws bar, line, column, area, pie and doughnut charts. A chart takes a list of points, each with a label
-and a value. Create this file by hand; there is no command for charts:
+and a value. Create this file by hand, next to the stats widget; there is no command for charts:
 
 <!-- go -->
 ```go
-// admin/posts_per_day.go
-package admin
+// admin/widgets/posts_per_day.go
+package widgets
 
 import (
 	"context"
@@ -182,7 +184,7 @@ func PostsPerDay() *larakit.Widget {
 <!-- /go -->
 <!-- rust -->
 ```rust
-// src/admin/posts_per_day.rs
+// src/admin/widgets/posts_per_day.rs
 use larakit::{Point, Widget, column_chart};
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
@@ -217,7 +219,14 @@ fn midnight(day: Date) -> Timestamp {
 ```
 <!-- /rust -->
 
-It counts the posts of each day, from six days ago to today, in UTC.
+It counts the posts of each day, from six days ago to today, in UTC. A file written by hand joins the list when you
+run:
+
+```bash
+npx larakit discover
+```
+
+**You should see** a chart card, "Posts per day", on the dashboard.
 
 ## 4. The latest posts
 
@@ -225,8 +234,8 @@ A list widget shows a few records of one model, with columns like a table:
 
 <!-- go -->
 ```go
-// admin/latest_posts.go
-package admin
+// admin/widgets/latest_posts.go
+package widgets
 
 import (
 	"context"
@@ -250,7 +259,7 @@ func LatestPosts() *larakit.Widget {
 <!-- /go -->
 <!-- rust -->
 ```rust
-// src/admin/latest_posts.rs
+// src/admin/widgets/latest_posts.rs
 use larakit::{Widget, badge, list, text};
 
 use crate::models::Post;
@@ -274,12 +283,15 @@ corner.
 
 ## 5. Put them on the dashboard
 
-Last, put the three widgets on the dashboard, in place of the installer's two cards.
+The new card isn't on the dashboard yet: run `npx larakit discover` once more, as after the chart. The panel shows
+the widgets of the folder in the order of their names, after the installer's two cards. Last, put the three widgets
+on the dashboard in an order of your own, in place of the installer's two cards.
 
 <!-- go -->
-In `admin/admin.go`, change the `Dashboard` line. The installer's cards were the only thing in the file that used
-`context`, so take its import out too, or the application won't build ("context" imported and not used). This is the
-whole file now:
+In `admin/admin.go`, change the `Dashboard` line to a list of your own. Without `discoveredWidgets()` in it, the
+list's widgets don't come a second time. The installer's cards were the only thing in the file that used `context`,
+so its import makes way for the `widgets` package, or the application won't build ("context" imported and not used).
+This is the whole file now:
 
 ```go fragment
 // admin/admin.go
@@ -290,51 +302,56 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
+	"app/admin/widgets"
 	"app/models"
 )
 
-// Panel is the admin panel at /admin. Add your screens to Screens.
 func Panel() *larakit.Panel {
 	return &larakit.Panel{
 		Name: "Admin",
 		Path: "/admin",
 		// Only people who are logged in may enter.
 		Access:    func(r *web.Request) bool { return auth.Check(r) },
-		Dashboard: []*larakit.Widget{PostStats(), PostsPerDay(), LatestPosts()},
+		Screens:   append([]larakit.Screen{Posts()}, discoveredScreens()...),
+		Pages:     discoveredPages(),
+		Dashboard: []*larakit.Widget{widgets.PostStats(), widgets.PostsPerDay(), widgets.LatestPosts()},
 		// Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
-		Auth:    larakit.Auth[models.User](),
-		Screens: []larakit.Screen{Posts()},
-		Pages:   []*larakit.Page{Authors()},
+		Auth: larakit.Auth[models.User](),
 		// larakit:roles
 		// larakit:roles end
 	}
 }
 ```
 
-The `Pages` line is there when you followed [A page of your own](custom-page.md); leave it out if you didn't.
+A widget you add to `admin/widgets` later goes into this list too.
 <!-- /go -->
 <!-- rust -->
-In `src/admin.rs`, declare the two new modules, and change the dashboard. The installer's cards were the only thing
-in the file that used `Stat` and `stats`, so the `use` line keeps only `Panel`. This is the whole file now:
+In `src/admin.rs`, take the installer's cards out, and set the dashboard after `.discovered()`: a `.dashboard(...)`
+sets the whole dashboard, so its widgets don't come a second time. The installer's cards were the only thing in the
+file that used `Stat` and `stats`, so the `use` line keeps only `Panel`. This is the whole file now:
 
 ```rust fragment
 // src/admin.rs
-mod authors;
-mod latest_posts;
-mod post_stats;
+mod discovered;
+mod pages;
 mod posts;
-mod posts_per_day;
+mod resources;
+mod widgets;
 
 use larakit::Panel;
 
 use crate::models::User;
+use discovered::Discovered;
 
-/// The admin panel at /admin. Add your screens with `.screen(...)`.
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-        .page(authors::page())
-        .dashboard([post_stats::widget(), posts_per_day::widget(), latest_posts::widget()])
+        .discovered()
+        .dashboard([
+            widgets::post_stats::widget(),
+            widgets::posts_per_day::widget(),
+            widgets::latest_posts::widget(),
+        ])
         // Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
         .auth(larakit::auth::<User>())
         .screen(posts::resource())
@@ -343,7 +360,7 @@ pub fn panel() -> Panel {
 }
 ```
 
-The `authors` lines are there when you followed [A page of your own](custom-page.md); leave them out if you didn't.
+A widget you add to `src/admin/widgets` later goes into this list too.
 <!-- /rust -->
 
 The order in the list is the order on the page. **You should see**, at `/admin`, the Posts card across the top. Under

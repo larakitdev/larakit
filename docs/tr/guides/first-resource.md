@@ -198,12 +198,12 @@ func Posts() *larakit.Resource[models.Post] {
 Bir sütunun anahtarı gösterilecek alanı adlandırır; `user.name`, `User` ilişkisini izler. Larakit bir sayfanın
 bütün yazarlarını tek seferde yükler; böylece bir sayfa, kaç satırı olursa olsun aynı birkaç sorguyu çalıştırır.
 
-Ardından ekranı panele ekleyin. `admin/admin.go` içinde, `Auth` satırının altına bir `Screens` satırı ekleyin:
+Ardından ekranı panele ekleyin. `admin/admin.go` içinde `Screens` satırını değiştirin: panelde `admin/resources`
+içindeki kaynaklar zaten var (bkz. [larakit discover](../cli/discover.md)) ve `Posts()` onların önüne gelir:
 
 ```go fragment
 // admin/admin.go, in Panel()
-Auth:    larakit.Auth[models.User](),
-Screens: []larakit.Screen{Posts()},
+Screens: append([]larakit.Screen{Posts()}, discoveredScreens()...),
 ```
 <!-- /go -->
 <!-- rust -->
@@ -306,10 +306,13 @@ func Posts() *larakit.Resource[models.Post] {
 		Form(func(in models.PostInput, p *models.Post) {
 			p.Title, p.Body, p.Status, p.UserID = in.Title, in.Body, in.Status, in.UserID
 		},
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Textarea("body", "Body").Rows(8).Required(),
+			larakit.TextInput("title").Required(),
+			larakit.Textarea("body").Rows(8).Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
-			larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Default("draft").Required(),
 		)
 }
 ```
@@ -351,7 +354,7 @@ Ardından formu kaynağa ekleyin. `src/admin/posts.rs` dosyasının şimdiki hâ
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Resource, badge, items, select, select_from, text, text_input, textarea};
+use larakit::{Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, text};
 use laravel::model::{create, update};
 
 use crate::models::{Post, PostInput, User};
@@ -368,11 +371,16 @@ pub fn resource() -> Resource<Post> {
         ])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Textarea::make(Post::body).rows(8).required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft")
                     .required(),
             ],
@@ -404,7 +412,7 @@ closure'ı alır.
 <!-- /rust -->
 
 **Görmeniz gereken:** tablonun üstünde bir "New" butonu. `/admin/posts/create` adresinde Title, Body, Author ve
-`draft` ile başlayan Status alanlarıyla "Create post" formunu açar. "Author", siz yazarken kullanıcıları ada göre
+Draft ile başlayan Status alanlarıyla "Create post" formunu açar. "Author", siz yazarken kullanıcıları ada göre
 arayan bir seçim kutusudur. Bir yazı yazın, yazar olarak kendinizi seçin ve "Create" butonuna basın. Pencere kapanır
 ve yazı tabloda görünür. Her satırda, aynı formu `/admin/posts/1/edit` gibi bir adreste açan bir "Edit" butonu
 vardır.
@@ -574,10 +582,13 @@ func Posts() *larakit.Resource[models.Post] {
 		Form(func(in models.PostInput, p *models.Post) {
 			p.Title, p.Body, p.Status, p.UserID = in.Title, in.Body, in.Status, in.UserID
 		},
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Textarea("body", "Body").Rows(8).Required(),
+			larakit.TextInput("title").Required(),
+			larakit.Textarea("body").Rows(8).Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
-			larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Default("draft").Required(),
 		).
 		Actions(
 			action.New("publish", "Publish", func(ctx context.Context, p *models.Post) (string, error) {
@@ -601,7 +612,7 @@ karşılaştırın.
 // src/admin/posts.rs
 use larakit::action::Action;
 use larakit::{
-    Choice, Resource, badge, items, select, select_filter, select_from, text, text_input, textarea,
+    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, select_filter, text,
 };
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
@@ -636,11 +647,16 @@ pub fn resource() -> Resource<Post> {
         )])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Textarea::make(Post::body).rows(8).required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft")
                     .required(),
             ],
@@ -684,24 +700,42 @@ Bu rehberin dosyaları `database/migrations/…_create_posts_table.rs`, `src/mod
 
 ## Bir dahaki sefere, kısa yol
 
-Bir sonraki modeliniz için komut satırı başlangıç kaynağını yazar:
+Bir sonraki modeliniz için modeli ve migration'ını 1. ve 2. adımlardaki gibi yazın, sonra kaynağı modelin
+alanlarından komut satırına yazdırın:
 
 ```bash
 npx larakit make resource Category
 ```
 
+`Category` modelini kaynak kodundan okur ve her alanı için bir sütunu olan bir tablo, insanların doldurduğu her alan
+için bir alanı olan bir form yazar: metin, evet ya da hayır, sayılar, tarihler ve bir belongs-to için ilişkili satırın
+seçimi.
+
 <!-- go -->
-`Category()` fonksiyonuyla `admin/category.go` dosyasını yazar: ID ve Name sütunları olan `category` adında bir
-ekran. Ayrıca `admin/admin.go` içinde `Screens` listesine `Category()` ekler. Yeniden yüklemeden önce sütunları
-modelde olanlarla değiştirin: bir sütunun anahtarı modelde yoksa panel uygulamayı durdurur.
+Kaynağı kendine ait bir klasöre, `category` paketine yazar: `admin/resources/category/resource.go` dosyasında
+`category` adında bir ekran olan `Resource()` fonksiyonu, `table.go` dosyasında sütunları, `form.go` dosyasında da
+alanları vardır. Form, varsa yukarıdaki `PostInput` gibi `models.CategoryInput`'u, yoksa `form.go`'nun zorunlu alanlar
+için bir `Rules` metoduyla yazdığı bir `Input`'u gönderir. Modelin aynı adlı alanına giden bir girdi alanı `fill`
+istemez. `admin/admin.go` değişmez: komut `category.Resource()`'u, `discoveredScreens()` fonksiyonunu panelin
+`Screens` alanında tuttuğu `admin/discovered.go` içinde listeler.
 <!-- /go -->
 <!-- rust -->
-`resource()` fonksiyonuyla, ID sütunu olan `category` adında bir ekran içeren `src/admin/category.rs` dosyasını
-yazar ve `src/admin.rs` dosyasına iki satır ekler: en üste `mod category;` ve panele
-`.screen(category::resource())`.
+Kaynağı kendine ait bir klasöre, `resources::category` modülüne yazar: `src/admin/resources/category/mod.rs`
+dosyasında `category` adında bir ekran olan `resource()` fonksiyonu, `table.rs` dosyasında sütunları, `form.rs`
+dosyasında da alanları ve bir kategoriyi oluşturan ve güncelleyen fonksiyonlar vardır. Form, varsa yukarıdaki
+`PostInput` gibi `crate::models`'in `CategoryInput`'unu, yoksa `form.rs`'nin yazdığı bir `Input`'u gönderir.
+`src/admin.rs` değişmez: komut onu `src/admin/resources/mod.rs` içinde `pub mod category;` ile, panelin
+`.discovered()` ile eklediği `src/admin/discovered.rs` içinde de `.screen(resources::category::resource())` ile
+listeler.
 <!-- /rust -->
 
-Model ve migration'ı yine 1. ve 2. adımlardaki gibi sizin yazmanız gerekir. Bkz. [make](../cli/make.md).
+Dosyalar bir başlangıçtır: istemediğiniz sütunları ve alanları silin, verinizin ihtiyaç duyduğu kuralları ekleyin. Bu
+rehberin yazısı için `npx larakit make resource Post`, 4. adımın alanlarını, durum için bir metin girişi ve yazar için
+"User" ile yazar ve `PostInput`'u gönderir.
+
+Bu rehber yazıları tek dosyada, elle kaydederek tuttu; bu da aynı şekilde çalışır. Kaynak büyüdükçe klasör, tabloya,
+forma ve kaynağın kendi sayfalarına kendi dosyalarını verir; panel de onu kendine ait bir satır olmadan bulur. Klasöre
+elle ya da bir AI agent'ının yazdığı bir kaynak `npx larakit discover` ile listeye girer. Bkz. [make](../cli/make.md).
 
 ## Sırada ne var
 

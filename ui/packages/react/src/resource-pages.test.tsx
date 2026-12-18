@@ -9,6 +9,7 @@ import type { IndexProps } from '@larakit/core';
 import { larakit } from './components';
 import { panel, screen } from './fixtures';
 import { ResourceIndex } from './pages';
+import { RecordForm } from './blocks';
 import type { ResourcePageProps } from './ResourceIndex';
 
 afterEach(() => { cleanup(); larakit({}); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -21,6 +22,7 @@ function Edit(props: ResourcePageProps) {
   return (
     <div data-test="edit">
       <p>Order {record?.id}</p>
+      <p>{String((props.data as { words?: number }).words ?? 'no')} words</p>
       <Default />
       <button type="button" onClick={() => void run('ship', record?.id)}>Ship it</button>
     </div>
@@ -85,6 +87,24 @@ describe("a resource's page that the application's component draws", () => {
     expect(html).toContain('value="ORD-7"');
   });
 
+  it("gets what the page's loader answered as data, and {} without a loader", async () => {
+    larakit({ components });
+    await open({ ...props({ edit: 'orders/Edit' }, editing), data: { words: 3 } }, '/admin/orders/7/edit');
+    expect(got!.data).toEqual({ words: 3 });
+    expect(view.getByText('3 words')).toBeTruthy();
+    cleanup();
+    await open(props({ list: 'orders/List' }));
+    expect(got!.data).toEqual({});
+  });
+
+  it("draws the loader's data on the server too", async () => {
+    larakit({ components });
+    let html = '';
+    const p = { ...props({ edit: 'orders/Edit' }, editing), data: { words: 3 } };
+    await createInertiaApp({ page: { component: 'larakit/Resource/Index', props: p, url: '/admin/orders/7/edit', version: '1', flash: {} } as never, resolve: () => ResourceIndex as never, setup: ({ App, props }) => { html = renderToString(<App {...props} />); } });
+    expect(html).toContain('<p>3<!-- --> words</p>');
+  });
+
   it("runs a record's action at its address and loads the page again", async () => {
     larakit({ components });
     const sent: string[] = [];
@@ -115,5 +135,27 @@ describe("a resource's page that the application's component draws", () => {
   it('says which file is missing', async () => {
     await open(props({ edit: 'orders/Nope' }, editing), '/admin/orders/7/edit');
     expect(document.querySelector('[data-lk="missing-component"]')?.textContent).toContain('resources/js/larakit/components/orders/Nope.tsx');
+  });
+});
+
+describe("RecordForm's only", () => {
+  function Short(props: ResourcePageProps) {
+    return <RecordForm resource={props.screen} layout="page" id={props.id} only={['number']} close={() => {}} record={props.record as never} />;
+  }
+
+  it('draws only those fields, and saves the others as they were', async () => {
+    larakit({ components: { './larakit/components/orders/Short.tsx': { default: Short } } });
+    const p = props({ edit: 'orders/Short' }, { mode: 'edit', record: { id: '7', version: 'v1', values: { number: 'ORD-7', note: 'keep me' }, cells: {}, can: { update: true, actions: [] } } } as never);
+    p.screen.fields.push({ key: 'note', label: 'Note', type: 'text' } as never);
+    p.screen.form!.items.push({ field: 'note' } as never);
+    const sent: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body ?? '{}'))); return json(200, { id: '7', version: 'v2', values: { number: 'ORD-8', note: 'keep me' } }); }));
+    await open(p, '/admin/orders/7/edit');
+    const number = document.querySelector('[data-lk="own-page"] #f-number') as HTMLInputElement;
+    expect(number.value).toBe('ORD-7');
+    expect(document.querySelector('[data-lk="own-page"] #f-note')).toBeNull();
+    fireEvent.change(number, { target: { value: 'ORD-8' } });
+    await act(async () => { fireEvent.submit(number.closest('form')!); });
+    expect(sent.at(-1)).toMatchObject({ number: 'ORD-8', note: 'keep me' });
   });
 });

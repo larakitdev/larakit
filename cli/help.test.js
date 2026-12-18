@@ -31,6 +31,23 @@ test('every command has its words and its help page', () => {
   }
 });
 
+test('help make names the folders a resource and its pages go in', () => {
+  assert.match(DETAILS.make, /admin\/resources\/<name>\/ \(resource\.go, table\.go and form\.go\)/);
+  assert.match(DETAILS.make, /src\/admin\/resources\/<name>\/ \(mod\.rs, table\.rs and form\.rs\)/);
+  assert.match(DETAILS.make, /--model <Model>/);
+  assert.match(DETAILS.make, /pages\/<type>\.go or\s+pages\/<type>\.rs/);
+  assert.doesNotMatch(DETAILS.make, /writes only/);
+});
+
+test('help discover names the file it writes and the folders it reads', () => {
+  assert.match(DETAILS.discover, /admin\/discovered\.go/);
+  assert.match(DETAILS.discover, /src\/admin\/discovered\.rs/);
+  assert.match(DETAILS.discover, /--dry-run/);
+  assert.match(DETAILS.make, /larakit help discover/);
+  assert.match(cli('help', 'discover').out, /larakit discover \[--dry-run\]/);
+  assert.match(cli('help').out, /discover +List the resources, pages and widgets/);
+});
+
 test('a group without its command names the commands it has', () => {
   for (const [name] of COMMANDS.filter(([name]) => subcommands(name))) {
     oneLine([name], new RegExp(`^larakit ${name} needs one of `));
@@ -69,7 +86,7 @@ test("a command the CLI doesn't have still gets one line", () => {
 });
 
 test('a command outside a project says so in the same words everywhere', () => {
-  for (const args of [['doctor'], ['upgrade', '--yes'], ['make', 'user'], ['make', 'resource', 'Post']]) {
+  for (const args of [['doctor'], ['discover'], ['upgrade', '--yes'], ['make', 'user'], ['make', 'resource', 'Post']]) {
     const { code, out } = cli(...args);
     assert.notEqual(code, 0, args.join(' '));
     assert.match(out, /This is not a Laravel Go or Rust project: run larakit in the project's directory\./, args.join(' '));

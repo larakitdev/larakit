@@ -203,8 +203,8 @@ func Users() *larakit.Resource[models.User] {
 		// People are added with npx larakit make user, not here.
 		AllowCreate(func(context.Context) bool { return false }).
 		Form(func(in models.UserInput, u *models.User) { u.Name = in.Name },
-			larakit.TextInput("name", "Name").Required(),
-			larakit.RolesField("Roles"),
+			larakit.TextInput("name").Required(),
+			larakit.RolesField(),
 		)
 }
 ```
@@ -232,7 +232,7 @@ Bunu `mod user_input;` ve `pub use user_input::UserInput;` ile `src/models/mod.r
 
 ```rust
 // src/admin/users.rs
-use larakit::{Resource, items, roles_field, text, text_input};
+use larakit::{Resource, RolesField, TextInput, items, text};
 use laravel::model::update;
 
 use crate::models::{User, UserInput};
@@ -248,10 +248,7 @@ pub fn resource() -> Resource<User> {
         // People are added with npx larakit make user, not here.
         .allow_create(|_| false)
         .form(
-            items![
-                text_input("name", "Name", |u: &User| u.name.clone()).required(),
-                roles_field("Roles"),
-            ],
+            items![TextInput::make(User::name).required(), RolesField::make()],
             |_: UserInput| async { Err(laravel::abort(403)) },
             |mut user: User, input: UserInput| async move {
                 update!(user { name: input.name }).await?;
@@ -261,7 +258,7 @@ pub fn resource() -> Resource<User> {
 }
 ```
 
-`roles_field` rolleri kendisi kaydeder; bu yüzden girdide onlar için bir alan yoktur. Burada kimse kullanıcı
+`RolesField` rolleri kendisi kaydeder; bu yüzden girdide onlar için bir alan yoktur. Burada kimse kullanıcı
 oluşturamaz; bu yüzden create closure'ı yalnızca reddeder. Ekranı `src/admin.rs` dosyasına ekleyin:
 
 ```rust fragment

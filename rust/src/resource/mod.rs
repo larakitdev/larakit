@@ -19,6 +19,7 @@ use crate::infolist::{Entry, InfolistItem, check_infolist, layout_infolist};
 use crate::permission::{Gate, Permission, allows};
 use crate::plugin::segment;
 use crate::relation_manager::RelationManager;
+use crate::words::Words;
 
 mod bulk;
 mod delete;
@@ -26,6 +27,7 @@ mod export;
 mod handlers;
 mod import;
 mod inline;
+mod own_pages;
 mod record;
 mod reorder;
 mod routes;
@@ -39,11 +41,12 @@ pub(crate) use handlers::all;
 use import::Import;
 pub use import::ImportColumn;
 use inline::Editable;
+pub use own_pages::{PageLoader, PageRequestLoader, ResourcePage};
 pub use record::record;
 use reorder::Reorder;
 pub use reorder::{ColumnName, GroupBy};
-pub use search::contains;
 pub(crate) use search::fold_turkish;
+pub use search::{Text, contains};
 pub use summaries::Summary;
 pub(crate) use summaries::{compute_memory_summaries, compute_summaries};
 pub use tabs::Tab;
@@ -88,8 +91,8 @@ type Rule = Arc<dyn Fn(&Request) -> bool + Send + Sync>;
 type RecordRule<M> = Arc<dyn Fn(&Request, &M) -> bool + Send + Sync>;
 type Start<M> = Arc<dyn Fn(&Request) -> Builder<M> + Send + Sync>;
 type Remove<M> = Arc<dyn Fn(M) -> BoxFuture<laravel::Result<()>> + Send + Sync>;
-type Sort = Arc<dyn Fn(bool) -> Order + Send + Sync>;
-type Search = Arc<dyn Fn(&str) -> Condition + Send + Sync>;
+pub(crate) type Sort = Arc<dyn Fn(bool) -> Order + Send + Sync>;
+pub(crate) type Search = Arc<dyn Fn(&str) -> Condition + Send + Sync>;
 type Make<M> = Box<dyn FnOnce() -> BoxFuture<laravel::Result<M>> + Send>;
 type Create<M> = Arc<dyn Fn(Request) -> BoxFuture<laravel::Result<Make<M>>> + Send + Sync>;
 type Write<M> = Box<dyn FnOnce(M) -> BoxFuture<laravel::Result<M>> + Send>;
@@ -155,8 +158,10 @@ pub(crate) fn looks(
     Ok(())
 }
 
-/// One table column.
-pub struct Column<M> {
+/// One table column. A column made from a model's column, such as
+/// [`TextColumn::make`](crate::TextColumn::make), is a `Column<M, Typed>` until a resource or a
+/// list takes it.
+pub struct Column<M, K = Plain> {
     pub(crate) key: &'static str,
     pub(crate) label: &'static str,
     pub(crate) kind: &'static str,
@@ -169,7 +174,17 @@ pub struct Column<M> {
     pub(crate) editable: Option<Editable<M>>,
     pub(crate) data_sortable: bool,
     pub(crate) data_searchable: bool,
+    /// What a column made from a model's column knows of it.
+    pub(crate) mode: K,
+    /// A mistake found while the column was made, reported by the panel's check.
+    pub(crate) problem: Option<&'static str>,
+    /// The label was made from the key, so the visitor's language may have its own: see
+    /// [`Words::label`].
+    pub(crate) made: bool,
 }
+
+/// The mode of a column made with a key, a label and a closure, such as [`text`].
+pub struct Plain;
 
 /// Shows a value as text.
 pub fn text<M, V: Into<Value>>(
@@ -190,6 +205,9 @@ pub fn text<M, V: Into<Value>>(
         editable: None,
         data_sortable: false,
         data_searchable: false,
+        mode: Plain,
+        problem: None,
+        made: false,
     }
 }
 
@@ -254,8 +272,29 @@ pub fn custom<M, V: Into<Value>>(
     }
 }
 
-impl<M> Column<M> {
+impl<M, K> Column<M, K> {
     crate::custom::custom_methods!(custom);
+
+    /// The same column in another mode.
+    pub(crate) fn with_mode<L>(self, mode: L) -> Column<M, L> {
+        Column {
+            key: self.key,
+            label: self.label,
+            kind: self.kind,
+            custom: self.custom,
+            read: self.read,
+            look: self.look,
+            sort: self.sort,
+            search: self.search,
+            summaries: self.summaries,
+            editable: self.editable,
+            data_sortable: self.data_sortable,
+            data_searchable: self.data_searchable,
+            mode,
+            problem: self.problem,
+            made: self.made,
+        }
+    }
 }
 
 impl<M: Model> Column<M> {
@@ -271,11 +310,13 @@ impl<M: Model> Column<M> {
     }
 
     /// Includes a text column in search.
-    pub fn searchable(mut self, column: ModelColumn<M, String>) -> Self {
+    pub fn searchable<T: Text + 'static>(mut self, column: ModelColumn<M, T>) -> Self {
         self.search = Some(Arc::new(move |text| contains(column, text)));
         self
     }
+}
 
+impl<M: Model, K> Column<M, K> {
     /// Lets users sort by a value of a related row. `value` selects that one value
     /// for the current row:
     /// `|| db::table("users").select([User::name]).filter(User::id.eq(Post::user_id))`.
@@ -314,6 +355,9 @@ pub struct Field<M> {
     pub(crate) repeater: Option<Arc<Vec<Field<()>>>>,
     /// A roles field, whose value is kept with the roles, not in the model.
     pub(crate) roles: bool,
+    /// The label was made from the key, so the visitor's language may have its own: see
+    /// [`Words::label`].
+    pub(crate) made: bool,
 }
 
 pub(crate) fn field<M, V: Into<Value>>(
@@ -334,9 +378,13 @@ pub(crate) fn field<M, V: Into<Value>>(
         file: None,
         repeater: None,
         roles: false,
+        made: false,
     }
 }
 
+/// Edits a line of text.
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`TextInput`](crate::TextInput).
 pub fn text_input<M, V: Into<Value>>(
     key: &'static str,
     label: &'static str,
@@ -345,6 +393,9 @@ pub fn text_input<M, V: Into<Value>>(
     field("text", key, label, read)
 }
 
+/// Edits several lines of text.
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`Textarea`](crate::Textarea).
 pub fn textarea<M, V: Into<Value>>(
     key: &'static str,
     label: &'static str,
@@ -354,6 +405,8 @@ pub fn textarea<M, V: Into<Value>>(
 }
 
 /// A rich prose editor that sends sanitized HTML.
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`RichEditor`](crate::RichEditor).
 pub fn rich_editor<M, V: Into<Value>>(
     key: &'static str,
     label: &'static str,
@@ -363,6 +416,8 @@ pub fn rich_editor<M, V: Into<Value>>(
 }
 
 /// Edits a value with a plugin's component. `kind` is `plugin/name`.
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`CustomField`](crate::CustomField).
 pub fn custom_field<M, V: Into<Value>>(
     kind: &'static str,
     key: &'static str,
@@ -374,6 +429,19 @@ pub fn custom_field<M, V: Into<Value>>(
 
 impl<M> Field<M> {
     crate::custom::custom_methods!(custom);
+
+    /// Replaces the label made from the field's key.
+    pub fn label(mut self, label: &'static str) -> Self {
+        self.label = label;
+        self.made = false;
+        self
+    }
+
+    /// The field's label in the visitor's language: one made from the key is looked up, one
+    /// written with [`label`](Field::label) or a function's label is shown as written.
+    pub(crate) fn label_in(&self, words: &Words) -> String {
+        words.label(self.key, self.label, self.made)
+    }
 
     pub(crate) fn icons(&self) -> Vec<&'static str> {
         let mut out: Vec<&'static str> = self
@@ -443,7 +511,8 @@ impl<M> Field<M> {
     }
 
     pub(crate) fn define(&self, request: &Request) -> Value {
-        let mut v = json!({ "key": self.key, "label": self.label, "type": self.kind });
+        let label = self.label_in(&crate::words::of(request));
+        let mut v = json!({ "key": self.key, "label": label, "type": self.kind });
         if !self.choosing.options.is_empty() {
             v["options"] = self.choosing.options.iter().map(Choice::define).collect();
         }
@@ -516,6 +585,7 @@ pub struct Resource<M: Model> {
     buttons: Vec<(&'static str, Button)>,
     viewable: bool,
     page_components: Vec<(&'static str, &'static str)>,
+    resource_pages: Vec<ResourcePage<M>>,
     global: bool,
     delete: Option<Remove<M>>,
     may_delete: Option<RecordRule<M>>,
@@ -528,6 +598,10 @@ pub struct Resource<M: Model> {
     create: Option<Create<M>>,
     update: Option<Update<M>>,
     can_create: Rule,
+    /// Whether [`Resource::allow_create`] was given.
+    create_rule: bool,
+    /// False with `creatable(false)`.
+    creatable: bool,
     can_update: RecordRule<M>,
     can_view: Rule,
     can_view_record: RecordRule<M>,
@@ -575,6 +649,7 @@ impl<M: Model> Resource<M> {
             buttons: Vec::new(),
             viewable: false,
             page_components: Vec::new(),
+            resource_pages: Vec::new(),
             global: false,
             delete: None,
             may_delete: None,
@@ -586,6 +661,8 @@ impl<M: Model> Resource<M> {
             create: None,
             update: None,
             can_create: Arc::new(|_| true),
+            create_rule: false,
+            creatable: true,
             can_update: Arc::new(|_, _| true),
             can_view: Arc::new(|_| true),
             can_view_record: Arc::new(|_, _| true),
@@ -594,8 +671,10 @@ impl<M: Model> Resource<M> {
         }
     }
 
-    pub fn columns(mut self, columns: impl IntoIterator<Item = Column<M>>) -> Self {
-        self.columns = columns.into_iter().collect();
+    /// The table's columns, made with [`TextColumn::make`](crate::TextColumn::make) and the like
+    /// or with [`text`] and the like.
+    pub fn columns<C: Into<Column<M>>>(mut self, columns: impl IntoIterator<Item = C>) -> Self {
+        self.columns = columns.into_iter().map(Into::into).collect();
         self
     }
 
@@ -753,22 +832,56 @@ impl<M: Model> Resource<M> {
         self
     }
 
+    /// Draws the resource's own pages, `list`, `create`, `edit` and `view`, with the application's own React
+    /// components, each with the data of its load:
+    /// `.pages([ResourcePage::edit("orders/Edit").load(|order: Order| async move { ... })])`. Each page is given
+    /// once; a later call replaces the pages of an earlier one.
+    pub fn pages(mut self, pages: impl IntoIterator<Item = ResourcePage<M>>) -> Self {
+        self.resource_pages = pages.into_iter().collect();
+        self
+    }
+
     /// Draws one of the resource's own pages, `list`, `create`, `edit` or `view`, with the application's own React
     /// component, such as `.page_component("edit", "orders/Edit")` for
-    /// `resources/js/larakit/components/orders/Edit.tsx`. The component gets everything Larakit's page gets and
-    /// `Default`, Larakit's own page, to wrap. Saving, validation, permissions and tenancy stay with the resource's
-    /// routes. A custom create, edit or view page is always a page of its own, also when the panel's forms open as a
-    /// dialog or a drawer over the list.
+    /// `resources/js/larakit/components/orders/Edit.tsx`. [`Resource::pages`] does the same, and gives the page
+    /// data from the server.
+    #[deprecated(
+        since = "0.6.0",
+        note = "use pages([ResourcePage::edit(...)]) and the like"
+    )]
     pub fn page_component(mut self, page: &'static str, component: &'static str) -> Self {
         self.page_components.retain(|(p, _)| *p != page);
         self.page_components.push((page, component));
         self
     }
 
+    /// The components that draw the resource's own pages, by page, of [`Resource::pages`] and
+    /// [`Resource::page_component`].
+    fn page_components(&self) -> Vec<(&'static str, &'static str)> {
+        let mut out = self.page_components.clone();
+        out.extend(self.resource_pages.iter().map(|p| (p.page, p.component)));
+        out
+    }
+
+    /// The page of [`Resource::pages`] that loads data, such as `edit`.
+    pub(crate) fn loading_page(&self, page: &str) -> Option<&ResourcePage<M>> {
+        self.resource_pages
+            .iter()
+            .find(|p| p.page == page && p.load.is_some())
+    }
+
     /// Says what is wrong with the components that draw the resource's own pages.
     fn check_page_components(&self) -> Result<(), String> {
-        let mut own = self.page_components.clone();
+        let mut own = self.page_components();
         own.sort();
+        for pair in own.windows(2) {
+            if pair[0].0 == pair[1].0 {
+                return Err(format!(
+                    "larakit: {}: page {} is given twice",
+                    self.name, pair[0].0
+                ));
+            }
+        }
         for (page, component) in own {
             if !RESOURCE_PAGES.contains(&page) {
                 return Err(format!(
@@ -784,12 +897,21 @@ impl<M: Model> Resource<M> {
                 ));
             }
             crate::custom::check(&format!("{}: page {page}", self.name), component, None, "")?;
+            if page == "create" && !self.creatable {
+                return Err(format!(
+                    "larakit: {}: page create: the resource is not creatable",
+                    self.name
+                ));
+            }
             if page == "view" && !self.viewable {
                 return Err(format!(
                     "larakit: {}: page view: the resource has no view page; make it viewable",
                     self.name
                 ));
             }
+        }
+        for p in &self.resource_pages {
+            p.check_load(self.name)?;
         }
         Ok(())
     }
@@ -885,10 +1007,7 @@ impl<M: Model> Resource<M> {
             crate::rich::clean_rich_input(&mut request, &keys);
             Box::pin(async move {
                 let (request, copy) = crate::permission::twice(request);
-                let input = request
-                    .validate::<In>()
-                    .await
-                    .map_err(|e| crate::labels::label_nested(e, &names))?;
+                let input = crate::labels::validated::<In>(&request, &names).await?;
                 let make: Make<M> = Box::new(move || Box::pin(create(&copy, input)));
                 Ok(make)
             })
@@ -898,10 +1017,7 @@ impl<M: Model> Resource<M> {
             crate::rich::clean_rich_input(&mut request, &rich);
             Box::pin(async move {
                 let (request, copy) = crate::permission::twice(request);
-                let input = request
-                    .validate::<In>()
-                    .await
-                    .map_err(|e| crate::labels::label_nested(e, &named))?;
+                let input = crate::labels::validated::<In>(&request, &named).await?;
                 let write: Write<M> = Box::new(move |model| Box::pin(update(&copy, model, input)));
                 Ok(write)
             })
@@ -915,7 +1031,20 @@ impl<M: Model> Resource<M> {
         check: impl Fn(&Request) -> bool + Send + Sync + 'static,
     ) -> Self {
         self.can_create = Arc::new(check);
+        self.create_rule = true;
         self
+    }
+
+    /// `creatable(false)` makes a resource with a form edit its records but never create one: it
+    /// has no New button, no create page and no create permission, and its create addresses are
+    /// not found. The default is `true`.
+    pub fn creatable(mut self, creatable: bool) -> Self {
+        self.creatable = creatable;
+        self
+    }
+
+    pub(crate) fn is_creatable(&self) -> bool {
+        self.creatable
     }
 
     /// Decides who may update a record. The default is everyone in the panel.
@@ -1004,7 +1133,10 @@ impl<M: Model> Resource<M> {
     }
 
     fn may_create(&self, request: &Request) -> bool {
-        self.create.is_some() && self.allows(request, "create") && (self.can_create)(request)
+        self.create.is_some()
+            && self.creatable
+            && self.allows(request, "create")
+            && (self.can_create)(request)
     }
 
     fn may_update(&self, request: &Request, m: &M) -> bool {
@@ -1012,7 +1144,7 @@ impl<M: Model> Resource<M> {
     }
 }
 
-/// A resource's own pages, which `.page_component(...)` can give to the application's own component.
+/// A resource's own pages, which [`Resource::pages`] can give to the application's own component.
 pub const RESOURCE_PAGES: [&str; 4] = ["list", "create", "edit", "view"];
 
 /// A resource in a panel.
@@ -1035,6 +1167,10 @@ pub trait Screen: Send + Sync + 'static {
     /// Whether the form has a roles field, which needs the Roles screen.
     fn roles_field(&self) -> bool {
         false
+    }
+    /// The heading the screen is under in the menu. It is `""` without one.
+    fn menu_group(&self) -> &'static str {
+        ""
     }
     /// Whether the visitor may see the screen at all.
     fn visible(&self, request: &Request) -> bool;
@@ -1071,6 +1207,10 @@ impl<M: Model> Screen for Resource<M> {
         self.name
     }
 
+    fn menu_group(&self) -> &'static str {
+        self.group
+    }
+
     fn roles_field(&self) -> bool {
         self.fields.iter().any(|f| f.roles)
     }
@@ -1099,6 +1239,18 @@ impl<M: Model> Screen for Resource<M> {
             f.choosing.check(f.key, f.kind)?;
         }
         self.check_form()?;
+        if !self.creatable && self.create_rule {
+            return Err(format!(
+                "larakit: {}: it is not creatable, so allow_create has nothing to decide",
+                self.name
+            ));
+        }
+        if !self.creatable && self.import.is_some() {
+            return Err(format!(
+                "larakit: {}: it is not creatable, so it can't be importable",
+                self.name
+            ));
+        }
         if !self.infolist_entries.is_empty() {
             check_infolist(
                 self.name,
@@ -1334,7 +1486,7 @@ impl<M: Model> Screen for Resource<M> {
     }
 
     fn own_pages(&self) -> Vec<(&'static str, &'static str)> {
-        let mut out = self.page_components.clone();
+        let mut out = self.page_components();
         out.sort_by_key(|(page, _)| RESOURCE_PAGES.iter().position(|p| p == page));
         out
     }
@@ -1423,6 +1575,7 @@ impl<M: Model> Screen for Resource<M> {
     }
 
     fn define(&self, request: &Request) -> Value {
+        let words = crate::words::of(request);
         let mut table = self.table.clone();
         if let Some(reorder) = &self.reorder {
             table.insert("reorderable".into(), json!(reorder.column));
@@ -1450,7 +1603,7 @@ impl<M: Model> Screen for Resource<M> {
             "canCreate": self.may_create(request),
             "view": self.viewable,
             "columns": self.columns.iter().map(|c| {
-                let mut v = c.define();
+                let mut v = c.define(&words);
                 v["sortable"] = c.sort.is_some().into();
                 v["searchable"] = c.search.is_some().into();
                 v
@@ -1494,9 +1647,9 @@ impl<M: Model> Screen for Resource<M> {
         if !self.infolist_entries.is_empty() {
             v["infolist"] = self.define_infolist(request);
         }
-        if !self.page_components.is_empty() {
-            v["pageComponents"] = self
-                .page_components
+        let own = self.page_components();
+        if !own.is_empty() {
+            v["pageComponents"] = own
                 .iter()
                 .map(|(page, component)| ((*page).to_owned(), json!(component)))
                 .collect::<Map<String, Value>>()
@@ -1543,7 +1696,7 @@ impl<M: Model> Screen for Resource<M> {
             "View",
             group,
         )];
-        if self.create.is_some() || self.import.is_some() {
+        if self.creatable && (self.create.is_some() || self.import.is_some()) {
             list.push(Permission::new(
                 format!("{}.create", self.name),
                 "Create",

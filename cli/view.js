@@ -303,7 +303,7 @@ export async function ask(view, options) {
       };
 
       const onKey = (str, k = {}) => {
-        if (k.ctrl && k.name === 'c') return finish(true);
+        if ((k.ctrl && k.name === 'c') || k.name === 'escape') return finish(true);
         if (k.name === 'return' || k.name === 'enter') {
           const answer = kind === 'confirm' ? value : (value === '' ? fallback : value);
           const problem = kind === 'confirm' ? '' : (check?.(answer) ?? '');
@@ -401,7 +401,7 @@ export async function select(view, options) {
   try {
     return await new Promise((done, fail) => {
       const onKey = (str, k = {}) => {
-        if (k.ctrl && k.name === 'c') {
+        if ((k.ctrl && k.name === 'c') || k.name === 'escape') {
           input.off('keypress', onKey);
           if (tty(output) && lines) output.write(`\x1b[${lines}A\r\x1b[J`);
           output.write(`${red('■')}  ${question}\n${bar()}  ${gray('Cancelled')}\n`);
@@ -480,7 +480,7 @@ export async function multiselect(view, options) {
   try {
     return await new Promise((done, fail) => {
       const onKey = (str, k = {}) => {
-        if (k.ctrl && k.name === 'c') {
+        if ((k.ctrl && k.name === 'c') || k.name === 'escape') {
           input.off('keypress', onKey);
           if (tty(output) && lines) output.write(`\x1b[${lines}A\r\x1b[J`);
           output.write(`${red('■')}  ${question}\n${bar()}  ${gray('Cancelled')}\n`);

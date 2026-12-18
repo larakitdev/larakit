@@ -113,6 +113,102 @@ döndürebilir: metin, bir sayı, bir `bool` ya da `None` değerinin değer yok 
 sorgusu, fonksiyonların okuduğu ilişkileri yükler; yukarıda `.with(Post::user)` bunu yapar.
 <!-- /rust -->
 
+## Modelden yapılan sütunlar
+
+<!-- go -->
+`TextColumn`, `IconColumn`, `ImageColumn` ve `ColorColumn` yalnızca anahtarı alır; böylece her sütun bir kez
+adlandırılır. Etiket anahtardan yapılır: `published_at` "Published at", `user.name` ise "User name" olarak görünür.
+<!-- /go -->
+<!-- rust -->
+`TextColumn::make`, `IconColumn::make`, `ImageColumn::make` ve `ColorColumn::make`, modelin bir sütunundan bir tablo
+sütunu yapar; böylece her sütun bir kez adlandırılır. Anahtar sütunun adıdır, etiket bu addan yapılır (`published_at`
+"Published at" olarak görünür) ve değer kayıttan okunur. `sortable()` ve `searchable()` argüman almaz, çünkü sütun neye
+göre sıralayıp arayacağını zaten bilir.
+<!-- /rust -->
+
+```go
+// admin/posts.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Posts, blogun yazılarının ekranıdır, /admin/posts adresinde.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").
+		Columns(
+			larakit.ImageColumn("cover").Size(48),
+			larakit.TextColumn("title").Sortable().Searchable(),
+			larakit.TextColumn("status").Badge().
+				Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.IconColumn("featured").Center(),
+			larakit.TextColumn("published_at").Label("Published").Since().Sortable(),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.Text("views", "Views").Number(0),
+		)
+}
+```
+
+```rust
+// src/admin/posts.rs
+use larakit::{IconColumn, ImageColumn, Resource, TextColumn};
+
+use crate::models::Post;
+
+/// Blogun yazılarının ekranı, /admin/posts adresinde.
+pub fn resource() -> Resource<Post> {
+    Resource::new("posts", "Posts", || Post::query().with(Post::user)).columns([
+        ImageColumn::make(Post::cover).size(48),
+        TextColumn::make(Post::title).sortable().searchable(),
+        TextColumn::make(Post::status)
+            .badge()
+            .colors([("draft", "warning"), ("published", "success")]),
+        IconColumn::make(Post::featured).center(),
+        TextColumn::make(Post::published_at)
+            .label("Published")
+            .since()
+            .sortable(),
+        TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+    ])
+}
+```
+
+<!-- go -->
+`.Label()` anahtardan yapılan etiketin yerine geçer, `.Badge()` ise bir metin sütununu [badge](badge.md) olarak
+gösterir. Anahtardan yapılan bir etiket, uygulamanız ona `labels.published_at` gibi bir metin verdiğinde ziyaretçinin
+dilinde gösterilir: bkz. [Anahtardan yapılan etiketler](../../configuration/localization.md#anahtardan-yaplan-etiketler).
+Bu sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Aşağıdaki sütunlarla aynı türdendirler, bu yüzden
+tek bir liste ikisini de tutar; yukarıdaki views sütunu bunu gösterir. Panel denetimi, `bool` ya da `*bool` olmayan bir
+alandaki `IconColumn` sütununu reddeder.
+
+Etiket sütunun `Text` alanındadır. 0.6.0 öncesinde bu alanın adı `Label` idi.
+<!-- /go -->
+
+<!-- rust -->
+`.label()` addan yapılan etiketin yerine geçer, `.badge()` ise bir metin sütununu [badge](badge.md) olarak gösterir.
+Addan yapılan bir etiket, uygulamanız ona `labels.published_at` gibi bir metin verdiğinde ziyaretçinin dilinde
+gösterilir: bkz. [Anahtardan yapılan etiketler](../../configuration/localization.md#anahtardan-yaplan-etiketler). Bu
+sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Derleyici her sütunun kaynağın modeline ait olduğunu ve bir
+`IconColumn` sütununun bir `bool` ya da `Option<bool>` gösterdiğini denetler.
+
+Tek bir sütunun tutmadığı bir değer, örneğin yazarın adı, bir `TextColumn::computed` sütunudur: bir anahtar ve bir
+closure alır, yalnızca `sortable_by` ve `searchable_by` ile sıralanır ve aranır. Yalnızca `String` ya da
+`Option<String>` türündeki bir sütunda arama yapılabilir.
+
+Bir `columns([...])` listesi tek bir türde sütun tutar. Bu sütunları aşağıdaki sütunların yanında kullanmak için,
+örneğin bir kaynağı sütun sütun taşırken, her birini `.into()` ile bitirin:
+<!-- /rust -->
+
+```rust fragment
+.columns([
+    TextColumn::make(Post::title).sortable().searchable().into(),
+    badge("status", "Status", |p: &Post| p.status.clone()),
+])
+```
+
 ## Sütun türleri
 
 <!-- go -->
@@ -144,6 +240,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 - modelde olmayan bir anahtar,
 - alanı uymayan düzenlenebilir bir sütun ya da `UpdateCell` olmadan ilişkili bir sütun,
 - sayı tutmayan bir sütunun toplamı ya da ortalaması,
+- `bool` olmayan bir alandaki `IconColumn` ya da metin olmayan bir sütundaki `.Badge()`,
 <!-- /go -->
 - üç büyük harf olmayan bir para birimi ya da 20'den fazla ondalık,
 - 1000 pikselden büyük bir boyut,
@@ -151,6 +248,10 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 - badge olmayan bir sütunda renkler ya da etiketler, ya da var olmayan bir renk,
 - resim olmayan bir sütunda yuvarlak resim ya da boyut,
 - seçeneği olmayan bir select,
+<!-- rust -->
+- modelden yapılmış ve metin tutmayan bir sütunda arama yapan bir sütun, `sortable()` ya da `searchable()` çağıran
+  hesaplanmış bir sütun, ya da metin olmayan bir sütunda badge,
+<!-- /rust -->
 - dosya adı olamayacak bir bileşen adı ya da hiçbir plugin'de olmayan bir plugin sütunu.
 
 ## Bir sütundaki her şey
@@ -158,6 +259,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 <!-- go -->
 | Metot | Bölüm |
 | --- | --- |
+| `TextColumn`, `IconColumn`, `ImageColumn`, `ColorColumn`, `Label`, `Badge` | [Modelden yapılan sütunlar](#modelden-yaplan-stunlar) |
 | `Text`, `Badge`, `Bool`, `Image`, `Color`, `Custom` | [Sütun türleri](#stun-trleri) |
 | `Sortable()`, `Searchable()` | [Tablolar](../sorting-and-searching.md#sralama) |
 | `Toggleable()`, `Hidden()` | [Tablolar](../overview.md#gizlenebilen-stunlar) |
@@ -175,6 +277,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 <!-- rust -->
 | Metot | Bölüm |
 | --- | --- |
+| `TextColumn::make`, `IconColumn::make`, `ImageColumn::make`, `ColorColumn::make`, `TextColumn::computed`, `label`, `badge` | [Modelden yapılan sütunlar](#modelden-yaplan-stunlar) |
 | `text`, `badge`, `boolean`, `image`, `color`, `custom` | [Sütun türleri](#stun-trleri) |
 | `sortable`, `sortable_by`, `searchable`, `searchable_by` | [Tablolar](../sorting-and-searching.md#sralama) |
 | `toggleable`, `hidden` | [Tablolar](../overview.md#gizlenebilen-stunlar) |

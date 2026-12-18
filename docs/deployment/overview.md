@@ -49,6 +49,11 @@ browser.
 Your own components and plugins must draw the same thing on the server and in the browser. Touch `window`,
 `document` or `localStorage` only inside an effect, never while a module loads.
 
+The page is in the visitor's light or dark mode from the start. The server knows their choice from its cookie (see
+[Dark mode](../styling/themes-and-layout.md#dark-mode)), and a visitor who follows their system gets its mode from the
+browser. A theme file that `npx larakit theme publish` wrote before 0.6.0 has only the dark tokens for after the
+scripts run, so its pages start light: publish it again, or copy the selectors of a new one.
+
 `larakit()` starts loading your components at once, so a server render draws them, not Larakit's defaults. An SSR
 entry of your own can wait for them before the first page with `await larakitReady()` from `@larakit/react`.
 

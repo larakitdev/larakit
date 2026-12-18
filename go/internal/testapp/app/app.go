@@ -148,6 +148,14 @@ func (f *PostInput) Rules() validation.Rules {
 
 var tags = []string{"go", "rust", "php", "design", "speed", "security"}
 
+func tagChoices() []larakit.Choice {
+	var list []larakit.Choice
+	for _, t := range tags {
+		list = append(list, larakit.Choice{Value: t, Label: t})
+	}
+	return list
+}
+
 func fill(in PostInput, p *Post) {
 	if p.UserID == 0 {
 		p.UserID, p.Group, p.Rating = 1, "news", "0"
@@ -185,7 +193,9 @@ func Posts() *larakit.Resource[Post] {
 			larakit.Image("cover", "Cover").Toggleable(),
 		).
 		Viewable().
-		PageComponent("edit", "posts/Edit").
+		Pages(larakit.EditPage[Post]("posts/Edit").Load(func(context.Context, *Post) (map[string]any, error) {
+			return map[string]any{"words": 3}, nil
+		})).
 		Form(fill, larakit.Tabs(larakit.Tab("Post",
 			larakit.TextInput("title", "Title"),
 			larakit.SelectFrom[User]("user_id", "Author", "name", nil).Default("1").
@@ -202,7 +212,7 @@ func Posts() *larakit.Resource[Post] {
 				larakit.Choice{Value: "fix", Label: "Bug fix", Group: "Releases"},
 				larakit.Choice{Value: "feature", Label: "New feature", Group: "Releases"},
 			).Searchable().Clearable().Placeholder("No category"),
-			larakit.Select("tags", "Tags", tags...).Multiple().Searchable().MaxItems(3),
+			larakit.Select("tags").Choices(tagChoices()...).Multiple().Searchable().MaxItems(3),
 			larakit.SelectMany[Topic]("topics", "Topics", "name", nil).MaxItems(5).
 				Creating(addTopic, larakit.TextInput("name", "Name")),
 			larakit.Textarea("note", "Publishing note").VisibleWhen("status", "published"),
@@ -507,7 +517,10 @@ func dashboard() []*larakit.Widget {
 		}),
 		larakit.List("latest", "Latest posts", 5, func(_ context.Context, q *model.Builder[Post]) *model.Builder[Post] {
 			return q.OrderByDesc("id")
-		}, larakit.Text("title", "Title"), larakit.Text("user.name", "Author"), larakit.Badge("status", "Status")).Wide(),
+		}, larakit.Text("title", "Title"), larakit.Text("user.name", "Author"), larakit.Badge("status", "Status"),
+			// Its label is made from the key, and lang/tr.json says it in Turkish; labels.title is not used for the
+			// title column, whose label is written.
+			larakit.TextColumn("category")).Wide(),
 		larakit.Stats("secret", "Secret", func(context.Context) ([]larakit.Stat, error) { return nil, nil }).
 			Allow(func(context.Context) bool { return false }),
 	}
@@ -643,7 +656,7 @@ func Options() laravel.Options {
 			Dates:     7,
 			// Tests pick the language with a header; a real app reads the user or session.
 			LocaleOf:     func(r *web.Request) string { return r.Header.Get("X-Lang") },
-			Translations: map[string]map[string]string{"tr": {"form.save": "Kaydet!"}},
+			Translations: map[string]map[string]string{"tr": {"form.save": "Kaydet!", "labels.title": "Başlık"}},
 			LangFS:       langFiles(),
 			User: func(*web.Request) *larakit.Visitor {
 				return &larakit.Visitor{Name: "Ada Lovelace", Detail: "ada@example.com"}

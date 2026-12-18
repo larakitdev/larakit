@@ -44,13 +44,13 @@ separate number or email field: they are text inputs with an option.
 A customer's email address and country, with a few countries suggested:
 
 ```go fragment
-larakit.TextInput("email", "Email").Email().Required(),
-larakit.TextInput("country", "Country").MaxLength(2).Datalist("DE", "NL", "PT"),
+larakit.TextInput("email").Email().Required(),
+larakit.TextInput("country").MaxLength(2).Datalist("DE", "NL", "PT"),
 ```
 
 ```rust fragment
-text_input("email", "Email", |c: &Customer| c.email.clone()).email().required(),
-text_input("country", "Country", |c: &Customer| c.country.clone())
+TextInput::make(Customer::email).email().required(),
+TextInput::make(Customer::country)
     .max_length(2)
     .datalist(&["DE", "NL", "PT"]),
 ```
@@ -65,11 +65,11 @@ shows the value, such as `#0e7a4d`, which can be typed too. The value is text, s
 with your rules if it must be a color. A [color column](../../tables/columns/overview.md) shows it in the table.
 
 ```go fragment
-larakit.TextInput("color", "Color").Color().Default("#0e7a4d"),
+larakit.TextInput("color").Color().Default("#0e7a4d"),
 ```
 
 ```rust fragment
-text_input("color", "Color", |b: &Brand| b.color.clone())
+TextInput::make(Brand::color)
     .color()
     .default_value("#0e7a4d"),
 ```
@@ -80,14 +80,17 @@ The server never sends the value of a password field to the browser. It is empty
 an empty password as "unchanged", and hashes a new one before it stores it.
 
 ```go fragment
-larakit.TextInput("password", "Password").Password().Revealable(),
+larakit.TextInput("password").Password().Revealable(),
 ```
 
 ```rust fragment
-text_input("password", "Password", |_: &User| "").password().revealable(),
+TextInput::password(User::password).revealable(),
 ```
 
 A password can't be copyable and can't have a default.
 <!-- go -->
 Its key doesn't have to be a column of the model, since Larakit never reads it.
 <!-- /go -->
+<!-- rust -->
+`TextInput::password` takes only the key and the label from the column. Larakit never reads its value.
+<!-- /rust -->

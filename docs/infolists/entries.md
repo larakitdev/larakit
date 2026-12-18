@@ -10,32 +10,45 @@ description: Every kind of entry, lists inside a record, and how values are form
 <!-- go -->
 | Entry | Shows |
 | --- | --- |
-| `TextEntry(key, label)` | The value as text, in a [format](#formats-and-looks) if it has one. |
-| `BadgeEntry(key, label)` | The value as a badge, with a color and a label for each value. |
-| `BoolEntry(key, label)` | A check for true, a cross for false. |
-| `IconEntry(key, label)` | The icon that the value names, such as `truck`. |
-| `ImageEntry(key, label)` | A picture. The value is its address. |
-| `ColorEntry(key, label)` | A small swatch and the value, a CSS color. |
-| `KeyValueEntry(key, label)` | A table of the keys and values of a map. |
-| `MarkdownEntry(key, label)` | Markdown, drawn as formatted text. |
-| `RichEntry(key, label)` | HTML from a [rich editor](../forms/fields/overview.md), cleaned of anything unsafe. |
-| `CodeEntry(key, label)` | Code in a monospace block. |
+| `TextEntry(key)` | The value as text, in a [format](#formats-and-looks) if it has one. |
+| `BadgeEntry(key)` | The value as a badge, with a color and a label for each value. |
+| `BoolEntry(key)` | A check for true, a cross for false. |
+| `IconEntry(key)` | The icon that the value names, such as `truck`. |
+| `ImageEntry(key)` | A picture. The value is its address. |
+| `ColorEntry(key)` | A small swatch and the value, a CSS color. |
+| `KeyValueEntry(key)` | A table of the keys and values of a map. |
+| `MarkdownEntry(key)` | Markdown, drawn as formatted text. |
+| `RichEntry(key)` | HTML from a [rich editor](../forms/fields/overview.md), cleaned of anything unsafe. |
+| `CodeEntry(key)` | Code in a monospace block. |
 | `RepeatableEntry(key, label, entries...)` | A list, such as a post's comments, with the entries for each item. |
+
+The label of an entry is made from its key, so `user.name` is "User name", and `.Label(...)` replaces it. A label made from
+the key is shown in the visitor's language when your application gives it one: see [Labels made from
+keys](../configuration/localization.md#labels-made-from-keys). `RepeatableEntry` takes a label before its entries. With
+`""` it is made from the key.
 <!-- /go -->
 <!-- rust -->
 | Entry | Shows |
 | --- | --- |
-| `text_entry(key, label, read)` | The value as text, in a [format](#formats-and-looks) if it has one. |
-| `badge_entry(key, label, read)` | The value as a badge, with a color and a label for each value. |
-| `bool_entry(key, label, read)` | A check for true, a cross for false. |
-| `icon_entry(key, label, read)` | The icon that the value names, such as `truck`. |
-| `image_entry(key, label, read)` | A picture. The value is its address. |
-| `color_entry(key, label, read)` | A small swatch and the value, a CSS color. |
-| `key_value_entry(key, label, read)` | A table of the keys and values of a JSON object. |
-| `markdown_entry(key, label, read)` | Markdown, drawn as formatted text. |
-| `rich_entry(key, label, read)` | HTML from a [rich editor](../forms/fields/overview.md), cleaned of anything unsafe. |
-| `code_entry(key, label, read)` | Code in a monospace block. |
-| `repeatable_entry(key, label, entries, read)` | A list, such as a post's comments, with the entries for each item. |
+| `TextEntry` | The value as text, in a [format](#formats-and-looks) if it has one. |
+| `BadgeEntry` | The value as a badge, with a color and a label for each value. |
+| `BoolEntry` | A check for true, a cross for false. |
+| `IconEntry` | The icon that the value names, such as `truck`. |
+| `ImageEntry` | A picture. The value is its address. |
+| `ColorEntry` | A small swatch and the value, a CSS color. |
+| `KeyValueEntry` | A table of the keys and values of a JSON object. |
+| `MarkdownEntry` | Markdown, drawn as formatted text. |
+| `RichEntry` | HTML from a [rich editor](../forms/fields/overview.md), cleaned of anything unsafe. |
+| `CodeEntry` | Code in a monospace block. |
+| `RepeatableEntry` | A list, such as a post's comments, with the entries for each item. |
+
+An entry is made as a [form field](../forms/fields/overview.md) is: `TextEntry::make(Post::title)` shows a column of the
+model, `TextEntry::computed("user.name", read)` a value that no single column holds, and `TextEntry::keyed("body")` is
+for the entries inside a `RepeatableEntry`. `BoolEntry::make` takes a column of `bool` or `Option<bool>`.
+
+The label of an entry is made from its key, so `user.name` is "User name", and `.label(...)` replaces it. A label made from
+the key is shown in the visitor's language when your application gives it one: see [Labels made from
+keys](../configuration/localization.md#labels-made-from-keys).
 <!-- /rust -->
 
 ## Lists inside a record
@@ -48,8 +61,9 @@ The list is a slice of the model, such as a has-many relationship, or a JSON col
 structs, whose keys are their columns, or maps.
 <!-- /go -->
 <!-- rust -->
-The function reads the list as a JSON array of objects, here with `serde_json::to_value`. The entries inside it read
-nothing themselves, so they take `nothing` for their function: the item's value under their key is shown.
+The list is a JSON array of objects. `RepeatableEntry::make` takes a column that holds one, and
+`RepeatableEntry::computed` a function that makes one, such as from a relationship with `serde_json::to_value`. The
+entries inside it are made with `keyed`: the item's value under their key is shown.
 <!-- /rust -->
 
 ## Formats and looks
@@ -103,7 +117,7 @@ A tone is one of `gray`, `primary`, `info`, `success`, `warning`, `danger`, `ind
 `teal` or `cyan`. An entry can be kept from some people. This one is shown only to user 1, the site's owner:
 
 ```go fragment
-larakit.TextEntry("user.email", "Author's email").Copyable().
+larakit.TextEntry("user.email").Label("Author's email").Copyable().
 	AllowSee(func(ctx context.Context) bool {
 		u := auth.User[models.User](ctx)
 		return u != nil && u.ID == 1
@@ -111,7 +125,8 @@ larakit.TextEntry("user.email", "Author's email").Copyable().
 ```
 
 ```rust fragment
-text_entry("user.email", "Author's email", |p: &Post| p.user.email.clone())
+TextEntry::computed("user.email", |p: &Post| p.user.email.clone())
+    .label("Author's email")
     .copyable()
     .allow_see(|request| larakit::user_id(request) == Some("1"))
 ```

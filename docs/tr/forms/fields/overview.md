@@ -32,12 +32,12 @@ func Products() *larakit.Resource[models.Product] {
 			larakit.Text("sku", "SKU"),
 		).
 		Form(fillProduct,
-			larakit.TextInput("name", "Name").Required().MaxLength(100).Autofocus(),
-			larakit.TextInput("sku", "SKU").Required().Mask("aaa-9999").Placeholder("ABC-1234").Copyable(),
-			larakit.TextInput("price", "Price").Integer().Min(0).Suffix("cents").Helper("1999 is 19.99."),
-			larakit.TextInput("stock", "Stock").Integer().Min(0),
-			larakit.Toggle("active", "For sale").OnColor("success").Default(true),
-			larakit.FileUpload("photo", "Photo").Image().SpanFull(),
+			larakit.TextInput("name").Required().MaxLength(100).Autofocus(),
+			larakit.TextInput("sku").Label("SKU").Required().Mask("aaa-9999").Placeholder("ABC-1234").Copyable(),
+			larakit.TextInput("price").Integer().Min(0).Suffix("cents").Helper("1999 is 19.99."),
+			larakit.TextInput("stock").Integer().Min(0),
+			larakit.Toggle("active").Label("For sale").OnColor("success").Default(true),
+			larakit.FileUpload("photo").Image().SpanFull(),
 		).
 		FormColumns(2)
 }
@@ -51,7 +51,7 @@ func fillProduct(in models.ProductInput, p *models.Product) {
 
 ```rust
 // src/admin/products.rs
-use larakit::{Resource, file_upload, text, text_input, toggle};
+use larakit::{FileUpload, Resource, TextInput, Toggle, text};
 use laravel::model::{create, update};
 
 use crate::models::{Product, ProductInput};
@@ -66,29 +66,27 @@ pub fn products() -> Resource<Product> {
         ])
         .form(
             [
-                text_input("name", "Name", |p: &Product| p.name.clone())
+                TextInput::make(Product::name)
                     .required()
                     .max_length(100)
                     .autofocus(),
-                text_input("sku", "SKU", |p: &Product| p.sku.clone())
+                TextInput::make(Product::sku)
+                    .label("SKU")
                     .required()
                     .mask("aaa-9999")
                     .placeholder("ABC-1234")
                     .copyable(),
-                text_input("price", "Price", |p: &Product| p.price)
+                TextInput::make(Product::price)
                     .integer()
                     .min(0)
                     .suffix("cents")
                     .helper("1999 is 19.99."),
-                text_input("stock", "Stock", |p: &Product| p.stock)
-                    .integer()
-                    .min(0),
-                toggle("active", "For sale", |p: &Product| p.active)
+                TextInput::make(Product::stock).integer().min(0),
+                Toggle::make(Product::active)
+                    .label("For sale")
                     .on_color("success")
                     .default_value(true),
-                file_upload("photo", "Photo", |p: &Product| p.photo.clone())
-                    .image()
-                    .span_full(),
+                FileUpload::make(Product::photo).image().span_full(),
             ],
             create_product,
             update_product,
@@ -129,12 +127,27 @@ rakam alır ve onu kopyalayan bir butonu vardır. Fiyat ve stok tam sayı alır;
 bir ürün satışta olarak başlar.
 
 <!-- go -->
-Bir alan, `larakit` paketinin bir fonksiyonuyla, anahtarı ve etiketiyle oluşturulur ve zincirlenen metotlarla
-değiştirilir.
+Bir alan, `larakit` paketinin bir fonksiyonuyla, anahtarıyla oluşturulur ve zincirlenen metotlarla değiştirilir.
+Etiketi anahtardan yapılır: `published_at` "Published at" olur. `.Label(...)`, yukarıdaki SKU'da olduğu gibi, onun
+yerine geçer. Anahtardan yapılan bir etiket, uygulamanız ona `labels.published_at` gibi bir metin verdiğinde
+ziyaretçinin dilinde gösterilir: bkz. [Anahtardan yapılan etiketler](../../configuration/localization.md#anahtardan-yaplan-etiketler).
+`.Label(...)` ile yazılan bir etiket yazıldığı gibi gösterilir.
 <!-- /go -->
 <!-- rust -->
-Bir alan, `larakit`'in bir fonksiyonuyla oluşturulur; anahtarını, etiketini ve değeri modelden okuyan bir closure'ı
-alır. Zincirlenen metotlarla değiştirilir.
+Bir alanın `larakit` içinde bir tipi vardır; modelin bir sütunundan oluşturulur ve zincirlenen metotlarla değiştirilir.
+Anahtarı sütunun adıdır ve derleyici sütunun formun modeline ait olduğunu kontrol eder. Bir alanı üç fonksiyon
+oluşturur:
+
+| Fonksiyon | Ne zaman kullanılır |
+| --- | --- |
+| `TextInput::make(Product::name)` | Alan modelin bir sütununu düzenler. |
+| `TextInput::keyed("name")` | Formun modeli yoktur: bir sayfanın formu, bir aksiyonun formu, bir repeater'ın satırları ya da yeni bir seçeneğin formu. |
+| `TextInput::computed("name", read)` | Değeri tek bir sütun tutmaz. `read`, modeli alan ve değeri veren bir closure'dır. |
+
+Etiket anahtardan yapılır: `published_at` "Published at" olur. `.label(...)`, yukarıdaki SKU'da olduğu gibi, onun
+yerine geçer. Anahtardan yapılan bir etiket, uygulamanız ona `labels.published_at` gibi bir metin verdiğinde
+ziyaretçinin dilinde gösterilir: bkz. [Anahtardan yapılan etiketler](../../configuration/localization.md#anahtardan-yaplan-etiketler).
+`.label(...)` ile yazılan bir etiket yazıldığı gibi gösterilir.
 <!-- /rust -->
 
 ## Alan türleri
@@ -142,61 +155,72 @@ alır. Zincirlenen metotlarla değiştirilir.
 <!-- go -->
 | Fonksiyon | Neyi düzenler |
 | --- | --- |
-| `TextInput(key, label)` | Tek satır metin, sayı, e-posta adresi, parola, renk ve daha fazlası. Bkz. [metin girişi](text-input.md). |
-| `Textarea(key, label)` | Birkaç satırlık metin. |
-| `RichEditor(key, label)` | HTML olarak kaydedilen biçimli metin. Bkz. [zengin metin editörü](textarea-and-editors.md#zengin-metin-editr). |
-| `MarkdownEditor(key, label)` | Markdown metni. |
-| `CodeEditor(key, label)` | Sözdizimi renklendirilmiş kaynak kod. |
-| `Checkbox(key, label)` | Bir checkbox ile doğru ya da yanlış. |
-| `Toggle(key, label)` | Bir anahtar ile doğru ya da yanlış. |
-| `Select(key, label, options...)` | Bir listeden bir ya da birkaç değer. Bkz. [select'ler ve ilişkiler](../selects/overview.md). |
-| `Radio(key, label, options...)` | Hepsi göz önünde olan birkaç seçenekten biri. |
-| `ToggleButtons(key, label, options...)` | Buton gibi görünen birkaç seçenekten biri. |
-| `CheckboxList(key, label, options...)` | Birkaç seçenekten birkaçı. Değer bir listedir. |
-| `TagsInput(key, label)` | Kısa metinlerden oluşan bir liste. |
-| `KeyValue(key, label)` | İkisi de metin olan anahtar-değer çiftleri. |
+| `TextInput(key)` | Tek satır metin, sayı, e-posta adresi, parola, renk ve daha fazlası. Bkz. [metin girişi](text-input.md). |
+| `Textarea(key)` | Birkaç satırlık metin. |
+| `RichEditor(key)` | HTML olarak kaydedilen biçimli metin. Bkz. [zengin metin editörü](textarea-and-editors.md#zengin-metin-editr). |
+| `MarkdownEditor(key)` | Markdown metni. |
+| `CodeEditor(key)` | Sözdizimi renklendirilmiş kaynak kod. |
+| `Checkbox(key)` | Bir checkbox ile doğru ya da yanlış. |
+| `Toggle(key)` | Bir anahtar ile doğru ya da yanlış. |
+| `Select(key)` | Bir listeden bir ya da birkaç değer. Bkz. [select'ler ve ilişkiler](../selects/overview.md). |
+| `Radio(key)` | Hepsi göz önünde olan birkaç seçenekten biri. |
+| `ToggleButtons(key)` | Buton gibi görünen birkaç seçenekten biri. |
+| `CheckboxList(key)` | Birkaç seçenekten birkaçı. Değer bir listedir. |
+| `TagsInput(key)` | Kısa metinlerden oluşan bir liste. |
+| `KeyValue(key)` | İkisi de metin olan anahtar-değer çiftleri. |
 | `Repeater(key, label, fields...)` | Her birinin kendi alanları olan öğelerden bir liste. |
-| `Slider(key, label)` | Bir ray üzerinde bir sayı ya da iki sayılık bir aralık. |
-| `OneTimeCode(key, label)` | Her kutuya bir karakter düşen bir kod. |
-| `DatePicker(key, label)` | Takvimle bir gün. |
-| `DateTimePicker(key, label)` | Bir gün ve saat. |
-| `TimePicker(key, label)` | Günün bir saati. |
-| `FileUpload(key, label)` | Bir dosya ya da resim. Bkz. [dosya yüklemeleri](../file-uploads.md). |
+| `Slider(key)` | Bir ray üzerinde bir sayı ya da iki sayılık bir aralık. |
+| `OneTimeCode(key)` | Her kutuya bir karakter düşen bir kod. |
+| `DatePicker(key)` | Takvimle bir gün. |
+| `DateTimePicker(key)` | Bir gün ve saat. |
+| `TimePicker(key)` | Günün bir saati. |
+| `FileUpload(key)` | Bir dosya ya da resim. Bkz. [dosya yüklemeleri](../file-uploads.md). |
 | `HiddenField(key)` | Kimsenin görmediği bir değer. |
-| `RolesField(label)` | Veritabanındaki rollerle bir kişinin rolleri. Bkz. [izinler](../../users/roles.md#bir-kiinin-formundaki-roller). |
-| `CustomField(kind, key, label)` | Bir plugin bileşeniyle bir değer. |
+| `RolesField()` | Veritabanındaki rollerle bir kişinin rolleri. Bkz. [izinler](../../users/roles.md#bir-kiinin-formundaki-roller). |
+| `CustomField(kind, key)` | Bir plugin bileşeniyle bir değer. |
+
+`Select`, `Radio`, `ToggleButtons` ve `CheckboxList` seçeneklerini [`Choices`](../selects/overview.md#seimler) ile alır.
 
 Seçeneklerini veritabanından alan select'ler, yani `SelectFrom`, `SelectMany` ve `SelectSearch`,
-[select'ler ve ilişkiler](../selects/overview.md) sayfasında.
+[select'ler ve ilişkiler](../selects/overview.md) sayfasında. Bunlar ve
+`Repeater`, diğer argümanlarından önce bir etiket alır. Etiket `""` ise anahtardan yapılır.
 <!-- /go -->
 <!-- rust -->
-| Fonksiyon | Neyi düzenler |
+| Tip | Neyi düzenler |
 | --- | --- |
-| `text_input(key, label, read)` | Tek satır metin, sayı, e-posta adresi, parola, renk ve daha fazlası. Bkz. [metin girişi](text-input.md). |
-| `textarea(key, label, read)` | Birkaç satırlık metin. |
-| `rich_editor(key, label, read)` | HTML olarak kaydedilen biçimli metin. Bkz. [zengin metin editörü](textarea-and-editors.md#zengin-metin-editr). |
-| `markdown_editor(key, label, read)` | Markdown metni. |
-| `code_editor(key, label, read)` | Sözdizimi renklendirilmiş kaynak kod. |
-| `checkbox(key, label, read)` | Bir checkbox ile doğru ya da yanlış. |
-| `toggle(key, label, read)` | Bir anahtar ile doğru ya da yanlış. |
-| `select(key, label, options, read)` | Bir listeden bir ya da birkaç değer. Bkz. [select'ler ve ilişkiler](../selects/overview.md). |
-| `radio(key, label, options, read)` | Hepsi göz önünde olan birkaç seçenekten biri. |
-| `toggle_buttons(key, label, options, read)` | Buton gibi görünen birkaç seçenekten biri. |
-| `checkbox_list(key, label, options, read)` | Birkaç seçenekten birkaçı. Değer bir listedir. |
-| `tags_input(key, label, read)` | Kısa metinlerden oluşan bir liste. |
-| `key_value(key, label, read)` | İkisi de metin olan anahtar-değer çiftleri. |
-| `repeater(key, label, fields, read)` | Her birinin kendi alanları olan öğelerden bir liste. |
-| `slider(key, label, read)` | Bir ray üzerinde bir sayı ya da iki sayılık bir aralık. |
-| `one_time_code(key, label, read)` | Her kutuya bir karakter düşen bir kod. |
-| `date_picker(key, label, read)` | Takvimle bir gün. |
-| `date_time_picker(key, label, read)` | Bir gün ve saat. |
-| `time_picker(key, label, read)` | Günün bir saati. |
-| `file_upload(key, label, read)` | Bir dosya ya da resim. Bkz. [dosya yüklemeleri](../file-uploads.md). |
-| `hidden_field(key, read)` | Kimsenin görmediği bir değer. |
-| `roles_field(label)` | Veritabanındaki rollerle bir kişinin rolleri. Bkz. [izinler](../../users/roles.md#bir-kiinin-formundaki-roller). |
-| `custom_field(kind, key, label, read)` | Bir plugin bileşeniyle bir değer. |
+| `TextInput` | Tek satır metin, sayı, e-posta adresi, parola, renk ve daha fazlası. Bkz. [metin girişi](text-input.md). |
+| `Textarea` | Birkaç satırlık metin. |
+| `RichEditor` | HTML olarak kaydedilen biçimli metin. Bkz. [zengin metin editörü](textarea-and-editors.md#zengin-metin-editr). |
+| `MarkdownEditor` | Markdown metni. |
+| `CodeEditor` | Sözdizimi renklendirilmiş kaynak kod. |
+| `Checkbox` | Bir checkbox ile doğru ya da yanlış. |
+| `Toggle` | Bir anahtar ile doğru ya da yanlış. |
+| `Select` | Bir listeden bir ya da birkaç değer. Bkz. [select'ler ve ilişkiler](../selects/overview.md). |
+| `Radio` | Hepsi göz önünde olan birkaç seçenekten biri. |
+| `ToggleButtons` | Buton gibi görünen birkaç seçenekten biri. |
+| `CheckboxList` | Birkaç seçenekten birkaçı. Değer bir listedir. |
+| `TagsInput` | Kısa metinlerden oluşan bir liste. |
+| `KeyValue` | İkisi de metin olan anahtar-değer çiftleri. |
+| `Repeater` | Her birinin kendi alanları olan öğelerden bir liste. |
+| `Slider` | Bir ray üzerinde bir sayı ya da iki sayılık bir aralık. |
+| `OneTimeCode` | Her kutuya bir karakter düşen bir kod. |
+| `DatePicker` | Takvimle bir gün. |
+| `DateTimePicker` | Bir gün ve saat. |
+| `TimePicker` | Günün bir saati. |
+| `FileUpload` | Bir dosya ya da resim. Bkz. [dosya yüklemeleri](../file-uploads.md). |
+| `HiddenField` | Kimsenin görmediği bir değer. |
+| `RolesField` | Veritabanındaki rollerle bir kişinin rolleri. Bkz. [izinler](../../users/roles.md#bir-kiinin-formundaki-roller). |
+| `CustomField` | Bir plugin bileşeniyle bir değer. |
 
-Seçeneklerini veritabanından alan select'ler, yani `select_from`, `select_many` ve `select_search`,
+`Select`, `Radio`, `ToggleButtons` ve `CheckboxList` seçeneklerini [`choices`](../selects/overview.md#seimler) ile alır.
+`Checkbox` ve `Toggle`, `bool` ya da `Option<bool>` tipinde bir sütun alır; `None` kapalı demektir. Bazı tipler daha
+fazlasını alır:
+
+- `Repeater` alanlarını sütundan sonra alır: `Repeater::make(Invoice::items, [TextInput::keyed("sku")])`.
+- `CustomField` önce plugin'in bileşenini alır: `CustomField::make("stars/stars", Post::rating)`.
+- `RolesField::make()` hiçbir şey almaz. Anahtarı `roles`'tur.
+
+Seçeneklerini veritabanından alan select'ler, yani `SelectFrom`, `SelectMany` ve `SelectSearch`,
 [select'ler ve ilişkiler](../selects/overview.md) sayfasında.
 <!-- /rust -->
 
@@ -282,7 +306,7 @@ mesajla reddeder. Kurallar şunlardır:
 - Yalnızca bir metin girişinin tipi (`email`, `numeric`, `password`, `color` ve diğerleri), maskesi ya da kopyalama
   butonu olabilir.
 - `revealable`, `password` gerektirir. Bir parola kopyalanabilir olamaz ve varsayılan değeri olamaz.
-- `autosize` yalnızca `textarea`'da vardır. `rows` yalnızca `textarea` ve `code_editor`'da vardır.
+- `autosize` yalnızca `Textarea`'da vardır. `rows` yalnızca `Textarea` ve `CodeEditor`'da vardır.
 <!-- /rust -->
 - Span'ler ve sütunlar 1 ile 12 arasındadır.
 - Bir renk 12 tondan biridir.

@@ -22,7 +22,7 @@ Then it shows each step, with a spinner while it runs:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.5.5 · Laravel Go
+┌   LARAKIT   Larakit 0.6.0 · Laravel Go
 │
 ✓  Enable roles and permissions?
 │  Yes
@@ -48,7 +48,7 @@ Then it shows each step, with a spinner while it runs:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.5.5 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.0 · Laravel Rust
 │
 ✓  Enable roles and permissions?
 │  Yes
@@ -81,10 +81,14 @@ What the command does:
 <!-- go -->
 - Adds the Go module `github.com/larakitdev/larakit-go` to `go.mod`.
 - Writes the panel to `admin/admin.go` and adds `admin.Panel()` to the application's packages in `bootstrap/app.go`.
+- Writes `admin/discovered.go`, the list of the resources, pages and widgets in `admin/resources`, `admin/pages` and
+  `admin/widgets`, which the panel names. See [larakit discover](discover.md).
 <!-- /go -->
 <!-- rust -->
 - Adds the `larakit` crate to `Cargo.toml`.
 - Writes the panel to `src/admin.rs` and registers it in `src/app.rs`.
+- Writes `src/admin/discovered.rs` and the `mod.rs` of `src/admin/resources`, `src/admin/pages` and
+  `src/admin/widgets`: the list of what is in them, which the panel names. See [larakit discover](discover.md).
 <!-- /rust -->
 - Adds `@larakit/core` and `@larakit/react` to `package.json`, and Inertia and React when they are missing.
 - Writes the thin pages the panel shows into `resources/js/pages/larakit/`.
@@ -113,6 +117,11 @@ installed:
 <!-- /rust -->
 
 Running the command again does only what is missing, such as the database and the first admin.
+
+When the project is already on a newer Larakit than the command, the command is the old one: it stops before it changes
+anything and says how to get the newer one, such as "Update it with `bun add -g larakit@latest`, then run larakit install
+again." for a `larakit` installed with bun, or "Run `bunx larakit@latest install`." for one run with `bunx`. On a newer
+Laravel than its own, it says the same way that a newer `larakit` may support it.
 
 | Option | What it does |
 |---|---|

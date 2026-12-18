@@ -44,6 +44,8 @@ Paneli açın: menüde pano için "Panel", bir tablonun butonunda "Yeni" yazar; 
 yazılır. Tarayıcıya yalnızca seçilen dilin metinleri gönderilir.
 
 Ekranlarınızın, sütunlarınızın ve aksiyonlarınızın etiketleri gibi kendi yazdıklarınız, yazdığınız gibi gösterilir.
+Larakit'in bir anahtardan yaptığı bir etiket, örneğin `published_at` sütunu için "Published at", uygulamanız ona bir
+metin verdiğinde ziyaretçinin dilinde gösterilir: bkz. [Anahtardan yapılan etiketler](#anahtardan-yaplan-etiketler).
 
 ## Sağdan sola
 
@@ -186,6 +188,68 @@ pub fn panel() -> Panel {
         .translations("en", [("nav.dashboard", "Overview"), ("table.new", "Add")])
 }
 ```
+
+### Anahtardan yapılan etiketler
+
+Kendi etiketi olmayan, [anahtardan yapılan bir sütunun](../tables/columns/overview.md#modelden-yaplan-stunlar)
+etiketi İngilizce yapılır: `published_at` "Published at", `user.name` ise "User name" olur. Panel her ziyaretçi için
+`labels.` ile başlayıp anahtarın yazıldığı gibi devam eden metni arar, örneğin `labels.published_at` ya da
+`labels.user.name`, ve varsa onu gösterir; yoksa İngilizce etiket gösterilir. Etiket tabloda, CSV dışa aktarımının
+başlık satırında ve bir pano listesinin başlıklarında kullanılır.
+Anahtarından yapılan bir [form alanının](../forms/fields/overview.md) ya da [bilgi listesi girdisinin](../infolists/entries.md)
+etiketi de aynı şekilde çalışır; bir repeater'ın içinde, bir eylemin formunda ve bir repeater'ın satırlarının doğrulama
+hatalarında da.
+
+Larakit'in kendi dosyalarında `labels.` metinleri yoktur: bunlar uygulamanızındır; ya
+`lang/vendor/larakit/tr.json` gibi kendi dosyanızda
+
+```json
+{
+  "labels.published_at": "Yayın tarihi",
+  "labels.user.name": "Yazar"
+}
+```
+
+ya da kodda:
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Blog",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Translations: map[string]map[string]string{
+			"tr": {"labels.published_at": "Yayın tarihi", "labels.user.name": "Yazar"},
+		},
+	}
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::Panel;
+
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).translations(
+        "tr",
+        [
+            ("labels.published_at", "Yayın tarihi"),
+            ("labels.user.name", "Yazar"),
+        ],
+    )
+}
+```
+
+Kendi yazdığınız bir etiket, örneğin <!-- go -->`.Label("Published")`<!-- /go --><!-- rust -->`.label("Published")`<!-- /rust -->, her dilde yazdığınız gibi gösterilir ve `labels.` metni kullanılmaz.
 
 ## Kendi diliniz
 

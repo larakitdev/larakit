@@ -1,6 +1,6 @@
 ---
 title: Upgrade guide
-description: Move a project to a new Larakit version with npx larakit@latest upgrade, from a patch such as 0.5.4 to 0.5.5 to the move from 0.4 to 0.5.
+description: Move a project to a new Larakit version with npx larakit@latest upgrade, from a patch such as 0.5.4 to 0.5.5 to the moves from 0.4 to 0.5 and from 0.5 to 0.6.
 ---
 
 # Upgrade guide
@@ -27,6 +27,16 @@ again, with `laravel dev`, and commit what changed.
   it, install changes no version: it says "Already there", builds, and runs the migrations.
 - **Always `@latest`.** Without it, `npx` may run a copy it kept from an earlier run, and the command moves the
   project only as far as its own version. `npx larakit --version` shows which version runs.
+
+If you installed the `larakit` command to type only `larakit upgrade`, update the command first. `@latest` doesn't
+touch it, and it stays on the version you installed until you run the same command again:
+
+```bash
+npm install -g larakit
+```
+
+Then `larakit upgrade` does what `npx larakit@latest upgrade` does. See
+[The larakit command](installation.md#the-larakit-command).
 
 ## Before you start
 
@@ -103,6 +113,95 @@ file and line.
 | `--lang go`, `--lang rust` | The project's language, when a project has both |
 
 [The command line](../cli/upgrade.md) has more on each option.
+
+## From 0.5 to 0.6
+
+Most of 0.6 is new: the panel finds its resources, pages and widgets in their folders, a resource's own pages can be
+your components, columns are named once, and a label made from a key is translated. Code written for 0.5 keeps
+working. The same command moves a project from 0.5 to 0.6.
+
+### What the command changes
+
+- **The list of the panel's folders.** The command writes <!-- go -->`admin/discovered.go`<!-- /go --><!-- rust -->`src/admin/discovered.rs`<!-- /rust -->, the list of what is in
+  the panel's folders, and on a panel that `install` made it uses the list and takes out the lines the list has. For
+  another panel file it prints the lines to add. See [The command line](../cli/discover.md).
+
+### Do this yourself
+
+- **A theme file you published.** A file written by `npx larakit theme publish` before 0.6 draws a page drawn with
+  Inertia SSR in light colors until the scripts run. Write it again, and carry your changes over:
+
+```bash
+npx larakit theme publish
+```
+
+- **A resource that never creates.** A resource that refused creating with <!-- go -->`AllowCreate` returning `false`<!-- /go --><!-- rust -->`allow_create` returning `false`<!-- /rust -->
+  keeps working. Write <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> instead: the Roles screen then lists no
+  `<name>.create`, and the create page and saving a new record answer 404, as an unknown address does, where they
+  answered 403 before. Change a test that expects 403 there to expect 404. See
+  [Creating records](../resources/creating-records.md#edit-only).
+<!-- go -->
+- **The `Column.Label` field.** A column's label is in the field `Column.Text` now, so that `.Label(...)` can set
+  it. Code that reads or sets the field uses `Text`. Columns made with `Text`, `Badge` and the other functions need
+  no change.
+- **The `Field.Label` and `Entry.Label` fields.** The label of a form field and of an infolist entry is in `Text` too,
+  for the same reason.
+- **An empty label before other arguments.** `""` as the label of `Repeater`, `RepeatableEntry`, `SelectFrom`,
+  `SelectMany` and `SelectSearch` means a label made from the key now. Add `.Label("")` to keep none.
+- **Options spread from a slice.** `larakit.Select("tags", "Tags", tags...)` no longer compiles, and neither does the
+  same call of `Radio`, `ToggleButtons` and `CheckboxList`. Give the options with `Choices`, which takes
+  `larakit.Choice` values. Calls with the options written out keep working.
+
+```go fragment
+tags := []string{"go", "rust"}
+var choices []larakit.Choice
+for _, tag := range tags {
+	choices = append(choices, larakit.Choice{Value: tag, Label: tag})
+}
+larakit.Select("tags").Label("Tags").Choices(choices...)
+```
+
+<!-- /go -->
+<!-- rust -->
+- **A computed column with a dot in its key.** The label made from `TextColumn::computed("user.name", ...)` is
+  "User name" now, where it was "User.name". Give `.label(...)` to keep another one.
+<!-- /rust -->
+- **Pages and widgets made before.** `npx larakit make page` and `make widget` write into the panel's folders now,
+  and the panel finds them there. Those made before stay registered by hand and keep working; move them into the
+  folders when you like, and run `npx larakit discover`.
+
+### Deprecated
+
+<!-- go -->
+- `Resource.PageComponent(page, component)` keeps working. Write `Pages(larakit.EditPage[T](component))` and the
+  other pages instead, which also take a loader. See [Pages](../resources/pages.md).
+- The label argument of the form fields and infolist entries, such as `larakit.TextInput("title", "Headline")`, keeps
+  working until 0.7.0. Write `larakit.TextInput("title")`, with `.Label("Headline")` when the label made from the key
+  isn't the one you want. The options after the label of `Select`, `Radio`, `ToggleButtons` and `CheckboxList` go with
+  it: write `.Choices(...)`. See [Fields](../forms/fields/overview.md).
+<!-- /go -->
+<!-- rust -->
+- `Resource::page_component(page, component)` keeps working. Write `.pages([ResourcePage::edit(component)])` and
+  the other pages instead, which also take a loader. See [Pages](../resources/pages.md).
+- The functions that make form fields and infolist entries, such as `text_input("title", "Headline", read)` and
+  `text_entry(...)`, keep working until 0.7.0. Each has a type now, which names the field once. Old and new fields can be
+  in one form. See [Fields](../forms/fields/overview.md) and [Entries](../infolists/entries.md).
+
+```rust fragment
+// Instead of text_input("title", "Headline", |p: &Post| p.title.clone()):
+TextInput::make(Post::title).label("Headline"),
+// Instead of select("status", "Status", &["draft"], |p: &Post| p.status.clone()), whose label was the value:
+Select::make(Post::status).choices([Choice::new("draft", "draft")]),
+// Instead of text_input("reason", "Reason", nothing), in a form without a model:
+TextInput::keyed("reason"),
+// Instead of text_entry("user.name", "User name", |p: &Post| p.user.name.clone()):
+TextEntry::computed("user.name", |p: &Post| p.user.name.clone()),
+```
+
+<!-- /rust -->
+
+The columns of 0.5 keep working too. New code names a column once: <!-- go -->`larakit.TextColumn("title")`<!-- /go --><!-- rust -->`TextColumn::make(Post::title)`<!-- /rust -->.
+See [Columns](../tables/columns/overview.md).
 
 ## From 0.4 to 0.5
 

@@ -411,23 +411,28 @@ impl<M: Model> Resource<M> {
 
     pub(crate) async fn show(&self, request: &Request, key: &str) -> laravel::Result<Value> {
         let m = self.found(request, key).await?;
-        let roles = self.roles_of(&m).await?;
-        let (version, values) = self.state(request, &m, &roles);
+        self.shown(request, &m).await
+    }
+
+    /// A record as its form and view show it.
+    pub(crate) async fn shown(&self, request: &Request, m: &M) -> laravel::Result<Value> {
+        let roles = self.roles_of(m).await?;
+        let (version, values) = self.state(request, m, &roles);
         // The cells show it as the table does, such as on a view page.
-        let cells = cells(&self.columns, &m);
+        let cells = cells(&self.columns, m);
         let mut out = json!({
-            "id": M::META.key.get(&m).to_string(),
+            "id": M::META.key.get(m).to_string(),
             "version": version,
             "values": values,
             "cells": cells,
-            "can": self.can(request, &m),
+            "can": self.can(request, m),
         });
         if !self.infolist_entries.is_empty() {
             let infolist: Map<String, Value> = self
                 .infolist_entries
                 .iter()
                 .filter(|e| e.seen(request))
-                .map(|e| (e.key.into(), e.value(&m)))
+                .map(|e| (e.key.into(), e.value(m)))
                 .collect();
             out["infolist"] = Value::Object(infolist);
         }
@@ -503,6 +508,10 @@ impl<M: Model> Resource<M> {
     }
 
     pub(crate) async fn store(&self, mut request: Request) -> laravel::Result<Response> {
+        if !self.is_creatable() {
+            // A resource that never creates has no create address.
+            return Err(laravel::abort(404));
+        }
         let Some(create) = self.create.as_ref().filter(|_| self.may_create(&request)) else {
             return Err(laravel::abort(403));
         };

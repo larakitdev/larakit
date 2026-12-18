@@ -37,16 +37,16 @@ func Posts() *larakit.Resource[models.Post] {
 			larakit.Text("category.name", "Category"),
 		).
 		Form(fillPost,
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Select("status", "Status").Choices(
+			larakit.TextInput("title").Required(),
+			larakit.Select("status").Choices(
 				larakit.Choice{Value: "draft", Label: "Draft", Description: "Only editors can see it", Icon: "edit"},
 				larakit.Choice{Value: "published", Label: "Published", Description: "Everyone can read it", Icon: "check"},
 			).Default("draft").Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 			larakit.SelectFrom[models.Category]("category_id", "Category", "name", notArchived).
 				Clearable().Placeholder("No category"),
-			larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).
-				Creating(addTag, larakit.TextInput("name", "Name").Required()),
+			larakit.SelectMany[models.Tag]("tags", "", "name", nil).
+				Creating(addTag, larakit.TextInput("name").Required()),
 		).
 		Deletable()
 }
@@ -73,7 +73,7 @@ func fillPost(in models.PostInput, p *models.Post) {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Choice, Resource, nothing, select, select_from, select_many, text, text_input};
+use larakit::{Choice, Resource, Select, SelectFrom, SelectMany, TextInput, text};
 use laravel::model::{create, update};
 
 use crate::models::{Category, Post, PostInput, Tag, TagInput, User};
@@ -88,8 +88,8 @@ pub fn posts() -> Resource<Post> {
         ])
         .form(
             [
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                select("status", "Status", &[], |p: &Post| p.status.clone())
+                TextInput::make(Post::title).required(),
+                Select::make(Post::status)
                     .choices([
                         Choice::new("draft", "Draft")
                             .description("Only editors can see it")
@@ -100,24 +100,22 @@ pub fn posts() -> Resource<Post> {
                     ])
                     .default_value("draft")
                     .required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                    p.user_id
-                })
-                .required(),
-                select_from(
-                    "category_id",
-                    "Category",
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
+                    .required(),
+                SelectFrom::make(
+                    Post::category_id,
                     || Category::query().filter(Category::name.ne("Archive")),
                     Category::name,
-                    |p: &Post| p.category_id,
                 )
+                .label("Category")
                 .clearable()
                 .placeholder("No category"),
-                select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+                SelectMany::computed("tags", Tag::query, Tag::name, |p: &Post| {
                     p.tags.iter().map(|t| t.id).collect()
                 })
                 .creating(
-                    [text_input("name", "Name", nothing).required()],
+                    [TextInput::keyed("name").required()],
                     |input: TagInput| async move {
                         let tag = create!(Tag { name: input.name }).await?;
                         Ok(Choice::new(tag.id, tag.name))
@@ -184,18 +182,27 @@ edin.
 ## Kısa bir liste
 
 <!-- go -->
-`Select` seçeneklerini etiketten sonra metin olarak alır. Her metin hem değer hem etikettir.
+`Choices` bir select'e seçeneklerini verir; her birinin kaydettiği bir değeri ve insanların okuduğu bir etiketi vardır.
+Anahtardan sonraki metinler kullanımdan kalkan biçimdir ve ilk metin etikettir: `Select("status", "draft", "published")`
+"draft" etiketini alır ve yalnızca "published" seçeneğini sunar.
 <!-- /go -->
 <!-- rust -->
-`select` seçeneklerini bir metin listesi olarak alır. Her metin hem değer hem etikettir.
+`choices` bir select'e seçeneklerini verir; her birinin kaydettiği bir değeri ve kullanıcının okuduğu bir etiketi vardır.
 <!-- /rust -->
 
 ```go fragment
-larakit.Select("status", "Status", "draft", "published").Default("draft"),
+larakit.Select("status").Choices(
+	larakit.Choice{Value: "draft", Label: "Draft"},
+	larakit.Choice{Value: "published", Label: "Published"},
+).Default("draft"),
 ```
 
 ```rust fragment
-select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+Select::make(Post::status)
+    .choices([
+        Choice::new("draft", "Draft"),
+        Choice::new("published", "Published"),
+    ])
     .default_value("draft"),
 ```
 
@@ -264,7 +271,7 @@ listesi](../fields/checkboxes-and-radios.md#radio-toggle-butonlar-ve-checkbox-li
 Gruplara ayrılmış bir listeden en fazla iki değer seçilebilen bir select:
 
 ```go fragment
-larakit.Select("labels", "Labels").Choices(
+larakit.Select("labels").Choices(
 	larakit.Choice{Value: "guide", Label: "Guide", Group: "Articles"},
 	larakit.Choice{Value: "story", Label: "Story", Group: "Articles"},
 	larakit.Choice{Value: "fix", Label: "Bug fix", Group: "Releases"},
@@ -272,7 +279,7 @@ larakit.Select("labels", "Labels").Choices(
 ```
 
 ```rust fragment
-select("labels", "Labels", &[], |p: &Post| p.labels.clone())
+Select::make(Post::labels)
     .choices([
         Choice::new("guide", "Guide").group("Articles"),
         Choice::new("story", "Story").group("Articles"),

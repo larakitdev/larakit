@@ -123,6 +123,8 @@ func (s *rolesScreen) lookup(*web.Request, string) (map[string]any, error) { ret
 
 func (s *rolesScreen) badge(context.Context) (int, error) { return 0, nil }
 
+func (s *rolesScreen) menuGroup() string { return s.group }
+
 func (s *rolesScreen) columns(ctx context.Context) []Column {
 	return []Column{
 		Text("name", say(ctx, "roles.key")).Sortable().Searchable(),
@@ -144,9 +146,9 @@ func (s *rolesScreen) fields(ctx context.Context) []Field {
 		})
 	}
 	return []Field{
-		TextInput("name", say(ctx, "roles.key")).Required().DisabledOn(Edit),
-		TextInput("label", say(ctx, "roles.name")).Required(),
-		CheckboxList("permissions", say(ctx, "roles.permissions")).Choices(choices...).Searchable().SelectAll().ConfirmChanges().Columns(2),
+		TextInput("name").Label(say(ctx, "roles.key")).Required().DisabledOn(Edit),
+		TextInput("label").Label(say(ctx, "roles.name")).Required(),
+		CheckboxList("permissions").Label(say(ctx, "roles.permissions")).Choices(choices...).Searchable().SelectAll().ConfirmChanges().Columns(2),
 	}
 }
 

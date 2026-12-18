@@ -43,9 +43,9 @@ func Customers() *larakit.Resource[models.Customer] {
 		Form(func(in models.CustomerInput, c *models.Customer) {
 			c.Name, c.Email, c.Country = in.Name, in.Email, in.Country
 		},
-			larakit.TextInput("name", "Name").Required(),
-			larakit.TextInput("email", "Email").Email().Required(),
-			larakit.TextInput("country", "Country"),
+			larakit.TextInput("name").Required(),
+			larakit.TextInput("email").Email().Required(),
+			larakit.TextInput("country"),
 		).
 		Relations(
 			larakit.HasMany[models.Customer, models.Order]("orders", "Orders", "customer_id", customerOrders()).
@@ -85,9 +85,14 @@ func customerOrders() *larakit.Resource[models.Order] {
 				o.PlacedAt = time.Now()
 			}
 		},
-			larakit.TextInput("number", "Number").Required(),
-			larakit.Select("status", "Status", "new", "paid", "shipped", "cancelled").Required(),
-			larakit.TextInput("total", "Total in cents").Integer(),
+			larakit.TextInput("number").Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "new", Label: "New"},
+				larakit.Choice{Value: "paid", Label: "Paid"},
+				larakit.Choice{Value: "shipped", Label: "Shipped"},
+				larakit.Choice{Value: "cancelled", Label: "Cancelled"},
+			).Required(),
+			larakit.TextInput("total").Label("Total in cents").Integer(),
 		).
 		Deletable()
 }
@@ -95,7 +100,7 @@ func customerOrders() *larakit.Resource[models.Order] {
 
 ```rust
 // src/admin/customers.rs
-use larakit::{Resource, badge, has_many, select, text, text_input};
+use larakit::{Choice, Resource, Select, TextInput, badge, has_many, text};
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
 use serde_json::json;
@@ -117,11 +122,9 @@ pub fn resource() -> Resource<Customer> {
         ])
         .form(
             [
-                text_input("name", "Name", |c: &Customer| c.name.clone()).required(),
-                text_input("email", "Email", |c: &Customer| c.email.clone())
-                    .email()
-                    .required(),
-                text_input("country", "Country", |c: &Customer| c.country.clone()),
+                TextInput::make(Customer::name).required(),
+                TextInput::make(Customer::email).email().required(),
+                TextInput::make(Customer::country),
             ],
             |input: CustomerInput| async move {
                 let customer = create!(Customer {
@@ -179,15 +182,18 @@ fn orders() -> Resource<Order> {
         .default_sort("-placed_at")
         .form(
             [
-                text_input("number", "Number", |o: &Order| o.number.clone()).required(),
-                select(
-                    "status",
-                    "Status",
-                    &["new", "paid", "shipped", "cancelled"],
-                    |o: &Order| o.status.clone(),
-                )
-                .required(),
-                text_input("total", "Total in cents", |o: &Order| o.total).integer(),
+                TextInput::make(Order::number).required(),
+                Select::make(Order::status)
+                    .choices([
+                        Choice::new("new", "New"),
+                        Choice::new("paid", "Paid"),
+                        Choice::new("shipped", "Shipped"),
+                        Choice::new("cancelled", "Cancelled"),
+                    ])
+                    .required(),
+                TextInput::make(Order::total)
+                    .label("Total in cents")
+                    .integer(),
             ],
             |input: OrderInput| async move {
                 let order = create!(Order {

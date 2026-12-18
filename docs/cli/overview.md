@@ -23,7 +23,8 @@ and run the same command again after each release:
 npm install -g larakit
 ```
 
-`larakit --version` shows which version runs.
+`larakit --version` shows which version runs. An installed `larakit` that is older than the project says so, with
+the command that updates it.
 
 ```bash
 npx larakit@latest --version
@@ -35,8 +36,9 @@ npx larakit@latest --version
 | [`larakit upgrade`](upgrade.md) | Moves the project to this Larakit version, and changes the code that must change |
 | [`larakit roles install`](roles.md#roles-install) | Keeps roles and permissions in the database |
 | [`larakit roles remove`](roles.md#roles-remove) | Goes back to permissions in code |
-| [`larakit make resource`, `page`, `widget`](make.md#make) | Writes a starting resource, page or dashboard widget |
+| [`larakit make resource`, `page`, `widget`](make.md#make) | Writes a starting resource, in a folder of its own, or a page or dashboard widget |
 | [`larakit make user`](make.md#make-user) | Adds someone who signs in to the panel |
+| [`larakit discover`](discover.md) | Lists the resources, pages and widgets of the panel's folders for the panel |
 | [`larakit doctor`](tools.md#doctor) | Looks for what stops the panel from working |
 | [`larakit lang list`, `lang publish`](tools.md#lang) | Lists the 64 built-in languages, or copies their texts into the project to change |
 | [`larakit theme list`, `theme publish`](tools.md#theme) | Lists the theme presets and CSS tokens, or writes a stylesheet of tokens to change |
@@ -72,4 +74,4 @@ npx larakit --version
 `help`, `--help`, `-h`, or no command at all, lists the commands, one line each. `help <command>`, or `--help` after
 a command, shows that command's options. A command it doesn't know gets one line back, with the closest command, such
 as `doctor` for `doct` or `make resource` for `make resorce`. `version`, `--version` or `-v` prints
-the version of Larakit that this command installs and upgrades to, such as `0.5.5`.
+the version of Larakit that this command installs and upgrades to, such as `0.6.0`.

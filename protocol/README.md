@@ -28,6 +28,7 @@ The application's Inertia middleware must be in the `web` group. The JSON schema
 | `POST {p}/preview` | JSON `{role}`: sees the panel as that role from now on, kept in the session for every page and JSON endpoint after it. `{role}`; 403 when the visitor may not see the Roles screen or lacks a permission of the role, 404 for an unknown role, and nothing changes. The kit then visits the dashboard |
 | `DELETE {p}/preview` | Ends the preview: 204. The kit then visits the page again, with the visitor's own menu |
 | `POST {p}/tenant` | JSON `{tenant}`: keeps the tenant in the session, for every page and JSON endpoint after it, and ends a role's preview. `{tenant}`, or 403 `{message}` for a tenant the visitor may not see; 404 without tenancy. The switcher then visits the page again |
+| `POST {p}/mode` | JSON `{mode}`: `light` or `dark` keeps the visitor's choice in an encrypted `larakit_mode` cookie for a year, `system` takes it away. 204; 422 for any other mode. It asks for no permission and is allowed during a role's preview. See Theme below |
 
 The rules of the JSON endpoints hold on these too: 403 before anything else for what the visitor may not do, a field
 the form doesn't declare is never written, a record the visitor may not see is 404, and files go through
@@ -67,7 +68,7 @@ carries it. A header the answer already has is kept, so a file's `sandbox` polic
 See `conformance/headers.json`.
 
 `larakit` is the same on every page: the layout (`name`, `logo`, `logoDark`, `icons`, `theme`, `layout`, `parts`),
-who is signed in (`user`, `userMenu`, `profile`, `preview`, `tenancy`), the texts (`locale`, `dir`, `messages`),
+who is signed in (`user`, `userMenu`, `profile`, `preview`, `tenancy`), the visitor's `mode`, the texts (`locale`, `dir`, `messages`),
 `links`, `notifications`, `topbarActions`, `hooks`, `dates`, `plugins`, and `menu`. `protocol` is 2. `menu` lists, in order, the
 dashboard (when the panel has one), the screens the visitor may see, then the pages of the panel and of its plugins:
 `{name, label, icon, group, href}`, with `badge: true` when the screen has a number (`GET {p}/api/badges`) and
@@ -754,7 +755,7 @@ it, and so does choosing a tenant. The rules in code still apply. Nothing is sav
 `GET` and `HEAD` is refused, `403 {message}` on `/api/` and a `danger` flash with 303 back on a page. That covers
 creates, updates, deletes, row, header, bulk, page, record page, topbar and render hook actions, inline cells,
 imports, reordering, uploads, new options, relation managers, page forms, the profile, notifications marked read and
-plugins' own routes. `{p}/preview`, `{p}/tenant` and `{p}/logout` are not refused. Only a visitor who sees the Roles
+plugins' own routes. `{p}/preview`, `{p}/tenant`, `{p}/mode` and `{p}/logout` are not refused. Only a visitor who sees the Roles
 screen and has every permission of the role may start one (403 otherwise, 404 for an unknown role), so a preview
 never gives more than the visitor has. When that stops being true (the role was deleted, or the visitor lost one of
 its permissions), the preview ends by itself on the next request instead of refusing it. `/api/panel` and the
@@ -820,6 +821,15 @@ Order, last wins: preset, `tokens`, `light` or `dark`, then the application's ow
 The parts of the UI have a stable `data-lk` attribute for custom CSS. `nav-item`, `main`, `column`, `cell`, `field` and
 `widget` also have `data-name`, such as `[data-lk="cell"][data-name="title"]`. Both are public API.
 A visitor may pick light or dark unless `mode` is fixed.
+
+The visitor's choice is kept on the server, so a page drawn there (Inertia SSR) is already in it. `POST {p}/mode`
+keeps it in the `larakit_mode` cookie, one for the whole application, since light or dark is the visitor's preference
+rather than a panel's. The server sets the cookie, encrypted like the application's other cookies, so the browser's
+scripts never write it. `/api/panel`, the `larakit` prop and the sign-in pages' `auth` prop then have `mode: "light"`
+or `"dark"`, left out while the visitor follows the system. A theme whose `mode` is `light` or `dark` wins over it.
+The kit puts the mode the page is drawn in on the panel's root element as `data-lk-theme`, and `theme.css` uses it
+(or, without it, `prefers-color-scheme`) until the scripts set `data-lk-mode` on `<html>`. See
+`conformance/signin.json`.
 
 `conformance/cases.json` holds requests that every backend must answer the same way,
 against the data of the test applications: 30 posts titled `Post 01` to `Post 30`;

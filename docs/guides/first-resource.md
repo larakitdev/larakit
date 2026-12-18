@@ -197,12 +197,12 @@ func Posts() *larakit.Resource[models.Post] {
 A column's key names the field to show, and `user.name` follows the `User` relation. Larakit loads the authors of
 a whole page at once, so a page takes the same few queries however many rows it has.
 
-Then add the screen to the panel. In `admin/admin.go`, add a `Screens` line under the `Auth` line:
+Then add the screen to the panel. In `admin/admin.go`, change the `Screens` line: the panel has the resources of
+`admin/resources` already (see [larakit discover](../cli/discover.md)), and `Posts()` goes in front of them:
 
 ```go fragment
 // admin/admin.go, in Panel()
-Auth:    larakit.Auth[models.User](),
-Screens: []larakit.Screen{Posts()},
+Screens: append([]larakit.Screen{Posts()}, discoveredScreens()...),
 ```
 <!-- /go -->
 <!-- rust -->
@@ -306,10 +306,13 @@ func Posts() *larakit.Resource[models.Post] {
 		Form(func(in models.PostInput, p *models.Post) {
 			p.Title, p.Body, p.Status, p.UserID = in.Title, in.Body, in.Status, in.UserID
 		},
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Textarea("body", "Body").Rows(8).Required(),
+			larakit.TextInput("title").Required(),
+			larakit.Textarea("body").Rows(8).Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
-			larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Default("draft").Required(),
 		)
 }
 ```
@@ -351,7 +354,7 @@ Then add the form to the resource. This is the whole of `src/admin/posts.rs` now
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Resource, badge, items, select, select_from, text, text_input, textarea};
+use larakit::{Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, text};
 use laravel::model::{create, update};
 
 use crate::models::{Post, PostInput, User};
@@ -368,11 +371,16 @@ pub fn resource() -> Resource<Post> {
         ])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Textarea::make(Post::body).rows(8).required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft")
                     .required(),
             ],
@@ -403,7 +411,7 @@ pub fn resource() -> Resource<Post> {
 <!-- /rust -->
 
 **You should see** a "New" button above the table. It opens the form "Create post" at `/admin/posts/create`, with
-Title, Body, Author and Status, which starts at `draft`. "Author" is a select that searches the users by name as you
+Title, Body, Author and Status, which starts at Draft. "Author" is a select that searches the users by name as you
 type. Write a post, choose yourself as the author and press "Create". The dialog closes and the post is in the table.
 Each row has an "Edit" button, which opens the same form at an address such as `/admin/posts/1/edit`.
 
@@ -570,10 +578,13 @@ func Posts() *larakit.Resource[models.Post] {
 		Form(func(in models.PostInput, p *models.Post) {
 			p.Title, p.Body, p.Status, p.UserID = in.Title, in.Body, in.Status, in.UserID
 		},
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Textarea("body", "Body").Rows(8).Required(),
+			larakit.TextInput("title").Required(),
+			larakit.Textarea("body").Rows(8).Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
-			larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Default("draft").Required(),
 		).
 		Actions(
 			action.New("publish", "Publish", func(ctx context.Context, p *models.Post) (string, error) {
@@ -596,7 +607,7 @@ This is the whole of `src/admin/posts.rs`, ready to copy. When a step above does
 // src/admin/posts.rs
 use larakit::action::Action;
 use larakit::{
-    Choice, Resource, badge, items, select, select_filter, select_from, text, text_input, textarea,
+    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, select_filter, text,
 };
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
@@ -631,11 +642,16 @@ pub fn resource() -> Resource<Post> {
         )])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Textarea::make(Post::body).rows(8).required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft")
                     .required(),
             ],
@@ -679,23 +695,42 @@ The files of this guide are `database/migrations/…_create_posts_table.rs`, `sr
 
 ## Next time, the quick way
 
-For your next model, the command line writes a starting resource:
+For your next model, write the model and its migration as in steps 1 and 2, then let the command line write the
+resource from the model's fields:
 
 ```bash
 npx larakit make resource Category
 ```
 
+It reads the model `Category` from its source, and writes a table with a column for each of its fields, and a form
+with a field for each field that people fill in: text, yes or no, numbers, dates, and a select of the related row for
+a belongs-to.
+
 <!-- go -->
-It writes `admin/category.go` with a function `Category()`: a screen named `category` with an ID and a Name column.
-It also adds `Category()` to `Screens` in `admin/admin.go`. Change the columns to ones the model has before you
-reload: the panel stops the application when a column's key isn't on the model.
+It writes the resource in a folder of its own, the package `category`: `admin/resources/category/resource.go` has a
+function `Resource()`, a screen named `category`, `table.go` its columns and `form.go` its fields. The form sends
+`models.CategoryInput` when there is one, as `PostInput` above, or an `Input` that `form.go` writes, with a `Rules`
+method for the required fields. A field of the input that goes to the model's field of the same name needs no `fill`.
+`admin/admin.go` doesn't change: the command lists `category.Resource()` in `admin/discovered.go`, whose
+`discoveredScreens()` the panel has in `Screens`.
 <!-- /go -->
 <!-- rust -->
-It writes `src/admin/category.rs` with a function `resource()`, a screen named `category` with an ID column, and adds
-two lines to `src/admin.rs`: `mod category;` at the top and `.screen(category::resource())` on the panel.
+It writes the resource in a folder of its own, the module `resources::category`: `src/admin/resources/category/mod.rs`
+has a function `resource()`, a screen named `category`, `table.rs` its columns and `form.rs` its fields, with the
+functions that create and update a category. The form sends `CategoryInput` of `crate::models` when there is one, as
+`PostInput` above, or an `Input` that `form.rs` writes. `src/admin.rs` doesn't change: the command lists it in
+`src/admin/resources/mod.rs` with `pub mod category;`, and in `src/admin/discovered.rs` with
+`.screen(resources::category::resource())`, which the panel's `.discovered()` adds.
 <!-- /rust -->
 
-The model and its migration are still yours to write, as in steps 1 and 2. See [make](../cli/make.md).
+The files are a start: drop the columns and fields you don't want, and add the rules your data needs. For the post of
+this guide, `npx larakit make resource Post` writes the fields of step 4, with a text input for the status and "User"
+for the author, and sends `PostInput`.
+
+This guide kept the posts in one file, registered by hand, which works just as well. The folder gives the table, the
+form and the resource's own pages files of their own as the resource grows, and the panel finds it with no line of its
+own. A resource you write into the folder by hand, or an AI agent does, joins the list with `npx larakit discover`.
+See [make](../cli/make.md).
 
 ## Next
 

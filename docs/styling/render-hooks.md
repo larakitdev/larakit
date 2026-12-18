@@ -133,7 +133,7 @@ func Panel() *larakit.Panel {
 		}).Icon("refresh").Soft().Confirm("Sync the shop now?"),
 		larakit.HeaderAsk("announce", "Announce", func(ctx context.Context, in Announcement) (string, error) {
 			return "Sent: " + in.Text, nil
-		}, larakit.Textarea("text", "Message").Required()).Icon("message").SlideOver(),
+		}, larakit.Textarea("text").Label("Message").Required()).Icon("message").SlideOver(),
 	)
 }
 ```
@@ -141,7 +141,7 @@ func Panel() *larakit.Panel {
 ```rust
 // src/admin.rs
 use larakit::action::Action;
-use larakit::{Panel, nothing, textarea};
+use larakit::{Panel, Textarea};
 
 /// What the announce form sends.
 #[laravel::input]
@@ -159,7 +159,7 @@ pub fn panel() -> Panel {
     let announce = Action::ask(
         "announce",
         "Announce",
-        [textarea("text", "Message", nothing).required()],
+        [Textarea::keyed("text").label("Message").required()],
         |_: (), input: Announcement| async move { Ok(format!("Sent: {}", input.text)) },
     )
     .icon("message")

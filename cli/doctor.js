@@ -1,9 +1,10 @@
 // `larakit doctor`: what only the CLI can see (the npm packages next to the Go module or Rust crate, and the
-// frontend files install writes), then the app's own larakit:doctor, which checks the panel, the components the
+// frontend files install writes, and the list of what is in the panel's folders), then the app's own larakit:doctor, which checks the panel, the components the
 // screens name, the plugins' ui copies and the database.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runApp } from './app.js';
+import { discoveryFindings } from './discover.js';
 import { PAGES } from './frontend.js';
 import { detect } from './install.js';
 import { run, runJSON } from './setup.js';
@@ -77,6 +78,11 @@ export async function doctorProject(dir, values) {
   } catch (error) {
     view.fail(error.message.split('\n')[0]);
     worst = 2;
+  }
+  // The list of the panel's folders: it reads only files, so it is said even when the packages can't be read.
+  for (const [level, text] of discoveryFindings(dir, lang)) {
+    worst = Math.max(worst, level);
+    [view.done, view.warn, view.fail][level](text);
   }
   view.section(`App health (${emerald('larakit:doctor')})`);
   const code = await runApp(dir, 'larakit:doctor', values);

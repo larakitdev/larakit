@@ -23,7 +23,8 @@ için komutu bir kez kurun ve her sürümden sonra aynı komutu yeniden çalış
 npm install -g larakit
 ```
 
-Hangi sürümün çalıştığını `larakit --version` gösterir.
+Hangi sürümün çalıştığını `larakit --version` gösterir. Projeden eski, kurulmuş bir `larakit` bunu, onu güncelleyen
+komutla birlikte söyler.
 
 ```bash
 npx larakit@latest --version
@@ -35,8 +36,9 @@ npx larakit@latest --version
 | [`larakit upgrade`](upgrade.md) | Projeyi bu Larakit sürümüne taşır ve değişmesi gereken kodu değiştirir |
 | [`larakit roles install`](roles.md#roles-install) | Rolleri ve izinleri veritabanında tutar |
 | [`larakit roles remove`](roles.md#roles-remove) | Koddaki izinlere geri döner |
-| [`larakit make resource`, `page`, `widget`](make.md#make) | Başlangıç için bir kaynak, sayfa ya da pano widget'ı yazar |
+| [`larakit make resource`, `page`, `widget`](make.md#make) | Başlangıç için kendi klasöründe bir kaynak, ya da bir sayfa veya pano widget'ı yazar |
 | [`larakit make user`](make.md#make-user) | Panele giriş yapacak birini ekler |
+| [`larakit discover`](discover.md) | Panelin klasörlerindeki kaynakları, sayfaları ve widget'ları panel için listeler |
 | [`larakit doctor`](tools.md#doctor) | Panelin çalışmasını engelleyen şeyleri arar |
 | [`larakit lang list`, `lang publish`](tools.md#lang) | 64 yerleşik dili listeler ya da değiştirmek için metinlerini projeye kopyalar |
 | [`larakit theme list`, `theme publish`](tools.md#theme) | Tema preset'lerini ve CSS token'larını listeler ya da değiştirmek için token'lardan oluşan bir stylesheet yazar |
@@ -72,4 +74,4 @@ npx larakit --version
 `help`, `--help`, `-h` ya da hiç komut vermemek komutları her biri bir satırda listeler. `help <komut>` ya da bir
 komuttan sonra `--help` o komutun seçeneklerini gösterir. Bilmediği bir komuta tek satırla, en yakın komutu söyleyerek
 cevap verir; örneğin `doct` için `doctor`, `make resorce` için `make resource`. `version`, `--version` ya da `-v`
-bu komutun kurduğu ve yükselttiği Larakit sürümünü, örneğin `0.5.5`, yazdırır.
+bu komutun kurduğu ve yükselttiği Larakit sürümünü, örneğin `0.6.0`, yazdırır.

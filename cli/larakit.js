@@ -4,10 +4,11 @@ import { parseArgs } from 'node:util';
 import { create } from './create.js';
 import { test } from './check.js';
 import { installProject, migrateRoles } from './setup.js';
-import { VERSION, apply, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
+import { VERSION, apply, detect, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
+import { discoverProject } from './discover.js';
 import { doctorProject } from './doctor.js';
 import { listLocales, publishLocales } from './lang.js';
-import { make } from './make.js';
+import { makeAsking } from './make-ask.js';
 import { runApp } from './app.js';
 import { listHooks } from './hooks.js';
 import { addPlugin, updatePlugins } from './plugin.js';
@@ -32,7 +33,7 @@ try {
     'admin-email': { type: 'string' }, 'admin-name': { type: 'string' }, 'admin-password': { type: 'string' },
     'dry-run': { type: 'boolean' }, version: { type: 'string' },
     name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' },
-    dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' }, stats: { type: 'boolean' }, resource: { type: 'string' }, type: { type: 'string' },
+    dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' }, stats: { type: 'boolean' }, resource: { type: 'string' }, type: { type: 'string' }, model: { type: 'string' },
     from: { type: 'string' }, 'no-build': { type: 'boolean' },
     migrate: { type: 'boolean' }, 'no-migrate': { type: 'boolean' }, 'scaffold-only': { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' } } });
@@ -40,8 +41,9 @@ try {
   const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'local', 'yes', 'migrate', 'no-migrate', 'scaffold-only', 'dry-run', 'admin-email', 'admin-name', 'admin-password']
     : group === 'upgrade' ? ['lang', 'local', 'yes', 'dry-run', 'from', 'no-build']
     : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes', 'migrate', 'no-migrate'] : ['lang', 'yes'])
-    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : command === 'page' ? ['resource', 'type'] : [])])
+    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : command === 'page' ? ['resource', 'type'] : command === 'resource' ? ['model'] : [])])
     : group === 'doctor' ? ['lang']
+    : group === 'discover' ? ['lang', 'dry-run']
     : group === 'lang' ? (command === 'publish' ? ['dir', 'all', 'force'] : [])
     : group === 'theme' ? (command === 'publish' ? ['out', 'force'] : [])
     : group === 'ui' ? (command === 'publish' ? ['dir', 'all', 'lang', 'force'] : [])
@@ -83,36 +85,11 @@ try {
   } else if (group === 'roles' && command === 'remove' && !target) process.exitCode = await apply(dir, planRolesRemove(dir, values), values);
   else if (group === 'make' && command === 'user' && !target) process.exitCode = await runApp(dir, 'larakit:user', values);
   else if (group === 'doctor' && !command) process.exitCode = await doctorProject(dir, values);
+  else if (group === 'discover' && !command) process.exitCode = discoverProject(dir, detect(dir, values.lang), { dryRun: Boolean(values['dry-run']) });
   else if (group === 'make' && !rest.length) {
-    let kind = command;
-    let name = target;
-    let makeOpts = { ...values, dryRun: values['dry-run'] };
-    if (interactive() && (!kind || (!name && kind !== 'user'))) {
-      const view = createView();
-      view.intro('Make', 'Generate Larakit panel code');
-      if (!kind) {
-        kind = await select(view, {
-          question: 'What would you like to generate?',
-          options: [
-            { value: 'resource', label: 'resource', hint: 'CRUD resource + React table & form pages' },
-            { value: 'page', label: 'page', hint: 'Standalone or resource custom page' },
-            { value: 'widget', label: 'widget', hint: 'Dashboard widget or stats overview' },
-            { value: 'user', label: 'user', hint: 'Create a panel user interactively' },
-          ],
-        });
-      }
-      if (kind === 'user') {
-        process.exitCode = await runApp(dir, 'larakit:user', values);
-        kind = null;
-      } else if (!name) {
-        name = await ask(view, {
-          question: `Name for the ${kind}`,
-          placeholder: kind === 'resource' ? 'Order' : kind === 'widget' ? 'SalesChart' : 'Settings',
-          check: (v) => (/^[A-Za-z][A-Za-z0-9 _-]*$/.test(v.trim()) ? null : 'Start with a letter (letters, digits, spaces, _ or -).'),
-        });
-      }
-    }
-    if (kind) renderCreated('Make', `${kind} ${name ?? ''}`.trim(), make(dir, kind, name, makeOpts));
+    const made = await makeAsking(dir, command, target, values);
+    if (made.kind === 'user') process.exitCode = await runApp(dir, 'larakit:user', values);
+    else if (!made.unchanged) renderCreated('Make', `${made.kind} ${made.name ?? ''}`.trim(), made.text, { intro: !made.asked });
   } else if (group === 'lang' && command === 'list' && !target) listLocales();
   else if (group === 'lang' && command === 'publish') {
     let requested = positionals.slice(2);
@@ -225,12 +202,12 @@ try {
   }
 }
 
-function renderCreated(title, subtitle, output) {
+function renderCreated(title, subtitle, output, { intro = true } = {}) {
   const lines = String(output).split('\n');
   const first = lines[0] ?? '';
   const body = lines.slice(1).map((l) => l.replace(/^  /, '')).filter((l, i, arr) => !(i === 0 && l === '') && !(i === arr.length - 1 && l === ''));
   const view = createView();
-  view.intro(title, subtitle);
+  if (intro) view.intro(title, subtitle);
   view.done(first);
   if (body.length) view.box('Next', body, { tone: 'success' });
 }

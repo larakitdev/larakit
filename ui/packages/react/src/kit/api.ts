@@ -176,7 +176,7 @@ export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens:
 export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page'; groups?: 'fixed' | 'collapsible'; loadingDelay?: number };
 export type TenantInfo = { id: string; name: string; slug?: string; avatar?: string; color?: string };
 export type TenancyMeta = { enabled: boolean; tenants: TenantInfo[]; active?: string };
-export type Panel = { profile?: boolean; logo?: string; logoDark?: string; icons?: Record<string, string>; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; topbarActions?: Action[]; hooks?: Partial<Record<HookName, HookItem[]>>; notifications?: { poll: number } | null; tenancy?: TenancyMeta; preview?: { role: string; label: string }; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: MenuPage[]; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[]; hooks?: HookName[] }[]; resources: Resource[] };
+export type Panel = { profile?: boolean; logo?: string; logoDark?: string; icons?: Record<string, string>; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; topbarActions?: Action[]; hooks?: Partial<Record<HookName, HookItem[]>>; notifications?: { poll: number } | null; tenancy?: TenancyMeta; preview?: { role: string; label: string }; mode?: 'light' | 'dark'; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: MenuPage[]; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[]; hooks?: HookName[] }[]; resources: Resource[] };
 export type PanelMeta = Panel;
 export type PanelInfo = Panel;
 /** A page in the menu: a plugin's, with a type, or the panel's own, with a name, widgets and actions. */
@@ -240,6 +240,19 @@ export async function setPreviewRole(role: string) {
     throw new ApiError(statusOf(res), failure(statusOf(res), data), data.errors, data);
   }
   location.assign(role ? panelPath : location.href);
+}
+
+/**
+ * Keeps the visitor's choice of light, dark or their system's. The server keeps it in a cookie, so it draws the next
+ * page in that mode before the scripts run. A choice it could not keep holds for this page only.
+ */
+export async function setMode(mode: 'light' | 'dark' | 'system') {
+  const token = xsrfToken();
+  await fetch(panelPath + '/mode', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(token ? { 'X-XSRF-TOKEN': token } : {}) },
+    body: JSON.stringify({ mode }),
+  }).catch(() => undefined);
 }
 
 /**

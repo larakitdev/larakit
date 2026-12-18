@@ -9,21 +9,25 @@ A field can show, hide, become required or become disabled while another field o
 conditions run in the browser as people type.
 
 ```go fragment
-larakit.Select("status", "Status", "draft", "published"),
-larakit.DateTimePicker("published_at", "Published at").
+larakit.Select("status").Choices(
+	larakit.Choice{Value: "draft", Label: "Draft"},
+	larakit.Choice{Value: "published", Label: "Published"},
+),
+larakit.DateTimePicker("published_at").
 	VisibleWhen("status", "published").
 	RequiredWhen("status", "published"),
-larakit.Textarea("body", "Body").DisabledWhen("status", "published"),
+larakit.Textarea("body").DisabledWhen("status", "published"),
 ```
 
 ```rust fragment
-select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone()),
-date_time_picker("published_at", "Published at", |p: &Post| {
-    p.published_at.as_ref().map(|t| t.to_string())
-})
-.visible_when("status", "published")
-.required_when("status", "published"),
-textarea("body", "Body", |p: &Post| p.body.clone()).disabled_when("status", "published"),
+Select::make(Post::status).choices([
+    Choice::new("draft", "Draft"),
+    Choice::new("published", "Published"),
+]),
+DateTimePicker::make(Post::published_at)
+    .visible_when("status", "published")
+    .required_when("status", "published"),
+Textarea::make(Post::body).disabled_when("status", "published"),
 ```
 
 <!-- go -->
@@ -88,7 +92,7 @@ larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).DisabledOn(lar
 ```
 
 ```rust fragment
-select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id).disabled_on(EDIT),
+SelectFrom::make(Post::user_id, User::query, User::name).label("Author").disabled_on(EDIT),
 ```
 
 ## Fields for some people
@@ -99,7 +103,7 @@ can't read or change its value. A visitor that `AllowChange` refuses sees the fi
 value.
 
 ```go fragment
-larakit.Toggle("featured", "Featured").AllowChange(isEditor),
+larakit.Toggle("featured").AllowChange(isEditor),
 ```
 
 Here `isEditor` is a function of yours: `func(ctx context.Context) bool`.
@@ -110,7 +114,7 @@ can't read or change its value. A visitor that `allow_change` refuses sees the f
 value.
 
 ```rust fragment
-toggle("featured", "Featured", |p: &Post| p.featured).allow_change(is_editor),
+Toggle::make(Post::featured).allow_change(is_editor),
 ```
 
 Here `is_editor` is a function of yours: `fn(&Request) -> bool`.

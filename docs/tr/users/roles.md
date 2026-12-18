@@ -183,11 +183,11 @@ Ekran kendi kurallarını sunucuda korur; böylece kimse sahip olduğundan fazla
 Bir kullanıcılar ekranı tek bir alanla rol de verebilir. Bunu formun alanlarına ekleyin:
 
 ```go fragment
-larakit.RolesField("Roles"),
+larakit.RolesField(),
 ```
 
 ```rust fragment
-larakit::roles_field("Roles"),
+larakit::RolesField::make(),
 ```
 
 Alan rolleri checkbox olarak listeler ve onları kaydın id'si için tutar; bu id, roller ayarının verdiği id olmalıdır.

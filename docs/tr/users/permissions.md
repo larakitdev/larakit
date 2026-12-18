@@ -75,11 +75,14 @@ func Posts() *larakit.Resource[models.Post] {
 		Icon("file").
 		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status")).
 		Form(fillPost,
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Select("status", "Status", "draft", "published").Default("draft").Required().
+			larakit.TextInput("title").Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Default("draft").Required().
 				AllowChange(isOwner),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
-			larakit.Toggle("featured", "Featured").AllowSee(isOwner),
+			larakit.Toggle("featured").AllowSee(isOwner),
 		).
 		AllowViewRecord(func(ctx context.Context, p *models.Post) bool {
 			return p.Status == "published" || wrote(ctx, p)
@@ -105,7 +108,7 @@ func publish(ctx context.Context, p *models.Post) (string, error) {
 ```rust
 // src/admin.rs
 use larakit::action::Action;
-use larakit::{Panel, Resource, items, select, select_from, text, text_input, toggle};
+use larakit::{Choice, Panel, Resource, Select, SelectFrom, TextInput, Toggle, items, text};
 use laravel::http::Request;
 use laravel::model::{create, update};
 
@@ -138,18 +141,19 @@ pub fn posts() -> Resource<Post> {
         ])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| {
-                    p.status.clone()
-                })
-                .default_value("draft")
-                .required()
-                .allow_change(is_owner),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                    p.user_id
-                })
-                .required(),
-                toggle("featured", "Featured", |p: &Post| p.featured).allow_see(is_owner),
+                TextInput::make(Post::title).required(),
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
+                    .default_value("draft")
+                    .required()
+                    .allow_change(is_owner),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
+                    .required(),
+                Toggle::make(Post::featured).allow_see(is_owner),
             ],
             create_post,
             update_post,
@@ -268,7 +272,7 @@ verilmiş sayılır.
 | Ad | Açtığı |
 |---|---|
 | `{screen}.view` | Menüdeki ekranı ve ekranın her adresini |
-| `{screen}.create`, `{screen}.update` | Formu ve bir select'e seçenek eklemeyi. Yalnızca formu olan ekranlarda bulunur |
+| `{screen}.create`, `{screen}.update` | Formu ve bir select'e seçenek eklemeyi. Yalnızca formu olan ekranlarda bulunur; oluşturulamayan bir ekranda `{screen}.create` olmaz |
 | `{screen}.action.{name}` | Tek bir aksiyonu ve aynı adlı toplu aksiyonu. Kayıtları silinebilen bir ekranda `{screen}.action.delete` bulunur |
 | `{screen}.bulk.{name}` | Aynı adlı bir aksiyonu olmayan toplu aksiyonu |
 | `widget.{name}` | Bir pano widget'ını |
@@ -282,7 +286,8 @@ verilmiş sayılır.
 Liste, bir ekranın kodundaki kurallardan değil, ekranda ne olduğundan çıkar. Formu olan bir ekranda kural
 (<!-- go -->`AllowCreate`<!-- /go --><!-- rust -->`allow_create`<!-- /rust -->) herkese hayır dese de `{screen}.create`
 bulunur: kural her istekte çalıştığı için Larakit bunu önceden bilemez. Böyle bir izni vermek hiçbir şey açmaz, çünkü
-koddaki kuralın da onaylaması gerekir. [Roller ekranında](roles.md) yine de görünür.
+koddaki kuralın da onaylaması gerekir. [Roller ekranında](roles.md) yine de görünür. Hiç oluşturmayan bir ekran bunu <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> ile söyler: `{screen}.create` izni
+olmaz ve oluşturma adresleri 404 ile cevap verir (bkz. [yalnızca düzenleme](../resources/creating-records.md#yalnzca-dzenleme)).
 
 Fonksiyonu panele verin. Burada 1 numaralı kullanıcı her şeyi yapabilir, diğer herkes her şeye bakabilir ve yazıları
 değiştirebilir:

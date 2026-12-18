@@ -12,6 +12,7 @@ can see each change with `git diff` and undo it there.
 | File | What changes |
 |---|---|
 | `admin/admin.go` | New: the panel. See [The panel](#the-panel) |
+| `admin/discovered.go` | New: the list of the resources, pages and widgets in the panel's folders, empty for now. See [larakit discover](../cli/discover.md) |
 | `bootstrap/app.go` | `admin.Panel()` in `Packages`, and the import of `app/admin` |
 | `go.mod`, `go.sum` | The module `github.com/larakitdev/larakit-go` |
 | `package.json`, its lock file | `@larakit/core` and `@larakit/react` |
@@ -24,6 +25,8 @@ can see each change with `git diff` and undo it there.
 | File | What changes |
 |---|---|
 | `src/admin.rs` | New: the panel. See [The panel](#the-panel) |
+| `src/admin/discovered.rs` | New: the list of the resources, pages and widgets in the panel's folders, empty for now. See [larakit discover](../cli/discover.md) |
+| `src/admin/resources/mod.rs`, `src/admin/pages/mod.rs`, `src/admin/widgets/mod.rs` | New: the modules of the panel's folders, none yet |
 | `src/lib.rs` | `pub mod admin;` |
 | `src/app.rs` | `providers.add(crate::admin::panel())` in `with_providers` |
 | `Cargo.toml`, `Cargo.lock` | The crate `larakit` |
@@ -45,7 +48,10 @@ The panel is `admin/admin.go`. This is the file the command writes for a new app
 The panel is `src/admin.rs`. This is the file the command writes for a new application:
 <!-- /rust -->
 
-```go
+<!-- go -->
+It starts with the package line and the imports:
+
+```go fragment
 // Package admin is the admin panel. Created by larakit install.
 package admin
 
@@ -58,22 +64,30 @@ import (
 
 	"app/models"
 )
+```
 
-// Panel is the admin panel at /admin. Add your screens to Screens.
+Then the panel:
+
+```go fragment
+// Panel is the admin panel at /admin. The resources, pages and widgets in admin/resources, admin/pages and
+// admin/widgets are in it by themselves: admin/discovered.go lists them, and larakit make writes it again.
 func Panel() *larakit.Panel {
 	return &larakit.Panel{
 		Name: "Admin",
 		Path: "/admin",
 		// Only people who are logged in may enter.
-		Access: func(r *web.Request) bool { return auth.Check(r) },
-		Dashboard: []*larakit.Widget{
+		Access:  func(r *web.Request) bool { return auth.Check(r) },
+		Screens: discoveredScreens(),
+		Pages:   discoveredPages(),
+		// The widgets of admin/widgets come after these.
+		Dashboard: append([]*larakit.Widget{
 			larakit.Stats("welcome", "Welcome to Larakit", func(_ context.Context) ([]larakit.Stat, error) {
 				return []larakit.Stat{{Label: "Version", Value: larakit.Version()}}, nil
 			}),
 			larakit.Stats("documentation", "Documentation", func(_ context.Context) ([]larakit.Stat, error) {
 				return []larakit.Stat{{Label: "Getting started", Value: "Build your first screen", Icon: "book", Note: "Follow the guide to scaffold and register a resource."}}, nil
 			}).Link("Read the docs", "https://larakit.com/docs"),
-		},
+		}, discoveredWidgets()...),
 		// Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
 		Auth: larakit.Auth[models.User](),
 		// larakit:roles
@@ -81,14 +95,28 @@ func Panel() *larakit.Panel {
 	}
 }
 ```
+<!-- /go -->
+<!-- rust -->
+It starts with the modules of the panel's folders and the `use` lines:
 
-```rust
+```rust fragment
 //! The admin panel. Created by larakit install.
+mod discovered;
+mod pages;
+mod resources;
+mod widgets;
+
 use larakit::{Panel, Stat, stats};
 
 use crate::models::User;
+use discovered::Discovered;
+```
 
-/// The admin panel at /admin. Add your screens with `.screen(...)`.
+Then the panel:
+
+```rust fragment
+/// The admin panel at /admin. The resources, pages and widgets in src/admin/resources, src/admin/pages and
+/// src/admin/widgets are in it by themselves: src/admin/discovered.rs lists them, and larakit make writes it again.
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
@@ -103,20 +131,26 @@ pub fn panel() -> Panel {
             })
             .link("Read the docs", "https://larakit.com/docs"),
         ])
+        // What is in src/admin/resources, pages and widgets, after the widgets above.
+        .discovered()
         // Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
         .auth(larakit::auth::<User>())
         // larakit:roles
         // larakit:roles end
 }
 ```
+<!-- /rust -->
 
 What each part does:
 
 <!-- go -->
 - `Access` decides who may enter: here, everyone who is signed in. It is required. A panel without it stops the
   application at start, so a panel is never open by accident.
-- `Dashboard` is the first page: two widgets with the Larakit version and a link to these docs. Replace them with
-  your own; see [Dashboards](../widgets/overview.md).
+- `Screens` and `Pages` are what `admin/discovered.go` lists: the resources of `admin/resources` and the pages of
+  `admin/pages`. `npx larakit make` writes into those folders and writes the list again, so a new resource or page
+  needs no line here. See [larakit discover](../cli/discover.md).
+- `Dashboard` is the first page: two widgets with the Larakit version and a link to these docs, then the widgets of
+  `admin/widgets`. Replace the two with your own; see [Dashboards](../widgets/overview.md).
 - `Auth` gives the panel its own sign-in page at `/admin/login`, with password reset and a profile page. The command
   writes it when the project has the `User` model of a new application, with a name and an email. See
   [Signing in](../configuration/sign-in.md).
@@ -128,6 +162,10 @@ What each part does:
   panel is never open by accident.
 - `.dashboard(...)` is the first page: two widgets with the Larakit version and a link to these docs. Replace them
   with your own; see [Dashboards](../widgets/overview.md).
+- `.discovered()` adds what `src/admin/discovered.rs` lists: the resources of `src/admin/resources`, the pages of
+  `src/admin/pages` and the widgets of `src/admin/widgets`, after the two widgets. `npx larakit make` writes into
+  those folders and writes the list again, so a new resource, page or widget needs no line here. See
+  [larakit discover](../cli/discover.md).
 - `.auth(...)` gives the panel its own sign-in page at `/admin/login`, with password reset and a profile page. The
   command writes it when the project has the `User` model of a new application, with a name and an email. See
   [Signing in](../configuration/sign-in.md).

@@ -16,6 +16,8 @@ satırının görebildikleri:
 
 - `@larakit/core` ya da `@larakit/react` eksik ya da <!-- go -->`larakit-go`<!-- /go --><!-- rust -->`larakit` crate'inin<!-- /rust --> sürümünde değil. Aynı olmaları gerekir: mesaj ikisini birlikte taşıyan `npx larakit@latest upgrade` ile biter.
 - Panelin bir sayfası `resources/js/pages/larakit/` içinde eksik ya da `resources/js/app.tsx` `larakit(...)` çağırmıyor.
+- Panelin klasörlerinin listesi onlarla uyuşmuyor, panel listeyi kullanmıyor ya da listenin içerdiği bir şeyi elle de
+  kaydediyor. Bunlar uyarıdır; çoğunu `npx larakit discover` düzeltir. Bkz. [larakit discover](discover.md#denetimler).
 
 Ardından panelin kendi kontrolleri:
 
@@ -34,6 +36,10 @@ Ardından panelin kendi kontrolleri:
 - Production'da panelin kendi Content-Security-Policy'si yok. Komut, middleware'inizin ya da bir proxy'nin eklediği
   bir politikayı göremez; orada bir tane gönderiyorsanız bu uyarıyı yok sayabilirsiniz. Bkz.
   [Güvenlik](../advanced/security.md#content-security-policy).
+<!-- go -->
+- Bir formun `fill`'i input'un bir alanını modeldeki aynı adlı alana hiç kopyalamıyor. Alan bilerek dışarıda
+  bırakılmış olabileceği için bu bir uyarıdır. Bkz. [Formlar](../forms/overview.md).
+<!-- /go -->
 
 Her kontrol bir satır yazdırır. Bir sorun komutun 1 koduyla çıkmasına neden olur, böylece bir deploy'u durdurabilir;
 bir uyarı ise durdurmaz. Panelin kontrolleri kendi komutudur; bunu kendiniz de çalıştırabilirsiniz:

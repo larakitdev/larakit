@@ -1,6 +1,6 @@
 ---
 title: Yükseltme rehberi
-description: Bir projeyi npx larakit@latest upgrade ile yeni bir Larakit sürümüne taşıyın; 0.5.4'ten 0.5.5'e gibi bir yamadan 0.4'ten 0.5'e geçişe kadar.
+description: Bir projeyi npx larakit@latest upgrade ile yeni bir Larakit sürümüne taşıyın; 0.5.4'ten 0.5.5'e gibi bir yamadan 0.4'ten 0.5'e ve 0.5'ten 0.6'ya geçişlere kadar.
 ---
 
 # Yükseltme rehberi
@@ -27,6 +27,16 @@ Bir sürümden sonrakine, örneğin 0.5.4'ten 0.5.5'e geçmek için yapılacak o
   projede hiçbir sürümü değiştirmez: "Already there" der, build eder ve migration'ları çalıştırır.
 - **Her zaman `@latest`.** Onsuz `npx` daha önceki bir çalıştırmadan sakladığı bir kopyayı çalıştırabilir; komut da
   projeyi yalnızca kendi sürümüne kadar taşır. Hangi sürümün çalıştığını `npx larakit --version` gösterir.
+
+Yalnızca `larakit upgrade` yazmak için `larakit` komutunu kurduysanız önce komutu güncelleyin. `@latest` ona
+dokunmaz; aynı komutu yeniden çalıştırana kadar kurduğunuz sürümde kalır:
+
+```bash
+npm install -g larakit
+```
+
+Ardından `larakit upgrade`, `npx larakit@latest upgrade` ile aynı işi yapar. Bkz.
+[larakit komutu](installation.md#larakit-komutu).
 
 ## Başlamadan önce
 
@@ -103,6 +113,97 @@ maddeyi dosyası ve satırıyla yazar.
 | `--lang go`, `--lang rust` | Projede ikisi de varsa projenin dili |
 
 Her seçeneğin ayrıntısı [Komut satırı](../cli/upgrade.md) sayfasındadır.
+
+## 0.5'ten 0.6'ya
+
+0.6'nın çoğu yeni şeyler: panel kaynaklarını, sayfalarını ve widget'larını klasörlerinde kendisi bulur, bir kaynağın
+kendi sayfaları sizin bileşenleriniz olabilir, sütunlar bir kez adlandırılır ve anahtardan yapılan bir etiket
+çevrilir. 0.5 için yazılmış kod çalışmaya devam eder. Aynı komut bir projeyi 0.5'ten 0.6'ya taşır.
+
+### Komutun değiştirdikleri
+
+- **Panelin klasörlerinin listesi.** Komut, panelin klasörlerinde olanların listesi olan <!-- go -->`admin/discovered.go`<!-- /go --><!-- rust -->`src/admin/discovered.rs`<!-- /rust -->
+  dosyasını yazar; `install`'un oluşturduğu bir panelde listeyi kullanır ve listede olan satırları çıkarır. Başka bir
+  panel dosyası için eklenecek satırları yazdırır. Bkz. [Komut satırı](../cli/discover.md).
+
+### Bunları kendiniz yapın
+
+- **Yayımladığınız bir tema dosyası.** 0.6'dan önce `npx larakit theme publish` ile yazılmış bir dosya, Inertia SSR
+  ile çizilen bir sayfayı script'ler çalışana kadar açık renklerle çizer. Dosyayı yeniden yazın ve değişikliklerinizi
+  aktarın:
+
+```bash
+npx larakit theme publish
+```
+
+- **Hiç kayıt oluşturmayan bir kaynak.** Oluşturmayı <!-- go -->`false` döndüren bir `AllowCreate`<!-- /go --><!-- rust -->`false` döndüren bir `allow_create`<!-- /rust --> ile kapatan bir
+  kaynak çalışmaya devam eder. Bunun yerine <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> yazın: Roles ekranı artık
+  `<ad>.create` göstermez, oluşturma sayfası ve yeni kaydın kaydedilmesi de daha önceki 403 yerine, bilinmeyen bir
+  adres gibi 404 döner. Orada 403 bekleyen bir testi 404 bekleyecek şekilde değiştirin. Bkz.
+  [Kayıt oluşturma](../resources/creating-records.md#yalnzca-dzenleme).
+<!-- go -->
+- **`Column.Label` alanı.** Bir sütunun etiketi artık `Column.Text` alanındadır; böylece `.Label(...)` onu
+  ayarlayabilir. Bu alanı okuyan ya da ayarlayan kod `Text` kullanır. `Text`, `Badge` ve diğer fonksiyonlarla yapılan
+  sütunlarda değişiklik gerekmez.
+- **`Field.Label` ve `Entry.Label` alanları.** Bir form alanının ve bir bilgi listesi girdisinin etiketi de aynı
+  nedenle artık `Text` alanındadır.
+- **Diğer argümanlardan önceki boş etiket.** `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` ve `SelectSearch`
+  için `""` artık anahtardan yapılan bir etiket demektir. Etiketsiz bırakmak için `.Label("")` ekleyin.
+- **Bir slice'tan açılan seçenekler.** `larakit.Select("tags", "Tags", tags...)` artık derlenmez; `Radio`,
+  `ToggleButtons` ve `CheckboxList` için aynı çağrı da derlenmez. Seçenekleri, `larakit.Choice` değerleri alan `Choices`
+  ile verin. Seçeneklerin tek tek yazıldığı çağrılar çalışmaya devam eder.
+
+```go fragment
+tags := []string{"go", "rust"}
+var choices []larakit.Choice
+for _, tag := range tags {
+	choices = append(choices, larakit.Choice{Value: tag, Label: tag})
+}
+larakit.Select("tags").Label("Tags").Choices(choices...)
+```
+
+<!-- /go -->
+<!-- rust -->
+- **Anahtarında nokta olan hesaplanmış bir sütun.** `TextColumn::computed("user.name", ...)` ile anahtardan yapılan
+  etiket artık "User.name" değil "User name". Başka bir etiket için `.label(...)` verin.
+<!-- /rust -->
+- **Daha önce yapılan sayfalar ve widget'lar.** `npx larakit make page` ve `make widget` artık panelin klasörlerine
+  yazar ve panel onları orada bulur. Daha önce yapılanlar elle kayıtlı kalır ve çalışmaya devam eder; dilediğinizde
+  klasörlere taşıyıp `npx larakit discover` çalıştırın.
+
+### Kullanımdan kalkanlar
+
+<!-- go -->
+- `Resource.PageComponent(page, component)` çalışmaya devam eder. Bunun yerine `Pages(larakit.EditPage[T](component))`
+  ve diğer sayfaları yazın; bunlar bir yükleyici de alır. Bkz. [Sayfalar](../resources/pages.md).
+- Form alanlarının ve bilgi listesi girdilerinin etiket argümanı, örneğin `larakit.TextInput("title", "Headline")`,
+  0.7.0'a kadar çalışır. `larakit.TextInput("title")` yazın; anahtardan yapılan etiket istediğiniz değilse
+  `.Label("Headline")` ekleyin. `Select`, `Radio`, `ToggleButtons` ve `CheckboxList` etiketinden sonraki seçenekler de
+  onunla birlikte kalkar: `.Choices(...)` yazın. Bkz. [Alanlar](../forms/fields/overview.md).
+<!-- /go -->
+<!-- rust -->
+- `Resource::page_component(page, component)` çalışmaya devam eder. Bunun yerine
+  `.pages([ResourcePage::edit(component)])` ve diğer sayfaları yazın; bunlar bir yükleyici de alır. Bkz.
+  [Sayfalar](../resources/pages.md).
+- Form alanlarını ve bilgi listesi girdilerini oluşturan fonksiyonlar, örneğin `text_input("title", "Headline", read)`
+  ve `text_entry(...)`, 0.7.0'a kadar çalışır. Artık her birinin, alanı bir kez adlandıran bir tipi vardır. Eski ve yeni
+  alanlar aynı formda bulunabilir. Bkz. [Alanlar](../forms/fields/overview.md) ve [Girdiler](../infolists/entries.md).
+
+```rust fragment
+// text_input("title", "Headline", |p: &Post| p.title.clone()) yerine:
+TextInput::make(Post::title).label("Headline"),
+// Etiketi değerin kendisi olan select("status", "Status", &["draft"], |p: &Post| p.status.clone()) yerine:
+Select::make(Post::status).choices([Choice::new("draft", "draft")]),
+// Modeli olmayan bir formda text_input("reason", "Reason", nothing) yerine:
+TextInput::keyed("reason"),
+// text_entry("user.name", "User name", |p: &Post| p.user.name.clone()) yerine:
+TextEntry::computed("user.name", |p: &Post| p.user.name.clone()),
+```
+
+<!-- /rust -->
+
+0.5'in sütunları da çalışmaya devam eder. Yeni kod bir sütunu bir kez adlandırır: <!-- go -->`larakit.TextColumn("title")`<!-- /go --><!-- rust -->`TextColumn::make(Post::title)`<!-- /rust -->.
+Bkz. [Sütunlar](../tables/columns/overview.md).
 
 ## 0.4'ten 0.5'e
 

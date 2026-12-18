@@ -17,7 +17,7 @@ larakit.HiddenField("source").Default("admin"),
 ```
 
 ```rust fragment
-hidden_field("source", |l: &Lead| l.source.clone()).default_value("admin"),
+HiddenField::make(Lead::source).default_value("admin"),
 ```
 
 ## Custom field
@@ -26,11 +26,11 @@ A custom field edits a value with a component that a plugin brings, such as a ro
 name and the component's name, as `plugin/name`. Settings for the component go in its props.
 
 ```go fragment
-larakit.CustomField("stars/stars", "rating", "Rating").Props(map[string]any{"max": 5}),
+larakit.CustomField("stars/stars", "rating").Props(map[string]any{"max": 5}),
 ```
 
 ```rust fragment
-custom_field("stars/stars", "rating", "Rating", |p: &Post| p.rating)
+CustomField::make("stars/stars", Post::rating)
     .props(serde_json::json!({ "max": 5 })),
 ```
 

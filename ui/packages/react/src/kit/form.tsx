@@ -22,7 +22,8 @@ const FieldContext = createContext<(name: string) => ReactNode>(() => null);
 const FormField = ({ name }: { name: string }) => useContext(FieldContext)(name);
 
 /** Creates a record, or edits one. With `view` it only shows it, and offers to edit when the visitor may. */
-export function Form({ resource, layout, id, close, saved, view, edit, run, show, baseUrl, record }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean, id?: string) => void; saved?: () => void; view?: boolean; edit?: () => void;
+export function Form({ resource, layout, id, close, saved, view, edit, run, show, baseUrl, record, only }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean, id?: string) => void; saved?: () => void; view?: boolean; edit?: () => void;
+  /** Draws only these fields, by key. The others keep their values and are saved as they were. */ only?: string[];
   /** Runs one of the record's actions, from the top of its page. */ run?: (name: string) => void; /** Opens the record's view page. */ show?: () => void; baseUrl?: string;
   /** The record as the page came with it, so the form shows at once, on the server too, without asking again. */
   record?: Loaded }) {
@@ -126,7 +127,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
     close(false);
   };
   const wait = useDelayed(!values && !problem);
-  const shown = values ? fields.filter((f) => f.type !== 'hidden' && (holds(f.visibleWhen, values) || theirs[f.key] !== undefined)) : [];
+  const shown = values ? fields.filter((f) => f.type !== 'hidden' && (!only || only.includes(f.key)) && (holds(f.visibleWhen, values) || theirs[f.key] !== undefined)) : [];
   const within = (list: Place[]): string[] => list.flatMap((p) => ('field' in p ? [p.field] : within(p.items)));
   const tree = values ? filterVisiblePlaces(resource.form?.items ?? resource.fields.map((f) => ({ field: f.key })), shown.map((f) => f.key), values, theirs) : [];
   const drawn = within(tree);

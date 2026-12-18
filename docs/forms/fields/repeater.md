@@ -32,22 +32,17 @@ below each other, or the rows of a small table.
 <!-- /rust -->
 
 ```go fragment
-larakit.Repeater("items", "Items",
-	larakit.TextInput("sku", "SKU").Required(),
-	larakit.TextInput("quantity", "Quantity").Integer().Min(1).Required(),
+larakit.Repeater("items", "",
+	larakit.TextInput("sku").Label("SKU").Required(),
+	larakit.TextInput("quantity").Integer().Min(1).Required(),
 ).Table().Reorderable().AddLabel("Add item").MinItems(1).MaxItems(50),
 ```
 
 ```rust fragment
-repeater(
-    "items",
-    "Items",
-    [
-        text_input("sku", "SKU", nothing).required(),
-        text_input("quantity", "Quantity", nothing).integer().min(1).required(),
-    ],
-    |o: &Invoice| serde_json::to_value(&o.items).unwrap_or_default(),
-)
+Repeater::make(Invoice::items, [
+    TextInput::keyed("sku").label("SKU").required(),
+    TextInput::keyed("quantity").integer().min(1).required(),
+])
 .table()
 .reorderable()
 .add_label("Add item")

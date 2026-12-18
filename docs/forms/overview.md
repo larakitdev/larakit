@@ -38,20 +38,23 @@ func Posts() *larakit.Resource[models.Post] {
 		).
 		Form(fillPost,
 			larakit.Section("Post",
-				larakit.TextInput("title", "Title").Required().MaxLength(120),
-				larakit.TextInput("slug", "Slug").Helper("The end of the post's address."),
-				larakit.Textarea("body", "Body").Rows(10),
+				larakit.TextInput("title").Required().MaxLength(120),
+				larakit.TextInput("slug").Helper("The end of the post's address."),
+				larakit.Textarea("body").Rows(10),
 			),
 			larakit.Section("Publishing",
-				larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
-				larakit.DateTimePicker("published_at", "Published at").VisibleWhen("status", "published"),
+				larakit.Select("status").Choices(
+					larakit.Choice{Value: "draft", Label: "Draft"},
+					larakit.Choice{Value: "published", Label: "Published"},
+				).Default("draft").Required(),
+				larakit.DateTimePicker("published_at").VisibleWhen("status", "published"),
 				larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 				larakit.SelectFrom[models.Category]("category_id", "Category", "name", nil).Clearable(),
-				larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil),
-				larakit.Toggle("featured", "Featured"),
+				larakit.SelectMany[models.Tag]("tags", "", "name", nil),
+				larakit.Toggle("featured"),
 			).Columns(2),
 			larakit.Section("Cover",
-				larakit.FileUpload("cover", "Cover").Image().MaxSize(2048),
+				larakit.FileUpload("cover").Image().MaxSize(2048),
 			).Collapsed(),
 		)
 }
@@ -69,8 +72,8 @@ func fillPost(in models.PostInput, p *models.Post) {
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Resource, badge, date_time_picker, file_upload, items, section, select, select_from,
-    select_many, text, text_input, textarea, toggle,
+    Choice, DateTimePicker, FileUpload, Resource, Select, SelectFrom, SelectMany, TextInput,
+    Textarea, Toggle, badge, items, section, text,
 };
 use laravel::model::{create, update};
 
@@ -90,50 +93,39 @@ pub fn posts() -> Resource<Post> {
                 section(
                     "Post",
                     items![
-                        text_input("title", "Title", |p: &Post| p.title.clone())
-                            .required()
-                            .max_length(120),
-                        text_input("slug", "Slug", |p: &Post| p.slug.clone())
-                            .helper("The end of the post's address."),
-                        textarea("body", "Body", |p: &Post| p.body.clone()).rows(10),
+                        TextInput::make(Post::title).required().max_length(120),
+                        TextInput::make(Post::slug).helper("The end of the post's address."),
+                        Textarea::make(Post::body).rows(10),
                     ],
                 ),
                 section(
                     "Publishing",
                     items![
-                        select("status", "Status", &["draft", "published"], |p: &Post| {
-                            p.status.clone()
-                        })
-                        .default_value("draft")
-                        .required(),
-                        date_time_picker("published_at", "Published at", |p: &Post| {
-                            p.published_at.as_ref().map(|t| t.to_string())
-                        })
-                        .visible_when("status", "published"),
-                        select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                            p.user_id
-                        })
-                        .required(),
-                        select_from(
-                            "category_id",
-                            "Category",
-                            Category::query,
-                            Category::name,
-                            |p: &Post| p.category_id,
-                        )
-                        .clearable(),
-                        select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+                        Select::make(Post::status)
+                            .choices([
+                                Choice::new("draft", "Draft"),
+                                Choice::new("published", "Published")
+                            ])
+                            .default_value("draft")
+                            .required(),
+                        DateTimePicker::make(Post::published_at)
+                            .visible_when("status", "published"),
+                        SelectFrom::make(Post::user_id, User::query, User::name)
+                            .label("Author")
+                            .required(),
+                        SelectFrom::make(Post::category_id, Category::query, Category::name)
+                            .label("Category")
+                            .clearable(),
+                        SelectMany::computed("tags", Tag::query, Tag::name, |p: &Post| {
                             p.tags.iter().map(|t| t.id).collect()
                         }),
-                        toggle("featured", "Featured", |p: &Post| p.featured),
+                        Toggle::make(Post::featured),
                     ],
                 )
                 .columns(2),
                 section(
                     "Cover",
-                    [file_upload("cover", "Cover", |p: &Post| p.cover.clone())
-                        .image()
-                        .max_size(2048)],
+                    [FileUpload::make(Post::cover).image().max_size(2048)],
                 )
                 .collapsed(),
             ],
@@ -187,7 +179,8 @@ async fn update_post(mut post: Post, input: PostInput) -> laravel::Result<Post> 
 <!-- rust -->
 `PostInput` is a `#[laravel::input]` struct of `crate::models`, with `#[validate]` rules. `.form` takes the fields, a
 `create` function and an `update` function. Larakit validates the input, then `create` makes the record from it, or
-`update` changes the record being edited. Each field reads its value from the model with a closure.
+`update` changes the record being edited. Each field is made from a column of the model and
+shows its value.
 <!-- /rust -->
 
 Open `/admin/posts` in the browser. The list has a New button, and each row has an Edit button. New opens an empty
@@ -201,7 +194,8 @@ The exceptions are a [password](fields/text-input.md#passwords), which is never 
 [many-to-many select](selects/relations.md#many-to-many), whose key is a relationship.
 <!-- /go -->
 <!-- rust -->
-The closure reads the value, so a key doesn't have to be a column.
+`make` takes a column, whose name is the key. For a value that isn't a column, such as a
+[many-to-many select](selects/relations.md#many-to-many), `computed` takes a key and a closure that reads it.
 <!-- /rust -->
 
 The panel doesn't start when the input has no field for a field of the form, because what is typed in it would never
@@ -214,6 +208,47 @@ A field of the input takes the key of its `json` tag, or its Go name when it has
 A field of the input takes its own name, or the one that `#[serde(rename)]` gives it.
 <!-- /rust -->
 A field that nobody can change, such as one that is disabled on both forms, needs no field in the input.
+
+<!-- go -->
+When every field of the input goes to the model's field of the same name, `fill` can be `nil`. Larakit then copies
+each field of the input to the model's field whose column is the field's `json` name (`"slug"` goes to `Slug`), or
+without a `json` tag the column that its Go name makes, after validation, on both forms. The two fields have the same
+type, or one is a pointer to the other's: a `nil` pointer copies the zero value.
+<!-- /go -->
+
+```go
+// admin/categories.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Categories is the screen of categories. Their form needs no fill: CategoryInput's Name and Slug go to the
+// category's Name and Slug.
+func Categories() *larakit.Resource[models.Category] {
+	categories := larakit.For[models.Category]("categories", "Categories").Columns(larakit.Text("name", "Name"))
+	return categories.Form[models.CategoryInput](nil,
+		larakit.TextInput("name").Required(),
+		larakit.TextInput("slug").Required(),
+	)
+}
+```
+
+<!-- go -->
+The panel doesn't start when a field of the input has no field of the same name and type in the model, or is for a
+relationship or a password; the error says to write `fill`. Write it, as `fillPost` above does, when more than a copy
+is needed: a [many-to-many select](selects/relations.md#many-to-many) set with `larakit.Related`, a password to hash,
+or a value made from others.
+
+Nothing checks a `fill` when the panel starts, so a field that it leaves out is never saved. `larakit:doctor` calls it
+once with every field of the input set, and warns about each field of the input whose field of the same name in the
+model stays empty: `larakit: posts: fill never copies PostInput.Slug to Post.Slug`. It is a warning, as a field can be
+left out on purpose. A `fill` that panics there is reported too. So `fill` must have no side effects: it only copies,
+and it can't fail.
+<!-- /go -->
 
 Options of a field such as "required", a maximum length or a minimum help in the browser only. They mark the field
 and catch obvious mistakes before the form is sent, but anyone can send a request without the browser. Your rules

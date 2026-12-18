@@ -43,7 +43,9 @@ pub fn panel() -> Panel {
 Open the panel and the menu says "Panel" for the dashboard, a table's button says "Yeni", and dates and
 numbers are written the Turkish way. Only the texts of the chosen language are sent to the browser.
 
-What you wrote yourself, such as the labels of your screens, columns and actions, is shown as you wrote it.
+What you wrote yourself, such as the labels of your screens, columns and actions, is shown as you wrote it. A label
+that Larakit made from a key, such as "Published at" for the column `published_at`, is shown in the visitor's language
+when your application gives it one: see [Labels made from keys](#labels-made-from-keys).
 
 ## Right to left
 
@@ -185,6 +187,67 @@ pub fn panel() -> Panel {
         .translations("en", [("nav.dashboard", "Overview"), ("table.new", "Add")])
 }
 ```
+
+### Labels made from keys
+
+A [column made from a key](../tables/columns/overview.md#columns-made-from-the-model) without a label of its own has
+its label made in English: `published_at` is "Published at" and `user.name` is "User name". For each visitor the
+panel looks for the text `labels.` followed by the key as it is written, such as `labels.published_at` or
+`labels.user.name`, and shows it when there is one; without one, the English label is shown. The label is used in the
+table, in the header row of a CSV export and in the heads of a dashboard list.
+The label of a [form field](../forms/fields/overview.md) or an [infolist entry](../infolists/entries.md) made from its key
+works the same way, also inside a repeater, in the form of an action and in the validation errors of a repeater's rows.
+
+Larakit's own files have no `labels.` texts: they belong to your application, in your own file such as
+`lang/vendor/larakit/tr.json`
+
+```json
+{
+  "labels.published_at": "Yayın tarihi",
+  "labels.user.name": "Yazar"
+}
+```
+
+or in code:
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+)
+
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:   "Blog",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Translations: map[string]map[string]string{
+			"tr": {"labels.published_at": "Yayın tarihi", "labels.user.name": "Yazar"},
+		},
+	}
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::Panel;
+
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).translations(
+        "tr",
+        [
+            ("labels.published_at", "Yayın tarihi"),
+            ("labels.user.name", "Yazar"),
+        ],
+    )
+}
+```
+
+A label you write yourself, with <!-- go -->`.Label("Published")`<!-- /go --><!-- rust -->`.label("Published")`<!-- /rust -->, is shown as you wrote it in every language, and its `labels.` text is not used.
 
 ## A language of your own
 

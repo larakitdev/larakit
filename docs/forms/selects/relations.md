@@ -15,9 +15,9 @@ A select can choose related records, and can let people create a new one.
 The value is the record's key.
 <!-- /go -->
 <!-- rust -->
-`select_from` chooses a record of another model, such as the author of a post. The third argument is the query to
-start from, such as `User::query`, and the fourth is the column people read and search, such as `User::name`. The
-value is the record's key.
+`SelectFrom` chooses a record of another model, such as the author of a post. After the column comes the query to
+start from, such as `User::query`, and then the column people read and search, such as `User::name`. The value
+is the record's key.
 <!-- /rust -->
 
 The select shows 50 records at a time, sorted by the column, and asks the server again as people type. When the form
@@ -41,20 +41,20 @@ The input holds those keys, and `fill` turns them into models with `larakit.Rela
 exactly these tags, in the same transaction as the post itself.
 <!-- /go -->
 <!-- rust -->
-`select_many` chooses records of a many-to-many relationship, such as the tags of a post. Its value is the list of
-the linked records' keys. The read closure gives those keys, so the resource's query must load the relationship, with
-`Post::query().with(Post::tags)`. Your `create` and `update` link the post to exactly the chosen tags with `sync`. Both
-run in a transaction, so the post and its links are saved together.
+`SelectMany` chooses records of a many-to-many relationship, such as the tags of a post. Its value is the list of
+the linked records' keys. A relationship isn't a column, so it has only `computed`, whose closure gives those keys. The
+resource's query must load the relationship, with `Post::query().with(Post::tags)`. Your `create` and `update` link the
+post to exactly the chosen tags with `sync`. Both run in a transaction, so the post and its links are saved together.
 <!-- /rust -->
 
 For a short list, show the records as checkboxes in place of a select:
 
 ```go fragment
-larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).AsCheckboxes(),
+larakit.SelectMany[models.Tag]("tags", "", "name", nil).AsCheckboxes(),
 ```
 
 ```rust fragment
-select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+SelectMany::computed("tags", Tag::query, Tag::name, |p: &Post| {
     p.tags.iter().map(|t| t.id).collect()
 })
 .as_checkboxes(),
@@ -72,7 +72,7 @@ deletes the post. See the [delete action](../../actions/overview.md#delete).
 
 ## Create a new option
 
-A select that asks the server, made with <!-- go -->`SelectFrom`, `SelectMany` or `SelectSearch`<!-- /go --><!-- rust -->`select_from`, `select_many` or `select_search`<!-- /rust -->,
+A select that asks the server, made with <!-- go -->`SelectFrom`, `SelectMany` or `SelectSearch`<!-- /go --><!-- rust -->`SelectFrom`, `SelectMany` or `SelectSearch`<!-- /rust -->,
 can let people add an option that is not there yet, as the tags of the posts screen do. The select offers "New" with
 what they typed. It opens a small form above the form they are filling in, with its first field already filled in.
 When it is saved, the new option is chosen, and nothing else in the form changes.
@@ -83,8 +83,8 @@ its own rules, here `models.TagInput`, and the function gives back the new optio
 <!-- /go -->
 <!-- rust -->
 `creating` takes the fields of the small form and the function that saves the new option. Its input is validated by
-its own rules, here `TagInput`, and the function gives back the new option as a `Choice`. The fields read `nothing`,
-because there is no record yet.
+its own rules, here `TagInput`, and the function gives back the new option as a `Choice`. The fields are made
+with `keyed`, because there is no record yet.
 <!-- /rust -->
 
 By default, everyone who may fill in the form may add an option. <!-- go -->`AllowCreating`<!-- /go --><!-- rust -->`allow_creating`<!-- /rust -->

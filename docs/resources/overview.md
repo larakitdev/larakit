@@ -55,10 +55,13 @@ func Posts() *larakit.Resource[models.Post] {
 			p.Title, p.Slug, p.Body = in.Title, in.Slug, in.Body
 			p.Status, p.UserID = in.Status, in.UserID
 		},
-			larakit.TextInput("title", "Title").Required(),
-			larakit.TextInput("slug", "Slug"),
-			larakit.Textarea("body", "Body"),
-			larakit.Select("status", "Status", "draft", "published").Required(),
+			larakit.TextInput("title").Required(),
+			larakit.TextInput("slug"),
+			larakit.Textarea("body"),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 		).
 		Deletable()
@@ -74,7 +77,7 @@ checks every key against the model when the application starts, and loads the re
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Choice, Resource, badge, select, select_filter, select_from, text, text_input, textarea,
+    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, select_filter, text,
 };
 use laravel::model::{create, update};
 
@@ -110,17 +113,18 @@ pub fn resource() -> Resource<Post> {
         )])
         .form(
             [
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                text_input("slug", "Slug", |p: &Post| p.slug.clone()),
-                textarea("body", "Body", |p: &Post| p.body.clone()),
-                select("status", "Status", &["draft", "published"], |p: &Post| {
-                    p.status.clone()
-                })
-                .required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                    p.user_id
-                })
-                .required(),
+                TextInput::make(Post::title).required(),
+                TextInput::make(Post::slug),
+                Textarea::make(Post::body),
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
+                    .required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
+                    .required(),
             ],
             |input: PostInput| async move {
                 let post = create!(Post {
@@ -169,7 +173,15 @@ Once the screen is in the panel (next section), this is what people see:
 
 ## Add it to the panel
 
-A resource does nothing until the panel has it. Add it to the panel's screens:
+A resource does nothing until the panel has it. A resource in the panel's resources folder is in it by itself:
+<!-- go -->
+`admin/resources/<name>/`, whose `resource.go` has `func Resource()`.
+<!-- /go -->
+<!-- rust -->
+`src/admin/resources/`, a module with `pub fn resource()`.
+<!-- /rust -->
+`npx larakit make resource` writes it there, and `npx larakit discover` lists it after you add one by hand (see
+below). A resource elsewhere, such as the one above, goes on the panel's screens by hand:
 
 ```go fragment
 // admin/admin.go, in Panel()
@@ -189,18 +201,25 @@ application starts, the panel checks every resource and stops with a message if 
 column the model doesn't have or a default sort on a column that can't be sorted.
 [Configuration](../configuration/panel.md) covers the rest of the panel.
 
-`npx larakit make resource` writes a first file for a model and adds it to the panel:
+`npx larakit make resource` writes a first resource for a model, in the resources folder, where the panel finds it:
 
 ```bash
 npx larakit make resource Post
 ```
 
 <!-- go -->
-It writes `admin/post.go` with an ID and a Name column. Change the columns to the model's own.
+It writes the resource in a folder of its own, the package `post`: `admin/resources/post/resource.go` has
+`func Resource()`, `admin/resources/post/table.go` a column for each field of `models.Post`, and `form.go` a field
+for each one people fill in. `admin/discovered.go` lists it as `post.Resource()`, and the panel has the list in
+`Screens`. A resource in one file, as above, works the same, registered by hand.
 <!-- /go -->
 <!-- rust -->
-It writes `src/admin/post.rs` with an ID column. Change the columns to the model's own.
+It writes the resource in a folder of its own, the module `resources::post`: `src/admin/resources/post/mod.rs` has
+`pub fn resource()`, `src/admin/resources/post/table.rs` a column for each field of `Post`, and `form.rs` a field for
+each one people fill in. `src/admin/discovered.rs` adds it with `.screen(resources::post::resource())`, and the panel
+calls it with `.discovered()`. A resource in one file, as above, works the same, registered by hand.
 <!-- /rust -->
+[larakit make](../cli/make.md#make) shows the files, and [larakit discover](../cli/discover.md) the list.
 
 ## Names and addresses
 
@@ -249,6 +268,7 @@ anyway. The default of each is "everyone who may enter the panel".
 | `AllowView(func(ctx) bool)` | Who may see the screen at all. Others get no menu entry, and every address of the screen refuses them. |
 | `AllowViewRecord(func(ctx, m) bool)` | Who may see a record. Other records are left out of the table and are not found when opened. |
 | `AllowCreate(func(ctx) bool)` | Who may create. Others see no New button. |
+| `Creatable(false)` | That nobody creates: the form only edits. See [edit only](creating-records.md#edit-only). |
 | `AllowUpdate(func(ctx, m) bool)` | Who may change a record. Others can't open its form. |
 | `AllowDelete(func(ctx, m) bool)` | Which records may be deleted, with `Deletable`. |
 
@@ -274,6 +294,7 @@ larakit.For[models.Post]("posts", "Posts").
 | `allow_view(\|request\| bool)` | Who may see the screen at all. Others get no menu entry, and every address of the screen refuses them. |
 | `allow_view_record(\|request, m\| bool)` | Who may see a record. Other records are left out of the table and are not found when opened. |
 | `allow_create(\|request\| bool)` | Who may create. Others see no New button. |
+| `creatable(false)` | That nobody creates: the form only edits. See [edit only](creating-records.md#edit-only). |
 | `allow_update(\|request, m\| bool)` | Who may change a record. Others can't open its form. |
 | `allow_delete(\|request, m\| bool)` | Which records may be deleted, with `deletable`. |
 
@@ -319,6 +340,7 @@ To draw a whole page of the resource, such as an order's edit page, see
 | `Viewable` | [Viewing records](viewing-records.md) |
 | `Deletable`, `AllowDelete` | [Creating records](creating-records.md) |
 | `AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate` | this page |
+| `Creatable` | [Creating records](creating-records.md#edit-only) |
 | `Columns` | [Columns](../tables/columns/overview.md) |
 | `UpdateCell`, `AllowEditCell` | [Columns](../tables/columns/editable.md) |
 | `DefaultSort` | [Tables](../tables/sorting-and-searching.md) |
@@ -332,7 +354,8 @@ To draw a whole page of the resource, such as an order's edit page, see
 | `Infolist`, `WithInfolist`, `InfolistColumns` | [Infolists](../infolists/overview.md) |
 | `Relations` | [Relation managers](relation-managers.md) |
 | `RecordPages` | [A resource's own pages](pages.md#pages-of-a-record) |
-| `PageComponent` | [A resource's own pages](pages.md) |
+| `Pages` | [A resource's own pages](pages.md#drawing-a-resources-pages-yourself) |
+| `PageComponent` (deprecated: use `Pages`) | [A resource's own pages](pages.md#before-060) |
 | `NavigationBadge` | [Navigation](../configuration/navigation.md) |
 | `Actions`, `BulkActions`, `HeaderActions` | [Actions](../actions/overview.md) |
 <!-- /go -->
@@ -346,6 +369,7 @@ To draw a whole page of the resource, such as an order's edit page, see
 | `viewable` | [Viewing records](viewing-records.md) |
 | `deletable`, `allow_delete` | [Creating records](creating-records.md) |
 | `allow_view`, `allow_view_record`, `allow_create`, `allow_update` | this page |
+| `creatable` | [Creating records](creating-records.md#edit-only) |
 | `columns` | [Columns](../tables/columns/overview.md) |
 | `editable_*`, `allow_edit` (on a column) | [Columns](../tables/columns/editable.md) |
 | `default_sort` | [Tables](../tables/sorting-and-searching.md) |
@@ -359,7 +383,8 @@ To draw a whole page of the resource, such as an order's edit page, see
 | `infolist`, `infolist_columns` | [Infolists](../infolists/overview.md) |
 | `relations` | [Relation managers](relation-managers.md) |
 | `record_pages` | [A resource's own pages](pages.md#pages-of-a-record) |
-| `page_component` | [A resource's own pages](pages.md) |
+| `pages` | [A resource's own pages](pages.md#drawing-a-resources-pages-yourself) |
+| `page_component` (deprecated: use `pages`) | [A resource's own pages](pages.md#before-060) |
 | `navigation_badge`, `navigation_badge_with_request` | [Navigation](../configuration/navigation.md) |
 | `actions`, `bulk_actions`, `header_actions` | [Actions](../actions/overview.md) |
 <!-- /rust -->

@@ -106,8 +106,11 @@ func Posts() *larakit.Resource[models.Post] {
 				larakit.Choice{Value: "draft", Label: "Draft"}, larakit.Choice{Value: "published", Label: "Published"}),
 		).
 		Form(func(in models.PostInput, p *models.Post) { p.Title, p.Status, p.UserID = in.Title, in.Status, in.UserID },
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+			larakit.TextInput("title").Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Default("draft").Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 		).
 		Actions(
@@ -123,8 +126,8 @@ func Posts() *larakit.Resource[models.Post] {
 // src/admin.rs
 use larakit::action::Action;
 use larakit::{
-    Choice, Panel, Resource, Stat, badge, items, select, select_filter, select_from, stats, text,
-    text_input,
+    Choice, Panel, Resource, Select, SelectFrom, Stat, TextInput, badge, items, select_filter, stats,
+    text,
 };
 use laravel::model::{create, update};
 
@@ -170,12 +173,15 @@ pub fn posts() -> Resource<Post> {
         )])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p
-                    .status
-                    .clone())
-                .default_value("draft"),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
+                    .default_value("draft"),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
             ],
             |input: PostInput| async move {

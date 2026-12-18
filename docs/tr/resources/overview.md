@@ -56,10 +56,13 @@ func Posts() *larakit.Resource[models.Post] {
 			p.Title, p.Slug, p.Body = in.Title, in.Slug, in.Body
 			p.Status, p.UserID = in.Status, in.UserID
 		},
-			larakit.TextInput("title", "Title").Required(),
-			larakit.TextInput("slug", "Slug"),
-			larakit.Textarea("body", "Body"),
-			larakit.Select("status", "Status", "draft", "published").Required(),
+			larakit.TextInput("title").Required(),
+			larakit.TextInput("slug"),
+			larakit.Textarea("body"),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "draft", Label: "Draft"},
+				larakit.Choice{Value: "published", Label: "Published"},
+			).Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 		).
 		Deletable()
@@ -75,7 +78,7 @@ gönderdiğini `models.PostInput` kurallarıyla doğrular ve verilen fonksiyon b
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Choice, Resource, badge, select, select_filter, select_from, text, text_input, textarea,
+    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, select_filter, text,
 };
 use laravel::model::{create, update};
 
@@ -111,17 +114,18 @@ pub fn resource() -> Resource<Post> {
         )])
         .form(
             [
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                text_input("slug", "Slug", |p: &Post| p.slug.clone()),
-                textarea("body", "Body", |p: &Post| p.body.clone()),
-                select("status", "Status", &["draft", "published"], |p: &Post| {
-                    p.status.clone()
-                })
-                .required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                    p.user_id
-                })
-                .required(),
+                TextInput::make(Post::title).required(),
+                TextInput::make(Post::slug),
+                Textarea::make(Post::body),
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
+                    .required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
+                    .required(),
             ],
             |input: PostInput| async move {
                 let post = create!(Post {
@@ -170,7 +174,16 @@ Ekran panele eklendiğinde (sonraki bölüm) kullanıcılar şunu görür:
 
 ## Panele ekleme
 
-Bir kaynak, panel ona sahip olana kadar hiçbir şey yapmaz. Onu panelin ekranlarına ekleyin:
+Bir kaynak, panel ona sahip olana kadar hiçbir şey yapmaz. Panelin kaynaklar klasöründeki bir kaynak panelde
+kendiliğinden bulunur:
+<!-- go -->
+`resource.go` dosyasında `func Resource()` olan `admin/resources/<name>/`.
+<!-- /go -->
+<!-- rust -->
+`src/admin/resources/` içinde `pub fn resource()` içeren bir modül.
+<!-- /rust -->
+`npx larakit make resource` onu oraya yazar; elle eklediğiniz birini de `npx larakit discover` listeler (aşağıya
+bakın). Başka bir yerdeki bir kaynak, örneğin yukarıdaki, panelin ekranlarına elle eklenir:
 
 ```go fragment
 // admin/admin.go, Panel() içinde
@@ -189,18 +202,27 @@ Menü ekranları bu sırayla listeler; [grubu](#kon-ve-grup) olmayan ekranlar ö
 kaynağı denetler ve bir şey yanlışsa bir mesajla durur; örneğin modelde olmayan bir sütun ya da sıralanamayan bir
 sütun üzerinde varsayılan sıralama. Panelin geri kalanını [Yapılandırma](../configuration/panel.md) anlatır.
 
-`npx larakit make resource` bir model için ilk dosyayı yazar ve onu panele ekler:
+`npx larakit make resource` bir model için ilk kaynağı, panelin onu bulduğu kaynaklar klasörüne yazar:
 
 ```bash
 npx larakit make resource Post
 ```
 
 <!-- go -->
-Bir ID ve bir Name sütunuyla `admin/post.go` dosyasını yazar. Sütunları modelin kendi sütunlarıyla değiştirin.
+Kaynağı kendine ait bir klasöre, `post` paketine yazar: `admin/resources/post/resource.go` dosyasında
+`func Resource()`, `admin/resources/post/table.go` dosyasında `models.Post`'un her alanı için bir sütun, `form.go`
+dosyasında da insanların doldurduğu her alan için bir alan vardır. `admin/discovered.go` onu `post.Resource()` olarak
+listeler; panel de listeyi `Screens` alanında tutar. Yukarıdaki gibi tek dosyadaki, elle kaydedilmiş bir kaynak da
+aynı şekilde çalışır.
 <!-- /go -->
 <!-- rust -->
-Bir ID sütunuyla `src/admin/post.rs` dosyasını yazar. Sütunları modelin kendi sütunlarıyla değiştirin.
+Kaynağı kendine ait bir klasöre, `resources::post` modülüne yazar: `src/admin/resources/post/mod.rs` dosyasında
+`pub fn resource()`, `src/admin/resources/post/table.rs` dosyasında `Post`'un her alanı için bir sütun, `form.rs`
+dosyasında da insanların doldurduğu her alan için bir alan vardır. `src/admin/discovered.rs` onu
+`.screen(resources::post::resource())` ile ekler; panel de onu `.discovered()` ile çağırır. Yukarıdaki gibi tek
+dosyadaki, elle kaydedilmiş bir kaynak da aynı şekilde çalışır.
 <!-- /rust -->
+Dosyaları [larakit make](../cli/make.md#make), listeyi de [larakit discover](../cli/discover.md) gösterir.
 
 ## Adlar ve adresler
 
@@ -249,6 +271,7 @@ reddedeceği şeyleri gizler. Her birinin varsayılanı "panele girebilen herkes
 | `AllowView(func(ctx) bool)` | Ekranı kimin görebileceğine. Diğerleri menüde onu görmez, ekranın her adresi onları reddeder. |
 | `AllowViewRecord(func(ctx, m) bool)` | Bir kaydı kimin görebileceğine. Diğer kayıtlar tabloda yer almaz, açılmak istendiğinde bulunamaz. |
 | `AllowCreate(func(ctx) bool)` | Kimin oluşturabileceğine. Diğerleri New butonunu görmez. |
+| `Creatable(false)` | Kimsenin oluşturmayacağına: form yalnızca düzenler. Bkz. [yalnızca düzenleme](creating-records.md#yalnzca-dzenleme). |
 | `AllowUpdate(func(ctx, m) bool)` | Bir kaydı kimin değiştirebileceğine. Diğerleri formunu açamaz. |
 | `AllowDelete(func(ctx, m) bool)` | `Deletable` ile hangi kayıtların silinebileceğine. |
 
@@ -274,6 +297,7 @@ larakit.For[models.Post]("posts", "Posts").
 | `allow_view(\|request\| bool)` | Ekranı kimin görebileceğine. Diğerleri menüde onu görmez, ekranın her adresi onları reddeder. |
 | `allow_view_record(\|request, m\| bool)` | Bir kaydı kimin görebileceğine. Diğer kayıtlar tabloda yer almaz, açılmak istendiğinde bulunamaz. |
 | `allow_create(\|request\| bool)` | Kimin oluşturabileceğine. Diğerleri New butonunu görmez. |
+| `creatable(false)` | Kimsenin oluşturmayacağına: form yalnızca düzenler. Bkz. [yalnızca düzenleme](creating-records.md#yalnzca-dzenleme). |
 | `allow_update(\|request, m\| bool)` | Bir kaydı kimin değiştirebileceğine. Diğerleri formunu açamaz. |
 | `allow_delete(\|request, m\| bool)` | `deletable` ile hangi kayıtların silinebileceğine. |
 
@@ -320,6 +344,7 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `Viewable` | [Kayıtları görüntüleme](viewing-records.md) |
 | `Deletable`, `AllowDelete` | [Kayıt oluşturma](creating-records.md) |
 | `AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate` | bu sayfa |
+| `Creatable` | [Kayıt oluşturma](creating-records.md#yalnzca-dzenleme) |
 | `Columns` | [Sütunlar](../tables/columns/overview.md) |
 | `UpdateCell`, `AllowEditCell` | [Sütunlar](../tables/columns/editable.md) |
 | `DefaultSort` | [Tablolar](../tables/sorting-and-searching.md) |
@@ -333,7 +358,8 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `Infolist`, `WithInfolist`, `InfolistColumns` | [Bilgi listeleri](../infolists/overview.md) |
 | `Relations` | [İlişki yöneticileri](relation-managers.md) |
 | `RecordPages` | [Bir kaynağın kendi sayfaları](pages.md#bir-kaydn-sayfalar) |
-| `PageComponent` | [Bir kaynağın kendi sayfaları](pages.md) |
+| `Pages` | [Bir kaynağın kendi sayfaları](pages.md#bir-kaynan-sayfalarn-kendiniz-izmek) |
+| `PageComponent` (kullanımdan kaldırıldı: `Pages` kullanın) | [Bir kaynağın kendi sayfaları](pages.md#060dan-nce) |
 | `NavigationBadge` | [Navigasyon](../configuration/navigation.md) |
 | `Actions`, `BulkActions`, `HeaderActions` | [Aksiyonlar](../actions/overview.md) |
 <!-- /go -->
@@ -347,6 +373,7 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `viewable` | [Kayıtları görüntüleme](viewing-records.md) |
 | `deletable`, `allow_delete` | [Kayıt oluşturma](creating-records.md) |
 | `allow_view`, `allow_view_record`, `allow_create`, `allow_update` | bu sayfa |
+| `creatable` | [Kayıt oluşturma](creating-records.md#yalnzca-dzenleme) |
 | `columns` | [Sütunlar](../tables/columns/overview.md) |
 | `editable_*`, `allow_edit` (bir sütunda) | [Sütunlar](../tables/columns/editable.md) |
 | `default_sort` | [Tablolar](../tables/sorting-and-searching.md) |
@@ -360,7 +387,8 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `infolist`, `infolist_columns` | [Bilgi listeleri](../infolists/overview.md) |
 | `relations` | [İlişki yöneticileri](relation-managers.md) |
 | `record_pages` | [Bir kaynağın kendi sayfaları](pages.md#bir-kaydn-sayfalar) |
-| `page_component` | [Bir kaynağın kendi sayfaları](pages.md) |
+| `pages` | [Bir kaynağın kendi sayfaları](pages.md#bir-kaynan-sayfalarn-kendiniz-izmek) |
+| `page_component` (kullanımdan kaldırıldı: `pages` kullanın) | [Bir kaynağın kendi sayfaları](pages.md#060dan-nce) |
 | `navigation_badge`, `navigation_badge_with_request` | [Navigasyon](../configuration/navigation.md) |
 | `actions`, `bulk_actions`, `header_actions` | [Aksiyonlar](../actions/overview.md) |
 <!-- /rust -->

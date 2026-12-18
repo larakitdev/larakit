@@ -28,11 +28,11 @@ ayırıcıya basar.
 <!-- /rust -->
 
 ```go fragment
-larakit.TagsInput("keywords", "Keywords").Separator(",").Suggestions("news", "guide").MaxItems(8),
+larakit.TagsInput("keywords").Separator(",").Suggestions("news", "guide").MaxItems(8),
 ```
 
 ```rust fragment
-tags_input("keywords", "Keywords", |a: &Article| a.keywords.clone())
+TagsInput::make(Article::keywords)
     .separator(",")
     .suggestions(["news", "guide"])
     .max_items(8),
@@ -65,11 +65,11 @@ nesnedir, bu yüzden sütun bir JSON sütunudur.
 <!-- /rust -->
 
 ```go fragment
-larakit.KeyValue("options", "Options").KeyLabel("Option").ValueLabel("Value").AddLabel("Add option"),
+larakit.KeyValue("options").KeyLabel("Option").ValueLabel("Value").AddLabel("Add option"),
 ```
 
 ```rust fragment
-key_value("options", "Options", |p: &Post| serde_json::to_value(&p.options).unwrap_or_default())
+KeyValue::make(Post::options)
     .key_label("Option")
     .value_label("Value")
     .add_label("Add option"),

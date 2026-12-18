@@ -49,6 +49,12 @@ gelir ve tarayıcıda React onları devralır.
 Kendi bileşenleriniz ve plugin'leriniz sunucuda ve tarayıcıda aynı şeyi çizmelidir. `window`, `document` ya da
 `localStorage`'a yalnızca bir effect içinde dokunun, asla bir modül yüklenirken değil.
 
+Sayfa en baştan ziyaretçinin aydınlık ya da karanlık modundadır. Sunucu, seçimini çerezinden bilir (bkz.
+[Karanlık mod](../styling/themes-and-layout.md#karanlk-mod)); sistemini izleyen bir ziyaretçi ise modunu tarayıcıdan
+alır. `npx larakit theme publish`'in 0.6.0'dan önce yazdığı bir tema dosyasında yalnızca script'ler çalıştıktan sonraki
+karanlık token'lar vardır, bu yüzden sayfaları aydınlık başlar: yeniden publish edin ya da yeni bir dosyanın
+seçicilerini kopyalayın.
+
 `larakit()` bileşenlerinizi hemen yüklemeye başlar; böylece sunucu render'ı Larakit'in varsayılanlarını değil,
 sizinkileri çizer. Kendi SSR giriş dosyanız, ilk sayfadan önce `@larakit/react`'ten gelen `await larakitReady()` ile
 onları bekleyebilir.

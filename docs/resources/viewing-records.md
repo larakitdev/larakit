@@ -11,7 +11,7 @@ there. A viewable resource needs a form or an infolist.
 
 ```go fragment
 larakit.For[models.Post]("posts", "Posts").
-	Form(fill, larakit.TextInput("title", "Title")).
+	Form(fill, larakit.TextInput("title")).
 	Viewable()
 ```
 

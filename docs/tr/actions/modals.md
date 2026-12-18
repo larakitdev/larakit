@@ -103,8 +103,8 @@ burada bir `Reason`'ı alır. Kuralları, [Laravel Go](https://laravel.com/go)'d
 `Rules()` metodu.
 <!-- /go -->
 <!-- rust -->
-`Action::ask` aksiyonu oluşturur: ad, etiket, alanlar ve ardından fonksiyon. Alanlar boş başladığı için `nothing`
-okur. Fonksiyon kaydı ve doğrulanmış girdiyi alır; burada `#[validate]` kuralları olan bir `#[laravel::input]` struct'ı
+`Action::ask` aksiyonu oluşturur: ad, etiket, alanlar ve ardından fonksiyon. Formun modeli
+olmadığı ve boş başladığı için alanlar `keyed` ile oluşturulur. Fonksiyon kaydı ve doğrulanmış girdiyi alır; burada `#[validate]` kuralları olan bir `#[laravel::input]` struct'ı
 olan `Reason`.
 <!-- /rust -->
 
@@ -154,7 +154,7 @@ func Products() *larakit.Resource[models.Product] {
 		).
 		Actions(
 			larakit.Ask("photo", "New photo", newPhoto,
-				larakit.FileUpload("file", "Photo").Image().MaxSize(2048).Directory("products/photos"),
+				larakit.FileUpload("file").Label("Photo").Image().MaxSize(2048).Directory("products/photos"),
 			).Icon("image"),
 		)
 }
@@ -169,7 +169,7 @@ func newPhoto(ctx context.Context, p *models.Product, in NewPhoto) (string, erro
 ```rust
 // src/admin/products.rs
 use larakit::action::Action;
-use larakit::{Resource, file_upload, nothing, text};
+use larakit::{FileUpload, Resource, text};
 use laravel::model::update;
 
 use crate::models::Product;
@@ -193,7 +193,8 @@ pub fn products() -> Resource<Product> {
         .actions([Action::ask(
             "photo",
             "New photo",
-            [file_upload("file", "Photo", nothing)
+            [FileUpload::keyed("file")
+                .label("Photo")
                 .image()
                 .max_size(2048)
                 .directory("products/photos")],

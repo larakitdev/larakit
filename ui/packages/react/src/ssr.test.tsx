@@ -70,6 +70,72 @@ describe('on the server', () => {
     expect(html).toContain('/admin/api/orders/files/receipt?path=orders%2Fr.png&amp;record=7');
   });
 
+  // theme.css draws a page in the mode on the root element until the scripts set data-lk-mode on <html>.
+  const drawn = async (component: string, page: object) => {
+    const { renderToString } = await import('react-dom/server');
+    const { createInertiaApp } = await import('@inertiajs/react');
+    const pages = await import('./pages');
+    const own = component === 'larakit/Auth/Login' ? pages.Login : pages.ResourceIndex;
+    const { body: html } = await createInertiaApp({
+      page: { component, props: { errors: {}, ...page }, url: '/admin/orders', version: '1', flash: {} } as never,
+      render: renderToString,
+      resolve: () => own as never,
+      setup: ({ App, props }) => <App {...props} />,
+    });
+    return html.match(/class="larakit"[^>]*/)?.[0] ?? '';
+  };
+
+  it("draws the panel in the visitor's mode", async () => {
+    expect(await drawn('larakit/Resource/Index', { ...props, larakit: { ...props.larakit, mode: 'dark' } })).toContain('data-lk-theme="dark"');
+  });
+
+  it("draws the panel in the theme's own mode, whatever the visitor chose", async () => {
+    const larakit = { ...props.larakit, mode: 'dark', theme: { ...props.larakit.theme, mode: 'light' } };
+    expect(await drawn('larakit/Resource/Index', { ...props, larakit })).toContain('data-lk-theme="light"');
+  });
+
+  it('leaves the mode to the system when nobody chose one', async () => {
+    expect(await drawn('larakit/Resource/Index', props)).not.toContain('data-lk-theme');
+  });
+
+  it("draws the sign-in page in the visitor's mode", async () => {
+    const auth = { name: 'Shop', theme: props.larakit.theme, login: '/admin/login', home: '/admin', reset: true, mode: 'dark' };
+    expect(await drawn('larakit/Auth/Login', { auth })).toContain('data-lk-theme="dark"');
+  });
+
+  // #58: theme.css follows the preset on the root element, and the theme's own tokens are its inline style, until the
+  // scripts set both on <html>.
+  const themed = (theme: object, mode?: 'light' | 'dark') =>
+    drawn('larakit/Resource/Index', { ...props, larakit: { ...props.larakit, ...(mode ? { mode } : {}), theme: { ...props.larakit.theme, ...theme } } });
+
+  it("draws the panel in the theme's preset", async () => {
+    expect(await themed({ preset: 'petrol' })).toContain('data-lk-preset="petrol"');
+  });
+
+  it("draws the panel in the theme's own tokens for the visitor's mode", async () => {
+    const root = await themed({ tokens: { radius: '1rem' }, light: { primary: '#0f766e' }, dark: { primary: '#a78bfa', bg: '#0b0a1a' } }, 'dark');
+    expect(root).toContain('--lk-primary:#a78bfa');
+    expect(root).toContain('--lk-bg:#0b0a1a');
+    expect(root).toContain('--lk-radius:1rem');
+    // What follows a new primary color: black reads better on this violet, and charts and focus rings take it.
+    expect(root).toContain('--lk-on-primary:#000');
+    expect(root).toContain('--lk-chart:#a78bfa');
+    expect(root).toContain('--lk-ring:color-mix(in srgb, #a78bfa 55%, transparent)');
+    expect(root).not.toContain('#0f766e');
+  });
+
+  it("draws the sign-in page in the theme's preset and own tokens", async () => {
+    const theme = { ...props.larakit.theme, preset: 'cobalt', tokens: { primary: '#123456' } };
+    const root = await drawn('larakit/Auth/Login', { auth: { name: 'Shop', theme, login: '/admin/login', home: '/admin', reset: true } });
+    expect(root).toContain('data-lk-preset="cobalt"');
+    expect(root).toContain('--lk-primary:#123456');
+    expect(root).toContain('--lk-on-primary:#fff');
+  });
+
+  it('carries no style for a theme without tokens of its own', async () => {
+    expect(await themed({ preset: 'petrol' })).not.toContain('style=');
+  });
+
   it("draws the application's components that load later, from the first page on", async () => {
     const { renderToString } = await import('react-dom/server');
     const { larakit, larakitReady, Part } = await import('./index');

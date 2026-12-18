@@ -29,14 +29,15 @@ npx larakit make widget PostStats --stats
 ```text
 ┌   LARAKIT   Make  widget PostStats
 │
-✓  Created admin/post_stats.go (go widget "post-stats").
+✓  Created admin/widgets/post_stats.go (go widget "post-stats").
 ✓  Next ─────────────────────────────────────────────────────╮
-│  Registered in admin/admin.go.                             │
+│  Listed it in admin/discovered.go.                         │
 ╰────────────────────────────────────────────────────────────╯
 ```
 
-Komut `admin/post_stats.go` dosyasını yazdı ve `admin/admin.go` içinde `Dashboard` listesine, kurucunun iki
-kartından sonra `PostStats()` ekledi.
+Komut `admin/widgets/post_stats.go` dosyasını yazdı ve `widgets.PostStats()`'ı `admin/discovered.go` içinde listeledi.
+Panel `admin/widgets` içindeki widget'ları panoya kurucunun iki kartından sonra koyar (bkz.
+[larakit discover](../cli/discover.md)).
 <!-- /go -->
 <!-- rust -->
 **Görmeniz gereken:**
@@ -44,14 +45,15 @@ kartından sonra `PostStats()` ekledi.
 ```text
 ┌   LARAKIT   Make  widget PostStats
 │
-✓  Created src/admin/post_stats.rs (rust widget "post-stats").
+✓  Created src/admin/widgets/post_stats.rs (rust widget "post-stats").
 ✓  Next ─────────────────────────────────────────────────────╮
-│  Registered in src/admin.rs.                               │
+│  Listed it in src/admin/discovered.rs.                     │
 ╰────────────────────────────────────────────────────────────╯
 ```
 
-Komut `src/admin/post_stats.rs` dosyasını yazdı ve `src/admin.rs` içine, kurucunun iki kartından sonra
-`mod post_stats;` ile panoya `post_stats::widget()` ekledi.
+Komut `src/admin/widgets/post_stats.rs` dosyasını yazdı ve `.widget(widgets::post_stats::widget())` satırını
+`src/admin/discovered.rs` içinde listeledi. Panel `src/admin/widgets` içindeki widget'ları panoya kurucunun iki
+kartından sonra koyar (bkz. [larakit discover](../cli/discover.md)).
 <!-- /rust -->
 
 `/admin` adresini açın. **Görmeniz gereken:** 0 sayısını ve altında "Updated just now" yazısını gösteren üçüncü bir
@@ -66,8 +68,8 @@ Widget'ın dosyasını bununla değiştirin. Veritabanındaki taslakları ve yay
 
 <!-- go -->
 ```go
-// admin/post_stats.go
-package admin
+// admin/widgets/post_stats.go
+package widgets
 
 import (
 	"context"
@@ -107,7 +109,7 @@ bütün genişliği kaplamasını sağlar.
 <!-- /go -->
 <!-- rust -->
 ```rust
-// src/admin/post_stats.rs
+// src/admin/widgets/post_stats.rs
 use larakit::{Stat, Widget, stats};
 
 use crate::models::Post;
@@ -142,12 +144,12 @@ kart, kaç yazı olursa olsun hızlı kalır.
 ## 3. Bir grafik
 
 Larakit bar, çizgi, sütun, alan, pasta ve halka grafikler çizer. Bir grafik, her biri bir etiket ve bir değer olan
-noktaların listesini alır. Bu dosyayı elle oluşturun; grafikler için bir komut yoktur:
+noktaların listesini alır. Bu dosyayı stats widget'ının yanında elle oluşturun; grafikler için bir komut yoktur:
 
 <!-- go -->
 ```go
-// admin/posts_per_day.go
-package admin
+// admin/widgets/posts_per_day.go
+package widgets
 
 import (
 	"context"
@@ -182,7 +184,7 @@ func PostsPerDay() *larakit.Widget {
 <!-- /go -->
 <!-- rust -->
 ```rust
-// src/admin/posts_per_day.rs
+// src/admin/widgets/posts_per_day.rs
 use larakit::{Point, Widget, column_chart};
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
@@ -217,7 +219,14 @@ fn midnight(day: Date) -> Timestamp {
 ```
 <!-- /rust -->
 
-Altı gün öncesinden bugüne her günün yazılarını UTC olarak sayar.
+Altı gün öncesinden bugüne her günün yazılarını UTC olarak sayar. Elle yazılmış bir dosya, şunu çalıştırdığınızda
+listeye girer:
+
+```bash
+npx larakit discover
+```
+
+**Görmeniz gereken:** panoda bir grafik kartı, "Posts per day".
 
 ## 4. Son yazılar
 
@@ -225,8 +234,8 @@ Bir liste widget'ı, bir modelin birkaç kaydını bir tablo gibi sütunlarla g�
 
 <!-- go -->
 ```go
-// admin/latest_posts.go
-package admin
+// admin/widgets/latest_posts.go
+package widgets
 
 import (
 	"context"
@@ -250,7 +259,7 @@ func LatestPosts() *larakit.Widget {
 <!-- /go -->
 <!-- rust -->
 ```rust
-// src/admin/latest_posts.rs
+// src/admin/widgets/latest_posts.rs
 use larakit::{Widget, badge, list, text};
 
 use crate::models::Post;
@@ -274,11 +283,14 @@ ekler.
 
 ## 5. Onları panoya koyun
 
-Son olarak üç widget'ı, kurucunun iki kartının yerine panoya koyun.
+Yeni kart henüz panoda değil: grafikten sonraki gibi `npx larakit discover`'ı bir kez daha çalıştırın. Panel
+klasörün widget'larını adlarının sırasıyla, kurucunun iki kartından sonra gösterir. Son olarak üç widget'ı kendi
+sıranızla, kurucunun iki kartının yerine panoya koyun.
 
 <!-- go -->
-`admin/admin.go` içinde `Dashboard` satırını değiştirin. Kurucunun kartları dosyada `context` kullanan tek şeydi; bu
-yüzden onun import'unu da çıkarın, yoksa uygulama build olmaz ("context" imported and not used). Dosyanın şimdiki
+`admin/admin.go` içinde `Dashboard` satırını kendi listenizle değiştirin. İçinde `discoveredWidgets()` olmadığında
+listenin widget'ları ikinci kez gelmez. Kurucunun kartları dosyada `context` kullanan tek şeydi; bu yüzden onun
+import'u `widgets` paketine yer açar, yoksa uygulama build olmaz ("context" imported and not used). Dosyanın şimdiki
 hâlinin tamamı şudur:
 
 ```go fragment
@@ -290,51 +302,57 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
+	"app/admin/widgets"
 	"app/models"
 )
 
-// Panel is the admin panel at /admin. Add your screens to Screens.
 func Panel() *larakit.Panel {
 	return &larakit.Panel{
 		Name: "Admin",
 		Path: "/admin",
 		// Only people who are logged in may enter.
 		Access:    func(r *web.Request) bool { return auth.Check(r) },
-		Dashboard: []*larakit.Widget{PostStats(), PostsPerDay(), LatestPosts()},
+		Screens:   append([]larakit.Screen{Posts()}, discoveredScreens()...),
+		Pages:     discoveredPages(),
+		Dashboard: []*larakit.Widget{widgets.PostStats(), widgets.PostsPerDay(), widgets.LatestPosts()},
 		// Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
-		Auth:    larakit.Auth[models.User](),
-		Screens: []larakit.Screen{Posts()},
-		Pages:   []*larakit.Page{Authors()},
+		Auth: larakit.Auth[models.User](),
 		// larakit:roles
 		// larakit:roles end
 	}
 }
 ```
 
-`Pages` satırı, [Kendi sayfanız](custom-page.md) rehberini izlediyseniz oradadır; izlemediyseniz çıkarın.
+`admin/widgets` içine sonradan eklediğiniz bir widget da bu listeye girer.
 <!-- /go -->
 <!-- rust -->
-`src/admin.rs` içinde iki yeni modülü tanımlayın ve panoyu değiştirin. Kurucunun kartları dosyada `Stat` ve `stats`
-kullanan tek şeydi; bu yüzden `use` satırında yalnızca `Panel` kalır. Dosyanın şimdiki hâlinin tamamı şudur:
+`src/admin.rs` içinde kurucunun kartlarını çıkarın ve panoyu `.discovered()`'dan sonra belirleyin: bir
+`.dashboard(...)` bütün panoyu belirler, böylece onun widget'ları ikinci kez gelmez. Kurucunun kartları dosyada `Stat`
+ve `stats` kullanan tek şeydi; bu yüzden `use` satırında yalnızca `Panel` kalır. Dosyanın şimdiki hâlinin tamamı
+şudur:
 
 ```rust fragment
 // src/admin.rs
-mod authors;
-mod latest_posts;
-mod post_stats;
+mod discovered;
+mod pages;
 mod posts;
-mod posts_per_day;
+mod resources;
+mod widgets;
 
 use larakit::Panel;
 
 use crate::models::User;
+use discovered::Discovered;
 
-/// The admin panel at /admin. Add your screens with `.screen(...)`.
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-        .page(authors::page())
-        .dashboard([post_stats::widget(), posts_per_day::widget(), latest_posts::widget()])
+        .discovered()
+        .dashboard([
+            widgets::post_stats::widget(),
+            widgets::posts_per_day::widget(),
+            widgets::latest_posts::widget(),
+        ])
         // Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
         .auth(larakit::auth::<User>())
         .screen(posts::resource())
@@ -343,7 +361,7 @@ pub fn panel() -> Panel {
 }
 ```
 
-`authors` satırları, [Kendi sayfanız](custom-page.md) rehberini izlediyseniz oradadır; izlemediyseniz çıkarın.
+`src/admin/widgets` içine sonradan eklediğiniz bir widget da bu listeye girer.
 <!-- /rust -->
 
 Listedeki sıra, sayfadaki sıradır. **Görmeniz gereken:** `/admin` adresinde en üstte Posts kartı. Altında yan yana,

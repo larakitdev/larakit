@@ -44,7 +44,7 @@ posts.
 				p.Reason = in.Reason
 				return "Post rejected.", model.Save(ctx, p)
 			},
-			larakit.Textarea("reason", "Reason").Required().Rows(4),
+			larakit.Textarea("reason").Required().Rows(4),
 		).
 			Icon("x").
 			Color("rose").
@@ -80,14 +80,14 @@ posts.
 ### Rust Example (`Action::ask_with_request` + `Bulk::new`)
 ```rust
 use larakit::action::{Action, Bulk};
-use larakit::{nothing, textarea};
+use larakit::Textarea;
 
 posts
     .actions([
         Action::ask_with_request(
             "reject",
             "Reject",
-            [textarea("reason", "Reason", nothing).required().rows(4)],
+            [Textarea::keyed("reason").required().rows(4)],
             |_req, mut post: Post, input: RejectInput| async move {
                 update!(post { status: "rejected".into(), reason: input.reason }).await?;
                 Ok("Post rejected.".to_owned())
@@ -121,10 +121,10 @@ posts
 ```
 
 ### `Ask` Form Restrictions
-Action forms (`Ask` / `HeaderAsk` / `Action::ask`) validate input via your `In` struct rules and support regular fields + repeater subfields, but **cannot** contain `HiddenField`, remote selects (`SelectFrom` / `SelectMany` / `SelectSearch`), or `Creating` fields (`Panel.Check()` rejects them). A `FileUpload` / `file_upload` inside a repeater is refused too.
+Action forms (`Ask` / `HeaderAsk` / `Action::ask`) validate input via your `In` struct rules and support regular fields + repeater subfields, but **cannot** contain `HiddenField`, remote selects (`SelectFrom` / `SelectMany` / `SelectSearch`), or `Creating` fields (`Panel.Check()` rejects them). A `FileUpload` inside a repeater is refused too.
 
 ### Files in `Ask` forms
-`FileUpload(k, l)` (Go) / `file_upload(k, l, nothing)` (Rust) works at the top of an action form, with the same options (`Image`, `Accept`, `MaxSize`, `Directory`, `Disk`, `Multiple`, `MaxItems`). The UI uploads each file to the action's own address + `/uploads/{field}` (e.g. `{p}/api/orders/7/actions/attach/uploads/file`; also header, record-page, page, topbar, render-hook and relation-manager actions) and reads it back at `/files/{field}?path=`. The handler's `In` gets the stored path as a `string` (`String`), or `[]string` (`Vec<String>`) with `Multiple`. Default directory: `actions/{name}`.
+`FileUpload(k)` (Go) / `FileUpload::keyed(k)` (Rust) works at the top of an action form, with the same options (`Image`, `Accept`, `MaxSize`, `Directory`, `Disk`, `Multiple`, `MaxItems`). The UI uploads each file to the action's own address + `/uploads/{field}` (e.g. `{p}/api/orders/7/actions/attach/uploads/file`; also header, record-page, page, topbar, render-hook and relation-manager actions) and reads it back at `/files/{field}?path=`. The handler's `In` gets the stored path as a `string` (`String`), or `[]string` (`Vec<String>`) with `Multiple`. Default directory: `actions/{name}`.
 
 Security (same checks as running the action, 403/404): visibility, record in the current tenant, permission `{screen}.action.{name}`, `Authorize`, role preview refuses. At run time a file field's value must be a path this session uploaded for that field at that exact action address (session key `larakit.actionUploads`, last 50); anything else → 422 `Upload the file again.`. A form with a file field must be JSON (415 otherwise). Unused files stay on disk; the handler moves/deletes what it keeps.
 

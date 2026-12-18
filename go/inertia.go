@@ -78,6 +78,7 @@ func (p *Panel) inertiaRoutes(route *routing.Router) {
 	route.Post(p.Path+"/preview", p.startPreview)
 	route.Delete(p.Path+"/preview", p.endPreview)
 	route.Post(p.Path+"/tenant", p.chooseTenant)
+	route.Post(p.Path+"/mode", p.chooseMode)
 	for _, pg := range p.Pages {
 		route.Post(p.Path+"/"+pg.name, func(r *web.Request) *web.Response {
 			if !pg.allowed(r) {
@@ -121,7 +122,7 @@ func (p *Panel) inertiaRoutes(route *routing.Router) {
 				return h(r)
 			}
 		}
-		route.Get(base, seen(func(r *web.Request) *web.Response { return p.listPage(r, s, nil) }))
+		route.Get(base, seen(func(r *web.Request) *web.Response { return p.listPage(r, s, nil, nil) }))
 		route.Post(base+"/{id}/actions/{action}", seen(func(r *web.Request) *web.Response {
 			res := s.act(r)
 			body, ok := answered(res)
@@ -143,10 +144,14 @@ func (p *Panel) inertiaRoutes(route *routing.Router) {
 		route.Post(base+"/{id}", seen(earlyForm))
 		route.Post(base+"/{id}/edit", seen(earlyForm))
 		route.Get(base+"/create", seen(func(r *web.Request) *web.Response {
+			if c, ok := f.(interface{ creatable() bool }); ok && !c.creatable() {
+				// A resource that never creates has no create page.
+				return web.Abort(404)
+			}
 			if !f.canCreate(r) {
 				return web.Abort(403)
 			}
-			return p.listPage(r, f, map[string]any{"mode": "create"})
+			return p.listPage(r, f, map[string]any{"mode": "create"}, nil)
 		}))
 		route.Get(base+"/{id}", seen(func(r *web.Request) *web.Response {
 			if view, _ := f.define(r)["view"].(bool); !view {
@@ -222,12 +227,26 @@ func screenLabel(s Screen, r *web.Request) string {
 
 // recordModal is the list with a record open over it, to edit or to view.
 func (p *Panel) recordModal(r *web.Request, s pageScreen, mode string) *web.Response {
-	res := s.show(r)
+	var m any
+	var res *web.Response
+	if own, ok := s.(ownPaged); ok {
+		m, res = own.shown(r)
+	} else {
+		res = s.show(r)
+	}
 	record, ok := answered(res)
 	if !ok {
 		return res
 	}
-	return p.listPage(r, s, map[string]any{"mode": mode, "record": record})
+	return p.listPage(r, s, map[string]any{"mode": mode, "record": record}, m)
+}
+
+// ownPaged is a screen whose own pages, list, create, edit or view, can have a Load, as a resource's Pages give
+// them.
+type ownPaged interface {
+	shown(r *web.Request) (any, *web.Response)
+	loads(page string) bool
+	pageData(ctx context.Context, page string, record any) (map[string]any, error)
 }
 
 // dashboardPage is the panel's start: the dashboard's widgets, or the first screen when there are none.
@@ -332,21 +351,37 @@ func errorFallback(r *web.Request, next web.Next) *web.Response {
 	return held.page
 }
 
-// listPage is the list of a screen, with the form open over it when modal is given.
-func (p *Panel) listPage(r *web.Request, s listScreen, modal map[string]any) *web.Response {
-	res := s.index(r)
-	table, ok := answered(res)
-	if !ok {
-		return res
-	}
+// listPage is the list of a screen, with the form open over it when modal is given. record is the record the
+// modal shows, a *T, for the Load of its page.
+func (p *Panel) listPage(r *web.Request, s listScreen, modal map[string]any, record any) *web.Response {
+	wanted := asked(r, IndexPage)
 	props := inertia.Props{
 		"path":  p.Path,
-		"table": table,
 		"query": listQuery(r),
+	}
+	// A partial reload of the page's data alone runs its Load, not the table's query.
+	if wanted("table") {
+		res := s.index(r)
+		table, ok := answered(res)
+		if !ok {
+			return res
+		}
+		props["table"] = table
+	}
+	// The page's own component gets what the page's Load answers as data. A partial reload of data runs Load again.
+	page := "list"
+	if modal != nil {
+		page, _ = modal["mode"].(string)
+	}
+	if own, ok := s.(ownPaged); ok && own.loads(page) && wanted("data") {
+		data, err := own.pageData(r, page, record)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["data"] = data
 	}
 	// The panel and the screen change only with a deploy, a permission or the language, so a partial reload of
 	// the table leaves them out, and a visit to another page sends them only to a browser that doesn't hold them.
-	wanted := asked(r, IndexPage)
 	if wanted("larakit") {
 		props["larakit"] = once("larakit", p.panelProp(p.definition(r)))
 	}
@@ -367,7 +402,7 @@ const pageProtocol = 2
 
 // panelKeys are what the larakit prop keeps of the panel's definition: what draws the layout around a page.
 var panelKeys = []string{"name", "logo", "logoDark", "icons", "locale", "dir", "messages", "dates", "theme", "layout",
-	"parts", "user", "userMenu", "links", "notifications", "profile", "topbarActions", "preview", "hooks", "tenancy"}
+	"parts", "user", "userMenu", "links", "notifications", "profile", "topbarActions", "preview", "hooks", "tenancy", "mode"}
 
 // panelProp is the panel as every Inertia page carries it: the layout, who is signed in, the texts and the menu.
 // The definition of a screen goes only with its own page, as screen, so the first visit doesn't carry every
@@ -414,7 +449,7 @@ func (p *Panel) panelProp(def map[string]any) map[string]any {
 		group, _ := pg["group"].(string)
 		menu = append(menu, item(name, label, icon, group))
 	}
-	out["menu"] = menu
+	out["menu"] = orderMenu(menu, p.MenuGroups)
 	out["plugins"] = p.pluginsProp(def)
 	return out
 }

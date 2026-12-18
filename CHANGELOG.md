@@ -2,6 +2,178 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.6.0 (2026-12-18)
+
+Resources and pages are found by the panel, and `make resource` writes a resource's table and form from its model in
+files of its own. Columns, form fields and infolist entries are named once, by their key in Go and by the model's
+column in Rust, with a label made from it. The panel is drawn in the right mode and theme before its script runs, with
+Inertia SSR too.
+
+Thanks to @cMoney667 for the typed columns and fields of #32 in #47, #52, #61 and #64, and for reporting #48, #53, #55
+and #58 and fixing the first three in #51, #57 and #56.
+
+### Breaking changes
+
+- Go: options spread from a slice, `larakit.Select("tags", "Tags", tags...)`, no longer compile on `Select`, `Radio`,
+  `ToggleButtons` and `CheckboxList` (#32). Write `larakit.Select("tags").Label("Tags").Choices(choices...)`, where
+  `choices` is a `[]larakit.Choice`. Calls with the options written out keep working.
+
+### Added
+
+- The visitor's choice of light or dark is kept by the server (#55), so a page drawn with Inertia SSR is in it from
+  the start instead of light until the scripts run. `POST {p}/mode` keeps it in an encrypted `larakit_mode` cookie,
+  one for the whole application, and `/api/panel`, the `larakit` prop and the sign-in pages send it as `mode`. A
+  choice the browser kept before is sent to the server once. A theme's fixed `light` or `dark` still wins. Until the
+  scripts run, `theme.css` follows the mode on the panel's root element (`data-lk-theme`), or the system's.
+  `npx larakit theme publish` writes those selectors too: a theme file published before has only the dark tokens for
+  after the scripts run, so publish it again or copy them.
+
+- A resource that edits but never creates: Go `Resource.Creatable(false)`, Rust `Resource::creatable(false)`. Its
+  table has no New button (`canCreate` is false for everyone), the Roles screen lists no `{screen}.create`, and the
+  create page, saving a new record and the import answer 404, as an unknown address of the panel does. Editing works
+  as before, also for the resource of a relation manager. The panel doesn't start when such a resource also has
+  `AllowCreate` / `allow_create`, a create page or an import. `Creatable(true)` is the default.
+- Go: a form's `fill` may be `nil` (#34): `Form[models.PostInput](nil, ...)` copies each field of the input to the
+  model's field of the same name, after validation, on create and edit. The two fields have the same type, or one is a
+  pointer to the other's (a `nil` pointer copies the zero value). The panel doesn't start when a field of the input
+  has no field of the same name and type in the model, or is for a relationship or a password; the error says to write
+  `fill`. When `fill` is given, `larakit:doctor` calls it once with every field of the input set and warns about each
+  one it leaves out, such as `larakit: posts: fill never copies PostInput.Slug to Post.Slug`.
+- The order of the menu's group headings (#48): Go `Panel.MenuGroups`, Rust `Panel::menu_groups`, such as
+  `["Dashboards", "User management"]`. A group of pages can now come before a group of screens. The groups it doesn't
+  list come after, in the order of their first entry, and entries without a group stay first. The panel check refuses
+  an empty heading, one listed twice or one that no screen or page has as its group. Without it the menu is as before.
+- Rust: table columns made from a model's column, so each column is named once (#32):
+  `TextColumn::make(Post::title).sortable().searchable()`, `IconColumn::make(Post::featured)`,
+  `ImageColumn::make(Post::cover)` and `ColorColumn::make(Post::color)`. The label is made from the name
+  (`.label(...)` replaces it), `.badge()` shows a text column as a badge, and `TextColumn::computed(key, read)` covers
+  values no single column holds. The compiler checks that a column belongs to the resource's model and that an
+  `IconColumn` shows a `bool`. Resources and list widgets take them; the current `text`, `badge`, `boolean`, `image`
+  and `color` keep working, and `.into()` puts both kinds in one list.
+- Go: table columns named by their key, with a label made from it (#32): `larakit.TextColumn("title")`,
+  `IconColumn("featured")`, `ImageColumn("cover")` and `ColorColumn("tint")`. `published_at` is labelled
+  "Published at" and `user.name` "User name"; `.Label(...)` replaces it, and `.Badge()` shows a text column as a
+  badge. The panel check refuses an `IconColumn` on a field that isn't a `bool` or `*bool`, and `.Badge()` on a column
+  that isn't text. They are the same `Column` as `Text`, `Badge`, `Bool`, `Image` and `Color`, which keep working.
+- A column label made from its key is translated (#32): the panel looks for the text `labels.<key>`, with the key as
+  written (`labels.published_at`, `labels.user.name`), in the visitor's language, from a lang file such as
+  `lang/vendor/larakit/tr.json`, Go `Translations` / `TranslationsOf` or Rust `.translations(...)` /
+  `.translations_by(...)`, and shows the English made label without one. It is used in the table, the header row of a
+  CSV export and the heads of a dashboard list. A label written with Go `.Label(...)` / Rust `.label(...)`, or given to
+  `Text`, `Badge`, `text`, `badge`..., is shown as written. Larakit's own locales have no `labels.` texts. Rust: a
+  computed column's key such as `user.name` is labelled "User name", as in Go.
+- Go: form fields and infolist entries named by their key, with a label made from it (#32): `larakit.TextInput("title")`,
+  `larakit.Select("status").Choices(...)`, `larakit.TextEntry("user.name")` and all the others. `.Label(...)` replaces the
+  label. One made from the key is translated as a column's is, through `labels.<key>`: in the forms of resources, pages
+  and actions, in repeaters and the form of a new option, in infolists, and in the validation errors of a repeater's
+  rows. `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` and `SelectSearch` still take a label before their other
+  arguments, where `""` means one made from the key.
+- Rust: form fields and infolist entries made from a model's column, so each is named once (#32):
+  `TextInput::make(Post::title)`, `Select::make(Post::status).choices([...])`, `TextEntry::make(Post::title)` and all the
+  others. The key, the value and the label come from the column, and the compiler checks that it belongs to the form's
+  model and that a `Toggle`, a `Checkbox` or a `BoolEntry` gets a `bool` or an `Option<bool>`. `keyed("reason")` makes a
+  field of a form without a model (a page's, an action's, a repeater's rows or a new option's), and
+  `computed(key, read)` one for a value no single column holds. `TextInput::password(User::password)` never reads the
+  column, so it takes a `PasswordHash`. The pickers write a `Timestamp` column as the day, moment or time they edit, in
+  UTC. `.label(...)` replaces the label, and one made from the key is translated through `labels.<key>` in the same places
+  as in Go.
+- Rust: `searchable(column)` and `larakit::contains` take a column of `Option<String>` too, not only `String`.
+- A resource's own pages, list, create, edit and view, drawn by your component with data from the server (#24):
+  Go `Resource.Pages(larakit.ListPage[T](component), CreatePage, EditPage, ViewPage)`, Rust
+  `Resource::pages([ResourcePage::list(component), create, edit, view])`. A page's loader, Go
+  `.Load(func(ctx, record *T) (map[string]any, error))`, Rust `.load(...)` or `.load_with_request(...)`, runs when
+  the page opens. On the edit and view pages it gets the record the page shows, found within the resource's query,
+  tenancy and who may see it. The component gets the answer as `data`, typed by the second parameter of
+  `ResourcePageProps<R, T>`, and the server draws it too. The panel check refuses a page given twice, and in Rust a
+  loader that takes a record on a page without one, or none on a page with one.
+- The panel finds its resources, pages and widgets by itself (#22). What is in Go `admin/resources/<name>/`,
+  `admin/pages/` and `admin/widgets/`, Rust `src/admin/resources/`, `src/admin/pages/` and `src/admin/widgets/`, is
+  listed in one generated file, Go `admin/discovered.go` (`discoveredScreens()`, `discoveredPages()`,
+  `discoveredWidgets()`), Rust `src/admin/discovered.rs` with the folders' `mod.rs` (`.discovered()` on the panel),
+  which the panel names once. `npx larakit install` writes the panel that way, and `npx larakit discover` writes the
+  list again after files are added by hand. On a panel that `install` made before, it adds the list and takes out what
+  the list has; for another panel file it prints the lines to add. `npx larakit upgrade` does the same, and
+  `npx larakit doctor` warns when the list doesn't match the folders, the panel doesn't use it, or registers by hand
+  what it has. Resources, pages and widgets elsewhere stay registered by hand.
+- Rust: `Panel::widget(widget)` adds a widget to the end of the dashboard, after those of `Panel::dashboard`.
+- `RecordForm` from `@larakit/react` takes `only`, a list of field keys, to draw just those fields of a record's form
+  on a page of your own. The other fields keep their values and are saved as they were.
+
+### Changed
+
+- `larakit install` and `larakit upgrade` on a project that is ahead of the CLI (a newer Larakit, or a newer Laravel)
+  say the CLI is the old one and how to update it, for the way it runs: "Update it with `bun add -g larakit@latest`,
+  then run larakit upgrade again." for one installed with bun (npm and pnpm alike), "Run `bunx larakit@latest
+  upgrade`." for one run with `bunx` or `npx`. `install` stops there before it changes anything, where it went on before. An
+  upgrade run with `npx` or `bunx` ends with a line when the `larakit` installed globally is older, such as "The
+  larakit you installed is 0.5.2. Update it with `bun add -g larakit@latest`."
+- `npx larakit make` adds nothing to the panel file any more: it writes into the panel's folders and writes the list
+  again (#22). `make page` writes Go `admin/pages/<name>.go` in package `pages`, Rust `src/admin/pages/<name>.rs`;
+  `make widget` writes Go `admin/widgets/<name>.go` in package `widgets`, Rust `src/admin/widgets/<name>.rs`, where
+  they were one file in `admin/` or `src/admin/` before. Pages and widgets made before keep working, registered by
+  hand.
+- Go: a column's label is in the field `Column.Text` (still `"label"` in JSON), so that `Column.Label(...)` can set
+  it (#32). Code that read or set the `Column.Label` field uses `Text` now; columns made with `Text`, `Badge` and the
+  other functions need no change.
+- Go: the label of a form field and of an infolist entry is in `Field.Text` and `Entry.Text` (still `"label"` in JSON), so
+  that `.Label(...)` can set it (#32). Code that read or set `Field.Label` or `Entry.Label` uses `Text` now.
+- Go: `""` as the label of `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` and `SelectSearch` is a label made
+  from the key, where it was no label (#32). `.Label("")` gives none.
+- Go: the panel's own texts on an action of the topbar or a render hook, such as "Delete", are in the visitor's
+  language, as they are on other actions.
+- `npx larakit make resource` writes a resource in a folder of its own (#24): Go `admin/resources/<name>/resource.go`
+  and `table.go`, a package named as the folder (`BlogPost` is `blogpost`); Rust `src/admin/resources/<name>/mod.rs`
+  and `table.rs`. The panel finds it there (#22). A
+  name that can't be a package or module is refused with one that can, such as `FuncItem`. A resource made before in
+  one file keeps working, and `make resource` only registers it. `make page --resource` writes the page in the
+  resource's `pages/` folder and adds it to `Pages` or `.pages`; for a resource in one file it names the component
+  with `PageComponent` or `.page_component` as before.
+- `npx larakit make resource` reads the model and writes the table and the form from its fields (#23), with no
+  build: the model `--model` names, else the one with the resource's name or its singular, from Go `models/` or Rust
+  `src/models.rs` and `src/models/`. In a terminal it asks which model; without one, a model it doesn't find is an
+  error naming those it found. The table has a column for each field, in the model's order: text searchable, numbers
+  and times sortable, yes or no as an icon, and a belongs-to key as the related row's name (Rust
+  `TextColumn::computed`, loaded with `.with(...)`); hidden fields and other relationships are left out. A new
+  `form.go` or `form.rs` has a field for each field people fill in (a select of the related model for a belongs-to),
+  and the input: the model's `PostInput` when there is one, else an `Input` it writes with the required fields. Go
+  copies the input with a `nil` fill when it can (#34), else writes `fill`; Rust writes `create_post` and
+  `update_post` with `create!` and `update!`. A model that hides a column a new record needs, such as a user's
+  password, gets no form, and the command says so. Its table and form use the columns and fields of #32, named once:
+  Go `larakit.TextColumn("title")` and `larakit.TextInput("title")`, Rust `TextColumn::make(Post::title)` and
+  `TextInput::make(Post::title)`, with a label only where theirs differs.
+- In a terminal, `npx larakit make` asks for what is missing instead of failing: the name (asked again when it
+  can't be a package or module), where a page goes (a page of its own, or one of the resources it finds) and which of
+  a resource's pages, how a widget is drawn, the language of a project that is both, whether to overwrite a file or
+  replace a page's component, and a resource that doesn't exist yet. Without a terminal it takes the flags only, as
+  before. Esc now cancels every question, like Ctrl+C.
+
+### Deprecated
+
+- Go `Resource.PageComponent(page, component)` and Rust `Resource::page_component(page, component)` (#24). They keep
+  working; write Go `Pages(larakit.EditPage[T](component))` or Rust `.pages([ResourcePage::edit(component)])`
+  instead, which also takes a loader.
+- Go: the label argument of the form fields and infolist entries, `larakit.TextInput("title", "Headline")`, and the options
+  after it on `Select`, `Radio`, `ToggleButtons` and `CheckboxList` (#32). They keep working in 0.6 and go in 0.7.0; write
+  `larakit.TextInput("title").Label("Headline")` and `.Choices(...)`.
+- Rust: the functions that make form fields and infolist entries, `text_input`, `select`, `text_entry` and the others (#32).
+  They keep working in 0.6 and go in 0.7.0; write `TextInput::make(Post::title)`, `TextInput::keyed("reason")` or
+  `TextInput::computed(key, read)`, and the same for the others.
+
+### Fixed
+
+- With the system in dark mode and the panel in light mode, badges were drawn in dark colors on a light page and
+  barely readable, and the menu, table rows and plain buttons showed dark hover backgrounds (#53). They used
+  Tailwind's `dark:` classes, which follow the system. Badges now take their tones from `theme.css`, and the
+  backgrounds mix `--lk-border`, so both follow the panel's mode. `theme.css` still leaves the application's own
+  `dark:` classes alone.
+- With Inertia SSR, a panel whose preset isn't `ink`, or whose theme sets tokens of its own, was drawn in `ink`'s
+  colors until the scripts ran (#58). The panel's root element now carries the preset as `data-lk-preset`, which
+  `theme.css` follows until the scripts set it on `<html>`, and the theme's own tokens as an inline style for the
+  first draw. When the visitor follows the system, a color that differs between light and dark is written with
+  `light-dark()`; a token that isn't a color and differs, or that only one mode sets, still waits for the scripts.
+  Black or white text on a new `primary` is worked out on the server for hex colors; other colors still wait for the
+  browser. The inline style needs `style-src 'unsafe-inline'`, which the documented Content Security Policy has.
+
 ## 0.5.5 (2026-12-16)
 
 A dependency update for a security advisory. An application on 0.5.4 moves with `npx larakit@latest upgrade`, which

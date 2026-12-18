@@ -16,6 +16,8 @@ line sees:
 
 - `@larakit/core` or `@larakit/react` is missing, or not the version of <!-- go -->`larakit-go`<!-- /go --><!-- rust -->the `larakit` crate<!-- /rust -->. They must be the same: the message ends with `npx larakit@latest upgrade`, which moves both.
 - A page of the panel is missing from `resources/js/pages/larakit/`, or `resources/js/app.tsx` doesn't call `larakit(...)`.
+- The list of the panel's folders doesn't match them, the panel doesn't use it, or registers by hand what it lists
+  too. These are warnings; `npx larakit discover` fixes most of them. See [larakit discover](discover.md#checks).
 
 Then the panel's own checks:
 
@@ -34,6 +36,10 @@ Then the panel's own checks:
 - In production, the panel has no Content-Security-Policy of its own. The command can't see a policy that your
   middleware or a proxy adds; if you send one there, this warning is yours to ignore. See
   [Security](../advanced/security.md#content-security-policy).
+<!-- go -->
+- A form's `fill` never copies a field of the input to the model's field of the same name. This is a warning, as
+  the field may be left out on purpose. See [Forms](../forms/overview.md).
+<!-- /go -->
 
 Each check prints a line. A problem makes the command exit with code 1, so it can stop a deploy; a warning doesn't.
 The panel's checks are its own command, which you can also run yourself:
