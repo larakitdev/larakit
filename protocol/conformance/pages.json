@@ -810,7 +810,7 @@
          },
          {
           "key": "role",
-          "label": "",
+          "label": "Role",
           "type": "text"
          }
         ]

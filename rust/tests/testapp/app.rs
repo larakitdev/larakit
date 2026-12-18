@@ -146,6 +146,12 @@ pub struct FieldsInput {
     pub markdown: Option<serde_json::Value>,
 }
 
+/// Adds a topic, for the selects that may create one.
+async fn add_topic(input: TopicInput) -> laravel::Result<Choice> {
+    let topic = create!(Topic { name: input.name }).await?;
+    Ok(Choice::new(topic.id, topic.name))
+}
+
 const TAGS: [&str; 6] = ["go", "rust", "php", "design", "speed", "security"];
 
 pub fn posts() -> Resource<Post> {
@@ -278,13 +284,7 @@ pub fn posts() -> Resource<Post> {
                         p.topics.iter().map(|t| t.id).collect()
                     })
                     .max_items(5)
-                    .creating(
-                        [text_input("name", "Name", nothing)],
-                        |input: TopicInput| async move {
-                            let topic = create!(Topic { name: input.name }).await?;
-                            Ok(Choice::new(topic.id, topic.name))
-                        },
-                    ),
+                    .creating([text_input("name", "Name", nothing)], add_topic),
                     textarea("note", "Publishing note", |p: &Post| p.note.clone())
                         .visible_when("status", "published"),
                     custom_field("stars/stars", "rating", "Rating", |p: &Post| {
@@ -298,15 +298,8 @@ pub fn posts() -> Resource<Post> {
                         Post::credits,
                         [
                             SelectFrom::keyed("user_id", User::query, User::name),
-                            SelectFrom::keyed("topic_id", Topic::query, Topic::name).creating(
-                                [TextInput::keyed("name")],
-                                |input: TopicInput| async move {
-                                    let topic = create!(Topic { name: input.name }).await?;
-                                    Ok(Choice::new(topic.id, topic.name))
-                                },
-                            ),
-                            // An empty label stays empty, as in the Go test app.
-                            text_input("role", "", nothing),
+                            SelectFrom::keyed("topic_id", Topic::query, Topic::name).creating([TextInput::keyed("name")], add_topic),
+                            TextInput::keyed("role"),
                         ],
                     ),
                 ]

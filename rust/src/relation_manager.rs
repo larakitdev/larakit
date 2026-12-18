@@ -222,8 +222,7 @@ impl SplitParent for (String, String) {
     }
 }
 
-/// An action's address, whose last parameter is the field at its `uploads/{field}` and
-/// `files/{field}`; [`crate::action::run_action`] reads it from the route.
+/// The address of a row's select, `options/{repeater}/{field}`, under its parent.
 impl SplitParent for (String, String, String) {
     type Rest = (String, String);
     fn split_parent(self) -> (String, (String, String)) {

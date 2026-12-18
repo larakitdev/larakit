@@ -232,7 +232,7 @@ func Posts() *larakit.Resource[Post] {
 			larakit.Repeater("credits", "",
 				larakit.SelectFrom[User]("user_id", "", "name", nil),
 				larakit.SelectFrom[Topic]("topic_id", "", "name", nil).Creating(addTopic, larakit.TextInput("name", "Name")),
-				larakit.TextInput("role", "")),
+				larakit.TextInput("role")),
 		), larakit.Tab("Publishing",
 			larakit.Section("Publishing",
 				larakit.Toggle("featured", "Featured").OnColor("success").Helper("Shown first on the home page."),
