@@ -213,13 +213,13 @@ birini `.into()` ile bitirin:
 | --- | --- |
 | `TextColumn(key)` | Değeri metin olarak. [Biçimler](text.md#biimler) onu paraya, sayıya ya da tarihe çevirir. |
 | `TextColumn(key).Badge()` | Değeri her değer için bir renkle [badge](badge.md) olarak. |
-| `IconColumn(key)` | Doğru için bir tik, yanlış için bir çarpı. `1`, `"1"` ve `"true"` doğru sayılır. |
+| `IconColumn(key)` | Bir `bool` ya da `*bool` alanı için doğruysa bir tik, yanlışsa bir çarpı. |
 | `ImageColumn(key)` | Bir [resim](image.md). Değer resmin adresidir. |
 | `ColorColumn(key)` | Küçük bir renk örneği ve `#bef264` gibi bir CSS rengi olan değer. |
 | `Custom(kind, key, label)` | Değeri bir plugin'in bileşeniyle. Bkz. [Plugin'lerden gelen sütunlar](custom.md#pluginlerden-gelen-stunlar). |
 
 `Text(key, label)`, `Badge`, `Bool`, `Image` ve `Color` aynı sütunları etiketi açıkça yazarak yapar. Çalışmaya devam
-ederler.
+ederler. `Bool` her değeri alır: `1`, `"1"` ve `"true"` doğru sayılır.
 <!-- /go -->
 <!-- rust -->
 | Sütun | Ne gösterir |

@@ -213,13 +213,13 @@ over one column at a time, end each of them with `.into()`:
 | --- | --- |
 | `TextColumn(key)` | The value as text. The [formats](text.md#formats) turn it into money, numbers or dates. |
 | `TextColumn(key).Badge()` | The value as a [badge](badge.md), with a color for each value. |
-| `IconColumn(key)` | A check for true, a cross for false. `1`, `"1"` and `"true"` count as true. |
+| `IconColumn(key)` | A check for true, a cross for false, from a `bool` or `*bool` field. |
 | `ImageColumn(key)` | A [picture](image.md). The value is its address. |
 | `ColorColumn(key)` | A small swatch and the value, a CSS color such as `#bef264`. |
 | `Custom(kind, key, label)` | The value with a plugin's component. See [Columns from plugins](custom.md#columns-from-plugins). |
 
 `Text(key, label)`, `Badge`, `Bool`, `Image` and `Color` make the same columns with the label written out. They keep
-working.
+working. `Bool` takes any value: `1`, `"1"` and `"true"` count as true.
 <!-- /go -->
 <!-- rust -->
 | Column | Shows |
