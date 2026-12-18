@@ -13,6 +13,12 @@ skill, or follow its upgrade guide), then run `npx larakit@latest upgrade`.
   (`go.laravel.com` v0.4, `laravel-rust` 0.4). `npx larakit install` and `upgrade` take an app on Laravel 0.4 and stop
   on another version with one line: upgrade Laravel first, then run the command again.
 
+### Fixed
+
+- `npx larakit install --local` adds what Vite needs for the linked packages when `vite.config.ts` gives
+  `defineConfig` a function, as the Laravel 0.4 starters do (`defineConfig(({ isSsrBuild }) => ({ ... }))`). It
+  stopped and asked for the change by hand.
+
 ### Docs
 
 - The Rust examples write `#[validate(one_of([...]))]` with an array, as Laravel Rust 0.4 asks.

@@ -298,6 +298,14 @@ test('a local checkout is linked, with what Vite needs for linked packages', () 
   assert.match(read(dir, 'resources/js/app.tsx'), /\.component\("\.\.\."\)/);
 });
 
+test('a local checkout gets what Vite needs when defineConfig is given a function, as in the Laravel 0.4 starters', () => {
+  const dir = project('go');
+  const vite = read(dir, 'vite.config.ts').replace('export default defineConfig({\n', 'export default defineConfig(({ isSsrBuild }) => ({\n').replace(/\}\);\n$/, '}));\n');
+  writeFileSync(join(dir, 'vite.config.ts'), vite);
+  assert.equal(cli(dir, 'install', '--no-roles', '--yes', '--local', join(import.meta.dirname, '..')).code, 0);
+  assert.match(read(dir, 'vite.config.ts'), /export default defineConfig\(\(\{ isSsrBuild \}\) => \(\{\n {4}\/\/ @larakit\/\* are linked[^\n]*\n[^\n]*\n {4}resolve: \{ preserveSymlinks: true \},\n {4}optimizeDeps: /);
+});
+
 test('an app without the React frontend is told what it needs, and nothing changes', () => {
   const dir = project('go');
   rmSync(join(dir, 'package.json'));

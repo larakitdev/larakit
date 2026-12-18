@@ -45,7 +45,7 @@ for (const [lang, config] of Object.entries(suites)) {
       const legacy = clone(config.old, 'legacy');
       const rejected = install(legacy, ['--yes']);
       assert.notEqual(rejected.code, 0);
-      assert.match(rejected.out, /Larakit needs Laravel .* 0\.3\.x; this app uses [v^]?0\.2/);
+      assert.match(rejected.out, /Larakit needs Laravel .* 0\.4\.x; this app uses [v^]?0\.3/);
       assert.equal(ok(run(legacy, 'git', ['status', '--porcelain'])), '');
       assert.equal(existsSync(join(legacy, config.panel)), false);
       assert.equal(existsSync(join(legacy, '.larakit-install.lock')), false);
