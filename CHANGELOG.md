@@ -2,7 +2,15 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.6.0 (2026-12-18)
+
+Resources and pages are found by the panel, and `make resource` writes a resource's table and form from its model in
+files of its own. Columns, form fields and infolist entries are named once, by their key in Go and by the model's
+column in Rust, with a label made from it. The panel is drawn in the right mode and theme before its script runs, with
+Inertia SSR too.
+
+Thanks to @cMoney667 for the typed columns and fields of #32 in #47, #52, #61 and #64, and for reporting #48, #53, #55
+and #58 and fixing the first three in #51, #57 and #56.
 
 ### Breaking changes
 
