@@ -61,7 +61,7 @@ func Panel() *larakit.Panel {
 			}),
 			larakit.List("latest", "Latest posts", 5, func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
 				return q.OrderByDesc("created_at")
-			}, larakit.Text("title", "Title"), larakit.Text("user.name", "Author")).Link("View all", "posts"),
+			}, larakit.TextColumn("title"), larakit.TextColumn("user.name").Label("Author")).Link("View all", "posts"),
 		},
 	}
 }
@@ -69,7 +69,7 @@ func Panel() *larakit.Panel {
 
 ```rust
 // src/admin.rs
-use larakit::{Panel, Point, Stat, bar_chart, list, stats, text};
+use larakit::{Panel, Point, Stat, TextColumn, bar_chart, list, stats};
 
 use crate::models::{Post, User};
 
@@ -97,8 +97,8 @@ pub fn panel() -> Panel {
                 5,
                 || Post::query().with(Post::user).order_by(Post::created_at.desc()),
                 [
-                    text("title", "Title", |p: &Post| p.title.clone()),
-                    text("user.name", "Author", |p: &Post| p.user.name.clone()),
+                    TextColumn::make(Post::title),
+                    TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
                 ],
             )
             .link("View all", "posts"),

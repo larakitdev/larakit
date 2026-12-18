@@ -99,13 +99,13 @@ func waitingComments(ctx context.Context) ([]larakit.Notification, error) {
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
-		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status"))
+		Columns(larakit.TextColumn("title"), larakit.TextColumn("status"))
 }
 
 func Comments() *larakit.Resource[models.Comment] {
 	return larakit.For[models.Comment]("comments", "Comments").
 		Icon("message").
-		Columns(larakit.Text("body", "Comment"))
+		Columns(larakit.TextColumn("body").Label("Comment"))
 }
 ```
 
@@ -113,7 +113,7 @@ func Comments() *larakit.Resource[models.Comment] {
 // src/admin.rs
 use std::time::Duration;
 
-use larakit::{Link, Notification, Notifications, Panel, Resource, Visitor, text};
+use larakit::{Link, Notification, Notifications, Panel, Resource, TextColumn, Visitor};
 use laravel::http::Request;
 
 use crate::models::{Comment, Post, User};
@@ -168,15 +168,15 @@ pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", Post::query)
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("status", "Status", |p: &Post| p.status.clone()),
+            TextColumn::make(Post::title),
+            TextColumn::make(Post::status),
         ])
 }
 
 pub fn comments() -> Resource<Comment> {
     Resource::new("comments", "Comments", Comment::query)
         .icon("message")
-        .columns([text("body", "Comment", |c: &Comment| c.body.clone())])
+        .columns([TextColumn::make(Comment::body).label("Comment")])
 }
 ```
 

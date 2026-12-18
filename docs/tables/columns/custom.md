@@ -13,12 +13,11 @@ A column's cells can be drawn by a React component of your app. Name it on the c
 it gets as `data`:
 
 ```go fragment
-larakit.Text("title", "Title").Component("posts/Title").Props(map[string]any{"max": 40})
+larakit.TextColumn("title").Component("posts/Title").Props(map[string]any{"max": 40})
 ```
 
 ```rust fragment
-text("title", "Title", |p: &Post| p.title.clone())
-    .component("posts/Title")
+TextColumn::make(Post::title).component("posts/Title")
     .props(serde_json::json!({ "max": 40 }))
 ```
 

@@ -39,10 +39,10 @@ func Posts() *larakit.Resource[models.Post] {
 		Icon("file").
 		Group("Blog").
 		Columns(
-			larakit.Text("title", "Title").Sortable().Searchable(),
-			larakit.Text("user.name", "Author").Sortable(),
-			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
-			larakit.Text("published_at", "Published").Date().Sortable(),
+			larakit.TextColumn("title").Sortable().Searchable(),
+			larakit.TextColumn("user.name").Label("Author").Sortable(),
+			larakit.TextColumn("status").Badge().Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.TextColumn("published_at").Label("Published").Date().Sortable(),
 		).
 		DefaultSort("-published_at").
 		Filters(
@@ -77,7 +77,7 @@ checks every key against the model when the application starts, and loads the re
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, select_filter, text,
+    Choice, Resource, Select, SelectFrom, TextColumn, TextInput, Textarea, select_filter,
 };
 use laravel::model::{create, update};
 
@@ -89,17 +89,12 @@ pub fn resource() -> Resource<Post> {
         .icon("file")
         .group("Blog")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone())
-                .sortable(Post::title)
-                .searchable(Post::title),
-            text("user.name", "Author", |p: &Post| p.user.name.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone())
+            TextColumn::make(Post::title).sortable().searchable(),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+            TextColumn::make(Post::status)
+                .badge()
                 .colors([("draft", "warning"), ("published", "success")]),
-            text("published_at", "Published", |p: &Post| {
-                p.published_at.map(|t| t.to_string())
-            })
-            .date()
-            .sortable(Post::published_at),
+            TextColumn::make(Post::published_at).label("Published").date().sortable(),
         ])
         .default_sort("-published_at")
         .filters([select_filter(
@@ -157,9 +152,10 @@ pub fn resource() -> Resource<Post> {
 }
 ```
 
-Each column reads its value with a function. The query given to `Resource::new` starts every read of the screen and
-loads the relationships the columns show, here with `.with(Post::user)`. `.form(...)` validates what the form sends
-as a `PostInput`, then runs the first function to create a post or the second to change one.
+Each column reads its value from the record, and a computed one, such as the author, with its closure. The query
+given to `Resource::new` starts every read of the screen and loads the relationships the columns show, here with
+`.with(Post::user)`. `.form(...)` validates what the form sends as a `PostInput`, then runs the first function to
+create a post or the second to change one.
 <!-- /rust -->
 
 Once the screen is in the panel (next section), this is what people see:

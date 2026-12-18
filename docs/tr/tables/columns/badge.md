@@ -10,13 +10,14 @@ Bir badge sütununun renkleri her değere bir ton verir: `gray`, `primary`, `inf
 belirler. Rengi olmayan bir değer düz badge görünümünü korur, etiketi olmayan bir değer de kendisini gösterir.
 
 ```go fragment
-larakit.Badge("status", "Status").
+larakit.TextColumn("status").Badge().
 	Colors(map[string]string{"new": "info", "paid": "success", "cancelled": "danger"}).
 	Labels(map[string]string{"new": "New", "paid": "Paid", "cancelled": "Cancelled"})
 ```
 
 ```rust fragment
-badge("status", "Status", |o: &Order| o.status.clone())
+TextColumn::make(Order::status)
+    .badge()
     .colors([("new", "info"), ("paid", "success"), ("cancelled", "danger")])
     .labels([("new", "New"), ("paid", "Paid"), ("cancelled", "Cancelled")])
 ```

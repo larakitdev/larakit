@@ -73,7 +73,7 @@ func isDraft(_ context.Context, p *models.Post) bool { return p.Status == "draft
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
-		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status")).
+		Columns(larakit.TextColumn("title"), larakit.TextColumn("status")).
 		Form(fillPost,
 			larakit.TextInput("title").Required(),
 			larakit.Select("status").Choices(
@@ -108,7 +108,7 @@ func publish(ctx context.Context, p *models.Post) (string, error) {
 ```rust
 // src/admin.rs
 use larakit::action::Action;
-use larakit::{Choice, Panel, Resource, Select, SelectFrom, TextInput, Toggle, items, text};
+use larakit::{Choice, Panel, Resource, Select, SelectFrom, TextColumn, TextInput, Toggle, items};
 use laravel::http::Request;
 use laravel::model::{create, update};
 
@@ -136,8 +136,8 @@ pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", Post::query)
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("status", "Status", |p: &Post| p.status.clone()),
+            TextColumn::make(Post::title),
+            TextColumn::make(Post::status),
         ])
         .form(
             items![

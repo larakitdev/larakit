@@ -38,11 +38,11 @@ format.
 Many apps keep money in cents, as a whole number, so that sums are exact. The shop's orders do:
 
 ```go fragment
-larakit.Text("total", "Total").Money("EUR").Cents().End()
+larakit.TextColumn("total").Money("EUR").Cents().End()
 ```
 
 ```rust fragment
-text("total", "Total", |o: &Order| o.total).money("EUR").cents().end()
+TextColumn::make(Order::total).money("EUR").cents().end()
 ```
 
 With cents, the browser divides the value by the currency's smallest unit: by 100 for EUR, by 1 for JPY, by 1000 for
@@ -74,13 +74,13 @@ Times are shown in the visitor's time zone. A date without a time, such as `2026
 <!-- /rust -->
 
 ```go fragment
-larakit.Text("id", "ID").Prefix("#").Copyable()
-larakit.Text("status", "Status").Tooltip("Drafts are only seen in the panel")
+larakit.TextColumn("id").Label("ID").Prefix("#").Copyable()
+larakit.TextColumn("status").Tooltip("Drafts are only seen in the panel")
 ```
 
 ```rust fragment
-text("id", "ID", |p: &Post| p.id).prefix("#").copyable()
-text("status", "Status", |p: &Post| p.status.clone()).tooltip("Drafts are only seen in the panel")
+TextColumn::make(Post::id).label("ID").prefix("#").copyable()
+TextColumn::make(Post::status).tooltip("Drafts are only seen in the panel")
 ```
 
 ## Icons and alignment

@@ -95,7 +95,7 @@ import (
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Columns(
-			larakit.Text("title", "Title"),
+			larakit.TextColumn("title"),
 			larakit.Custom("stars/stars", "rating", "Rating").Props(map[string]any{"max": 5}),
 		)
 }
@@ -103,7 +103,7 @@ func Posts() *larakit.Resource[models.Post] {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Resource, custom, text};
+use larakit::{Resource, TextColumn, custom};
 use serde_json::json;
 
 use crate::models::Post;
@@ -111,7 +111,7 @@ use crate::models::Post;
 /// The list of posts, with their rating as stars.
 pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", Post::query).columns([
-        text("title", "Title", |p: &Post| p.title.clone()),
+        TextColumn::make(Post::title).into(),
         custom("stars/stars", "rating", "Rating", |p: &Post| p.rating).props(json!({ "max": 5 })),
     ])
 }

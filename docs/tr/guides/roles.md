@@ -197,8 +197,8 @@ import (
 func Users() *larakit.Resource[models.User] {
 	return larakit.For[models.User]("users", "Users").Icon("user").
 		Columns(
-			larakit.Text("name", "Name").Searchable(),
-			larakit.Text("email", "Email"),
+			larakit.TextColumn("name").Searchable(),
+			larakit.TextColumn("email"),
 		).
 		// People are added with npx larakit make user, not here.
 		AllowCreate(func(context.Context) bool { return false }).
@@ -232,7 +232,7 @@ Bunu `mod user_input;` ve `pub use user_input::UserInput;` ile `src/models/mod.r
 
 ```rust
 // src/admin/users.rs
-use larakit::{Resource, RolesField, TextInput, items, text};
+use larakit::{Resource, RolesField, TextColumn, TextInput, items};
 use laravel::model::update;
 
 use crate::models::{User, UserInput};
@@ -242,8 +242,8 @@ pub fn resource() -> Resource<User> {
     Resource::new("users", "Users", User::query)
         .icon("user")
         .columns([
-            text("name", "Name", |u: &User| u.name.clone()).searchable(User::name),
-            text("email", "Email", |u: &User| u.email.clone()),
+            TextColumn::make(User::name).searchable(),
+            TextColumn::make(User::email),
         ])
         // People are added with npx larakit make user, not here.
         .allow_create(|_| false)

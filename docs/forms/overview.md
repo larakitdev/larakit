@@ -33,8 +33,8 @@ import (
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").Icon("file").
 		Columns(
-			larakit.Text("title", "Title"),
-			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
+			larakit.TextColumn("title"),
+			larakit.TextColumn("status").Badge().Colors(map[string]string{"draft": "warning", "published": "success"}),
 		).
 		Form(fillPost,
 			larakit.Section("Post",
@@ -72,8 +72,8 @@ func fillPost(in models.PostInput, p *models.Post) {
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Choice, DateTimePicker, FileUpload, Resource, Select, SelectFrom, SelectMany, TextInput,
-    Textarea, Toggle, badge, items, section, text,
+    Choice, DateTimePicker, FileUpload, Resource, Select, SelectFrom, SelectMany, TextColumn,
+    TextInput, Textarea, Toggle, items, section,
 };
 use laravel::model::{create, update};
 
@@ -84,8 +84,9 @@ pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", || Post::query().with(Post::tags))
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone())
+            TextColumn::make(Post::title),
+            TextColumn::make(Post::status)
+                .badge()
                 .colors([("draft", "warning"), ("published", "success")]),
         ])
         .form(
@@ -229,7 +230,7 @@ import (
 // Categories is the screen of categories. Their form needs no fill: CategoryInput's Name and Slug go to the
 // category's Name and Slug.
 func Categories() *larakit.Resource[models.Category] {
-	categories := larakit.For[models.Category]("categories", "Categories").Columns(larakit.Text("name", "Name"))
+	categories := larakit.For[models.Category]("categories", "Categories").Columns(larakit.TextColumn("name"))
 	return categories.Form[models.CategoryInput](nil,
 		larakit.TextInput("name").Required(),
 		larakit.TextInput("slug").Required(),

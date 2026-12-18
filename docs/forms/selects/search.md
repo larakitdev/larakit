@@ -45,8 +45,8 @@ var countries = []larakit.Choice{
 func Customers() *larakit.Resource[models.Customer] {
 	return larakit.For[models.Customer]("customers", "Customers").Icon("users").
 		Columns(
-			larakit.Text("name", "Name"),
-			larakit.Text("country", "Country"),
+			larakit.TextColumn("name"),
+			larakit.TextColumn("country"),
 		).
 		Form(fillCustomer,
 			larakit.TextInput("name").Required(),
@@ -77,7 +77,7 @@ func fillCustomer(in models.CustomerInput, c *models.Customer) {
 
 ```rust
 // src/admin/customers.rs
-use larakit::{Choice, Resource, SelectSearch, TextInput, text};
+use larakit::{Choice, Resource, SelectSearch, TextColumn, TextInput};
 use laravel::model::{create, update};
 
 use crate::models::{Customer, CustomerInput};
@@ -95,8 +95,8 @@ pub fn customers() -> Resource<Customer> {
     Resource::new("customers", "Customers", Customer::query)
         .icon("users")
         .columns([
-            text("name", "Name", |c: &Customer| c.name.clone()),
-            text("country", "Country", |c: &Customer| c.country.clone()),
+            TextColumn::make(Customer::name),
+            TextColumn::make(Customer::country),
         ])
         .form(
             [

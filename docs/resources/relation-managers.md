@@ -35,9 +35,9 @@ func Customers() *larakit.Resource[models.Customer] {
 	return larakit.For[models.Customer]("customers", "Customers").
 		Icon("users").
 		Columns(
-			larakit.Text("name", "Name").Sortable().Searchable(),
-			larakit.Text("email", "Email").Searchable().Copyable(),
-			larakit.Text("country", "Country"),
+			larakit.TextColumn("name").Sortable().Searchable(),
+			larakit.TextColumn("email").Searchable().Copyable(),
+			larakit.TextColumn("country"),
 		).
 		Form(func(in models.CustomerInput, c *models.Customer) {
 			c.Name, c.Email, c.Country = in.Name, in.Email, in.Country
@@ -71,11 +71,11 @@ func (f *CustomerOrderInput) Rules() validation.Rules {
 func customerOrders() *larakit.Resource[models.Order] {
 	return larakit.For[models.Order]("orders", "Orders").
 		Columns(
-			larakit.Text("number", "Number").Searchable(),
-			larakit.Badge("status", "Status").
+			larakit.TextColumn("number").Searchable(),
+			larakit.TextColumn("status").Badge().
 				Colors(map[string]string{"new": "info", "paid": "success", "cancelled": "danger"}),
-			larakit.Text("total", "Total").Money("EUR").Cents().End(),
-			larakit.Text("placed_at", "Placed").DateTime().Sortable(),
+			larakit.TextColumn("total").Money("EUR").Cents().End(),
+			larakit.TextColumn("placed_at").Label("Placed").DateTime().Sortable(),
 		).
 		DefaultSort("-placed_at").
 		Form(func(in CustomerOrderInput, o *models.Order) {
@@ -99,7 +99,7 @@ func customerOrders() *larakit.Resource[models.Order] {
 
 ```rust
 // src/admin/customers.rs
-use larakit::{Choice, Resource, Select, TextInput, badge, has_many, text};
+use larakit::{Choice, Resource, Select, TextColumn, TextInput, has_many};
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
 use serde_json::json;
@@ -111,13 +111,9 @@ pub fn resource() -> Resource<Customer> {
     Resource::new("customers", "Customers", Customer::query)
         .icon("users")
         .columns([
-            text("name", "Name", |c: &Customer| c.name.clone())
-                .sortable(Customer::name)
-                .searchable(Customer::name),
-            text("email", "Email", |c: &Customer| c.email.clone())
-                .searchable(Customer::email)
-                .copyable(),
-            text("country", "Country", |c: &Customer| c.country.clone()),
+            TextColumn::make(Customer::name).sortable().searchable(),
+            TextColumn::make(Customer::email).searchable().copyable(),
+            TextColumn::make(Customer::country),
         ])
         .form(
             [
@@ -164,19 +160,14 @@ pub fn resource() -> Resource<Customer> {
 fn orders() -> Resource<Order> {
     Resource::new("orders", "Orders", Order::query)
         .columns([
-            text("number", "Number", |o: &Order| o.number.clone()).searchable(Order::number),
-            badge("status", "Status", |o: &Order| o.status.clone()).colors([
+            TextColumn::make(Order::number).searchable(),
+            TextColumn::make(Order::status).badge().colors([
                 ("new", "info"),
                 ("paid", "success"),
                 ("cancelled", "danger"),
             ]),
-            text("total", "Total", |o: &Order| o.total)
-                .money("EUR")
-                .cents()
-                .end(),
-            text("placed_at", "Placed", |o: &Order| o.placed_at.to_string())
-                .date_time()
-                .sortable(Order::placed_at),
+            TextColumn::make(Order::total).money("EUR").cents().end(),
+            TextColumn::make(Order::placed_at).label("Placed").date_time().sortable(),
         ])
         .default_sort("-placed_at")
         .form(

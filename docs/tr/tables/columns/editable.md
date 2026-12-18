@@ -26,11 +26,11 @@ func Products() *larakit.Resource[models.Product] {
 	return larakit.For[models.Product]("products", "Products").
 		Icon("tag").
 		Columns(
-			larakit.Text("name", "Name").Sortable().Searchable().EditableText(),
-			larakit.Text("sku", "SKU").Copyable(),
-			larakit.Text("price", "Price").Money("EUR").Cents().End(),
-			larakit.Text("stock", "Stock").End().EditableNumber(),
-			larakit.Bool("active", "Active").EditableToggle(),
+			larakit.TextColumn("name").Sortable().Searchable().EditableText(),
+			larakit.TextColumn("sku").Label("SKU").Copyable(),
+			larakit.TextColumn("price").Money("EUR").Cents().End(),
+			larakit.TextColumn("stock").End().EditableNumber(),
+			larakit.IconColumn("active").EditableToggle(),
 		).
 		// Yalnızca stokta olan ürünler açılabilir.
 		AllowEditCell("active", func(_ context.Context, p *models.Product) bool { return p.Stock > 0 })
@@ -39,7 +39,7 @@ func Products() *larakit.Resource[models.Product] {
 
 ```rust
 // src/admin/products.rs
-use larakit::{Resource, boolean, text};
+use larakit::{IconColumn, Resource, TextColumn};
 use laravel::model::update;
 
 use crate::models::Product;
@@ -49,25 +49,22 @@ pub fn resource() -> Resource<Product> {
     Resource::new("products", "Products", Product::query)
         .icon("tag")
         .columns([
-            text("name", "Name", |p: &Product| p.name.clone())
-                .sortable(Product::name)
-                .searchable(Product::name)
+            TextColumn::make(Product::name)
+                .sortable()
+                .searchable()
                 .editable_text(|mut product: Product, name: String| async move {
                     update!(product { name: name }).await?;
                     Ok(product)
                 }),
-            text("sku", "SKU", |p: &Product| p.sku.clone()).copyable(),
-            text("price", "Price", |p: &Product| p.price)
-                .money("EUR")
-                .cents()
-                .end(),
-            text("stock", "Stock", |p: &Product| p.stock)
+            TextColumn::make(Product::sku).label("SKU").copyable(),
+            TextColumn::make(Product::price).money("EUR").cents().end(),
+            TextColumn::make(Product::stock)
                 .end()
                 .editable_number(|mut product: Product, stock: f64| async move {
                     update!(product { stock: stock as i64 }).await?;
                     Ok(product)
                 }),
-            boolean("active", "Active", |p: &Product| p.active)
+            IconColumn::make(Product::active)
                 .editable_toggle(|mut product: Product, active: bool| async move {
                     update!(product { active: active }).await?;
                     Ok(product)
@@ -85,7 +82,7 @@ da kaydedilmeden önce işlenmesi gereken bir değer, `UpdateCell` ile kendi fon
 
 ```go fragment
 larakit.For[models.Post]("posts", "Posts").
-	Columns(larakit.Text("category.name", "Category").EditableText()).
+	Columns(larakit.TextColumn("category.name").Label("Category").EditableText()).
 	UpdateCell("category.name", func(ctx context.Context, p *models.Post, value any) error {
 		name, _ := value.(string)
 		c, err := model.Query[models.Category]().WhereEq("name", name).First(ctx)
@@ -109,14 +106,14 @@ Bir hücreyi düzenlemek ekranın `update` iznini, kaydı değiştirme kuralın�
 gerektirir. Bir select yalnızca kendi seçeneklerini sunar; başka her değer reddedilir:
 
 ```go fragment
-larakit.Badge("status", "Status").EditableSelect(
+larakit.TextColumn("status").Badge().EditableSelect(
 	larakit.Choice{Value: "draft", Label: "Draft"},
 	larakit.Choice{Value: "published", Label: "Published"},
 )
 ```
 
 ```rust fragment
-badge("status", "Status", |p: &Post| p.status.clone()).editable_select(
+TextColumn::make(Post::status).badge().editable_select(
     [
         Choice::new("draft", "Draft"),
         Choice::new("published", "Published"),

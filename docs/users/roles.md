@@ -115,13 +115,13 @@ func Panel() *larakit.Panel {
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
-		Columns(larakit.Text("title", "Title"))
+		Columns(larakit.TextColumn("title"))
 }
 ```
 
 ```rust
 // src/admin.rs
-use larakit::{Panel, Resource, Roles, RolesScreen, text};
+use larakit::{Panel, Resource, Roles, RolesScreen, TextColumn};
 
 use crate::models::{Post, User};
 
@@ -136,7 +136,7 @@ pub fn panel() -> Panel {
 pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", Post::query)
         .icon("file")
-        .columns([text("title", "Title", |p: &Post| p.title.clone())])
+        .columns([TextColumn::make(Post::title)])
 }
 ```
 

@@ -10,16 +10,14 @@ gösterir. Yalnızca görünen sayfayı değil, tablonun arama, sekme ve filtrel
 biçimleri bir sütununkilerle aynıdır.
 
 ```go fragment
-larakit.Text("total", "Total").Money("EUR").Cents().Summarize(
+larakit.TextColumn("total").Money("EUR").Cents().Summarize(
 	larakit.Sum().Label("Revenue").Money("EUR").Cents(),
 	larakit.Avg().Label("Average").Money("EUR").Cents(),
 )
 ```
 
 ```rust fragment
-text("total", "Total", |o: &Order| o.total)
-    .money("EUR")
-    .cents()
+TextColumn::make(Order::total).money("EUR").cents()
     .summarize([
         Summary::sum().label("Revenue").money("EUR").cents(),
         Summary::avg().label("Average").money("EUR").cents(),

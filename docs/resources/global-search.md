@@ -14,8 +14,8 @@ of each screen, the newest first, and a click opens the record.
 larakit.For[models.Post]("posts", "Posts").
 	GloballySearchable().
 	Columns(
-		larakit.Text("title", "Title").Searchable(),
-		larakit.Text("body", "Body").Searchable().Hidden(),
+		larakit.TextColumn("title").Searchable(),
+		larakit.TextColumn("body").Searchable().Hidden(),
 	)
 ```
 
@@ -23,10 +23,8 @@ larakit.For[models.Post]("posts", "Posts").
 Resource::new("posts", "Posts", Post::query)
     .globally_searchable()
     .columns([
-        text("title", "Title", |p: &Post| p.title.clone()).searchable(Post::title),
-        text("body", "Body", |p: &Post| p.body.clone())
-            .searchable(Post::body)
-            .hidden(),
+        TextColumn::make(Post::title).searchable(),
+        TextColumn::make(Post::body).searchable().hidden(),
     ])
 ```
 

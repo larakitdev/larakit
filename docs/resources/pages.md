@@ -176,7 +176,7 @@ func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
 		Viewable().
-		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status")).
+		Columns(larakit.TextColumn("title"), larakit.TextColumn("status")).
 		Infolist(larakit.TextEntry("title"), larakit.MarkdownEntry("body")).
 		Pages(
 			larakit.ListPage[models.Post]("posts/List").
@@ -197,7 +197,7 @@ func Posts() *larakit.Resource[models.Post] {
 
 ```rust
 // src/admin.rs
-use larakit::{MarkdownEntry, Panel, Resource, ResourcePage, TextEntry, text};
+use larakit::{MarkdownEntry, Panel, Resource, ResourcePage, TextColumn, TextEntry};
 use serde_json::json;
 
 use crate::models::Post;
@@ -211,8 +211,8 @@ pub fn posts() -> Resource<Post> {
         .icon("file")
         .viewable()
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("status", "Status", |p: &Post| p.status.clone()),
+            TextColumn::make(Post::title),
+            TextColumn::make(Post::status),
         ])
         .infolist([
             TextEntry::make(Post::title),
@@ -368,7 +368,7 @@ func Panel() *larakit.Panel {
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
-		Columns(larakit.Text("title", "Title")).
+		Columns(larakit.TextColumn("title")).
 		RecordPages(History())
 }
 
@@ -393,7 +393,7 @@ func History() *larakit.Page {
 ```rust
 // src/admin.rs
 use larakit::action::Action;
-use larakit::{Page, Panel, Resource, Stat, stats, text};
+use larakit::{Page, Panel, Resource, Stat, TextColumn, stats};
 
 use crate::models::Post;
 
@@ -404,7 +404,7 @@ pub fn panel() -> Panel {
 pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", Post::query)
         .icon("file")
-        .columns([text("title", "Title", |p: &Post| p.title.clone())])
+        .columns([TextColumn::make(Post::title)])
         .record_pages([history()])
 }
 

@@ -102,11 +102,11 @@ import (
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").Icon("file").
 		Columns(
-			larakit.Text("title", "Title").Sortable().Searchable(),
-			larakit.Badge("status", "Status"),
+			larakit.TextColumn("title").Sortable().Searchable(),
+			larakit.TextColumn("status").Badge(),
 			// Shown, but not sortable or searchable: see Related columns.
-			larakit.Text("user.name", "Author"),
-			larakit.Text("created_at", "Created").DateTime().Sortable(),
+			larakit.TextColumn("user.name").Label("Author"),
+			larakit.TextColumn("created_at").Label("Created").DateTime().Sortable(),
 		).
 		Filters(
 			larakit.SelectFilter[models.Post]("status", "Status",
@@ -124,7 +124,7 @@ func Posts() *larakit.Resource[models.Post] {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Choice, Resource, badge, select_filter, text};
+use larakit::{Choice, Resource, TextColumn, select_filter};
 
 use crate::models::Post;
 
@@ -133,15 +133,11 @@ pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", || Post::query().with(Post::user))
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone())
-                .sortable(Post::title)
-                .searchable(Post::title),
-            badge("status", "Status", |p: &Post| p.status.clone()),
+            TextColumn::make(Post::title).sortable().searchable(),
+            TextColumn::make(Post::status).badge(),
             // Shown, but not sortable or searchable: see Related columns.
-            text("user.name", "Author", |p: &Post| p.user.name.clone()),
-            text("created_at", "Created", |p: &Post| p.created_at.to_string())
-                .date_time()
-                .sortable(Post::created_at),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+            TextColumn::make(Post::created_at).label("Created").date_time().sortable(),
         ])
         .filters([select_filter(
             "status",

@@ -32,8 +32,8 @@ import (
 func Categories() *larakit.Resource[models.Category] {
 	return larakit.For[models.Category]("categories", "Categories").
 		Columns(
-			larakit.Text("name", "Name").Sortable().Searchable(),
-			larakit.Text("slug", "Slug"),
+			larakit.TextColumn("name").Sortable().Searchable(),
+			larakit.TextColumn("slug"),
 		).
 		Exportable().
 		Importable([]larakit.ImportColumn{
@@ -47,7 +47,7 @@ func Categories() *larakit.Resource[models.Category] {
 
 ```rust
 // src/admin/categories.rs
-use larakit::{ImportColumn, Resource, text};
+use larakit::{ImportColumn, Resource, TextColumn};
 use laravel::model::create;
 
 use crate::models::Category;
@@ -56,10 +56,8 @@ use crate::models::Category;
 pub fn resource() -> Resource<Category> {
     Resource::new("categories", "Categories", Category::query)
         .columns([
-            text("name", "Name", |c: &Category| c.name.clone())
-                .sortable(Category::name)
-                .searchable(Category::name),
-            text("slug", "Slug", |c: &Category| c.slug.clone()),
+            TextColumn::make(Category::name).sortable().searchable(),
+            TextColumn::make(Category::slug),
         ])
         .exportable()
         .importable(

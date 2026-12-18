@@ -27,9 +27,9 @@ import (
 func Products() *larakit.Resource[models.Product] {
 	return larakit.For[models.Product]("products", "Products").Icon("package").
 		Columns(
-			larakit.Image("photo", "Photo"),
-			larakit.Text("name", "Name"),
-			larakit.Text("sku", "SKU"),
+			larakit.ImageColumn("photo"),
+			larakit.TextColumn("name"),
+			larakit.TextColumn("sku").Label("SKU"),
 		).
 		Form(fillProduct,
 			larakit.TextInput("name").Required(),
@@ -51,7 +51,7 @@ func fillProduct(in models.ProductInput, p *models.Product) {
 
 ```rust
 // src/admin/products.rs
-use larakit::{FileUpload, Resource, TextInput, Toggle, image, text};
+use larakit::{FileUpload, ImageColumn, Resource, TextColumn, TextInput, Toggle};
 use laravel::model::{create, update};
 
 use crate::models::{Product, ProductInput};
@@ -61,9 +61,9 @@ pub fn products() -> Resource<Product> {
     Resource::new("products", "Products", Product::query)
         .icon("package")
         .columns([
-            image("photo", "Photo", |p: &Product| p.photo.clone()),
-            text("name", "Name", |p: &Product| p.name.clone()),
-            text("sku", "SKU", |p: &Product| p.sku.clone()),
+            ImageColumn::make(Product::photo),
+            TextColumn::make(Product::name),
+            TextColumn::make(Product::sku).label("SKU"),
         ])
         .form(
             [

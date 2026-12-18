@@ -6,8 +6,10 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Docs
 
-- The README examples write their columns in 0.6's form: Go `larakit.TextColumn("title")` and Rust
-  `TextColumn::make(Post::title)`, as their form fields already did.
+- The README, the docs (in English and Turkish) and the resources skill write their columns in 0.6's form: Go
+  `larakit.TextColumn("title")` and Rust `TextColumn::make(Post::title)` or `TextColumn::computed(key, read)`, as their
+  form fields already did. The Columns page lists these first and says the constructors with the label written out
+  keep working.
 
 ## 0.6.1 (2026-12-18)
 

@@ -51,7 +51,7 @@ func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").
 		Icon("file").
 		Group("Blog").
-		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status"))
+		Columns(larakit.TextColumn("title"), larakit.TextColumn("status"))
 }
 
 // Report, "Send report" butonunun sorduğudur.
@@ -98,7 +98,7 @@ func Reports() *larakit.Page {
 ```rust
 // src/admin.rs
 use larakit::action::Action;
-use larakit::{Page, Panel, Resource, Stat, TextInput, stats, text};
+use larakit::{Page, Panel, Resource, Stat, TextColumn, TextInput, stats};
 
 use crate::models::Post;
 
@@ -113,8 +113,8 @@ pub fn posts() -> Resource<Post> {
         .icon("file")
         .group("Blog")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("status", "Status", |p: &Post| p.status.clone()),
+            TextColumn::make(Post::title),
+            TextColumn::make(Post::status),
         ])
 }
 

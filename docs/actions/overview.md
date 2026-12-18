@@ -46,8 +46,8 @@ func (in *Reason) Rules() validation.Rules {
 func Posts() *larakit.Resource[models.Post] {
 	return larakit.For[models.Post]("posts", "Posts").Icon("file").
 		Columns(
-			larakit.Text("title", "Title"),
-			larakit.Badge("status", "Status").Colors(map[string]string{
+			larakit.TextColumn("title"),
+			larakit.TextColumn("status").Badge().Colors(map[string]string{
 				"draft": "warning", "published": "success", "archived": "gray",
 			}),
 		).
@@ -114,7 +114,7 @@ func refreshFeed(ctx context.Context) (string, error) {
 ```rust
 // src/admin/posts.rs
 use larakit::action::{Action, Bulk};
-use larakit::{Resource, Textarea, badge, text};
+use larakit::{Resource, TextColumn, Textarea};
 use laravel::http::Request;
 use laravel::model::update;
 
@@ -133,8 +133,8 @@ pub fn posts() -> Resource<Post> {
     Resource::new("posts", "Posts", Post::query)
         .icon("file")
         .columns([
-            text("title", "Title", |p: &Post| p.title.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone()).colors([
+            TextColumn::make(Post::title),
+            TextColumn::make(Post::status).badge().colors([
                 ("draft", "warning"),
                 ("published", "success"),
                 ("archived", "gray"),

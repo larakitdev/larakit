@@ -26,17 +26,17 @@ func LatestPosts() *larakit.Widget {
 	return larakit.List("latest-posts", "Latest posts", 5, func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
 		return q.OrderByDesc("created_at")
 	},
-		larakit.Text("title", "Title"),
-		larakit.Text("user.name", "Author"),
-		larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
-		larakit.Text("created_at", "Written").Since(),
+		larakit.TextColumn("title"),
+		larakit.TextColumn("user.name").Label("Author"),
+		larakit.TextColumn("status").Badge().Colors(map[string]string{"draft": "warning", "published": "success"}),
+		larakit.TextColumn("created_at").Label("Written").Since(),
 	).Screen("posts").Link("View all", "posts")
 }
 ```
 
 ```rust
 // src/admin/latest_posts.rs
-use larakit::{Widget, badge, list, text};
+use larakit::{TextColumn, Widget, list};
 
 use crate::models::Post;
 
@@ -48,11 +48,12 @@ pub fn widget() -> Widget {
         5,
         || Post::query().with(Post::user).order_by(Post::created_at.desc()),
         [
-            text("title", "Title", |p: &Post| p.title.clone()),
-            text("user.name", "Author", |p: &Post| p.user.name.clone()),
-            badge("status", "Status", |p: &Post| p.status.clone())
+            TextColumn::make(Post::title),
+            TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+            TextColumn::make(Post::status)
+                .badge()
                 .colors([("draft", "warning"), ("published", "success")]),
-            text("created_at", "Written", |p: &Post| p.created_at.to_string()).since(),
+            TextColumn::make(Post::created_at).label("Written").since(),
         ],
     )
     .screen("posts")

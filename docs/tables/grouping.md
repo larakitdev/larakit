@@ -55,9 +55,9 @@ func Categories() *larakit.Resource[models.Category] {
 	return larakit.For[models.Category]("categories", "Categories").
 		Icon("folder").
 		Columns(
-			larakit.Text("name", "Name").Searchable(),
-			larakit.Text("slug", "Slug"),
-			larakit.Text("sort", "Order").Sortable(),
+			larakit.TextColumn("name").Searchable(),
+			larakit.TextColumn("slug"),
+			larakit.TextColumn("sort").Label("Order").Sortable(),
 		).
 		DefaultSort("sort").
 		PerPage(500).
@@ -68,7 +68,7 @@ func Categories() *larakit.Resource[models.Category] {
 <!-- rust -->
 ```rust
 // src/admin/categories.rs
-use larakit::{Resource, text};
+use larakit::{Resource, TextColumn};
 
 use crate::models::Category;
 
@@ -77,9 +77,9 @@ pub fn resource() -> Resource<Category> {
     Resource::new("categories", "Categories", Category::query)
         .icon("folder")
         .columns([
-            text("name", "Name", |c: &Category| c.name.clone()).searchable(Category::name),
-            text("slug", "Slug", |c: &Category| c.slug.clone()),
-            text("sort", "Order", |c: &Category| c.sort).sortable(Category::sort),
+            TextColumn::make(Category::name).searchable(),
+            TextColumn::make(Category::slug),
+            TextColumn::make(Category::sort).label("Order").sortable(),
         ])
         .default_sort("sort")
         .per_page([500])
