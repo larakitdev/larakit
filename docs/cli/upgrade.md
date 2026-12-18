@@ -91,6 +91,28 @@ From 0.4 to 0.5 it changes:
 | `theme publish` output in `public/` | `resources/css/larakit-theme.css`, imported from `app.css` |
 <!-- /rust -->
 
+From 0.5 to 0.6 it changes:
+
+<!-- go -->
+| 0.5 | 0.6 |
+|---|---|
+| `""` as the label of `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` and `SelectSearch` | The same call with `.Label("")`, which keeps no label |
+| `Label:` in a `larakit.Column{...}`, `larakit.Field{...}` or `larakit.Entry{...}` | `Text:` |
+| The dark colors of a theme published before 0.6 | The same colors, also before the panel's script runs (Inertia SSR) |
+
+It lists options spread from a slice (`larakit.Select("tags", "Tags", tags...)`, which no longer compiles), an
+`AllowCreate` that always answers `false`, and an assignment to `.Label` in a file that uses columns, fields or
+entries.
+<!-- /go -->
+<!-- rust -->
+| 0.5 | 0.6 |
+|---|---|
+| The dark colors of a theme published before 0.6 | The same colors, also before the panel's script runs (Inertia SSR) |
+
+It lists an `.allow_create(...)` that always answers `false`.
+<!-- /rust -->
+See the [Upgrade guide](../introduction/upgrading.md#from-05-to-06).
+
 It also copies the thin pages and the plugins' `ui` folders again. A copy you didn't change is replaced. A copy you
 changed is kept, with the new file beside it as `<name>.new`, and the summary says how many lines differ.
 

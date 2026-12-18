@@ -4,6 +4,22 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+### Added
+
+- `npx larakit upgrade` has a step from 0.5 to 0.6. In Go it adds `.Label("")` to `Repeater`, `RepeatableEntry`,
+  `SelectFrom`, `SelectMany` and `SelectSearch` called with `""` as their label, which 0.6 reads as a label made from
+  the key, and writes `Text` for `Label` in a `larakit.Column{...}`, `larakit.Field{...}` or `larakit.Entry{...}`. A
+  theme published before 0.6 gets 0.6's dark selectors, with its own colors, so a page drawn with Inertia SSR is dark
+  from the start. It lists, with the file and line, the options spread from a slice that no longer compile
+  (`larakit.Select("tags", "Tags", tags...)`), an `AllowCreate` (Go) or `.allow_create(...)` (Rust) that always
+  answers `false`, and assignments to `.Label`. Moving from 0.5 to 0.6 only raised the versions, and the build failed
+  on the first spread options.
+
+### Fixed
+
+- The doctor summary at the end of `npx larakit upgrade` and `plugin add` lists only what is wrong with a plugin. It
+  also showed "The ui of the plugin is copied and imported.", which says all is well, under the problems.
+
 ### Docs
 
 - The README, the docs (in English and Turkish) and the resources skill write their columns in 0.6's form: Go

@@ -117,6 +117,9 @@ test('versions: steps between them, and what the app uses', () => {
   assert.equal(compareVersions('v0.5.0', '0.5.0'), 0);
   assert.equal(stepsBetween('0.4.5', '0.5.0').length, 1);
   assert.equal(stepsBetween('0.5.0', '0.5.0').length, 0);
+  assert.equal(stepsBetween('0.4.5', '0.6.1').length, 2);
+  assert.equal(stepsBetween('0.5.5', '0.6.1').length, 1);
+  assert.equal(stepsBetween('0.6.0', '0.6.1').length, 0);
   assert.throws(() => stepsBetween('0.3.0', '0.5.0'), /older than this upgrade knows/);
   assert.deepEqual(currentVersions(goApp(), 'go'), { server: '0.4.5', npm: undefined, local: false });
   const rs = app({ 'Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.4"\n', 'package.json': '{"dependencies":{"@larakit/react":"^0.4.5"}}' });
@@ -283,6 +286,83 @@ test('Rust: a chain on one line, and leftovers', () => {
   assert.match(todo(p), /src\/admin\.rs:4 larakit::CSP is gone/);
   // panel-ui is registered nowhere here, so it is said, not changed.
   assert.match(todo(p), /panel-ui\/larakit\.json:1 Take the panel-ui plugin out of the panel/);
+});
+
+// An app of Larakit 0.5.
+const go05 = (files) => app({ ...frontend, 'go.mod': goMod.replace('v0.4.5', 'v0.5.5'), ...files });
+const theme05 = '/* Larakit Panel Custom Theme (seeded from "ink")\n */\n\n:root {\n  --lk-bg: #fff;\n}\n\n:root[data-lk-mode="dark"] {\n  --lk-bg: #111;\n  --lk-brand: #f0f;\n}\n\n/* Optional */\n';
+
+test('0.5 → 0.6, Go: empty labels, spread options, label fields and never creating', () => {
+  const dir = go05({
+    'admin/posts.go': `package admin
+
+import (
+\tlarakit "github.com/larakitdev/larakit-go"
+
+\t"shop/models"
+)
+
+func form() []larakit.Field {
+\treturn []larakit.Field{
+\t\tlarakit.Repeater("items", "", larakit.TextInput("name", "Name")),
+\t\tlarakit.SelectFrom[models.User]("user_id", "", "name", nil),
+\t\tlarakit.SelectMany[models.Tag]("tags", "", "name", nil).Label("Tags"),
+\t\tlarakit.SelectSearch("city", "City", nil, nil),
+\t\tlarakit.Select("country", "Country", models.Countries...),
+\t\tlarakit.Radio("size", "Size", "s", "m"),
+\t\tlarakit.Field{Key: "x", Label: "X", Type: "text"},
+\t}
+}
+
+func columns(c larakit.Column) larakit.Column {
+\tc.Label = "Name"
+\treturn larakit.Column{Key: "name", Label: "Name"}
+}
+
+func resource() *larakit.Resource[models.Post] {
+\treturn larakit.NewResource[models.Post]().AllowCreate(func(ctx context.Context) bool { return false })
+}
+`,
+    'resources/css/larakit-theme.css': theme05,
+  });
+  const p = plan(dir, 'go', '0.5.5');
+  const posts = staged(p, 'admin/posts.go');
+  assert.match(posts, /larakit\.Repeater\("items", "", larakit\.TextInput\("name", "Name"\)\)\.Label\(""\),/);
+  assert.match(posts, /larakit\.SelectFrom\[models\.User\]\("user_id", "", "name", nil\)\.Label\(""\),/);
+  assert.match(posts, /larakit\.SelectMany\[models\.Tag\]\("tags", "", "name", nil\)\.Label\("Tags"\),/);
+  assert.match(posts, /larakit\.SelectSearch\("city", "City", nil, nil\),/);
+  assert.match(posts, /larakit\.Field\{Key: "x", Text: "X", Type: "text"\}/);
+  assert.match(posts, /return larakit\.Column\{Key: "name", Text: "Name"\}/);
+  assert.match(posts, /larakit\.Select\("country", "Country", models\.Countries\.\.\.\),/);
+  const list = todo(p);
+  assert.match(list, /admin\/posts\.go:15 larakit\.Select\("country", "Country", models\.Countries\.\.\.\) no longer compiles.*larakit\.Select\("country"\)\.Label\("Country"\)\.Choices\(\.\.\.\)/);
+  assert.doesNotMatch(list, /Radio/);
+  assert.match(list, /admin\/posts\.go:22 If this sets the label of a Column, Field or Entry, write \.Text/);
+  assert.match(list, /admin\/posts\.go:27 AllowCreate returning false keeps working\. Write \.Creatable\(false\)/);
+  const shown = p.project.shown.map((s) => `${s.file}:${s.line} ${s.text}`).join('\n');
+  assert.match(shown, /admin\/posts\.go:11 larakit\.Repeater\("items", "", …\) {2}→ {2}…\.Label\(""\)/);
+  assert.match(shown, /admin\/posts\.go:17 larakit\.Field\{Label: …\} {2}→ {2}larakit\.Field\{Text: …\}/);
+  // The published theme's dark colors, the app's own, also follow the panel's mode before the script runs.
+  const theme = staged(p, 'resources/css/larakit-theme.css');
+  assert.match(theme, /:root\[data-lk-mode="dark"\], :root:not\(\[data-lk-mode\]\):has\(\.larakit\[data-lk-theme="dark"\]\) \{\n {2}--lk-bg: #111;\n {2}--lk-brand: #f0f;\n\}\n/);
+  assert.match(theme, /@media \(prefers-color-scheme: dark\) \{\n {2}:root:not\(\[data-lk-mode\]\):has\(\.larakit:not\(\[data-lk-theme="light"\]\)\) \{\n {4}--lk-bg: #111;\n {4}--lk-brand: #f0f;\n {2}\}\n\}\n\n\/\* Optional \*\/\n$/);
+  assert.match(shown, /resources\/css\/larakit-theme\.css:8 dark colors/);
+  // Upgrading again changes the theme no more.
+  assert.equal(plan(dir, 'go', '0.6.0').project.staged.get('resources/css/larakit-theme.css'), undefined);
+});
+
+test('0.5 → 0.6, Rust: never creating, and a theme it cannot read', () => {
+  const p = plan(app({
+    ...frontend,
+    'Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nlarakit = "=0.5.5"\nlaravel-rust = "0.3"\n',
+    'src/admin.rs': 'pub fn posts() -> larakit::Resource<Post> {\n    larakit::Resource::new("posts")\n        .allow_create(|_request| false)\n        .allow_update(|_| false)\n}\n',
+    'resources/css/theme.css': theme05.replace('--lk-brand: #f0f;', '--lk-brand: #f0f;\n  & .x { color: red; }'),
+  }), 'rust', '0.5.5');
+  const list = todo(p);
+  assert.match(list, /src\/admin\.rs:3 \.allow_create\(\) answering false keeps working\. Write \.creatable\(false\)/);
+  assert.doesNotMatch(list, /allow_update/);
+  assert.match(list, /resources\/css\/theme\.css:8 A theme published before 0\.6/);
+  assert.equal(staged(p, 'resources/css/theme.css'), undefined);
 });
 
 test('copies: unchanged pages are replaced, changed ones get a .new beside them', () => {

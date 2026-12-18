@@ -125,11 +125,21 @@ working. The same command moves a project from 0.5 to 0.6.
 - **The list of the panel's folders.** The command writes <!-- go -->`admin/discovered.go`<!-- /go --><!-- rust -->`src/admin/discovered.rs`<!-- /rust -->, the list of what is in
   the panel's folders, and on a panel that `install` made it uses the list and takes out the lines the list has. For
   another panel file it prints the lines to add. See [The command line](../cli/discover.md).
+- **A theme file you published.** A file written by `npx larakit theme publish` before 0.6 draws a page drawn with
+  Inertia SSR in light colors until the scripts run. The command gives its dark colors, yours, the selectors of 0.6.
+<!-- go -->
+- **An empty label before other arguments.** `""` as the label of `Repeater`, `RepeatableEntry`, `SelectFrom`,
+  `SelectMany` and `SelectSearch` means a label made from the key now. The command adds `.Label("")`, which keeps
+  none.
+- **`Label` in a `larakit.Column{...}`, `larakit.Field{...}` or `larakit.Entry{...}`.** The command writes `Text`.
+<!-- /go -->
+
+The rest it lists under "Do this yourself", with the file and line.
 
 ### Do this yourself
 
-- **A theme file you published.** A file written by `npx larakit theme publish` before 0.6 draws a page drawn with
-  Inertia SSR in light colors until the scripts run. Write it again, and carry your changes over:
+- **A theme file the command can't read.** When the dark block of a theme published before 0.6 has rules inside it,
+  the command lists the file. Write the theme again, and carry your changes over:
 
 ```bash
 npx larakit theme publish
@@ -138,17 +148,16 @@ npx larakit theme publish
 - **A resource that never creates.** A resource that refused creating with <!-- go -->`AllowCreate` returning `false`<!-- /go --><!-- rust -->`allow_create` returning `false`<!-- /rust -->
   keeps working. Write <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> instead: the Roles screen then lists no
   `<name>.create`, and the create page and saving a new record answer 404, as an unknown address does, where they
-  answered 403 before. Change a test that expects 403 there to expect 404. See
+  answered 403 before. Change a test that expects 403 there to expect 404. The command lists each
+  check of who may create that always answers `false`. See
   [Creating records](../resources/creating-records.md#edit-only).
 <!-- go -->
 - **The `Column.Label` field.** A column's label is in the field `Column.Text` now, so that `.Label(...)` can set
   it. Code that reads or sets the field uses `Text`. Columns made with `Text`, `Badge` and the other functions need
-  no change.
+  no change. The command lists an assignment to `.Label` in a file that uses columns, fields or entries.
 - **The `Field.Label` and `Entry.Label` fields.** The label of a form field and of an infolist entry is in `Text` too,
   for the same reason.
-- **An empty label before other arguments.** `""` as the label of `Repeater`, `RepeatableEntry`, `SelectFrom`,
-  `SelectMany` and `SelectSearch` means a label made from the key now. Add `.Label("")` to keep none.
-- **Options spread from a slice.** `larakit.Select("tags", "Tags", tags...)` no longer compiles, and neither does the
+- **Options spread from a slice.** The command lists each such call. `larakit.Select("tags", "Tags", tags...)` no longer compiles, and neither does the
   same call of `Radio`, `ToggleButtons` and `CheckboxList`. Give the options with `Choices`, which takes
   `larakit.Choice` values. Calls with the options written out keep working.
 

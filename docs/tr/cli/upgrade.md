@@ -92,6 +92,27 @@ gibi, onların listesini de yeniden yazar ve `larakit install`'un oluşturduğu 
 | `public/` içindeki `theme publish` çıktısı | `app.css` içinden import edilen `resources/css/larakit-theme.css` |
 <!-- /rust -->
 
+0.5'ten 0.6'ya şunları değiştirir:
+
+<!-- go -->
+| 0.5 | 0.6 |
+|---|---|
+| `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` ve `SelectSearch` için etiket olarak `""` | Etiketsiz bırakan `.Label("")` ile aynı çağrı |
+| Bir `larakit.Column{...}`, `larakit.Field{...}` ya da `larakit.Entry{...}` içinde `Label:` | `Text:` |
+| 0.6'dan önce yayımlanmış bir temanın koyu renkleri | Aynı renkler, panelin script'i çalışmadan önce de (Inertia SSR) |
+
+Bir slice'tan açılan seçenekleri (artık derlenmeyen `larakit.Select("tags", "Tags", tags...)`), her zaman `false`
+döndüren bir `AllowCreate`'i ve sütun, alan ya da girdi kullanan bir dosyadaki `.Label` atamalarını listeler.
+<!-- /go -->
+<!-- rust -->
+| 0.5 | 0.6 |
+|---|---|
+| 0.6'dan önce yayımlanmış bir temanın koyu renkleri | Aynı renkler, panelin script'i çalışmadan önce de (Inertia SSR) |
+
+Her zaman `false` döndüren bir `.allow_create(...)`'i listeler.
+<!-- /rust -->
+Bkz. [Yükseltme rehberi](../introduction/upgrading.md#05ten-06ya).
+
 İnce sayfaları ve plugin'lerin `ui` klasörlerini de yeniden kopyalar. Değiştirmediğiniz bir kopyanın yerine yenisi
 konur. Değiştirdiğiniz bir kopya korunur, yeni dosya yanına `<name>.new` olarak konur ve özet kaç satırın farklı
 olduğunu söyler.

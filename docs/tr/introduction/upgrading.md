@@ -125,12 +125,21 @@ kendi sayfaları sizin bileşenleriniz olabilir, sütunlar bir kez adlandırıl�
 - **Panelin klasörlerinin listesi.** Komut, panelin klasörlerinde olanların listesi olan <!-- go -->`admin/discovered.go`<!-- /go --><!-- rust -->`src/admin/discovered.rs`<!-- /rust -->
   dosyasını yazar; `install`'un oluşturduğu bir panelde listeyi kullanır ve listede olan satırları çıkarır. Başka bir
   panel dosyası için eklenecek satırları yazdırır. Bkz. [Komut satırı](../cli/discover.md).
+- **Yayımladığınız bir tema dosyası.** 0.6'dan önce `npx larakit theme publish` ile yazılmış bir dosya, Inertia SSR
+  ile çizilen bir sayfayı script'ler çalışana kadar açık renklerle çizer. Komut, dosyanın koyu renklerine, yani
+  sizinkilere, 0.6'nın seçicilerini verir.
+<!-- go -->
+- **Diğer argümanlardan önceki boş etiket.** `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` ve `SelectSearch`
+  için `""` artık anahtardan yapılan bir etiket demektir. Komut, etiketsiz bırakan `.Label("")`'ı ekler.
+- **`larakit.Column{...}`, `larakit.Field{...}` ya da `larakit.Entry{...}` içindeki `Label`.** Komut `Text` yazar.
+<!-- /go -->
+
+Kalanları dosya ve satırıyla "Do this yourself" altında listeler.
 
 ### Bunları kendiniz yapın
 
-- **Yayımladığınız bir tema dosyası.** 0.6'dan önce `npx larakit theme publish` ile yazılmış bir dosya, Inertia SSR
-  ile çizilen bir sayfayı script'ler çalışana kadar açık renklerle çizer. Dosyayı yeniden yazın ve değişikliklerinizi
-  aktarın:
+- **Komutun okuyamadığı bir tema dosyası.** 0.6'dan önce yayımlanmış bir temanın koyu bloğunun içinde kurallar varsa
+  komut dosyayı listeler. Temayı yeniden yazın ve değişikliklerinizi aktarın:
 
 ```bash
 npx larakit theme publish
@@ -139,17 +148,16 @@ npx larakit theme publish
 - **Hiç kayıt oluşturmayan bir kaynak.** Oluşturmayı <!-- go -->`false` döndüren bir `AllowCreate`<!-- /go --><!-- rust -->`false` döndüren bir `allow_create`<!-- /rust --> ile kapatan bir
   kaynak çalışmaya devam eder. Bunun yerine <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> yazın: Roles ekranı artık
   `<ad>.create` göstermez, oluşturma sayfası ve yeni kaydın kaydedilmesi de daha önceki 403 yerine, bilinmeyen bir
-  adres gibi 404 döner. Orada 403 bekleyen bir testi 404 bekleyecek şekilde değiştirin. Bkz.
+  adres gibi 404 döner. Orada 403 bekleyen bir testi 404 bekleyecek şekilde değiştirin. Komut, kimin oluşturabileceğine
+  her zaman `false` diyen her kontrolü listeler. Bkz.
   [Kayıt oluşturma](../resources/creating-records.md#yalnzca-dzenleme).
 <!-- go -->
 - **`Column.Label` alanı.** Bir sütunun etiketi artık `Column.Text` alanındadır; böylece `.Label(...)` onu
   ayarlayabilir. Bu alanı okuyan ya da ayarlayan kod `Text` kullanır. `Text`, `Badge` ve diğer fonksiyonlarla yapılan
-  sütunlarda değişiklik gerekmez.
+  sütunlarda değişiklik gerekmez. Komut, sütun, alan ya da girdi kullanan bir dosyadaki `.Label` atamalarını listeler.
 - **`Field.Label` ve `Entry.Label` alanları.** Bir form alanının ve bir bilgi listesi girdisinin etiketi de aynı
   nedenle artık `Text` alanındadır.
-- **Diğer argümanlardan önceki boş etiket.** `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` ve `SelectSearch`
-  için `""` artık anahtardan yapılan bir etiket demektir. Etiketsiz bırakmak için `.Label("")` ekleyin.
-- **Bir slice'tan açılan seçenekler.** `larakit.Select("tags", "Tags", tags...)` artık derlenmez; `Radio`,
+- **Bir slice'tan açılan seçenekler.** Komut bu çağrıların her birini listeler. `larakit.Select("tags", "Tags", tags...)` artık derlenmez; `Radio`,
   `ToggleButtons` ve `CheckboxList` için aynı çağrı da derlenmez. Seçenekleri, `larakit.Choice` değerleri alan `Choices`
   ile verin. Seçeneklerin tek tek yazıldığı çağrılar çalışmaya devam eder.
 
