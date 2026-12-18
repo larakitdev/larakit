@@ -304,7 +304,7 @@ test('Go: the table has a column per field, and a new Input is copied to the mod
   assert.match(form, /import \(\n\t"time"\n\n\tlarakit "github\.com\/larakitdev\/larakit-go"\n\t"go\.laravel\.com\/validation"\n\t"go\.laravel\.com\/validation\/rule"\n\n\t"example\.com\/shop\/models"\n\)/);
   assert.match(form, /type Input struct \{\n\tUserID      int64      `json:"user_id"`\n\tCategoryID  \*int64     `json:"category_id"`\n\tTitle       string     `json:"title"`\n\tBody        string     `json:"body"`\n\tFeatured    bool       `json:"featured"`\n\tViews       int64      `json:"views"`\n\tRating      float64    `json:"rating"`\n\tPublishedAt \*time\.Time `json:"published_at"`\n\tSlug        string     `json:"slug_code"`\n\tCode        string     `json:"slug_code"`\n\}/);
   assert.match(form, /rule\.Field\(&f\.UserID, rule\.Required\),\n\t\trule\.Field\(&f\.Title, rule\.Required\),\n\t\trule\.Field\(&f\.Body, rule\.Required\),/);
-  assert.match(form, /larakit\.SelectFrom\[models\.User\]\("user_id", "User", "name", nil\)\.Required\(\),\n\t\tlarakit\.SelectFrom\[models\.Category\]\("category_id", "Category", "name", nil\)\.Clearable\(\),\n\t\tlarakit\.TextInput\("title", "Title"\)\.Required\(\),\n\t\tlarakit\.Textarea\("body", "Body"\)\.Required\(\),\n\t\tlarakit\.Toggle\("featured", "Featured"\),\n\t\tlarakit\.TextInput\("views", "Views"\)\.Integer\(\),\n\t\tlarakit\.TextInput\("rating", "Rating"\)\.Numeric\(\),\n\t\tlarakit\.DateTimePicker\("published_at", "Published at"\),/);
+  assert.match(form, /larakit\.SelectFrom\[models\.User\]\("user_id", "User", "name", nil\)\.Required\(\),\n\t\tlarakit\.SelectFrom\[models\.Category\]\("category_id", "Category", "name", nil\)\.Clearable\(\),\n\t\tlarakit\.TextInput\("title"\)\.Required\(\),\n\t\tlarakit\.Textarea\("body"\)\.Required\(\),\n\t\tlarakit\.Toggle\("featured"\),\n\t\tlarakit\.TextInput\("views"\)\.Integer\(\),\n\t\tlarakit\.TextInput\("rating"\)\.Numeric\(\),\n\t\tlarakit\.DateTimePicker\("published_at"\),/);
   // Not the id, the timestamps, nor what the form can't fill.
   assert.doesNotMatch(form, /"id"|created_at|updated_at|options/);
   assert.doesNotMatch(form, /func fill/);
@@ -317,12 +317,12 @@ test('Go: the model\'s own Input is used, copied with no fill or with a fill wri
   const form = post['form.go'];
   assert.doesNotMatch(form, /type Input|validation/);
   assert.match(form, /fields are the fields of the Post form, which sends models\.PostInput\./);
-  assert.match(form, /larakit\.TextInput\("title", "Title"\)\.Required\(\),\n\t\tlarakit\.Textarea\("body", "Body"\),\n\t\tlarakit\.SelectFrom\[models\.User\]\("user_id", "User", "name", nil\)\.Required\(\),\n\t\tlarakit\.SelectFrom\[models\.Category\]\("category_id", "Category", "name", nil\)\.Clearable\(\),\n\t\tlarakit\.SelectMany\[models\.Tag\]\("tags", "Tags", "label", nil\),\n\t\tlarakit\.DateTimePicker\("published_at", "Published at"\),/);
+  assert.match(form, /larakit\.TextInput\("title"\)\.Required\(\),\n\t\tlarakit\.Textarea\("body"\),\n\t\tlarakit\.SelectFrom\[models\.User\]\("user_id", "User", "name", nil\)\.Required\(\),\n\t\tlarakit\.SelectFrom\[models\.Category\]\("category_id", "Category", "name", nil\)\.Clearable\(\),\n\t\tlarakit\.SelectMany\[models\.Tag\]\("tags", "", "label", nil\),\n\t\tlarakit\.DateTimePicker\("published_at"\),/);
   assert.match(form, /func fill\(in models\.PostInput, p \*models\.Post\) \{\n\tp\.Title = in\.Title\n\tp\.Body = in\.Body\n\tp\.UserID = in\.UserID\n\tp\.CategoryID = in\.CategoryID\n\tp\.PublishedAt = in\.PublishedAt\n\tp\.Tags = larakit\.Related\[models\.Tag\]\(in\.Tags\)\n\}/);
 
   const category = goFiles(dir, 'Category');
   assert.match(category['resource.go'], /Form\[models\.CategoryInput\]\(nil, fields\(\)\.\.\.\)/);
-  assert.equal(category['form.go'], 'package category\n\nimport larakit "github.com/larakitdev/larakit-go"\n\n// fields are the fields of the Category form, which sends models.CategoryInput.\nfunc fields() []larakit.Item {\n\treturn []larakit.Item{\n\t\tlarakit.TextInput("name", "Name"),\n\t}\n}\n');
+  assert.equal(category['form.go'], 'package category\n\nimport larakit "github.com/larakitdev/larakit-go"\n\n// fields are the fields of the Category form, which sends models.CategoryInput.\nfunc fields() []larakit.Item {\n\treturn []larakit.Item{\n\t\tlarakit.TextInput("name"),\n\t}\n}\n');
 
   // A belongs-to with its own foreign key.
   const comment = goFiles(dir, 'Comment');
@@ -352,9 +352,9 @@ test('Rust: typed columns, the related row\'s name, and a new #[laravel::input] 
   assert.match(table, /vec!\[\n {8}TextColumn::make\(Post::id\)\.label\("ID"\)\.sortable\(\),\n {8}TextColumn::computed\("user\.name", \|p: &Post\| p\.user\.name\.clone\(\)\)\.label\("User"\),\n {8}TextColumn::computed\("category\.name", \|p: &Post\| p\.category\.as_ref\(\)\.map\(\|r\| r\.name\.clone\(\)\)\)\.label\("Category"\),\n {8}TextColumn::make\(Post::title\)\.searchable\(\),\n {8}TextColumn::make\(Post::body\)\.searchable\(\),\n {8}IconColumn::make\(Post::featured\),\n {8}TextColumn::make\(Post::views\)\.sortable\(\),\n {8}TextColumn::make\(Post::rating\)\.sortable\(\),\n {8}TextColumn::make\(Post::options\),\n {8}TextColumn::make\(Post::published_at\)\.date_time\(\)\.sortable\(\),\n {8}TextColumn::make\(Post::r#type\)\.searchable\(\),/);
   assert.doesNotMatch(table, /tags|comments/);
   const form = files['form.rs'];
-  assert.match(form, /^use larakit::\{Field, date_time_picker, select_from, text_input, textarea, toggle\};\nuse laravel::model::\{create, update\};\nuse laravel::time::Timestamp;\n\nuse crate::models::\{Category, Post, User\};/);
+  assert.match(form, /^use larakit::\{DateTimePicker, Field, SelectFrom, TextInput, Textarea, Toggle\};\nuse laravel::model::\{create, update\};\nuse laravel::time::Timestamp;\n\nuse crate::models::\{Category, Post, User\};/);
   assert.match(form, /#\[laravel::input\]\n#\[validate\(anyone\)\]\npub struct Input \{\n {4}#\[validate\(required\)\]\n {4}pub user_id: u64,\n {4}pub category_id: Option<i64>,\n {4}#\[validate\(required\)\]\n {4}pub title: String,\n {4}#\[serde\(default\)\]\n {4}pub body: String,\n {4}#\[serde\(default\)\]\n {4}pub featured: bool,\n {4}#\[serde\(default\)\]\n {4}pub views: i64,\n {4}#\[serde\(default\)\]\n {4}pub rating: f64,\n {4}pub published_at: Option<Timestamp>,\n {4}#\[validate\(required\)\]\n {4}pub r#type: String,\n\}/);
-  assert.match(form, /select_from\("user_id", "User", User::query, User::name, \|p: &Post\| p\.user_id\)\.required\(\),\n {8}select_from\("category_id", "Category", Category::query, Category::name, \|p: &Post\| p\.category_id\)\.clearable\(\),\n {8}text_input\("title", "Title", \|p: &Post\| p\.title\.clone\(\)\)\.required\(\),\n {8}textarea\("body", "Body", \|p: &Post\| p\.body\.clone\(\)\),\n {8}toggle\("featured", "Featured", \|p: &Post\| p\.featured\),\n {8}text_input\("views", "Views", \|p: &Post\| p\.views\)\.integer\(\),\n {8}text_input\("rating", "Rating", \|p: &Post\| p\.rating\)\.numeric\(\),\n {8}date_time_picker\("published_at", "Published at", \|p: &Post\| p\.published_at\.as_ref\(\)\.map\(\|t\| t\.to_string\(\)\)\),\n {8}text_input\("type", "Type", \|p: &Post\| p\.r#type\.clone\(\)\)\.required\(\),/);
+  assert.match(form, /SelectFrom::make\(Post::user_id, User::query, User::name\)\.label\("User"\)\.required\(\),\n {8}SelectFrom::make\(Post::category_id, Category::query, Category::name\)\.label\("Category"\)\.clearable\(\),\n {8}TextInput::make\(Post::title\)\.required\(\),\n {8}Textarea::make\(Post::body\),\n {8}Toggle::make\(Post::featured\),\n {8}TextInput::make\(Post::views\)\.integer\(\),\n {8}TextInput::make\(Post::rating\)\.numeric\(\),\n {8}DateTimePicker::make\(Post::published_at\),\n {8}TextInput::make\(Post::r#type\)\.required\(\),/);
   assert.match(form, /pub async fn create_post\(input: Input\) -> laravel::Result<Post> \{\n {4}create!\(Post \{\n {8}user_id: input\.user_id,[\s\S]* {8}r#type: input\.r#type,\n {4}\}\)\n {4}\.await\n\}/);
   assert.match(form, /pub async fn update_post\(mut post: Post, input: Input\) -> laravel::Result<Post> \{\n {4}update!\(post \{[\s\S]*\}\)\n {4}\.await\?;\n {4}Ok\(post\)\n\}/);
 });
@@ -366,18 +366,18 @@ test('Rust: the model\'s own input is used when it has what a create needs, with
   const form = files['form.rs'];
   assert.doesNotMatch(form, /pub struct Input|Timestamp/);
   assert.match(form, /use crate::models::\{Category, Post, PostInput, Tag, User\};/);
-  assert.match(form, /select_many\("tags", "Tags", Tag::query, Tag::label, \|p: &Post\| p\.tags\.iter\(\)\.map\(\|r\| r\.id\)\.collect\(\)\),/);
+  assert.match(form, /SelectMany::computed\("tags", Tag::query, Tag::label, \|p: &Post\| p\.tags\.iter\(\)\.map\(\|r\| r\.id\)\.collect\(\)\),/);
   // Required as the input's rules say.
-  assert.match(form, /text_input\("title", "Title", \|p: &Post\| p\.title\.clone\(\)\)\.required\(\),\n {8}textarea\("body", "Body", \|p: &Post\| p\.body\.clone\(\)\),\n {8}select_from\("user_id", "User", User::query, User::name, \|p: &Post\| p\.user_id\),/);
+  assert.match(form, /TextInput::make\(Post::title\)\.required\(\),\n {8}Textarea::make\(Post::body\),\n {8}SelectFrom::make\(Post::user_id, User::query, User::name\)\.label\("User"\),/);
   assert.match(form, /pub async fn create_post\(input: PostInput\) -> laravel::Result<Post> \{\n {4}let post = create!\(Post \{\n[\s\S]*\}\)\n {4}\.await\?;\n {4}post\.tags\(\)\.sync\(input\.tags\)\.await\?;\n {4}Ok\(post\)\n\}/);
   assert.match(form, /\.await\?;\n {4}post\.tags\(\)\.sync\(input\.tags\)\.await\?;\n {4}Ok\(post\)\n\}\n$/);
 
   // CommentInput lacks the author a create needs: a new input is written instead.
   const comment = rustFiles(dir, 'Comment');
   assert.match(comment['form.rs'], /pub struct Input \{\n {4}pub post_id: i64,\n {4}#\[validate\(required\)\]\n {4}pub author_id: u64,/);
-  assert.match(comment['form.rs'], /select_from\("author_id", "Author", User::query, User::name, \|c: &Comment\| c\.author_id\)\.required\(\)/);
+  assert.match(comment['form.rs'], /SelectFrom::make\(Comment::author_id, User::query, User::name\)\.label\("Author"\)\.required\(\)/);
   // A key with no belongs-to is a number.
-  assert.match(comment['form.rs'], /text_input\("post_id", "Post ID", \|c: &Comment\| c\.post_id\)\.integer\(\),/);
+  assert.match(comment['form.rs'], /TextInput::make\(Comment::post_id\)\.label\("Post ID"\)\.integer\(\),/);
 });
 
 test('Rust: a model with a hidden column a create needs gets no form', () => {

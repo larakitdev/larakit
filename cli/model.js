@@ -564,17 +564,20 @@ ${columnLines.map((l) => `\t\t${l}`).join('\n')}
   const files = { 'resource.go': resource, 'table.go': tableGo };
   if (!form.fields.length) return files;
 
+  // A field, like a column, makes its label from its key; SelectFrom and SelectMany take one, where "" is the made one.
   const fieldLines = form.fields.map(({ field, widget, required }) => {
     const name = widget.kind === 'many' ? goColumn(field.name) : field.column;
-    const label = q(labelOf(widget.kind === 'select' ? goColumn(widget.related.field.name) : name));
+    const text = labelOf(widget.kind === 'select' ? goColumn(widget.related.field.name) : name);
+    const given = goMade(name) === text ? '""' : q(text);
+    const of = (kind) => goColumnOf(kind, name, text);
     let line;
-    if (widget.kind === 'select') line = `larakit.SelectFrom[models.${widget.related.model.name}](${q(name)}, ${label}, ${q(widget.related.label.column)}, nil)`;
-    else if (widget.kind === 'many') line = `larakit.SelectMany[models.${widget.related.model.name}](${q(name)}, ${label}, ${q(widget.related.label.column)}, nil)`;
-    else if (widget.kind === 'textarea') line = `larakit.Textarea(${q(name)}, ${label})`;
-    else if (widget.kind === 'toggle') line = `larakit.Toggle(${q(name)}, ${label})`;
-    else if (widget.kind === 'number') line = `larakit.TextInput(${q(name)}, ${label}).${widget.integer ? 'Integer()' : 'Numeric()'}`;
-    else if (widget.kind === 'datetime') line = `larakit.DateTimePicker(${q(name)}, ${label})`;
-    else line = `larakit.TextInput(${q(name)}, ${label})`;
+    if (widget.kind === 'select') line = `larakit.SelectFrom[models.${widget.related.model.name}](${q(name)}, ${given}, ${q(widget.related.label.column)}, nil)`;
+    else if (widget.kind === 'many') line = `larakit.SelectMany[models.${widget.related.model.name}](${q(name)}, ${given}, ${q(widget.related.label.column)}, nil)`;
+    else if (widget.kind === 'textarea') line = of('Textarea');
+    else if (widget.kind === 'toggle') line = of('Toggle');
+    else if (widget.kind === 'number') line = `${of('TextInput')}.${widget.integer ? 'Integer()' : 'Numeric()'}`;
+    else if (widget.kind === 'datetime') line = of('DateTimePicker');
+    else line = of('TextInput');
     if (required) line += '.Required()';
     else if (widget.kind === 'select' && field.nullable) line += '.Clearable()';
     return `\t\t${line},`;
@@ -692,30 +695,29 @@ ${columnLines.map((l) => `        ${l}`).join('\n')}
   const files = { 'mod.rs': mod, 'table.rs': tableRs };
   if (!hasForm) return files;
 
+  // A field is made from the model's column (a relationship isn't one, so SelectMany reads it); its label is made from
+  // the key, and .label is written only where ours differs.
   const fns = new Set(['Field']);
   const fieldLines = form.fields.map(({ field, widget, required }) => {
     const key = field.column;
-    const label = q(labelOf(widget.kind === 'select' ? widget.related.field.column : key));
-    const read = field.kind === 'text' || field.kind === 'other' ? `${v}.${field.name}.clone()` : `${v}.${field.name}`;
+    const text = labelOf(widget.kind === 'select' ? widget.related.field.column : key);
+    const made = key.replace(/[_.]/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    const label = made === text ? '' : `.label(${q(text)})`;
+    const kind = { toggle: 'Toggle', datetime: 'DateTimePicker', textarea: 'Textarea' }[widget.kind] ?? 'TextInput';
     let line;
-    if (widget.kind === 'select' || widget.kind === 'many') {
+    if (widget.kind === 'select') {
       const R = widget.related.model.name;
       related.add(R);
-      fns.add(widget.kind === 'select' ? 'select_from' : 'select_many');
-      const reader = widget.kind === 'many' ? `${v}.${field.name}.iter().map(|r| r.id).collect()` : `${v}.${field.name}`;
-      line = `${widget.kind === 'select' ? 'select_from' : 'select_many'}(${q(key)}, ${label}, ${R}::query, ${R}::${widget.related.label.name}, |${v}: &${M}| ${reader})`;
-    } else if (widget.kind === 'toggle') {
-      fns.add('toggle');
-      line = `toggle(${q(key)}, ${label}, |${v}: &${M}| ${field.nullable ? `${v}.${field.name}.unwrap_or_default()` : `${v}.${field.name}`})`;
-    } else if (widget.kind === 'datetime') {
-      fns.add('date_time_picker');
-      line = `date_time_picker(${q(key)}, ${label}, |${v}: &${M}| ${field.nullable ? `${v}.${field.name}.as_ref().map(|t| t.to_string())` : `${v}.${field.name}.to_string()`})`;
-    } else if (widget.kind === 'number') {
-      fns.add('text_input');
-      line = `text_input(${q(key)}, ${label}, |${v}: &${M}| ${read}).${widget.integer ? 'integer()' : 'numeric()'}`;
+      fns.add('SelectFrom');
+      line = `SelectFrom::make(${path(field)}, ${R}::query, ${R}::${widget.related.label.name})${label}`;
+    } else if (widget.kind === 'many') {
+      const R = widget.related.model.name;
+      related.add(R);
+      fns.add('SelectMany');
+      line = `SelectMany::computed(${q(key)}, ${R}::query, ${R}::${widget.related.label.name}, |${v}: &${M}| ${v}.${field.name}.iter().map(|r| r.id).collect())${label}`;
     } else {
-      fns.add(widget.kind === 'textarea' ? 'textarea' : 'text_input');
-      line = `${widget.kind === 'textarea' ? 'textarea' : 'text_input'}(${q(key)}, ${label}, |${v}: &${M}| ${read})`;
+      fns.add(kind);
+      line = `${kind}::make(${path(field)})${label}${widget.kind === 'number' ? `.${widget.integer ? 'integer()' : 'numeric()'}` : ''}`;
     }
     if (required) line += '.required()';
     else if (widget.kind === 'select' && field.nullable) line += '.clearable()';
@@ -726,7 +728,7 @@ ${columnLines.map((l) => `        ${l}`).join('\n')}
   const set = form.copies.map(({ field, input: i, how }) => `${field.name}: ${how === 'same' ? `input.${i.name}` : how === 'some' ? `Some(input.${i.name})` : `input.${i.name}.unwrap_or_default()`},`);
   const syncs = form.many.map(({ field, input: i }) => `${record}.${field.name}().sync(input.${i.name}).await?;`);
   const indent = (lines, n) => lines.map((l) => `${' '.repeat(n)}${l}`).join('\n');
-  let formRs = `use larakit::{${[...fns].sort((a, b) => (a === 'Field' ? -1 : b === 'Field' ? 1 : a.localeCompare(b))).join(', ')}};
+  let formRs = `use larakit::{${[...fns].sort().join(', ')}};
 use laravel::model::{create, update};
 ${usesTime ? 'use laravel::time::Timestamp;\n' : ''}
 use crate::models::{${[...new Set([M, ...related, ...(form.input ? [form.input.name] : [])])].sort().join(', ')}};

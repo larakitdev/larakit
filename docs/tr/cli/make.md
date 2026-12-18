@@ -145,20 +145,20 @@ There is no model Article in models/. The models found: Category, Post and User.
 
 Tabloda modelin her alanı için, modeldeki sırayla bir sütun olur. Formda insanların doldurduğu her alan için bir alan
 olur; yani id, `created_at`, `updated_at` ve gizli alanlar yoktur. Etiket alanın adından yapılır: `published_at`
-"Published at" olur.
+"Published at" olur. Dosyalar etiketi yalnız kendi etiketleri farklıysa verir, örneğin `id` için "ID".
 
 <!-- go -->
 | Modelin alanı | `table.go` içindeki sütun | `form.go` içindeki alan |
 |---|---|---|
-| `string` | `larakit.Text`, aranabilir | `larakit.TextInput`, ya da `body`, `description`, `content` ve `notes` için `larakit.Textarea` |
-| `bool` | `larakit.Bool` | `larakit.Toggle` |
-| bir sayı | `larakit.Text`, sıralanabilir | `Integer()` ya da `Numeric()` ile `larakit.TextInput` |
-| `time.Time` | `DateTime()` ile `larakit.Text`, sıralanabilir | `larakit.DateTimePicker` |
+| `string` | `larakit.TextColumn`, aranabilir | `larakit.TextInput`, ya da `body`, `description`, `content` ve `notes` için `larakit.Textarea` |
+| `bool` | `larakit.IconColumn` | `larakit.Toggle` |
+| bir sayı | `larakit.TextColumn`, sıralanabilir | `Integer()` ya da `Numeric()` ile `larakit.TextInput` |
+| `time.Time` | `DateTime()` ile `larakit.TextColumn`, sıralanabilir | `larakit.DateTimePicker` |
 | `*T` | `T` gibi | `T` gibi, zorunlu değil |
 | `model:"belongs_to"` etiketli `User *User` ile `UserID` | `larakit.TextColumn("user.name").Label("User")`: ilişkili satırın adı | kullanıcıları adlarıyla arayan `larakit.SelectFrom[models.User]` |
 | `json:"-"` etiketli | dışarıda kalır | dışarıda kalır |
 | `model:"has_many"` gibi başka bir ilişki | dışarıda kalır | dışarıda kalır |
-| `*db.JSON[...]` gibi başka bir tür | `larakit.Text` | dışarıda kalır |
+| `*db.JSON[...]` gibi başka bir tür | `larakit.TextColumn` | dışarıda kalır |
 
 İlişkili satır `name`, `title`, `label` ya da `email` alanıyla, yoksa ilk metin alanıyla adlandırılır. Böyle bir alanı
 olmayan ya da `models/` içinde olmayan ilişkili bir model için anahtar bir sayı olarak gelir.
@@ -196,9 +196,9 @@ Ve rehberdeki `models.PostInput`'u `fill` olmadan gönderen formu; `resource.go`
 ```go fragment
 func fields() []larakit.Item {
 	return []larakit.Item{
-		larakit.TextInput("title", "Title").Required(),
-		larakit.Textarea("body", "Body").Required(),
-		larakit.TextInput("status", "Status").Required(),
+		larakit.TextInput("title").Required(),
+		larakit.Textarea("body").Required(),
+		larakit.TextInput("status").Required(),
 		larakit.SelectFrom[models.User]("user_id", "User", "name", nil).Required(),
 	}
 }
@@ -210,12 +210,12 @@ bunu söyler ve form sizindir, çünkü bir parola hash'lenir.
 <!-- rust -->
 | Modelin alanı | `table.rs` içindeki sütun | `form.rs` içindeki alan |
 |---|---|---|
-| `String` | `TextColumn::make`, aranabilir | `text_input`, ya da `body`, `description`, `content` ve `notes` için `textarea` |
-| `bool` | `IconColumn::make` | `toggle` |
-| bir sayı | `TextColumn::make`, sıralanabilir | `.integer()` ya da `.numeric()` ile `text_input` |
-| `Timestamp` | `.date_time()` ile `TextColumn::make`, sıralanabilir | `date_time_picker` |
+| `String` | `TextColumn::make`, aranabilir | `TextInput::make`, ya da `body`, `description`, `content` ve `notes` için `Textarea::make` |
+| `bool` | `IconColumn::make` | `Toggle::make` |
+| bir sayı | `TextColumn::make`, sıralanabilir | `.integer()` ya da `.numeric()` ile `TextInput::make` |
+| `Timestamp` | `.date_time()` ile `TextColumn::make`, sıralanabilir | `DateTimePicker::make` |
 | `Option<T>` | `T` gibi | `T` gibi, zorunlu değil |
-| `#[belongs_to] user: BelongsTo<User>` ile `user_id` | `TextColumn::computed("user.name", ...)`: `.with(Post::user)` ile yüklenen ilişkili satırın adı | kullanıcıları adlarıyla arayan, `User`'ın `select_from`'u |
+| `#[belongs_to] user: BelongsTo<User>` ile `user_id` | `TextColumn::computed("user.name", ...)`: `.with(Post::user)` ile yüklenen ilişkili satırın adı | kullanıcıları adlarıyla arayan, `User`'ın `SelectFrom::make`'i |
 | `#[serde(skip)]` | dışarıda kalır | dışarıda kalır |
 | `HasMany<Comment>` gibi başka bir ilişki | dışarıda kalır | dışarıda kalır |
 | `Option<Json<...>>` gibi başka bir tür | `TextColumn::make` | dışarıda kalır |
@@ -229,7 +229,7 @@ alanı olmayan ya da `src/models` içinde olmayan ilişkili bir model için anah
 `#[laravel::input]` ile ve formun her alanı için bir alanla bir `Input` yazar: `Option` ya da `#[default]` olmayan
 metinlerde, zamanlarda ve ilişkili satırlarda `#[validate(required)]`, bir `bool` ya da `#[default]` sütunda
 `#[serde(default)]`. Kuralların geri kalanını siz eklersiniz. `PostInput` içinde bir `#[belongs_to_many]` için bir
-`Vec`, örneğin yazının etiketleri, bir `select_many` olur ve `create!` ile `update!`'ten sonra eşitlenir. Derleyici
+`Vec`, örneğin yazının etiketleri, bir `SelectMany::computed` olur ve `create!` ile `update!`'ten sonra eşitlenir. Derleyici
 sütunları, panel de başlarken formu denetler.
 
 Bu, rehberdeki yazının, ait olduğu bir `User`'ı olan `Post`'un tablosudur:
@@ -254,13 +254,12 @@ Ve rehberdeki `PostInput` için formunun alanları:
 ```rust fragment
 pub fn fields() -> Vec<Field<Post>> {
     vec![
-        text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-        textarea("body", "Body", |p: &Post| p.body.clone()).required(),
-        text_input("status", "Status", |p: &Post| p.status.clone()).required(),
-        select_from("user_id", "User", User::query, User::name, |p: &Post| {
-            p.user_id
-        })
-        .required(),
+        TextInput::make(Post::title).required(),
+        Textarea::make(Post::body).required(),
+        TextInput::make(Post::status).required(),
+        SelectFrom::make(Post::user_id, User::query, User::name)
+            .label("User")
+            .required(),
     ]
 }
 ```

@@ -356,7 +356,7 @@ test('Go: make writes into the folders and lists them in admin/discovered.go, an
   assert.match(read(dir, 'admin/resources/post/table.go'), /^package post\n[\s\S]*func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.TextColumn\("id"\)\.Label\("ID"\)\.Sortable\(\),\n\t\tlarakit\.TextColumn\("user\.name"\)\.Label\("User"\),\n\t\tlarakit\.TextColumn\("title"\)\.Searchable\(\),\n\t\tlarakit\.TextColumn\("created_at"\)\.DateTime\(\)\.Sortable\(\),\n\t\}/);
   const form = read(dir, 'admin/resources/post/form.go');
   assert.match(form, /type Input struct \{\n\tUserID int64  `json:"user_id"`\n\tTitle  string `json:"title"`\n\}/);
-  assert.match(form, /larakit\.SelectFrom\[models\.User\]\("user_id", "User", "name", nil\)\.Required\(\),\n\t\tlarakit\.TextInput\("title", "Title"\)\.Required\(\),/);
+  assert.match(form, /larakit\.SelectFrom\[models\.User\]\("user_id", "User", "name", nil\)\.Required\(\),\n\t\tlarakit\.TextInput\("title"\)\.Required\(\),/);
   // The user model of a new application hides its password, which a new user needs: no form.
   const users = cli(dir, 'make', 'resource', 'Users', '--dry-run');
   assert.match(users.out.replace(/[\s│]+/g, ' '), /Would create admin\/resources\/users\/resource\.go \(go resource "users" for User\) and admin\/resources\/users\/table\.go\./);
@@ -426,7 +426,7 @@ test('Rust: make writes into the folders and lists them in src/admin/discovered.
   assert.match(read(dir, 'src/admin/resources/post/table.rs'), /TextColumn::computed\("user\.name", \|p: &Post\| p\.user\.name\.clone\(\)\)\.label\("User"\)/);
   const form = read(dir, 'src/admin/resources/post/form.rs');
   assert.match(form, /#\[laravel::input\]\n#\[validate\(anyone\)\]\npub struct Input \{\n {4}#\[validate\(required\)\]\n {4}pub user_id: u64,\n {4}#\[validate\(required\)\]\n {4}pub title: String,\n\}/);
-  assert.match(form, /select_from\("user_id", "User", User::query, User::name, \|p: &Post\| \{?\s*p\.user_id\s*\}?\)\s*\.required\(\)/);
+  assert.match(form, /SelectFrom::make\(Post::user_id, User::query, User::name\)\s*\.label\("User"\)\s*\.required\(\)/);
   assert.match(form, /create!\(Post \{\n {8}user_id: input\.user_id,\n {8}title: input\.title,\n {4}\}\)/);
   assert.match(read(dir, 'src/admin/pages/authors.rs'), /pub fn page\(\) -> Page \{/);
   const again = cli(dir, 'make', 'resource', 'Post');

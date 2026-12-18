@@ -144,20 +144,20 @@ There is no model Article in models/. The models found: Category, Post and User.
 
 The table has a column for each field of the model, in the model's order. The form has a field for each field that
 people fill in, so not the id, `created_at`, `updated_at` or a hidden field. A label is made from the field's name:
-`published_at` is "Published at".
+`published_at` is "Published at". The files give a label only where theirs differs, such as "ID" for `id`.
 
 <!-- go -->
 | Field of the model | Column in `table.go` | Field in `form.go` |
 |---|---|---|
-| `string` | `larakit.Text`, searchable | `larakit.TextInput`, or `larakit.Textarea` for `body`, `description`, `content` and `notes` |
-| `bool` | `larakit.Bool` | `larakit.Toggle` |
-| a number | `larakit.Text`, sortable | `larakit.TextInput` with `Integer()` or `Numeric()` |
-| `time.Time` | `larakit.Text` with `DateTime()`, sortable | `larakit.DateTimePicker` |
+| `string` | `larakit.TextColumn`, searchable | `larakit.TextInput`, or `larakit.Textarea` for `body`, `description`, `content` and `notes` |
+| `bool` | `larakit.IconColumn` | `larakit.Toggle` |
+| a number | `larakit.TextColumn`, sortable | `larakit.TextInput` with `Integer()` or `Numeric()` |
+| `time.Time` | `larakit.TextColumn` with `DateTime()`, sortable | `larakit.DateTimePicker` |
 | `*T` | as `T` | as `T`, not required |
 | `UserID` with `User *User` tagged `model:"belongs_to"` | `larakit.TextColumn("user.name").Label("User")`: the related row's name | `larakit.SelectFrom[models.User]`, which searches the users by name |
 | tagged `json:"-"` | left out | left out |
 | another relationship, such as `model:"has_many"` | left out | left out |
-| another type, such as `*db.JSON[...]` | `larakit.Text` | left out |
+| another type, such as `*db.JSON[...]` | `larakit.TextColumn` | left out |
 
 The related row is named by its `name`, `title`, `label` or `email`, else by its first text field. A related model
 without one, or one that isn't in `models/`, gets the key as a number.
@@ -195,9 +195,9 @@ And its form, which sends the guide's `models.PostInput` with no fill, as `resou
 ```go fragment
 func fields() []larakit.Item {
 	return []larakit.Item{
-		larakit.TextInput("title", "Title").Required(),
-		larakit.Textarea("body", "Body").Required(),
-		larakit.TextInput("status", "Status").Required(),
+		larakit.TextInput("title").Required(),
+		larakit.Textarea("body").Required(),
+		larakit.TextInput("status").Required(),
 		larakit.SelectFrom[models.User]("user_id", "User", "name", nil).Required(),
 	}
 }
@@ -209,12 +209,12 @@ so, and the form is yours to write, as a password is hashed.
 <!-- rust -->
 | Field of the model | Column in `table.rs` | Field in `form.rs` |
 |---|---|---|
-| `String` | `TextColumn::make`, searchable | `text_input`, or `textarea` for `body`, `description`, `content` and `notes` |
-| `bool` | `IconColumn::make` | `toggle` |
-| a number | `TextColumn::make`, sortable | `text_input` with `.integer()` or `.numeric()` |
-| `Timestamp` | `TextColumn::make` with `.date_time()`, sortable | `date_time_picker` |
+| `String` | `TextColumn::make`, searchable | `TextInput::make`, or `Textarea::make` for `body`, `description`, `content` and `notes` |
+| `bool` | `IconColumn::make` | `Toggle::make` |
+| a number | `TextColumn::make`, sortable | `TextInput::make` with `.integer()` or `.numeric()` |
+| `Timestamp` | `TextColumn::make` with `.date_time()`, sortable | `DateTimePicker::make` |
 | `Option<T>` | as `T` | as `T`, not required |
-| `user_id` with `#[belongs_to] user: BelongsTo<User>` | `TextColumn::computed("user.name", ...)`: the related row's name, loaded with `.with(Post::user)` | `select_from` of `User`, which searches the users by name |
+| `user_id` with `#[belongs_to] user: BelongsTo<User>` | `TextColumn::computed("user.name", ...)`: the related row's name, loaded with `.with(Post::user)` | `SelectFrom::make` of `User`, which searches the users by name |
 | `#[serde(skip)]` | left out | left out |
 | another relationship, such as `HasMany<Comment>` | left out | left out |
 | another type, such as `Option<Json<...>>` | `TextColumn::make` | left out |
@@ -227,7 +227,7 @@ without one, or one that isn't in `src/models`, gets the key as a number.
 post needs; the fields its `#[validate]` marks `required` are required. Otherwise `form.rs` writes an `Input` with
 `#[laravel::input]` and a field for each field of the form, `#[validate(required)]` on text, times and related rows
 that aren't an `Option` or `#[default]`, and `#[serde(default)]` on a `bool` or a `#[default]` column. The rest of the
-rules are yours to add. A `Vec` in `PostInput` for a `#[belongs_to_many]`, such as the post's tags, is a `select_many`,
+rules are yours to add. A `Vec` in `PostInput` for a `#[belongs_to_many]`, such as the post's tags, is a `SelectMany::computed`,
 synced after `create!` and `update!`. The compiler checks the columns, and the panel the form when it starts.
 
 This is the table of the guide's post, `Post` with a `User` it belongs to:
@@ -252,13 +252,12 @@ And its form's fields, for the guide's `PostInput`:
 ```rust fragment
 pub fn fields() -> Vec<Field<Post>> {
     vec![
-        text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-        textarea("body", "Body", |p: &Post| p.body.clone()).required(),
-        text_input("status", "Status", |p: &Post| p.status.clone()).required(),
-        select_from("user_id", "User", User::query, User::name, |p: &Post| {
-            p.user_id
-        })
-        .required(),
+        TextInput::make(Post::title).required(),
+        Textarea::make(Post::body).required(),
+        TextInput::make(Post::status).required(),
+        SelectFrom::make(Post::user_id, User::query, User::name)
+            .label("User")
+            .required(),
     ]
 }
 ```
