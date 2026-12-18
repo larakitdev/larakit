@@ -915,7 +915,8 @@ const NEW_DARK = ':root[data-lk-mode="dark"], :root:not([data-lk-mode]):has(.lar
 function oldTheme(project) {
   for (const file of project.files((r) => r.endsWith('.css') && r.startsWith('resources/'))) {
     const css = project.read(file);
-    if (!/^\/\*\s*Larakit Panel Custom Theme/.test(css) || css.includes(':root:not([data-lk-mode])')) continue;
+    // A theme without dark colors has nothing that waits for the script.
+    if (!/^\/\*\s*Larakit Panel Custom Theme/.test(css) || !css.includes('data-lk-mode') || css.includes(':root:not([data-lk-mode])')) continue;
     const m = css.match(/^:root\[data-lk-mode="dark"\]\s*\{\n([^{}]*?)\n?\}[ \t]*\n/m);
     if (!m) {
       project.manual(file, css.includes(OLD_DARK) ? lineAt(css, css.indexOf(OLD_DARK)) : 1, 'A theme published before 0.6 draws a page drawn with Inertia SSR in light colors until the scripts run. Publish it again (npx larakit theme publish --out <another file>) and carry your changes over.');
