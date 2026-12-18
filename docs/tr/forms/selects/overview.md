@@ -306,4 +306,5 @@ kayda yalnızca bakabilen biri, kaydın zaten sahip olduğu değerlerin etiketle
 
 Kendi listesi olan bir select her formda çalışır: bir ekranın formu, bir [ilişki yöneticisi](../../resources/relation-managers.md),
 bir [aksiyonun formu](../../actions/modals.md#aksiyon-iinde-bir-form) ve bir [sayfanın formu](../../configuration/page-forms.md).
-Sunucuya soran ve seçenek ekleyen select'ler yalnızca bir ekranın ve bir ilişki yöneticisinin formlarında çalışır.
+Sunucuya soran ve seçenek ekleyen select'ler yalnızca bir ekranın ve bir ilişki yöneticisinin formlarında ve oradaki bir
+[repeater](../fields/repeater.md#bir-satrdaki-selectler)'ın satırlarında çalışır.

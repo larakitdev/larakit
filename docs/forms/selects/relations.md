@@ -106,4 +106,5 @@ Here `is_editor` is a function of yours: `fn(&Request) -> bool`.
 <!-- /rust -->
 
 The fields of the small form are always shown: they can't be hidden, disabled or limited to some people, and they
-can't be a select that asks the server. A select with a list of its own can't add options.
+can't be a select that asks the server. A select with a list of its own can't add options. A select in a repeater's
+row can add one too: see [selects in a row](../fields/repeater.md#selects-in-a-row).

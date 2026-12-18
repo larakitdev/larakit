@@ -15,6 +15,8 @@ export type FieldArgs = {
   disabled?: boolean;
   /** The screen's JSON endpoints, `/admin/api/orders`: a select's options, a file's uploads and files. In an action's form, the action's address. */
   api?: string;
+  /** Where a select asks for its options; defaults to `{api}/options`. A repeater gives its rows `{options}/{repeater key}`. */
+  options?: string;
   /** The record the form edits, so a file it already has can be shown. */
   record?: string;
   /** Every error of the form, as Inertia gives them: a repeater finds its rows' errors here, as `items.0.sku`. */
@@ -29,11 +31,11 @@ export type FieldArgs = {
  * A field of a form: its label, input, helper and error. The field's own `.component(...)` draws the input; the
  * panel's `part("field", ...)` draws everything around it.
  */
-export function Field({ field: f, value, set, error, required, disabled, api, record, errors, id = 'lk-' + f.key, path = f.key }: FieldArgs) {
+export function Field({ field: f, value, set, error, required, disabled, api, options, record, errors, id = 'lk-' + f.key, path = f.key }: FieldArgs) {
   const errorId = id + '-error';
   const look = f.look ?? {};
-  const options = api ? api + '/options' : undefined;
-  const input = { id, field: f, value, set, invalid: !!error, describedBy: error ? errorId : undefined, required, disabled: disabled || look.readOnly, options, api, record, errors, path };
+  const asks = options ?? (api ? api + '/options' : undefined);
+  const input = { id, field: f, value, set, invalid: !!error, describedBy: error ? errorId : undefined, required, disabled: disabled || look.readOnly, options: asks, api, record, errors, path };
   const control = <Part name={f.component} data={f.props} partKey={f.partKey ?? f.key} props={input} Default={Control} />;
   if (f.type === 'hidden') return null;
   return (

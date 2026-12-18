@@ -777,6 +777,47 @@
        "type": "file"
       },
       {
+       "key": "credits",
+       "label": "Credits",
+       "look": {
+        "fields": [
+         {
+          "key": "user_id",
+          "label": "User id",
+          "select": {
+           "remote": true,
+           "searchable": true
+          },
+          "type": "select"
+         },
+         {
+          "key": "topic_id",
+          "label": "Topic id",
+          "select": {
+           "create": {
+            "fields": [
+             {
+              "key": "name",
+              "label": "Name",
+              "type": "text"
+             }
+            ]
+           },
+           "remote": true,
+           "searchable": true
+          },
+          "type": "select"
+         },
+         {
+          "key": "role",
+          "label": "Role",
+          "type": "text"
+         }
+        ]
+       },
+       "type": "repeater"
+      },
+      {
        "key": "featured",
        "label": "Featured",
        "look": {
@@ -1010,6 +1051,9 @@
            },
            {
             "field": "cover"
+           },
+           {
+            "field": "credits"
            }
           ],
           "type": "tab"
@@ -1461,6 +1505,13 @@
        "category": "",
        "code": "",
        "cover": "",
+       "credits": [
+        {
+         "role": "editor",
+         "topic_id": 1,
+         "user_id": 2
+        }
+       ],
        "featured": false,
        "layout": "narrow",
        "note": "",
@@ -2582,6 +2633,13 @@
        "category": "",
        "code": "",
        "cover": "",
+       "credits": [
+        {
+         "role": "editor",
+         "topic_id": 1,
+         "user_id": 2
+        }
+       ],
        "featured": false,
        "layout": "narrow",
        "note": "",

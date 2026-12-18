@@ -108,4 +108,5 @@ Burada `is_editor` sizin bir fonksiyonunuzdur: `fn(&Request) -> bool`.
 <!-- /rust -->
 
 Küçük formun alanları her zaman gösterilir: gizlenemez, devre dışı bırakılamaz, bazı kişilerle sınırlanamaz ve
-sunucuya soran bir select olamaz. Kendi listesi olan bir select seçenek ekleyemez.
+sunucuya soran bir select olamaz. Kendi listesi olan bir select seçenek ekleyemez. Bir repeater'ın satırındaki select
+de seçenek ekleyebilir: bkz. [bir satırdaki select'ler](../fields/repeater.md#bir-satrdaki-selectler).
