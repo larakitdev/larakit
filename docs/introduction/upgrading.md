@@ -42,7 +42,7 @@ Then `larakit upgrade` does what `npx larakit@latest upgrade` does. See
 
 - Commit your work. The upgrade's changes are then easy to see and to undo in git. With uncommitted changes, the
   command warns first.
-- Larakit moves with Laravel's minor version: Larakit 0.6.1 needs Laravel 0.4. When a new Larakit needs a newer
+- Larakit moves with Laravel's minor version: Larakit 0.6.2 needs Laravel 0.4. When a new Larakit needs a newer
   Laravel, upgrade Laravel first (ask your agent to use Laravel's upgrade skill, or follow Laravel's upgrade guide),
   then run the command. On another Laravel version it stops before it changes anything, and says so.
 - To see what would change, without changing anything, run:

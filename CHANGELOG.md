@@ -2,7 +2,12 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.6.2 (2026-12-18)
+
+`npx larakit upgrade` moves a project from 0.5 to 0.6 with codemods, and a select in a repeater's row asks the server
+for its options.
+
+Thanks to @cMoney667 for the repeater row select of #65 in #68.
 
 ### Added
 
