@@ -63,7 +63,7 @@ func checkAsk(name string, form any, types map[string]bool) error {
 		}
 		seen[f.Key] = true
 		errs = append(errs, checkFieldTypes(types, []Field{f}), f.checkLook(), f.checkChoices())
-		if f.Choosing.Remote || f.Choosing.New != nil || f.Type == "hidden" {
+		if f.Choosing.Remote || f.Choosing.New != nil || f.Type == "hidden" || slices.ContainsFunc(f.Look.Fields, refusedInPlainForm) {
 			errs = append(errs, fmt.Errorf("larakit: action %s: a field of an action's form can't be remote, create options or be hidden", name))
 		}
 		if f.see != nil || f.change != nil || len(f.HiddenIn)+len(f.DisabledIn) > 0 {

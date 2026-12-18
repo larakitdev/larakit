@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 
 	"go.laravel.com/web"
 )
@@ -72,7 +73,7 @@ func (f *PageForm) check(page string, types map[string]bool) error {
 		}
 		seen[field.Key] = true
 		errs = append(errs, checkFieldTypes(types, []Field{field}), field.checkLook(), field.checkChoices())
-		if field.Choosing.Remote || field.Choosing.New != nil || field.Type == "hidden" || field.Type == "file" {
+		if field.Choosing.Remote || field.Choosing.New != nil || field.Type == "hidden" || field.Type == "file" || slices.ContainsFunc(field.Look.Fields, refusedInPlainForm) {
 			errs = append(errs, fmt.Errorf("larakit: page %s: a field of a page's form can't be remote, create options, be hidden or upload files", page))
 		}
 	}
