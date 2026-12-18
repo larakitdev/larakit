@@ -188,7 +188,7 @@ larakit.RolesField(),
 ```
 
 ```rust fragment
-larakit::roles_field("Roles"),
+larakit::RolesField::make(),
 ```
 
 It lists the roles as checkboxes and keeps them for the record's id, which must be the id that the roles setting

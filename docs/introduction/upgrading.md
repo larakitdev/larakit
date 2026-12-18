@@ -183,6 +183,21 @@ larakit.Select("tags").Label("Tags").Choices(choices...)
 <!-- rust -->
 - `Resource::page_component(page, component)` keeps working. Write `.pages([ResourcePage::edit(component)])` and
   the other pages instead, which also take a loader. See [Pages](../resources/pages.md).
+- The functions that make form fields and infolist entries, such as `text_input("title", "Headline", read)` and
+  `text_entry(...)`, keep working until 0.7.0. Each has a type now, which names the field once. Old and new fields can be
+  in one form. See [Fields](../forms/fields/overview.md) and [Entries](../infolists/entries.md).
+
+```rust fragment
+// Instead of text_input("title", "Headline", |p: &Post| p.title.clone()):
+TextInput::make(Post::title).label("Headline"),
+// Instead of select("status", "Status", &["draft"], |p: &Post| p.status.clone()), whose label was the value:
+Select::make(Post::status).choices([Choice::new("draft", "draft")]),
+// Instead of text_input("reason", "Reason", nothing), in a form without a model:
+TextInput::keyed("reason"),
+// Instead of text_entry("user.name", "User name", |p: &Post| p.user.name.clone()):
+TextEntry::computed("user.name", |p: &Post| p.user.name.clone()),
+```
+
 <!-- /rust -->
 
 The columns of 0.5 keep working too. New code names a column once: <!-- go -->`larakit.TextColumn("title")`<!-- /go --><!-- rust -->`TextColumn::make(Post::title)`<!-- /rust -->.

@@ -27,7 +27,7 @@ larakit.Textarea("body").Rows(10).Autosize(),
 ```
 
 ```rust fragment
-textarea("body", "Body", |p: &Post| p.body.clone()).rows(10).autosize(),
+Textarea::make(Post::body).rows(10).autosize(),
 ```
 
 ## Zengin metin editörü
@@ -40,7 +40,7 @@ larakit.RichEditor("body").Toolbar("bold", "italic", "h2", "bulletList", "link")
 ```
 
 ```rust fragment
-rich_editor("body", "Body", |p: &Post| p.body.clone())
+RichEditor::make(Post::body)
     .toolbar(["bold", "italic", "h2", "bulletList", "link"])
     .min_height(200),
 ```
@@ -81,10 +81,10 @@ larakit.CodeEditor("settings").Language("json").Wrap().Rows(12),
 ```
 
 ```rust fragment
-markdown_editor("body", "Body", |p: &Post| p.body.clone())
+MarkdownEditor::make(Post::body)
     .min_height(180)
     .max_height(600),
-code_editor("settings", "Settings", |s: &Site| s.settings.clone())
+CodeEditor::make(Site::settings)
     .language("json")
     .wrap()
     .rows(12),

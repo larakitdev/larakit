@@ -141,7 +141,7 @@ func Panel() *larakit.Panel {
 ```rust
 // src/admin.rs
 use larakit::action::Action;
-use larakit::{Panel, nothing, textarea};
+use larakit::{Panel, Textarea};
 
 /// What the announce form sends.
 #[laravel::input]
@@ -159,7 +159,7 @@ pub fn panel() -> Panel {
     let announce = Action::ask(
         "announce",
         "Announce",
-        [textarea("text", "Message", nothing).required()],
+        [Textarea::keyed("text").label("Message").required()],
         |_: (), input: Announcement| async move { Ok(format!("Sent: {}", input.text)) },
     )
     .icon("message")

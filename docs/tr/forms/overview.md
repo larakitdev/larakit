@@ -72,8 +72,8 @@ func fillPost(in models.PostInput, p *models.Post) {
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Resource, badge, date_time_picker, file_upload, items, section, select, select_from,
-    select_many, text, text_input, textarea, toggle,
+    Choice, DateTimePicker, FileUpload, Resource, Select, SelectFrom, SelectMany, TextInput,
+    Textarea, Toggle, badge, items, section, text,
 };
 use laravel::model::{create, update};
 
@@ -93,50 +93,39 @@ pub fn posts() -> Resource<Post> {
                 section(
                     "Post",
                     items![
-                        text_input("title", "Title", |p: &Post| p.title.clone())
-                            .required()
-                            .max_length(120),
-                        text_input("slug", "Slug", |p: &Post| p.slug.clone())
-                            .helper("The end of the post's address."),
-                        textarea("body", "Body", |p: &Post| p.body.clone()).rows(10),
+                        TextInput::make(Post::title).required().max_length(120),
+                        TextInput::make(Post::slug).helper("The end of the post's address."),
+                        Textarea::make(Post::body).rows(10),
                     ],
                 ),
                 section(
                     "Publishing",
                     items![
-                        select("status", "Status", &["draft", "published"], |p: &Post| {
-                            p.status.clone()
-                        })
-                        .default_value("draft")
-                        .required(),
-                        date_time_picker("published_at", "Published at", |p: &Post| {
-                            p.published_at.as_ref().map(|t| t.to_string())
-                        })
-                        .visible_when("status", "published"),
-                        select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                            p.user_id
-                        })
-                        .required(),
-                        select_from(
-                            "category_id",
-                            "Category",
-                            Category::query,
-                            Category::name,
-                            |p: &Post| p.category_id,
-                        )
-                        .clearable(),
-                        select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+                        Select::make(Post::status)
+                            .choices([
+                                Choice::new("draft", "Draft"),
+                                Choice::new("published", "Published")
+                            ])
+                            .default_value("draft")
+                            .required(),
+                        DateTimePicker::make(Post::published_at)
+                            .visible_when("status", "published"),
+                        SelectFrom::make(Post::user_id, User::query, User::name)
+                            .label("Author")
+                            .required(),
+                        SelectFrom::make(Post::category_id, Category::query, Category::name)
+                            .label("Category")
+                            .clearable(),
+                        SelectMany::computed("tags", Tag::query, Tag::name, |p: &Post| {
                             p.tags.iter().map(|t| t.id).collect()
                         }),
-                        toggle("featured", "Featured", |p: &Post| p.featured),
+                        Toggle::make(Post::featured),
                     ],
                 )
                 .columns(2),
                 section(
                     "Cover",
-                    [file_upload("cover", "Cover", |p: &Post| p.cover.clone())
-                        .image()
-                        .max_size(2048)],
+                    [FileUpload::make(Post::cover).image().max_size(2048)],
                 )
                 .collapsed(),
             ],
@@ -190,7 +179,8 @@ onu modele kopyalar ve Larakit modeli kaydeder.
 <!-- rust -->
 `PostInput`, `crate::models` içinde `#[validate]` kuralları olan bir `#[laravel::input]` struct'ıdır. `.form`
 alanları, bir `create` fonksiyonunu ve bir `update` fonksiyonunu alır. Larakit girdiyi doğrular; ardından `create`
-ondan kaydı oluşturur ya da `update` düzenlenen kaydı değiştirir. Her alan değerini modelden bir closure ile okur.
+ondan kaydı oluşturur ya da `update` düzenlenen kaydı değiştirir. Her alan, değerini gösterdiği bir
+model sütunundan oluşturulur.
 <!-- /rust -->
 
 Tarayıcıda `/admin/posts` adresini açın. Listede bir New butonu, her satırda da bir Edit butonu vardır. New, bir
@@ -204,7 +194,8 @@ okur. İstisnalar hiç okunmayan [parola](fields/text-input.md#parolalar) alanı
 [çoka çok select](selects/relations.md#oka-ok)'tir.
 <!-- /go -->
 <!-- rust -->
-Değeri closure okuduğu için anahtarın bir sütun olması gerekmez.
+`make` bir sütun alır ve anahtar sütunun adıdır. [Çoka çok select](selects/relations.md#oka-ok) gibi sütun olmayan bir
+değer için `computed` bir anahtar ve değeri okuyan bir closure alır.
 <!-- /rust -->
 
 Input'ta formun bir alanını karşılayan alan yoksa panel açılmaz, çünkü o alana yazılan hiçbir zaman kaydedilmezdi.

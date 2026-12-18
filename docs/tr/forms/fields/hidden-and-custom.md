@@ -17,7 +17,7 @@ larakit.HiddenField("source").Default("admin"),
 ```
 
 ```rust fragment
-hidden_field("source", |l: &Lead| l.source.clone()).default_value("admin"),
+HiddenField::make(Lead::source).default_value("admin"),
 ```
 
 ## Özel alan
@@ -30,7 +30,7 @@ larakit.CustomField("stars/stars", "rating").Props(map[string]any{"max": 5}),
 ```
 
 ```rust fragment
-custom_field("stars/stars", "rating", "Rating", |p: &Post| p.rating)
+CustomField::make("stars/stars", Post::rating)
     .props(serde_json::json!({ "max": 5 })),
 ```
 

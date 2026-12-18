@@ -53,9 +53,9 @@ larakit.ToggleButtons("status").
 
 ### Rust
 ```rust
-use larakit::{Choice, toggle_buttons};
+use larakit::{Choice, ToggleButtons};
 
-toggle_buttons("status", "Status", &[], |p: &Post| p.status.clone())
+ToggleButtons::make(Post::status)
     .choices([
         Choice::new("draft", "Draft").icon("edit"),
         Choice::new("review", "In Review").icon("clock"),
@@ -155,7 +155,7 @@ panel
         Action::ask(
             "broadcast",
             "Broadcast",
-            [text_input("text", "Message", nothing).required()],
+            [TextInput::keyed("text").label("Message").required()],
             |_: (), input: NoteInput| async move { Ok(format!("Sent: {}", input.text)) },
         )
         .icon("send")

@@ -32,7 +32,7 @@ larakit.Toggle("featured").OnColor("success").Helper("Shown first on the home pa
 ```
 
 ```rust fragment
-toggle("featured", "Featured", |p: &Post| p.featured)
+Toggle::make(Post::featured)
     .on_color("success")
     .helper("Shown first on the home page."),
 ```
@@ -92,13 +92,24 @@ larakit.CheckboxList("days").Choices(
 ```
 
 ```rust fragment
-toggle_buttons("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+ToggleButtons::make(Post::status)
+    .choices([
+        Choice::new("draft", "Draft"),
+        Choice::new("published", "Published"),
+    ])
     .grouped()
     .colors([("draft", "warning"), ("published", "success")]),
-radio("approved", "Approved", &[], |c: &Comment| c.approved)
+Radio::make(Comment::approved)
     .yes_no("Yes", "No")
     .inline(),
-checkbox_list("days", "Days", &["mon", "tue", "wed", "thu", "fri"], |s: &Shift| s.days.clone())
+CheckboxList::make(Shift::days)
+    .choices([
+        Choice::new("mon", "Mon"),
+        Choice::new("tue", "Tue"),
+        Choice::new("wed", "Wed"),
+        Choice::new("thu", "Thu"),
+        Choice::new("fri", "Fri"),
+    ])
     .columns(3)
     .select_all(),
 ```

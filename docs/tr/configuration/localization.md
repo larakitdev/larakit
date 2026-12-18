@@ -196,11 +196,9 @@ etiketi İngilizce yapılır: `published_at` "Published at", `user.name` ise "Us
 `labels.` ile başlayıp anahtarın yazıldığı gibi devam eden metni arar, örneğin `labels.published_at` ya da
 `labels.user.name`, ve varsa onu gösterir; yoksa İngilizce etiket gösterilir. Etiket tabloda, CSV dışa aktarımının
 başlık satırında ve bir pano listesinin başlıklarında kullanılır.
-<!-- go -->
 Anahtarından yapılan bir [form alanının](../forms/fields/overview.md) ya da [bilgi listesi girdisinin](../infolists/entries.md)
 etiketi de aynı şekilde çalışır; bir repeater'ın içinde, bir eylemin formunda ve bir repeater'ın satırlarının doğrulama
 hatalarında da.
-<!-- /go -->
 
 Larakit'in kendi dosyalarında `labels.` metinleri yoktur: bunlar uygulamanızındır; ya
 `lang/vendor/larakit/tr.json` gibi kendi dosyanızda

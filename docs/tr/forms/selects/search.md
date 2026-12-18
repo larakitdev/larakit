@@ -11,9 +11,9 @@ seçenekleri verir. `find` değerleri alır ve onların seçeneklerini verir; b�
 değerlerin etiketlerini gösterebilir. `SelectFrom`, Larakit'in sizin için yazdığı bir `SelectSearch`'tür.
 <!-- /go -->
 <!-- rust -->
-`select_search`, kullanıcı yazarken seçenekleri kodunuza sorar. `search` metni alır (başta boştur) ve gösterilecek
+`SelectSearch`, kullanıcı yazarken seçenekleri kodunuza sorar. `search` metni alır (başta boştur) ve gösterilecek
 seçenekleri verir. `find` değerleri alır ve onların seçeneklerini verir; böylece bir form, kaydın zaten sahip olduğu
-değerlerin etiketlerini gösterebilir. `select_from`, Larakit'in sizin için yazdığı bir `select_search`'tür.
+değerlerin etiketlerini gösterebilir. `SelectFrom`, Larakit'in sizin için yazdığı bir `SelectSearch`'tür.
 <!-- /rust -->
 
 Seçenekler her yerden gelebilir: kodunuzdaki bir liste, başka bir tablo ya da bir servis. Bu müşteriler ekranı bir
@@ -77,7 +77,7 @@ func fillCustomer(in models.CustomerInput, c *models.Customer) {
 
 ```rust
 // src/admin/customers.rs
-use larakit::{Choice, Resource, select_search, text, text_input};
+use larakit::{Choice, Resource, SelectSearch, TextInput, text};
 use laravel::model::{create, update};
 
 use crate::models::{Customer, CustomerInput};
@@ -100,18 +100,12 @@ pub fn customers() -> Resource<Customer> {
         ])
         .form(
             [
-                text_input("name", "Name", |c: &Customer| c.name.clone()).required(),
-                text_input("email", "Email", |c: &Customer| c.email.clone())
+                TextInput::make(Customer::name).required(),
+                TextInput::make(Customer::email)
                     .email()
                     .required(),
-                select_search(
-                    "country",
-                    "Country",
-                    search_countries,
-                    find_countries,
-                    |c: &Customer| c.country.clone(),
-                )
-                .clearable(),
+                SelectSearch::make(Customer::country, search_countries, find_countries)
+                    .clearable(),
             ],
             create_customer,
             update_customer,

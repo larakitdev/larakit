@@ -49,8 +49,8 @@ larakit.TextInput("country").MaxLength(2).Datalist("DE", "NL", "PT"),
 ```
 
 ```rust fragment
-text_input("email", "Email", |c: &Customer| c.email.clone()).email().required(),
-text_input("country", "Country", |c: &Customer| c.country.clone())
+TextInput::make(Customer::email).email().required(),
+TextInput::make(Customer::country)
     .max_length(2)
     .datalist(&["DE", "NL", "PT"]),
 ```
@@ -69,7 +69,7 @@ larakit.TextInput("color").Color().Default("#0e7a4d"),
 ```
 
 ```rust fragment
-text_input("color", "Color", |b: &Brand| b.color.clone())
+TextInput::make(Brand::color)
     .color()
     .default_value("#0e7a4d"),
 ```
@@ -84,10 +84,13 @@ larakit.TextInput("password").Password().Revealable(),
 ```
 
 ```rust fragment
-text_input("password", "Password", |_: &User| "").password().revealable(),
+TextInput::password(User::password).revealable(),
 ```
 
 Bir parola kopyalanabilir olamaz ve varsayılan değeri olamaz.
 <!-- go -->
 Larakit onu hiç okumadığı için anahtarının modelin bir sütunu olması gerekmez.
 <!-- /go -->
+<!-- rust -->
+`TextInput::password` sütundan yalnızca anahtarı ve etiketi alır. Larakit değerini hiç okumaz.
+<!-- /rust -->

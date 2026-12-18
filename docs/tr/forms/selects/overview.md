@@ -73,7 +73,7 @@ func fillPost(in models.PostInput, p *models.Post) {
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Choice, Resource, nothing, select, select_from, select_many, text, text_input};
+use larakit::{Choice, Resource, Select, SelectFrom, SelectMany, TextInput, text};
 use laravel::model::{create, update};
 
 use crate::models::{Category, Post, PostInput, Tag, TagInput, User};
@@ -88,8 +88,8 @@ pub fn posts() -> Resource<Post> {
         ])
         .form(
             [
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                select("status", "Status", &[], |p: &Post| p.status.clone())
+                TextInput::make(Post::title).required(),
+                Select::make(Post::status)
                     .choices([
                         Choice::new("draft", "Draft")
                             .description("Only editors can see it")
@@ -100,24 +100,22 @@ pub fn posts() -> Resource<Post> {
                     ])
                     .default_value("draft")
                     .required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                    p.user_id
-                })
-                .required(),
-                select_from(
-                    "category_id",
-                    "Category",
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
+                    .required(),
+                SelectFrom::make(
+                    Post::category_id,
                     || Category::query().filter(Category::name.ne("Archive")),
                     Category::name,
-                    |p: &Post| p.category_id,
                 )
+                .label("Category")
                 .clearable()
                 .placeholder("No category"),
-                select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+                SelectMany::computed("tags", Tag::query, Tag::name, |p: &Post| {
                     p.tags.iter().map(|t| t.id).collect()
                 })
                 .creating(
-                    [text_input("name", "Name", nothing).required()],
+                    [TextInput::keyed("name").required()],
                     |input: TagInput| async move {
                         let tag = create!(Tag { name: input.name }).await?;
                         Ok(Choice::new(tag.id, tag.name))
@@ -189,7 +187,7 @@ Anahtardan sonraki metinler kullanımdan kalkan biçimdir ve ilk metin etikettir
 "draft" etiketini alır ve yalnızca "published" seçeneğini sunar.
 <!-- /go -->
 <!-- rust -->
-`select` seçeneklerini bir metin listesi olarak alır. Her metin hem değer hem etikettir.
+`choices` bir select'e seçeneklerini verir; her birinin kaydettiği bir değeri ve kullanıcının okuduğu bir etiketi vardır.
 <!-- /rust -->
 
 ```go fragment
@@ -200,7 +198,11 @@ larakit.Select("status").Choices(
 ```
 
 ```rust fragment
-select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+Select::make(Post::status)
+    .choices([
+        Choice::new("draft", "Draft"),
+        Choice::new("published", "Published"),
+    ])
     .default_value("draft"),
 ```
 
@@ -277,7 +279,7 @@ larakit.Select("labels").Choices(
 ```
 
 ```rust fragment
-select("labels", "Labels", &[], |p: &Post| p.labels.clone())
+Select::make(Post::labels)
     .choices([
         Choice::new("guide", "Guide").group("Articles"),
         Choice::new("story", "Story").group("Articles"),

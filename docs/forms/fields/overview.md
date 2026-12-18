@@ -50,7 +50,7 @@ func fillProduct(in models.ProductInput, p *models.Product) {
 
 ```rust
 // src/admin/products.rs
-use larakit::{Resource, file_upload, text, text_input, toggle};
+use larakit::{FileUpload, Resource, TextInput, Toggle, text};
 use laravel::model::{create, update};
 
 use crate::models::{Product, ProductInput};
@@ -65,29 +65,27 @@ pub fn products() -> Resource<Product> {
         ])
         .form(
             [
-                text_input("name", "Name", |p: &Product| p.name.clone())
+                TextInput::make(Product::name)
                     .required()
                     .max_length(100)
                     .autofocus(),
-                text_input("sku", "SKU", |p: &Product| p.sku.clone())
+                TextInput::make(Product::sku)
+                    .label("SKU")
                     .required()
                     .mask("aaa-9999")
                     .placeholder("ABC-1234")
                     .copyable(),
-                text_input("price", "Price", |p: &Product| p.price)
+                TextInput::make(Product::price)
                     .integer()
                     .min(0)
                     .suffix("cents")
                     .helper("1999 is 19.99."),
-                text_input("stock", "Stock", |p: &Product| p.stock)
-                    .integer()
-                    .min(0),
-                toggle("active", "For sale", |p: &Product| p.active)
+                TextInput::make(Product::stock).integer().min(0),
+                Toggle::make(Product::active)
+                    .label("For sale")
                     .on_color("success")
                     .default_value(true),
-                file_upload("photo", "Photo", |p: &Product| p.photo.clone())
-                    .image()
-                    .span_full(),
+                FileUpload::make(Product::photo).image().span_full(),
             ],
             create_product,
             update_product,
@@ -135,8 +133,19 @@ from the key is shown in the visitor's language when your application gives it o
 is shown as it is written.
 <!-- /go -->
 <!-- rust -->
-A field is made by a function of `larakit`, with its key, its label and a closure that reads the value from the
-model, and changed by chained methods.
+A field has a type of `larakit`, is made from a column of the model and is changed by chained methods. Its key is the
+column's name, and the compiler checks that the column belongs to the form's model. Three functions make a field:
+
+| Function | When to use it |
+| --- | --- |
+| `TextInput::make(Product::name)` | The field edits a column of the model. |
+| `TextInput::keyed("name")` | The form has no model: a page's form, an action's form, the rows of a repeater or the form of a new option. |
+| `TextInput::computed("name", read)` | No single column holds the value. `read` is a closure that gets the model and gives the value. |
+
+The label is made from the key, so `published_at` is "Published at", and `.label(...)` replaces it, as for the SKU
+above. A label made from the key is shown in the visitor's language when your application gives it one, such as
+`labels.published_at`: see [Labels made from keys](../../configuration/localization.md#labels-made-from-keys). A label
+written with `.label(...)` is shown as it is written.
 <!-- /rust -->
 
 ## Kinds of fields
@@ -176,33 +185,40 @@ The selects that get their options from the database, `SelectFrom`, `SelectMany`
 `""` it is made from the key.
 <!-- /go -->
 <!-- rust -->
-| Function | What it edits |
+| Type | What it edits |
 | --- | --- |
-| `text_input(key, label, read)` | A line of text, a number, an email address, a password, a color and more. See [text input](text-input.md). |
-| `textarea(key, label, read)` | Several lines of text. |
-| `rich_editor(key, label, read)` | Formatted text, saved as HTML. See [rich editor](textarea-and-editors.md#rich-editor). |
-| `markdown_editor(key, label, read)` | Markdown text. |
-| `code_editor(key, label, read)` | Source code, with its syntax colored. |
-| `checkbox(key, label, read)` | True or false, with a checkbox. |
-| `toggle(key, label, read)` | True or false, with a switch. |
-| `select(key, label, options, read)` | One or several of a list. See [selects and relations](../selects/overview.md). |
-| `radio(key, label, options, read)` | One of a few options that are all in sight. |
-| `toggle_buttons(key, label, options, read)` | One of a few options that look like buttons. |
-| `checkbox_list(key, label, options, read)` | Several of a few options. The value is a list. |
-| `tags_input(key, label, read)` | A list of short texts. |
-| `key_value(key, label, read)` | Pairs of a key and a value, both text. |
-| `repeater(key, label, fields, read)` | A list of items, each with fields of its own. |
-| `slider(key, label, read)` | A number, or a range of two numbers, on a track. |
-| `one_time_code(key, label, read)` | A code, one character per box. |
-| `date_picker(key, label, read)` | A day, with a calendar. |
-| `date_time_picker(key, label, read)` | A day and a time. |
-| `time_picker(key, label, read)` | A time of day. |
-| `file_upload(key, label, read)` | A file or a picture. See [file uploads](../file-uploads.md). |
-| `hidden_field(key, read)` | A value that nobody sees. |
-| `roles_field(label)` | A person's roles, with roles in the database. See [permissions](../../users/roles.md#roles-in-a-persons-form). |
-| `custom_field(kind, key, label, read)` | A value, with a component of a plugin. |
+| `TextInput` | A line of text, a number, an email address, a password, a color and more. See [text input](text-input.md). |
+| `Textarea` | Several lines of text. |
+| `RichEditor` | Formatted text, saved as HTML. See [rich editor](textarea-and-editors.md#rich-editor). |
+| `MarkdownEditor` | Markdown text. |
+| `CodeEditor` | Source code, with its syntax colored. |
+| `Checkbox` | True or false, with a checkbox. |
+| `Toggle` | True or false, with a switch. |
+| `Select` | One or several of a list. See [selects and relations](../selects/overview.md). |
+| `Radio` | One of a few options that are all in sight. |
+| `ToggleButtons` | One of a few options that look like buttons. |
+| `CheckboxList` | Several of a few options. The value is a list. |
+| `TagsInput` | A list of short texts. |
+| `KeyValue` | Pairs of a key and a value, both text. |
+| `Repeater` | A list of items, each with fields of its own. |
+| `Slider` | A number, or a range of two numbers, on a track. |
+| `OneTimeCode` | A code, one character per box. |
+| `DatePicker` | A day, with a calendar. |
+| `DateTimePicker` | A day and a time. |
+| `TimePicker` | A time of day. |
+| `FileUpload` | A file or a picture. See [file uploads](../file-uploads.md). |
+| `HiddenField` | A value that nobody sees. |
+| `RolesField` | A person's roles, with roles in the database. See [permissions](../../users/roles.md#roles-in-a-persons-form). |
+| `CustomField` | A value, with a component of a plugin. |
 
-The selects that get their options from the database, `select_from`, `select_many` and `select_search`, are on the
+`Select`, `Radio`, `ToggleButtons` and `CheckboxList` get their options with [`choices`](../selects/overview.md#choices).
+`Checkbox` and `Toggle` take a column of `bool` or `Option<bool>`, where `None` is off. Some types take more:
+
+- `Repeater` takes its fields after the column: `Repeater::make(Invoice::items, [TextInput::keyed("sku")])`.
+- `CustomField` takes the plugin's component first: `CustomField::make("stars/stars", Post::rating)`.
+- `RolesField::make()` takes nothing. Its key is `roles`.
+
+The selects that get their options from the database, `SelectFrom`, `SelectMany` and `SelectSearch`, are on the
 [selects and relations](../selects/overview.md) page.
 <!-- /rust -->
 
@@ -286,7 +302,7 @@ names the field. These are the rules:
 <!-- rust -->
 - Only a text input can have a type (`email`, `numeric`, `password`, `color` and the others), a mask or a copy button.
 - `revealable` needs `password`. A password can't be copyable or have a default.
-- Only `textarea` has `autosize`. Only `textarea` and `code_editor` have `rows`.
+- Only `Textarea` has `autosize`. Only `Textarea` and `CodeEditor` have `rows`.
 <!-- /rust -->
 - Spans and columns are from 1 to 12.
 - A color is one of the 12 tones.

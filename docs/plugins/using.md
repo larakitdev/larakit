@@ -126,7 +126,7 @@ larakit.CustomField("stars/stars", "rating").Props(map[string]any{"max": 5}),
 <!-- /go -->
 <!-- rust -->
 ```rust fragment
-custom_field("stars/stars", "rating", "Rating", |p: &Post| p.rating).props(json!({ "max": 5 })),
+CustomField::make("stars/stars", Post::rating).props(json!({ "max": 5 })),
 ```
 <!-- /rust -->
 

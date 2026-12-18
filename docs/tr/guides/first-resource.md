@@ -354,7 +354,7 @@ Ardından formu kaynağa ekleyin. `src/admin/posts.rs` dosyasının şimdiki hâ
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Resource, badge, items, select, select_from, text, text_input, textarea};
+use larakit::{Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, text};
 use laravel::model::{create, update};
 
 use crate::models::{Post, PostInput, User};
@@ -371,11 +371,16 @@ pub fn resource() -> Resource<Post> {
         ])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Textarea::make(Post::body).rows(8).required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft")
                     .required(),
             ],
@@ -407,7 +412,7 @@ closure'ı alır.
 <!-- /rust -->
 
 **Görmeniz gereken:** tablonun üstünde bir "New" butonu. `/admin/posts/create` adresinde Title, Body, Author ve
-`draft` ile başlayan Status alanlarıyla "Create post" formunu açar. "Author", siz yazarken kullanıcıları ada göre
+Draft ile başlayan Status alanlarıyla "Create post" formunu açar. "Author", siz yazarken kullanıcıları ada göre
 arayan bir seçim kutusudur. Bir yazı yazın, yazar olarak kendinizi seçin ve "Create" butonuna basın. Pencere kapanır
 ve yazı tabloda görünür. Her satırda, aynı formu `/admin/posts/1/edit` gibi bir adreste açan bir "Edit" butonu
 vardır.
@@ -607,7 +612,7 @@ karşılaştırın.
 // src/admin/posts.rs
 use larakit::action::Action;
 use larakit::{
-    Choice, Resource, badge, items, select, select_filter, select_from, text, text_input, textarea,
+    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, select_filter, text,
 };
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
@@ -642,11 +647,16 @@ pub fn resource() -> Resource<Post> {
         )])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Textarea::make(Post::body).rows(8).required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft")
                     .required(),
             ],

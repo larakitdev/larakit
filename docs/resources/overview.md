@@ -77,7 +77,7 @@ checks every key against the model when the application starts, and loads the re
 ```rust
 // src/admin/posts.rs
 use larakit::{
-    Choice, Resource, badge, select, select_filter, select_from, text, text_input, textarea,
+    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, select_filter, text,
 };
 use laravel::model::{create, update};
 
@@ -113,17 +113,18 @@ pub fn resource() -> Resource<Post> {
         )])
         .form(
             [
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                text_input("slug", "Slug", |p: &Post| p.slug.clone()),
-                textarea("body", "Body", |p: &Post| p.body.clone()),
-                select("status", "Status", &["draft", "published"], |p: &Post| {
-                    p.status.clone()
-                })
-                .required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                    p.user_id
-                })
-                .required(),
+                TextInput::make(Post::title).required(),
+                TextInput::make(Post::slug),
+                Textarea::make(Post::body),
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
+                    .required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
+                    .required(),
             ],
             |input: PostInput| async move {
                 let post = create!(Post {

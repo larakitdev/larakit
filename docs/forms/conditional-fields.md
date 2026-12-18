@@ -20,13 +20,14 @@ larakit.Textarea("body").DisabledWhen("status", "published"),
 ```
 
 ```rust fragment
-select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone()),
-date_time_picker("published_at", "Published at", |p: &Post| {
-    p.published_at.as_ref().map(|t| t.to_string())
-})
-.visible_when("status", "published")
-.required_when("status", "published"),
-textarea("body", "Body", |p: &Post| p.body.clone()).disabled_when("status", "published"),
+Select::make(Post::status).choices([
+    Choice::new("draft", "Draft"),
+    Choice::new("published", "Published"),
+]),
+DateTimePicker::make(Post::published_at)
+    .visible_when("status", "published")
+    .required_when("status", "published"),
+Textarea::make(Post::body).disabled_when("status", "published"),
 ```
 
 <!-- go -->
@@ -91,7 +92,7 @@ larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).DisabledOn(lar
 ```
 
 ```rust fragment
-select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id).disabled_on(EDIT),
+SelectFrom::make(Post::user_id, User::query, User::name).label("Author").disabled_on(EDIT),
 ```
 
 ## Fields for some people
@@ -113,7 +114,7 @@ can't read or change its value. A visitor that `allow_change` refuses sees the f
 value.
 
 ```rust fragment
-toggle("featured", "Featured", |p: &Post| p.featured).allow_change(is_editor),
+Toggle::make(Post::featured).allow_change(is_editor),
 ```
 
 Here `is_editor` is a function of yours: `fn(&Request) -> bool`.

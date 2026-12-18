@@ -187,7 +187,7 @@ larakit.RolesField(),
 ```
 
 ```rust fragment
-larakit::roles_field("Roles"),
+larakit::RolesField::make(),
 ```
 
 Alan rolleri checkbox olarak listeler ve onları kaydın id'si için tutar; bu id, roller ayarının verdiği id olmalıdır.

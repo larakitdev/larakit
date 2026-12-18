@@ -354,7 +354,7 @@ Then add the form to the resource. This is the whole of `src/admin/posts.rs` now
 
 ```rust
 // src/admin/posts.rs
-use larakit::{Resource, badge, items, select, select_from, text, text_input, textarea};
+use larakit::{Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, text};
 use laravel::model::{create, update};
 
 use crate::models::{Post, PostInput, User};
@@ -371,11 +371,16 @@ pub fn resource() -> Resource<Post> {
         ])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Textarea::make(Post::body).rows(8).required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft")
                     .required(),
             ],
@@ -406,7 +411,7 @@ pub fn resource() -> Resource<Post> {
 <!-- /rust -->
 
 **You should see** a "New" button above the table. It opens the form "Create post" at `/admin/posts/create`, with
-Title, Body, Author and Status, which starts at `draft`. "Author" is a select that searches the users by name as you
+Title, Body, Author and Status, which starts at Draft. "Author" is a select that searches the users by name as you
 type. Write a post, choose yourself as the author and press "Create". The dialog closes and the post is in the table.
 Each row has an "Edit" button, which opens the same form at an address such as `/admin/posts/1/edit`.
 
@@ -602,7 +607,7 @@ This is the whole of `src/admin/posts.rs`, ready to copy. When a step above does
 // src/admin/posts.rs
 use larakit::action::Action;
 use larakit::{
-    Choice, Resource, badge, items, select, select_filter, select_from, text, text_input, textarea,
+    Choice, Resource, Select, SelectFrom, TextInput, Textarea, badge, items, select_filter, text,
 };
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
@@ -637,11 +642,16 @@ pub fn resource() -> Resource<Post> {
         )])
         .form(
             items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                TextInput::make(Post::title).required(),
+                Textarea::make(Post::body).rows(8).required(),
+                SelectFrom::make(Post::user_id, User::query, User::name)
+                    .label("Author")
                     .required(),
-                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                Select::make(Post::status)
+                    .choices([
+                        Choice::new("draft", "Draft"),
+                        Choice::new("published", "Published"),
+                    ])
                     .default_value("draft")
                     .required(),
             ],

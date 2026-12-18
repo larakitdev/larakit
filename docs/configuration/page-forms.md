@@ -64,7 +64,7 @@ func saveSettings(ctx context.Context, in ShopSettings) (string, error) {
 
 ```rust
 // src/admin.rs
-use larakit::{Page, Panel, nothing, text_input, toggle};
+use larakit::{Page, Panel, TextInput, Toggle};
 use serde_json::{Value, json};
 
 pub fn panel() -> Panel {
@@ -84,8 +84,8 @@ pub struct ShopSettings {
 pub fn settings() -> Page {
     Page::new("settings", "Settings").icon("gear").form(
         [
-            text_input("name", "Shop name", nothing).required(),
-            toggle("open", "Open for orders", |_: &()| false),
+            TextInput::keyed("name").label("Shop name").required(),
+            Toggle::keyed("open").label("Open for orders"),
         ],
         load_settings,
         save_settings,
@@ -143,11 +143,11 @@ Page::new("settings", "Settings")
             section(
                 "Shop",
                 items![
-                    text_input("name", "Shop name", nothing).required(),
-                    toggle("open", "Open for orders", |_: &()| false),
+                    TextInput::keyed("name").label("Shop name").required(),
+                    Toggle::keyed("open").label("Open for orders"),
                 ],
             ),
-            section("Look", [text_input("color", "Brand color", nothing).color()]),
+            section("Look", [TextInput::keyed("color").label("Brand color").color()]),
         ],
         load_settings,
         save_settings,

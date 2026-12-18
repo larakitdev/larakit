@@ -51,7 +51,7 @@ func fillProduct(in models.ProductInput, p *models.Product) {
 
 ```rust
 // src/admin/products.rs
-use larakit::{Resource, file_upload, image, text, text_input, toggle};
+use larakit::{FileUpload, Resource, TextInput, Toggle, image, text};
 use laravel::model::{create, update};
 
 use crate::models::{Product, ProductInput};
@@ -67,17 +67,17 @@ pub fn products() -> Resource<Product> {
         ])
         .form(
             [
-                text_input("name", "Name", |p: &Product| p.name.clone()).required(),
-                text_input("sku", "SKU", |p: &Product| p.sku.clone()).required(),
-                text_input("price", "Price", |p: &Product| p.price)
+                TextInput::make(Product::name).required(),
+                TextInput::make(Product::sku).label("SKU").required(),
+                TextInput::make(Product::price)
                     .integer()
                     .min(0)
                     .suffix("cents"),
-                text_input("stock", "Stock", |p: &Product| p.stock)
-                    .integer()
-                    .min(0),
-                toggle("active", "For sale", |p: &Product| p.active).default_value(true),
-                file_upload("photo", "Photo", |p: &Product| p.photo.clone())
+                TextInput::make(Product::stock).integer().min(0),
+                Toggle::make(Product::active)
+                    .label("For sale")
+                    .default_value(true),
+                FileUpload::make(Product::photo)
                     .image()
                     .max_size(2048)
                     .directory("products/photos"),
@@ -170,7 +170,7 @@ larakit.FileUpload("documents").Accept("pdf", "image/*").Multiple().MaxItems(3),
 ```
 
 ```rust fragment
-file_upload("documents", "Documents", |p: &Product| p.documents.clone())
+FileUpload::make(Product::documents)
     .accept(["pdf", "image/*"])
     .multiple()
     .max_items(3),

@@ -195,10 +195,8 @@ its label made in English: `published_at` is "Published at" and `user.name` is "
 panel looks for the text `labels.` followed by the key as it is written, such as `labels.published_at` or
 `labels.user.name`, and shows it when there is one; without one, the English label is shown. The label is used in the
 table, in the header row of a CSV export and in the heads of a dashboard list.
-<!-- go -->
 The label of a [form field](../forms/fields/overview.md) or an [infolist entry](../infolists/entries.md) made from its key
 works the same way, also inside a repeater, in the form of an action and in the validation errors of a repeater's rows.
-<!-- /go -->
 
 Larakit's own files have no `labels.` texts: they belong to your application, in your own file such as
 `lang/vendor/larakit/tr.json`

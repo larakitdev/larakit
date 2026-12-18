@@ -20,13 +20,13 @@ değerle aynı biçimde sınırlar. Larakit bir `time.Time`'ı doğru biçimde k
 <!-- rust -->
 | Fonksiyon | Gönderdiği | Notlar |
 | --- | --- | --- |
-| `date_picker` | `2026-01-31` | |
-| `date_time_picker` | `2026-01-31T12:00:00Z` | Ziyaretçinin saat diliminde gösterilir, UTC olarak gönderilir. |
-| `time_picker` | `12:00`, saniyeyle `12:00:30` | |
+| `DatePicker` | `2026-01-31` | |
+| `DateTimePicker` | `2026-01-31T12:00:00Z` | Ziyaretçinin saat diliminde gösterilir, UTC olarak gönderilir. |
+| `TimePicker` | `12:00`, saniyeyle `12:00:30` | |
 
 `seconds()` bir saatin saniyelerinin de seçilebilmesini sağlar. `min` ve `max`, seçilebilecek günleri ya da saatleri
-değerle aynı biçimde sınırlar. Okuma closure'ı değeri aynı biçimde metin olarak verir; bir `Timestamp` için
-`to_string()` bunu yapar.
+değerle aynı biçimde sınırlar. Larakit bir `Timestamp` sütununun değerini doğru biçimde kendisi yazar: bir `DatePicker`
+ya da `TimePicker` için UTC'deki gününü ya da saatini. Bir `computed` seçicinin closure'ı yukarıdaki biçimde metin verir.
 <!-- /rust -->
 
 ```go fragment
@@ -35,9 +35,6 @@ larakit.DatePicker("starts_on").Min("2026-01-01"),
 ```
 
 ```rust fragment
-date_time_picker("published_at", "Published at", |p: &Post| {
-    p.published_at.as_ref().map(|t| t.to_string())
-})
-.hint("Your time"),
-date_picker("starts_on", "Starts on", |e: &Event| e.starts_on.to_string()).min("2026-01-01"),
+DateTimePicker::make(Post::published_at).hint("Your time"),
+DatePicker::make(Event::starts_on).min("2026-01-01"),
 ```

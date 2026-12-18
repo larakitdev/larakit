@@ -231,7 +231,7 @@ Add it to `src/models/mod.rs` with `mod user_input;` and `pub use user_input::Us
 
 ```rust
 // src/admin/users.rs
-use larakit::{Resource, items, roles_field, text, text_input};
+use larakit::{Resource, RolesField, TextInput, items, text};
 use laravel::model::update;
 
 use crate::models::{User, UserInput};
@@ -247,10 +247,7 @@ pub fn resource() -> Resource<User> {
         // People are added with npx larakit make user, not here.
         .allow_create(|_| false)
         .form(
-            items![
-                text_input("name", "Name", |u: &User| u.name.clone()).required(),
-                roles_field("Roles"),
-            ],
+            items![TextInput::make(User::name).required(), RolesField::make()],
             |_: UserInput| async { Err(laravel::abort(403)) },
             |mut user: User, input: UserInput| async move {
                 update!(user { name: input.name }).await?;
@@ -260,7 +257,7 @@ pub fn resource() -> Resource<User> {
 }
 ```
 
-`roles_field` saves the roles itself, so the input has no field for them. Nobody can create a user here, so the
+`RolesField` saves the roles itself, so the input has no field for them. Nobody can create a user here, so the
 create closure only refuses. Add the screen to `src/admin.rs`:
 
 ```rust fragment

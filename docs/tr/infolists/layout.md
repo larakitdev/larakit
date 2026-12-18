@@ -39,7 +39,7 @@ Bir grup girdileri başka gruplarla karıştırıyorsa öğeleri, her birini bil
 `infolist_items![...]` içine koyun:
 
 ```rust fragment
-use larakit::{callout, infolist_items, section, text_entry};
+use larakit::{TextEntry, callout, infolist_items, section};
 
 section(
     "Post",
@@ -48,7 +48,7 @@ section(
             .icon("help")
             .color("warning")
             .visible_when("status", "draft"),
-        text_entry("title", "Title", |p: &Post| p.title.clone()),
+        TextEntry::make(Post::title),
     ],
 )
 ```

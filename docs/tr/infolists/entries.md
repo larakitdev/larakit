@@ -30,17 +30,26 @@ etiket alır. Etiket `""` ise anahtardan yapılır.
 <!-- rust -->
 | Girdi | Ne gösterir |
 | --- | --- |
-| `text_entry(key, label, read)` | Değeri metin olarak; bir [biçimi](#biimler-ve-grnm) varsa o biçimde. |
-| `badge_entry(key, label, read)` | Değeri her değer için bir renk ve bir etiketle badge olarak. |
-| `bool_entry(key, label, read)` | Doğru için bir tik, yanlış için bir çarpı. |
-| `icon_entry(key, label, read)` | Değerin adını verdiği ikonu, örneğin `truck`. |
-| `image_entry(key, label, read)` | Bir resim. Değer resmin adresidir. |
-| `color_entry(key, label, read)` | Küçük bir renk örneği ve bir CSS rengi olan değer. |
-| `key_value_entry(key, label, read)` | Bir JSON nesnesinin anahtar ve değerlerinden oluşan bir tablo. |
-| `markdown_entry(key, label, read)` | Biçimlendirilmiş metin olarak çizilen Markdown. |
-| `rich_entry(key, label, read)` | Bir [zengin metin editöründen](../forms/fields/overview.md) gelen, güvensiz her şeyden temizlenmiş HTML. |
-| `code_entry(key, label, read)` | Eş aralıklı (monospace) bir blokta kod. |
-| `repeatable_entry(key, label, entries, read)` | Bir yazının yorumları gibi bir liste; her öğe için girdileriyle. |
+| `TextEntry` | Değeri metin olarak; bir [biçimi](#biimler-ve-grnm) varsa o biçimde. |
+| `BadgeEntry` | Değeri her değer için bir renk ve bir etiketle badge olarak. |
+| `BoolEntry` | Doğru için bir tik, yanlış için bir çarpı. |
+| `IconEntry` | Değerin adını verdiği ikonu, örneğin `truck`. |
+| `ImageEntry` | Bir resim. Değer resmin adresidir. |
+| `ColorEntry` | Küçük bir renk örneği ve bir CSS rengi olan değer. |
+| `KeyValueEntry` | Bir JSON nesnesinin anahtar ve değerlerinden oluşan bir tablo. |
+| `MarkdownEntry` | Biçimlendirilmiş metin olarak çizilen Markdown. |
+| `RichEntry` | Bir [zengin metin editöründen](../forms/fields/overview.md) gelen, güvensiz her şeyden temizlenmiş HTML. |
+| `CodeEntry` | Eş aralıklı (monospace) bir blokta kod. |
+| `RepeatableEntry` | Bir yazının yorumları gibi bir liste; her öğe için girdileriyle. |
+
+Bir girdi, bir [form alanı](../forms/fields/overview.md) gibi oluşturulur: `TextEntry::make(Post::title)` modelin bir
+sütununu, `TextEntry::computed("user.name", read)` tek bir sütunun tutmadığı bir değeri gösterir;
+`TextEntry::keyed("body")` ise bir `RepeatableEntry` içindeki girdiler içindir. `BoolEntry::make`, `bool` ya da
+`Option<bool>` tipinde bir sütun alır.
+
+Bir girdinin etiketi anahtarından yapılır: `user.name` "User name" olur. `.label(...)` onun yerine geçer. Anahtardan
+yapılan bir etiket, uygulamanız ona bir metin verdiğinde ziyaretçinin dilinde gösterilir: bkz. [Anahtardan yapılan
+etiketler](../configuration/localization.md#anahtardan-yaplan-etiketler).
 <!-- /rust -->
 
 ## Bir kaydın içindeki listeler
@@ -53,9 +62,9 @@ Liste, modelin bir slice'ıdır (örneğin bir has-many ilişkisi) ya da bir lis
 anahtarları sütunları olan struct'lar ya da map'lerdir.
 <!-- /go -->
 <!-- rust -->
-Fonksiyon listeyi nesnelerden oluşan bir JSON dizisi olarak okur; burada `serde_json::to_value` ile. İçindeki
-girdiler kendileri hiçbir şey okumaz, bu yüzden fonksiyon olarak `nothing` alır: öğenin kendi anahtarları altındaki
-değeri gösterilir.
+Liste, nesnelerden oluşan bir JSON dizisidir. `RepeatableEntry::make` böyle bir dizi tutan bir sütunu,
+`RepeatableEntry::computed` ise onu oluşturan bir fonksiyonu alır; örneğin bir ilişkiden `serde_json::to_value` ile.
+İçindeki girdiler `keyed` ile oluşturulur: öğenin kendi anahtarları altındaki değeri gösterilir.
 <!-- /rust -->
 
 ## Biçimler ve görünüm
@@ -118,7 +127,8 @@ larakit.TextEntry("user.email").Label("Author's email").Copyable().
 ```
 
 ```rust fragment
-text_entry("user.email", "Author's email", |p: &Post| p.user.email.clone())
+TextEntry::computed("user.email", |p: &Post| p.user.email.clone())
+    .label("Author's email")
     .copyable()
     .allow_see(|request| larakit::user_id(request) == Some("1"))
 ```

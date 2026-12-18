@@ -39,15 +39,10 @@ larakit.Repeater("items", "",
 ```
 
 ```rust fragment
-repeater(
-    "items",
-    "Items",
-    [
-        text_input("sku", "SKU", nothing).required(),
-        text_input("quantity", "Quantity", nothing).integer().min(1).required(),
-    ],
-    |o: &Invoice| serde_json::to_value(&o.items).unwrap_or_default(),
-)
+Repeater::make(Invoice::items, [
+    TextInput::keyed("sku").label("SKU").required(),
+    TextInput::keyed("quantity").integer().min(1).required(),
+])
 .table()
 .reorderable()
 .add_label("Add item")

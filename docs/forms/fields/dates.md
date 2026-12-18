@@ -20,13 +20,13 @@ the same form as the value. Larakit writes a `time.Time` in the right form by it
 <!-- rust -->
 | Function | Sends | Notes |
 | --- | --- | --- |
-| `date_picker` | `2026-01-31` | |
-| `date_time_picker` | `2026-01-31T12:00:00Z` | Shown in the visitor's time zone, sent in UTC. |
-| `time_picker` | `12:00`, or `12:00:30` with seconds | |
+| `DatePicker` | `2026-01-31` | |
+| `DateTimePicker` | `2026-01-31T12:00:00Z` | Shown in the visitor's time zone, sent in UTC. |
+| `TimePicker` | `12:00`, or `12:00:30` with seconds | |
 
 `seconds()` lets people choose the seconds of a time. `min` and `max` limit the days or times people can choose, in
-the same form as the value. The read closure gives the value as text in the same form, as `to_string()` does for a
-`Timestamp`.
+the same form as the value. Larakit writes the value of a `Timestamp` column in the right form by itself: its day or
+time in UTC for a `DatePicker` or a `TimePicker`. The closure of a `computed` picker gives text in the form above.
 <!-- /rust -->
 
 ```go fragment
@@ -35,9 +35,6 @@ larakit.DatePicker("starts_on").Min("2026-01-01"),
 ```
 
 ```rust fragment
-date_time_picker("published_at", "Published at", |p: &Post| {
-    p.published_at.as_ref().map(|t| t.to_string())
-})
-.hint("Your time"),
-date_picker("starts_on", "Starts on", |e: &Event| e.starts_on.to_string()).min("2026-01-01"),
+DateTimePicker::make(Post::published_at).hint("Your time"),
+DatePicker::make(Event::starts_on).min("2026-01-01"),
 ```

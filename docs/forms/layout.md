@@ -33,7 +33,7 @@ sections and a section can hold a grid.
 | `step(heading, items)` | One step of `wizard`. |
 
 The items of a group are a list. `items![...]` makes one from fields and groups of different kinds. A list of fields
-only, such as `[text_input(...), textarea(...)]`, works too.
+only, such as `[TextInput::make(...), Textarea::make(...)]`, works too.
 <!-- /rust -->
 
 The posts form of [A form](overview.md#a-form), in two tabs with a notice on top. These lines replace the fields in `posts`:
@@ -65,16 +65,18 @@ items![
         .color("warning"),
     tabs([
         tab("Post", items![
-            text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-            textarea("body", "Body", |p: &Post| p.body.clone()).autosize(),
+            TextInput::make(Post::title).required(),
+            Textarea::make(Post::body).autosize(),
         ])
         .icon("file"),
         tab("Publishing", items![
-            select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+            Select::make(Post::status)
+                .choices([
+                    Choice::new("draft", "Draft"),
+                    Choice::new("published", "Published"),
+                ])
                 .default_value("draft"),
-            date_time_picker("published_at", "Published at", |p: &Post| {
-                p.published_at.as_ref().map(|t| t.to_string())
-            }),
+            DateTimePicker::make(Post::published_at),
         ])
         .icon("calendar")
         .badge("Optional")
@@ -94,11 +96,9 @@ larakit.Wizard(
 
 ```rust fragment
 items![wizard([
-    step("Details", [text_input("title", "Title", |p: &Post| p.title.clone()).required()])
+    step("Details", [TextInput::make(Post::title).required()])
         .icon("file"),
-    step("Schedule", [date_time_picker("published_at", "Published at", |p: &Post| {
-        p.published_at.as_ref().map(|t| t.to_string())
-    })]),
+    step("Schedule", [DateTimePicker::make(Post::published_at)]),
 ])
 .skippable()],
 ```

@@ -60,6 +60,15 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   and actions, in repeaters and the form of a new option, in infolists, and in the validation errors of a repeater's
   rows. `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` and `SelectSearch` still take a label before their other
   arguments, where `""` means one made from the key.
+- Rust: form fields and infolist entries made from a model's column, so each is named once (#32):
+  `TextInput::make(Post::title)`, `Select::make(Post::status).choices([...])`, `TextEntry::make(Post::title)` and all the
+  others. The key, the value and the label come from the column, and the compiler checks that it belongs to the form's
+  model and that a `Toggle`, a `Checkbox` or a `BoolEntry` gets a `bool` or an `Option<bool>`. `keyed("reason")` makes a
+  field of a form without a model (a page's, an action's, a repeater's rows or a new option's), and
+  `computed(key, read)` one for a value no single column holds. `TextInput::password(User::password)` never reads the
+  column, so it takes a `PasswordHash`. The pickers write a `Timestamp` column as the day, moment or time they edit, in
+  UTC. `.label(...)` replaces the label, and one made from the key is translated through `labels.<key>` in the same places
+  as in Go.
 - Rust: `searchable(column)` and `larakit::contains` take a column of `Option<String>` too, not only `String`.
 - A resource's own pages, list, create, edit and view, drawn by your component with data from the server (#24):
   Go `Resource.Pages(larakit.ListPage[T](component), CreatePage, EditPage, ViewPage)`, Rust
@@ -137,6 +146,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - Go: the label argument of the form fields and infolist entries, `larakit.TextInput("title", "Headline")`, and the options
   after it on `Select`, `Radio`, `ToggleButtons` and `CheckboxList` (#32). They keep working in 0.6 and go in 0.7.0; write
   `larakit.TextInput("title").Label("Headline")` and `.Choices(...)`.
+- Rust: the functions that make form fields and infolist entries, `text_input`, `select`, `text_entry` and the others (#32).
+  They keep working in 0.6 and go in 0.7.0; write `TextInput::make(Post::title)`, `TextInput::keyed("reason")` or
+  `TextInput::computed(key, read)`, and the same for the others.
 
 ### Fixed
 

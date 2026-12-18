@@ -37,13 +37,13 @@ larakit.OneTimeCode("code").Length(6).Numeric().SubmitOnCompletion(),
 ```
 
 ```rust fragment
-slider("rating", "Rating", |p: &Post| p.rating)
+Slider::make(Post::rating)
     .min(0)
     .max(5)
     .step(1)
     .marks()
     .tone("warning"),
-one_time_code("code", "Code", nothing)
+OneTimeCode::keyed("code")
     .length(6)
     .numeric()
     .submit_on_completion(),

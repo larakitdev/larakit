@@ -128,8 +128,8 @@ let settings = Page::new("settings", "Settings")
     .form_with_request(
         items![
             section("General", [
-                text_input("shop_name", "Shop Name", nothing).required(),
-                toggle("open", "Accepting Orders", |_| true),
+                TextInput::keyed("shop_name").label("Shop Name").required(),
+                Toggle::keyed("open").label("Accepting Orders"),
             ])
         ],
         |req| async move { load_settings(req).await },

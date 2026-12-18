@@ -185,6 +185,21 @@ larakit.Select("tags").Label("Tags").Choices(choices...)
 - `Resource::page_component(page, component)` çalışmaya devam eder. Bunun yerine
   `.pages([ResourcePage::edit(component)])` ve diğer sayfaları yazın; bunlar bir yükleyici de alır. Bkz.
   [Sayfalar](../resources/pages.md).
+- Form alanlarını ve bilgi listesi girdilerini oluşturan fonksiyonlar, örneğin `text_input("title", "Headline", read)`
+  ve `text_entry(...)`, 0.7.0'a kadar çalışır. Artık her birinin, alanı bir kez adlandıran bir tipi vardır. Eski ve yeni
+  alanlar aynı formda bulunabilir. Bkz. [Alanlar](../forms/fields/overview.md) ve [Girdiler](../infolists/entries.md).
+
+```rust fragment
+// text_input("title", "Headline", |p: &Post| p.title.clone()) yerine:
+TextInput::make(Post::title).label("Headline"),
+// Etiketi değerin kendisi olan select("status", "Status", &["draft"], |p: &Post| p.status.clone()) yerine:
+Select::make(Post::status).choices([Choice::new("draft", "draft")]),
+// Modeli olmayan bir formda text_input("reason", "Reason", nothing) yerine:
+TextInput::keyed("reason"),
+// text_entry("user.name", "User name", |p: &Post| p.user.name.clone()) yerine:
+TextEntry::computed("user.name", |p: &Post| p.user.name.clone()),
+```
+
 <!-- /rust -->
 
 0.5'in sütunları da çalışmaya devam eder. Yeni kod bir sütunu bir kez adlandırır: <!-- go -->`larakit.TextColumn("title")`<!-- /go --><!-- rust -->`TextColumn::make(Post::title)`<!-- /rust -->.
