@@ -12,19 +12,19 @@ bootstrap of its own.
 
 <!-- go -->
 ```bash
-go get github.com/larakitdev/larakit-go@v0.6.0
+go get github.com/larakitdev/larakit-go@v0.6.1
 ```
 <!-- /go -->
 <!-- rust -->
 ```bash
-cargo add larakit@=0.6.0
+cargo add larakit@=0.6.1
 ```
 <!-- /rust -->
 
 **2. Add the npm packages**, at the same version:
 
 ```bash
-npm install @larakit/core@^0.6.0 @larakit/react@^0.6.0
+npm install @larakit/core@^0.6.1 @larakit/react@^0.6.1
 ```
 
 <!-- go -->

@@ -2,7 +2,7 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.6.1 (2026-12-18)
 
 Larakit moves to Laravel Go and Laravel Rust 0.4. Upgrade Laravel first (ask your agent to use Laravel's upgrade
 skill, or follow its upgrade guide), then run `npx larakit@latest upgrade`.
