@@ -174,8 +174,8 @@ for a new CSRF token after a 419; everything it holds also comes with every page
 | `PATCH {p}/api/{resource}/{id}/relations/{relation}/{childId}/cell` | `{column, value}`. `200 {id, cells}`, see Relation managers |
 | `GET {p}/api/{resource}/{id}/relations/{relation}/options/{field}` | `{options, more}`, see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}/options/{field}` | 201 `{option}`, see Relation managers |
-| `GET {p}/api/{resource}/{id}/relations/{relation}/options/{repeater}/{field}` | `{options, more}`, see Selects |
-| `POST {p}/api/{resource}/{id}/relations/{relation}/options/{repeater}/{field}` | 201 `{option}`, see Selects |
+| `GET {p}/api/{resource}/{id}/relations/{relation}/options/{repeater}/{field}` | `{options, more}`, see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/options/{repeater}/{field}` | 201 `{option}`, see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}` | 201 `{id}`, see Relation managers |
 | `PUT {p}/api/{resource}/{id}/relations/{relation}/{childId}` | 200 `{id}`, or 409 `{message, version, values}`, see Relation managers |
 | `POST {p}/api/{resource}/{id}/relations/{relation}/{childId}/actions/{action}` | 200 `{message}`, see Relation managers |
@@ -439,7 +439,7 @@ corresponding `{p}/api/{resource}/...` endpoint with these additional rules:
 
 1. The server first checks `{resource}.view` (403) and resolves the parent record `{id}` under the parent resource's scoping rules (404 if missing or hidden).
 2. An unknown `{relation}` answers 404.
-3. All queries, exports, imports, creates, updates, cell edits, reorders, options, file uploads/downloads and actions are scoped to parent `{id}`.
+3. All queries, exports, imports, creates, updates, cell edits, reorders, options (a repeater's row select asks `options/{repeater}/{field}` under the relation), file uploads/downloads and actions are scoped to parent `{id}`.
 4. Reading, updating or acting on a `{childId}` that does not exist or does not belong to parent `{id}` answers 404.
 5. Relation permissions (`{resource}.relation.{relation}.view`, `.create`, `.update`, `.action.{name}`, `.bulk.{name}`) are enforced on every request (403).
 

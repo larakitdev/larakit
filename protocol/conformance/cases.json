@@ -167,7 +167,7 @@
  {"name":"options of a row field without options","method":"GET","path":"/api/posts/options/credits/role","status":404,"expect":{}},
  {"name":"options of no row field","method":"GET","path":"/api/posts/options/credits/nope","status":404,"expect":{}},
  {"name":"options in a field that isn't a repeater","method":"GET","path":"/api/posts/options/title/user_id","status":404,"expect":{}},
- {"name":"add an option from a row","method":"POST","path":"/api/posts/options/credits/topic_id","body":{"name":"Row topic"},"status":201,"expect":{"option.label":"Row topic"}},
+ {"name":"add an option from a row","method":"POST","path":"/api/posts/options/credits/topic_id","body":{"name":"Row topic"},"status":201,"expect":{"option.label":"Row topic"},"schema":"endpoints.schema.json#/$defs/createdOption"},
  {"name":"add an option from a row that can't","method":"POST","path":"/api/posts/options/credits/user_id","body":{"name":"Eve"},"status":404,"expect":{}},
  {"name":"add an invalid option","method":"POST","path":"/api/posts/options/topics","body":{"name":""},"status":422,"expect":{}},
  {"name":"add an option twice","method":"POST","path":"/api/posts/options/topics","body":{"name":"Fresh topic"},"status":422,"expect":{}},
