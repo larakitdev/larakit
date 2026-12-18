@@ -14,7 +14,6 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   (`larakit.Select("tags", "Tags", tags...)`), an `AllowCreate` (Go) or `.allow_create(...)` (Rust) that always
   answers `false`, and assignments to `.Label`. Moving from 0.5 to 0.6 only raised the versions, and the build failed
   on the first spread options.
-
 - `SelectFrom::keyed` and `SelectSearch::keyed` in Rust make a select that asks the server in the rows of a repeater.
   `Field` of `@larakit/react` takes an optional `options`, the address where a select asks for its options. It is
   `{api}/options` by default, and a repeater gives its rows `{options}/{repeater key}`.

@@ -122,7 +122,7 @@ through the panel's text `labels.<key>`. `.Label("...")` replaces it and is show
 "made from the key". Give `Select`, `Radio`, `ToggleButtons` and `CheckboxList` their options with
 `.Choices(larakit.Choice{Value: "draft", Label: "Draft"})`. Texts after the key are the deprecated form, gone in 0.7.0:
 the first is the label, so never write `Select("status", "draft", "published")`.
-A `SelectFrom` or `SelectSearch` in a `Repeater`'s rows (`larakit.SelectFrom[models.Product]("product_id", "", "name", nil)`) asks the server at `options/{repeater}/{field}`, as the Rust note below says. Do not put a `SelectMany` there.
+A `SelectFrom` or `SelectSearch` in a `Repeater`'s rows (`larakit.SelectFrom[models.Product]("product_id", "", "name", nil)`) asks the server at `options/{repeater}/{field}` (`GET|POST {p}/api/{resource}/options/{repeater}/{field}`, also under a relation manager), and `Creating` adds an option there. Who may ask follows the repeater field. Someone who only views gets the labels of the row values. Forms of actions and pages refuse a remote or creating select, and a hidden field, in a row at start-up. Do not put a `SelectMany` there.
 
 **Rust constructors.** Every type has `make(Post::title)` (a column of the model: key, label and value come from it),
 `keyed("title")` (gives `Field<()>`, for page forms, action forms, repeater rows and `creating` fields) and

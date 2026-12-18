@@ -5,6 +5,7 @@ import type { Field } from '@larakit/core';
 import { kitFor, LarakitProvider } from './context';
 import { panel } from './fixtures';
 import { Form } from './Form';
+import { Repeater } from './Repeater';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -56,6 +57,21 @@ describe('a repeater', () => {
     render(
       <LarakitProvider value={kitFor(panel('Shop'), '/admin')}>
         <Form fields={[lines]} mode="create" values={{ items: [{ product_id: '' }] }} set={() => {}} errors={{}} api="/admin/api/orders" />
+      </LarakitProvider>,
+    );
+    await waitFor(() => expect(fetched.some((u) => u.startsWith('/admin/api/orders/options/items/product_id'))).toBe(true));
+  });
+
+  it('falls back to {api}/options/{repeater}/{field} when only api is given', async () => {
+    const fetched: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      fetched.push(String(input));
+      return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ options: [] }) } as Response;
+    });
+    const lines: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [{ key: 'product_id', label: 'Product', type: 'select', select: { remote: true } }] } };
+    render(
+      <LarakitProvider value={kitFor(panel('Shop'), '/admin')}>
+        <Repeater id="items" field={lines} value={[{ product_id: '' }]} set={() => {}} invalid={false} api="/admin/api/orders" errors={{}} />
       </LarakitProvider>,
     );
     await waitFor(() => expect(fetched.some((u) => u.startsWith('/admin/api/orders/options/items/product_id'))).toBe(true));

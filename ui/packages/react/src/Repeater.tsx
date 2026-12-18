@@ -14,7 +14,8 @@ export function Repeater({ id, field: f, value, set, invalid, describedBy, disab
   const list = rows(value);
   const full = look.maxItems !== undefined && look.maxItems > 0 && list.length >= look.maxItems;
   const change = (i: number, key: string, v: unknown) => set(list.map((row, j) => (j === i ? { ...row, [key]: v } : row)));
-  const rowOptions = options ? `${options}/${f.key}` : undefined;
+  const base = options ?? (api ? `${api}/options` : undefined);
+  const rowOptions = base ? `${base}/${f.key}` : undefined;
   const columns = look.columns ?? Math.min(subs.length, 3);
   const grid = columns >= 3 ? 'sm:grid-cols-3' : columns === 2 ? 'sm:grid-cols-2' : '';
   const title = (row: Record<string, unknown>, i: number) => (look.itemLabel && text(row[look.itemLabel]).trim()) || `#${i + 1}`;

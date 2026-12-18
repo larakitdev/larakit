@@ -485,9 +485,11 @@ func (s *Resource[T]) holds(r *web.Request, sel, gate Field) bool {
 	if err != nil || s.loadLinks(r, &m) != nil {
 		return false
 	}
-	has := texts(sel.value(&m))
+	var has []string
 	if r.PathValue("repeater") != "" {
 		has = rowValues(gate.value(&m), sel.Key)
+	} else {
+		has = texts(sel.value(&m))
 	}
 	for _, v := range asked {
 		if !slices.Contains(has, v) {

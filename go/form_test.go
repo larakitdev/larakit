@@ -162,7 +162,7 @@ func TestRowsOfActionAndPageFormsAreChecked(t *testing.T) {
 			func(context.Context, linesInput) (string, error) { return "", nil },
 			larakit.Repeater("lines", "", row),
 		))
-		for kind, want := range map[string]string{"action": "a field of an action's form can't be", "page": "a field of a page's form can't be"} {
+		for kind, want := range map[string]string{"action": "of an action's form can't be", "page": "of a page's form can't be"} {
 			p := &larakit.Panel{Path: "/admin", Access: func(*web.Request) bool { return true }}
 			if kind == "action" {
 				p.TopbarAction(action)
