@@ -330,6 +330,36 @@ fn action_form_file_in_repeater_is_refused() {
     assert!(problem.contains("file"), "{problem}");
 }
 
+/// A select of a relationship can't be in a repeater's row, as it saves with the record.
+#[test]
+fn relationship_select_in_a_row_is_refused() {
+    let items = larakit::items![larakit::repeater::<app::Post, _>(
+        "items",
+        "",
+        [larakit::select_many(
+            "topics",
+            "Topics",
+            app::Topic::query,
+            app::Topic::name,
+            |_: &()| Vec::<i64>::new(),
+        )],
+        |_: &app::Post| Value::Null,
+    )];
+    let resource = larakit::Resource::new("posts", "Posts", app::Post::query).form(
+        items,
+        |_: app::NoteInput| async { app::Post::query().first_or_fail().await },
+        |post: app::Post, _: app::NoteInput| async { Ok(post) },
+    );
+    let problem = Panel::new("Larakit", "/admin", |_| true)
+        .screen(resource)
+        .check()
+        .unwrap_err();
+    assert_eq!(
+        problem,
+        "larakit: field items: topics in a repeater's row can't choose from a relationship"
+    );
+}
+
 /// What someone might do to get more than they were given.
 #[laravel::test(app = with_role_screen)]
 async fn attacks(app: Application) {
