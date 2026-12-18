@@ -71,6 +71,7 @@ package admin
 
 import (
 	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/db"
 
 	"github.com/larakitdev/larakit-go/internal/doccheck/app/models"
 )
@@ -81,6 +82,12 @@ func Orders() *larakit.Resource[models.Order] {
 		Columns(larakit.TextColumn("number")).
 		Form(fillOrder,
 			larakit.TextInput("number").Required(),
+			larakit.SelectFrom[models.Customer]("customer_id", "Customer", "name", nil).Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "new", Label: "New"},
+				larakit.Choice{Value: "paid", Label: "Paid"},
+			).Default("new").Required(),
+			larakit.TextInput("total").Integer().Min(0),
 			larakit.Repeater("items", "",
 				larakit.SelectFrom[models.Product]("product_id", "", "name", nil).Required(),
 				larakit.TextInput("quantity").Integer().Min(1).Required(),
@@ -88,19 +95,22 @@ func Orders() *larakit.Resource[models.Order] {
 		)
 }
 
-// fillOrder copies the validated input to the order.
+// fillOrder copies the validated input to the order, rows included.
 func fillOrder(in models.OrderInput, o *models.Order) {
-	o.Number = in.Number
+	o.Number, o.Status, o.Total, o.CustomerID = in.Number, in.Status, in.Total, in.CustomerID
+	items := db.NewJSON(append([]models.OrderLine{}, in.Items...))
+	o.Items = &items
 }
 ```
 
 ```rust
 // src/admin/orders.rs
-use larakit::{Repeater, Resource, SelectFrom, TextColumn, TextInput};
+use larakit::{Choice, Repeater, Resource, Select, SelectFrom, TextColumn, TextInput};
+use laravel::db::Json;
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
 
-use crate::models::{Order, OrderInput, Product};
+use crate::models::{Customer, Order, OrderInput, Product};
 
 /// The screen of orders. Each line of an order chooses a product.
 pub fn orders() -> Resource<Order> {
@@ -110,6 +120,14 @@ pub fn orders() -> Resource<Order> {
         .form(
             [
                 TextInput::make(Order::number).required(),
+                SelectFrom::make(Order::customer_id, Customer::query, Customer::name)
+                    .label("Customer")
+                    .required(),
+                Select::make(Order::status)
+                    .choices([Choice::new("new", "New"), Choice::new("paid", "Paid")])
+                    .default_value("new")
+                    .required(),
+                TextInput::make(Order::total).integer().min(0),
                 Repeater::make(
                     Order::items,
                     [
@@ -125,7 +143,7 @@ pub fn orders() -> Resource<Order> {
         )
 }
 
-/// Makes a new order from the validated input.
+/// Makes a new order from the validated input, rows included.
 async fn create_order(input: OrderInput) -> laravel::Result<Order> {
     create!(Order {
         number: input.number,
@@ -133,19 +151,27 @@ async fn create_order(input: OrderInput) -> laravel::Result<Order> {
         status: input.status,
         total: input.total,
         placed_at: Timestamp::now(),
+        items: Some(Json(input.items.unwrap_or_default())),
     })
     .await
 }
 
-/// Changes the order being edited.
+/// Changes the order being edited, rows included.
 async fn update_order(mut order: Order, input: OrderInput) -> laravel::Result<Order> {
-    update!(order { number: input.number }).await?;
+    update!(order {
+        number: input.number,
+        customer_id: input.customer_id,
+        status: input.status,
+        total: input.total,
+        items: Some(Json(input.items.unwrap_or_default())),
+    })
+    .await?;
     Ok(order)
 }
 ```
 
 <!-- go -->
-Bir satırda select her yerdeki gibi `SelectFrom` ile yapılır, `SelectMany` orada kullanılamaz.
+Bir satırda select her yerdeki gibi `SelectFrom` ile yapılır. `SelectMany` orada kullanılamaz.
 <!-- /go -->
 <!-- rust -->
 Bir satırda select `keyed` ile yapılır: `SelectFrom::keyed(key, query, name)` ya da

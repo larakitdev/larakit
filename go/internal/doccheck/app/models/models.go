@@ -237,10 +237,11 @@ func (f *CustomerInput) Rules() validation.Rules {
 
 // OrderInput is what the order form sends.
 type OrderInput struct {
-	CustomerID int64  `json:"customer_id"`
-	Number     string `json:"number"`
-	Status     string `json:"status"`
-	Total      int64  `json:"total"`
+	CustomerID int64       `json:"customer_id"`
+	Number     string      `json:"number"`
+	Status     string      `json:"status"`
+	Total      int64       `json:"total"`
+	Items      []OrderLine `json:"items"`
 }
 
 func (f *OrderInput) Rules() validation.Rules {

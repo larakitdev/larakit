@@ -5,6 +5,7 @@ package admin
 
 import (
 	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/db"
 
 	"github.com/larakitdev/larakit-go/internal/doccheck/app/models"
 )
@@ -15,6 +16,12 @@ func Orders() *larakit.Resource[models.Order] {
 		Columns(larakit.TextColumn("number")).
 		Form(fillOrder,
 			larakit.TextInput("number").Required(),
+			larakit.SelectFrom[models.Customer]("customer_id", "Customer", "name", nil).Required(),
+			larakit.Select("status").Choices(
+				larakit.Choice{Value: "new", Label: "New"},
+				larakit.Choice{Value: "paid", Label: "Paid"},
+			).Default("new").Required(),
+			larakit.TextInput("total").Integer().Min(0),
 			larakit.Repeater("items", "",
 				larakit.SelectFrom[models.Product]("product_id", "", "name", nil).Required(),
 				larakit.TextInput("quantity").Integer().Min(1).Required(),
@@ -22,7 +29,9 @@ func Orders() *larakit.Resource[models.Order] {
 		)
 }
 
-// fillOrder copies the validated input to the order.
+// fillOrder copies the validated input to the order, rows included.
 func fillOrder(in models.OrderInput, o *models.Order) {
-	o.Number = in.Number
+	o.Number, o.Status, o.Total, o.CustomerID = in.Number, in.Status, in.Total, in.CustomerID
+	items := db.NewJSON(append([]models.OrderLine{}, in.Items...))
+	o.Items = &items
 }

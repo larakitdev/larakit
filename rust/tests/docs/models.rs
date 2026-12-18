@@ -129,14 +129,7 @@ pub struct Order {
     pub updated_at: Timestamp,
     #[belongs_to]
     pub customer: BelongsTo<Customer>,
-    pub items: Option<Json<Vec<OrderLine>>>,
-}
-
-/// One line of an order: a product and how many of it.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct OrderLine {
-    pub product_id: i64,
-    pub quantity: i64,
+    pub items: Option<Json<Vec<serde_json::Value>>>,
 }
 
 /// Something for sale. `price` is in cents.
@@ -247,6 +240,8 @@ pub struct OrderInput {
     pub status: String,
     #[validate(min_value(0))]
     pub total: i64,
+    #[serde(default)]
+    pub items: Option<Vec<serde_json::Value>>,
 }
 
 /// What the product form sends.
