@@ -6,7 +6,7 @@ import { markdownToHtml } from './fields/MarkdownEditor';
 import { useT } from './i18n';
 import { Icon } from './icons';
 import { RichView } from './rich';
-import { Labels } from './select';
+import { Labels, useLabelsOf } from './select';
 
 const choosing = (f: Field) => ['select', 'radio', 'checkboxes', 'buttons'].includes(f.type);
 
@@ -31,12 +31,7 @@ export function Entry({ resource, field: f, value, cells, baseUrl }: { resource:
       : <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'repeater') {
     const rows = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
-    body = rows.length ? <ul className="space-y-1 text-sm">{rows.map((r, i) => <li key={i} className="surface-fill border px-2.5 py-1.5" style={{ borderRadius: 'var(--lk-radius)' }}>{l.fields?.length ? l.fields.filter((sub) => sub.type !== 'hidden' && holds(sub.visibleWhen, r)).map((sub, n) => {
-        const held = list(r[sub.key]);
-        const shownValue = !held.length ? '—' : choosing(sub) ? <Labels url={`${url}/${sub.key}`} options={sub.options} settings={sub.select} value={held} /> : text(r[sub.key]);
-        return <span key={sub.key}>{n > 0 && ' · '}{sub.label}: {shownValue}</span>;
-      }) : Object.entries(r).map(([k, v]) => `${k}: ${text(v)}`).join(' · ')}</li>)}</ul>
-      : <span data-lk="placeholder" className="muted">—</span>;
+    body = rows.length ? <RowsEntry url={url} fields={l.fields ?? []} rows={rows} /> : <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'slider') {
     const label = Array.isArray(value) ? `${value[0] ?? ''} – ${value[1] ?? ''}` : text(value);
     body = label ? <span className="tabular-nums">{[l.prefix, label, l.suffix].filter(Boolean).join('')}</span> : <span data-lk="placeholder" className="muted">—</span>;
@@ -88,4 +83,20 @@ export function one(label: string) {
   if (/ies$/.test(label)) return label.slice(0, -3) + 'y';
   if (/(ss|us|is)$/.test(label) || !/[a-z]s$/.test(label)) return label;
   return label.slice(0, /(ches|shes|xes|sses)$/.test(label) ? -2 : -1);
+}
+
+/** The rows of a repeater, each field by its label, and a choice by the label of what was chosen. */
+function RowsEntry({ url, fields, rows }: { url: string; fields: Field[]; rows: Record<string, unknown>[] }) {
+  const shownIn = (r: Record<string, unknown>) => fields.filter((sub) => sub.type !== 'hidden' && holds(sub.visibleWhen, r));
+  const selects = new Map(fields.filter(choosing).map((sub) => [sub.key, {
+    url: `${url}/${sub.key}`, options: sub.options, settings: sub.select,
+    value: rows.flatMap((r) => shownIn(r).includes(sub) ? list(r[sub.key]) : []),
+  }]));
+  const labelsOf = useLabelsOf([...selects.values()]);
+  const labels = new Map([...selects].map(([k, s]) => [k, labelsOf(s)]));
+  return <ul className="space-y-1 text-sm">{rows.map((r, i) => <li key={i} className="surface-fill border px-2.5 py-1.5" style={{ borderRadius: 'var(--lk-radius)' }}>{fields.length ? shownIn(r).map((sub, n) => {
+    const held = list(r[sub.key]), known = labels.get(sub.key);
+    const shownValue = !held.length ? '—' : known ? held.map((v) => known[v] ?? v).join(', ') : text(r[sub.key]);
+    return <span key={sub.key}>{n > 0 && ' · '}{sub.label}: {shownValue}</span>;
+  }) : Object.entries(r).map(([k, v]) => `${k}: ${text(v)}`).join(' · ')}</li>)}</ul>;
 }

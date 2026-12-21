@@ -2,6 +2,19 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Changed
+
+- A start-up error about a field in a repeater's row names it with its repeater, as `items.user_id`, in Go and Rust
+  alike: the refusal of a remote, creating or hidden field in the rows of an action's or a page's form, and of a
+  relationship select in a row. Go named only the row field there, and Rust's page form named no field.
+
+### Fixed
+
+- The view page asks for the labels of a repeater's row select once for all its rows, not once per row. More values
+  than the server takes at once are asked in parts.
+
 ## 0.6.2 (2026-12-18)
 
 `npx larakit upgrade` moves a project from 0.5 to 0.6 with codemods, and a select in a repeater's row asks the server
