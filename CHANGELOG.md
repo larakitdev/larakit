@@ -12,6 +12,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - `npx larakit make user --super-admin` also adds the new user to the super admins in the panel file.
 - `larakit:doctor` warns about users whose password isn't hashed, such as one written to the table by hand: they
   can't sign in. It counted them among those who can.
+- A select with `Creating` (Go) or `.creating(...)` (Rust) in `Form` of `@larakit/react` has a "New option" button
+  that opens the panel's own dialog for a new option, also in a repeater's row. The new option is chosen when it is
+  saved. It could only choose there.
 
 ### Changed
 

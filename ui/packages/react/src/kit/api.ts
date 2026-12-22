@@ -213,6 +213,12 @@ export function setPanelPath(path: string) {
 
 export const currentPanelPath = () => panelPath;
 
+/** The path of a full address under the panel's api, as `api(...)` takes it. Any other address would be asked elsewhere. */
+export function underBase(address: string) {
+  if (!address.startsWith(base + '/')) throw new Error(`larakit: ${address} is not under the panel's ${base}`);
+  return address.slice(base.length);
+}
+
 let delayMs = 150;
 
 /** How long (in ms) before a loading placeholder appears. Fast responses show nothing. */
