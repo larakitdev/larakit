@@ -12,6 +12,8 @@ import {
   type RecordData,
   type RelationResource,
   type Resource,
+  setPanelPath,
+  underBase,
 } from './api';
 import { AuthApp, type AuthInfo, type AuthKind } from './auth';
 import { ProfilePage } from './profile';
@@ -116,6 +118,21 @@ describe('field value helpers', () => {
     expect(shape('aa-99', 'ab12')).toBe('ab-12');
     expect(shape('**-99', 'A123')).toBe('A1-23');
     expect(shape('99/99', '1a2')).toBe('12');
+  });
+});
+
+describe('underBase()', () => {
+  afterEach(() => setPanelPath(''));
+
+  it("underBase gives the path under the panel's api", () => {
+    setPanelPath('/admin');
+    expect(underBase('/admin/api/orders/options/tags')).toBe('/orders/options/tags');
+  });
+
+  it('underBase refuses an address outside it', () => {
+    setPanelPath('/admin');
+    expect(() => underBase('/other/api/x')).toThrow(/not under/);
+    expect(() => underBase('/admin/apix/y')).toThrow(/not under/);
   });
 });
 

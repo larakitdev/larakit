@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import { json, list, text, type Choice, type Field as FieldSpec } from '@larakit/core';
 import { LayoutPart, Part, type FieldProps as FieldPartProps, type PartOwn } from './components';
 import { FileInput } from './FileInput';
+import { underBase } from './kit/api';
+import { NewOption } from './kit/create';
+import { useLarakit } from './context';
+import { Button } from './ui';
 import { Repeater } from './Repeater';
 
 const input = 'block w-full rounded-(--lk-radius) border-0 bg-(--lk-surface) px-3 py-1.5 text-sm text-(--lk-text) ring-1 ring-inset ring-(--lk-border) focus:ring-2 focus:ring-(--lk-primary) aria-[invalid=true]:ring-(--lk-danger)';
@@ -102,7 +106,10 @@ export function Control(props: ControlProps) {
   );
 }
 
-/** A select. One that asks the server loads its options from the JSON endpoint, which stays for this. */
+/**
+ * A select. One that asks the server loads its options from the JSON endpoint, which stays for this. One that can
+ * add an option opens the panel's own dialog for it.
+ */
 export function Select({ field: f, value, set, url, id, disabled, required, ...aria }: { field: FieldSpec; value: unknown; set: (v: unknown) => void; url: string; id: string; disabled?: boolean; required?: boolean; 'aria-invalid': boolean; 'aria-describedby'?: string }) {
   const [asked, setAsked] = useState<Choice[] | null>(null);
   const remote = Boolean(f.select?.remote) && !f.options?.length && url !== '';
@@ -120,9 +127,14 @@ export function Select({ field: f, value, set, url, id, disabled, required, ...a
     }, () => {});
     return () => stop.abort();
   }, [remote, url]);
-  const choices = remote ? asked ?? [] : f.options ?? [];
+  const { t } = useLarakit();
+  const [adding, setAdding] = useState<string>();
+  const [made, setMade] = useState<Choice[]>([]);
+  const given = remote ? asked ?? [] : f.options ?? [];
+  const choices = [...given, ...made.filter((m) => !given.some((o) => String(o.value) === String(m.value)))];
   const multiple = Boolean(f.select?.multiple);
-  return (
+  const create = f.select?.create;
+  const select = (
     <select id={id} multiple={multiple} disabled={disabled} required={required} {...aria}
       value={multiple ? list(value) : text(value)}
       onChange={(e) => set(multiple ? [...e.target.selectedOptions].map((o) => o.value) : e.target.value)}
@@ -130,5 +142,19 @@ export function Select({ field: f, value, set, url, id, disabled, required, ...a
       {!multiple && <option value="">{f.select?.placeholder ?? '—'}</option>}
       {choices.map((o) => <option key={String(o.value)} value={String(o.value)} disabled={o.disabled}>{o.label}</option>)}
     </select>
+  );
+  if (!create || !url || disabled) return select;
+  const added = (option?: Choice) => {
+    setAdding(undefined);
+    if (!option) return;
+    setMade((old) => [...old, option]);
+    set(multiple ? [...list(value), String(option.value)] : String(option.value));
+  };
+  return (
+    <div className="flex items-center gap-2">
+      {select}
+      <Button data-lk="new-option" onClick={() => setAdding(underBase(url))}>{t('form.newOption', 'New option')}</Button>
+      {adding !== undefined && <NewOption url={adding} fields={create.fields as never} typed="" close={added} />}
+    </div>
   );
 }

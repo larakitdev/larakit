@@ -2,6 +2,14 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Added
+
+- A select with `Creating` (Go) or `.creating(...)` (Rust) in `Form` of `@larakit/react` has a "New option" button
+  that opens the panel's own dialog for a new option, also in a repeater's row. The new option is chosen when it is
+  saved. It could only choose there.
+
 ## 0.6.2 (2026-12-18)
 
 `npx larakit upgrade` moves a project from 0.5 to 0.6 with codemods, and a select in a repeater's row asks the server
