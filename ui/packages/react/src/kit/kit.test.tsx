@@ -439,6 +439,54 @@ describe('Repeater', () => {
     expect(seen).toEqual(['/api/orders/options/items/product_id?value=1&record=7']);
   });
 
+  it("asks once per row field for the labels of every row's values in view mode", async () => {
+    const seen: string[] = [];
+    mockFetchJson((url) => { seen.push(url); return { body: { options: [{ value: '1', label: 'Widget' }, { value: '2', label: 'Gadget' }] } }; });
+    const lines: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [
+      { key: 'product_id', label: 'Product', type: 'select', select: { remote: true } },
+    ] } };
+    render(createElement(I18nProvider, { locale: 'en', children: createElement(RecordId.Provider, { value: '7' }, createElement(Entry, {
+      resource: { name: 'orders', columns: [] } as never, baseUrl: '/orders', field: lines, value: [{ product_id: '1' }, { product_id: '2' }, { product_id: '1' }],
+    })) }));
+    await waitFor(() => expect(screen.getByText(/Gadget/)).toBeTruthy());
+    expect(screen.getAllByText(/Widget/)).toHaveLength(2);
+    expect(seen).toEqual(['/api/orders/options/items/product_id?value=1&value=2&record=7']);
+  });
+
+  it('asks each of two row selects once when one answers later', async () => {
+    const seen: string[] = [];
+    let late: (() => void) | undefined;
+    mockFetchJson((url) => {
+      seen.push(url);
+      const answer = { body: { options: [{ value: '1', label: url.includes('/size?') ? 'Small' : 'Widget' }] } };
+      return url.includes('/size?') ? new Promise((done) => { late = () => done(answer); }) : answer;
+    });
+    const lines: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [
+      { key: 'product_id', label: 'Product', type: 'select', select: { remote: true } },
+      { key: 'size', label: 'Size', type: 'select', select: { remote: true } },
+    ] } };
+    render(createElement(I18nProvider, { locale: 'en', children: createElement(Entry, {
+      resource: { name: 'orders', columns: [] } as never, baseUrl: '/orders', field: lines, value: [{ product_id: '1', size: '1' }],
+    }) }));
+    await waitFor(() => expect(screen.getByText(/Widget/)).toBeTruthy());
+    late!();
+    await waitFor(() => expect(screen.getByText(/Small/)).toBeTruthy());
+    expect(seen).toEqual(['/api/orders/options/items/product_id?value=1', '/api/orders/options/items/size?value=1']);
+  });
+
+  it('asks for the labels of more row values than the server takes at once in parts', async () => {
+    const seen: string[] = [];
+    mockFetchJson((url) => { seen.push(url); return { body: { options: new URL(url, 'http://x').searchParams.getAll('value').map((v) => ({ value: v, label: `Product ${v}` })) } }; });
+    const lines: Field = { key: 'items', label: 'Items', type: 'repeater', look: { fields: [
+      { key: 'product_id', label: 'Product', type: 'select', select: { remote: true } },
+    ] } };
+    render(createElement(I18nProvider, { locale: 'en', children: createElement(Entry, {
+      resource: { name: 'orders', columns: [] } as never, baseUrl: '/orders', field: lines, value: Array.from({ length: 201 }, (_, i) => ({ product_id: String(i) })),
+    }) }));
+    await waitFor(() => expect(screen.getByText(/Product 200/)).toBeTruthy());
+    expect(seen.map((u) => new URL(u, 'http://x').searchParams.getAll('value').length)).toEqual([200, 1]);
+  });
+
   it("asks a row's select at {prefix}/options/{repeater}/{field}", async () => {
     const seen: string[] = [];
     mockFetchJson((url) => { seen.push(url); return { body: { options: [{ value: '1', label: 'Widget' }] } }; });
