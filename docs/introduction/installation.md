@@ -361,6 +361,12 @@ application. See [Deployment](../deployment/overview.md).
 <!-- /rust -->
 - **"Database skipped".** The database didn't answer. Check the database settings in `.env` (step 2), start the
   database, and run `npx larakit install` again: it migrates and adds the first admin.
+- **"The database already has a table that this app's migrations didn't make".** Another application may use the same
+  database, such as one that `.env` names by default. The migrations stop and the first admin isn't created. Give this
+  application a database of its own in `.env`. If nothing in the database is needed, `migrate:fresh` deletes all its
+  tables and migrates. Then run `npx larakit install` again: it adds the first admin.
+- **You ran `migrate:fresh` and the admin is gone.** Run `npx larakit install` again. It asks for the first admin when
+  nobody can sign in.
 - **"Another installation is in progress".** A run that was stopped can leave `.larakit-install.lock` behind. Check
   that no other install is running, delete the file, and run the command again.
 - **"address already in use" when the server starts.** Another program uses port 8000. Start the application on
@@ -368,4 +374,5 @@ application. See [Deployment](../deployment/overview.md).
 - **The panel has no styles.** The frontend wasn't built, or `@larakit/react/theme.css` is missing from
   `resources/css/app.css`. Run `laravel dev`, or `npm run build`. `npx larakit doctor` checks the packages, the pages
   and the `larakit()` call.
-- **Nobody can sign in.** Add someone with `npx larakit make user`. See [Signing in](../configuration/sign-in.md).
+- **Nobody can sign in.** Add someone with `npx larakit make user`, or give someone a new password with
+  `npx larakit user reset`. See [Signing in](../configuration/sign-in.md).

@@ -10,6 +10,7 @@ import { doctorProject } from './doctor.js';
 import { listLocales, publishLocales } from './lang.js';
 import { makeAsking } from './make-ask.js';
 import { runApp } from './app.js';
+import { makeSuperAdmin, resetUser } from './user.js';
 import { listHooks } from './hooks.js';
 import { addPlugin, updatePlugins } from './plugin.js';
 import { installSkills, listSkills } from './skills.js';
@@ -32,7 +33,7 @@ try {
     path: { type: 'string' }, roles: { type: 'boolean' }, 'no-roles': { type: 'boolean' }, super: { type: 'string' },
     'admin-email': { type: 'string' }, 'admin-name': { type: 'string' }, 'admin-password': { type: 'string' },
     'dry-run': { type: 'boolean' }, version: { type: 'string' },
-    name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' },
+    name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' }, 'super-admin': { type: 'boolean' },
     dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' }, stats: { type: 'boolean' }, resource: { type: 'string' }, type: { type: 'string' }, model: { type: 'string' },
     from: { type: 'string' }, 'no-build': { type: 'boolean' },
     migrate: { type: 'boolean' }, 'no-migrate': { type: 'boolean' }, 'scaffold-only': { type: 'boolean' },
@@ -41,7 +42,8 @@ try {
   const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'local', 'yes', 'migrate', 'no-migrate', 'scaffold-only', 'dry-run', 'admin-email', 'admin-name', 'admin-password']
     : group === 'upgrade' ? ['lang', 'local', 'yes', 'dry-run', 'from', 'no-build']
     : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes', 'migrate', 'no-migrate'] : ['lang', 'yes'])
-    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : command === 'page' ? ['resource', 'type'] : command === 'resource' ? ['model'] : [])])
+    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password', 'super-admin'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : command === 'page' ? ['resource', 'type'] : command === 'resource' ? ['model'] : [])])
+    : group === 'user' ? ['lang', 'email', 'password', 'super-admin']
     : group === 'doctor' ? ['lang']
     : group === 'discover' ? ['lang', 'dry-run']
     : group === 'lang' ? (command === 'publish' ? ['dir', 'all', 'force'] : [])
@@ -83,7 +85,8 @@ try {
     if (code === 0 && plan.changes.length && !plan.screenOnly) code = await migrateRoles(dir, plan.lang, values);
     process.exitCode = code;
   } else if (group === 'roles' && command === 'remove' && !target) process.exitCode = await apply(dir, planRolesRemove(dir, values), values);
-  else if (group === 'make' && command === 'user' && !target) process.exitCode = await runApp(dir, 'larakit:user', values);
+  else if (group === 'make' && command === 'user' && !target) process.exitCode = values['super-admin'] ? await makeSuperAdmin(dir, values) : await runApp(dir, 'larakit:user', values);
+  else if (group === 'user' && command === 'reset' && !target) process.exitCode = await resetUser(dir, values);
   else if (group === 'doctor' && !command) process.exitCode = await doctorProject(dir, values);
   else if (group === 'discover' && !command) process.exitCode = discoverProject(dir, detect(dir, values.lang), { dryRun: Boolean(values['dry-run']) });
   else if (group === 'make' && !rest.length) {

@@ -104,6 +104,15 @@ for (const [lang, config] of Object.entries(suites)) {
       assert.doesNotMatch(production, /Admin created/);
       assert.equal(readFileSync(db).length, 0);
 
+      // A database with another app's tables: the reason, whose it may be, and that there is no admin yet.
+      ok(run(dir, 'sqlite3', [db, 'CREATE TABLE users (x)']));
+      const taken = install(dir, opts, env);
+      assert.equal(taken.code, 1, taken.out);
+      assert.match(taken.out, /✗ {2}Database ready .*already exists/);
+      assert.match(taken.out, /already has a table "users" that this app's migrations didn't make/);
+      assert.match(taken.out, /The first admin, ada@example\.com, was not created\./);
+      writeFileSync(db, '');
+
       const migrated = ok(install(dir, opts, env));
       assert.match(migrated, /Already there: Larakit, the panel, the frontend\./);
       assert.match(migrated, /✓ {2}Database ready +\d+ migrations ran/);
@@ -126,6 +135,20 @@ for (const [lang, config] of Object.entries(suites)) {
       const existing = ok(install(dir, opts, env));
       assert.match(existing, /▲ {2}Admin exists +ada@example\.com had an account already; it is the super admin\./);
       assert.deepEqual([...files, config.panel, '.env'].map(read), state);
+
+      // A password written to the table by hand: the doctor finds it, user reset hashes a new one.
+      const command = (...args) => (lang === 'go' ? run(dir, 'go', ['run', '.', ...args], env) : run(dir, 'cargo', ['run', '--quiet', '--', ...args], env));
+      const user = (...args) => run(dir, process.execPath, [join(work, 'package', 'larakit.js'), 'user', 'reset', ...args], env);
+      const stored = () => ok(run(dir, 'sqlite3', [db, 'SELECT password FROM users']));
+      ok(run(dir, 'sqlite3', [db, "UPDATE users SET password = 'plain-text'"]));
+      assert.match(command('larakit:doctor').out, /1 person can't sign in, as their password isn't hashed \(id 1\)/);
+      assert.match(ok(user('--email', 'ada@example.com', '--password', 'battery-staple-2', '--super-admin')), /✓ {2}Password changed +ada@example\.com · super admin/);
+      assert.match(stored(), /^\$2y\$/);
+      assert.match(command('larakit:doctor').out, /1 person can sign in/);
+      assert.deepEqual([...files, config.panel, '.env'].map(read), state);
+      const unknown = user('--email', 'cy@example.com', '--password', 'battery-staple-2');
+      assert.equal(unknown.code, 1, unknown.out);
+      assert.match(unknown.out, /No account uses cy@example\.com/);
     } finally {
       rmSync(work, { recursive: true, force: true });
     }

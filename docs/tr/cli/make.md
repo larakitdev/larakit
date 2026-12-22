@@ -455,7 +455,7 @@ var olan bir dosya için `--force`.
 ## make user
 
 ```bash
-npx larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
+npx larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--super-admin] [--lang go|rust]
 ```
 
 Kendi [giriş sayfası](../configuration/sign-in.md) olan bir panele giriş yapacak birini ekler. Siz vermediğiniz sürece adı,
@@ -478,5 +478,10 @@ cargo run -- larakit:user
 ```
 <!-- /rust -->
 
-Yeni kullanıcının id'sini yazdırır. Roller açıksa her şeyi yapabilmesi için bu id'yi süper yöneticilere ekleyin.
-E-postayı başka bir hesap kullanıyorsa durur ve o hesabın id'sini yazdırır.
+`--super-admin` yeni kullanıcıyı panel dosyasındaki süper yöneticilere de ekler; [roller](../users/roles.md) açıkken
+böylece her şeyi yapabilir. Ardından uygulamayı yeniden başlatın.
+
+Komut yeni kullanıcının id'sini yazdırır. `--super-admin` verilmediyse ve roller açıksa, yeni eklenen biri bir rol
+alana kadar panelde hiçbir şey görmez.
+E-postayı başka bir hesap kullanıyorsa o hesaba yeni bir şifre vermeyi önerir; şifreyi siz verdiyseniz durur ve o
+hesabın id'sini yazdırır. Bkz. [larakit user reset](tools.md#user-reset).

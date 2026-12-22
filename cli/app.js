@@ -7,6 +7,7 @@ export function appCommand(cwd, name, { lang, ...options } = {}) {
   for (const key of ['name', 'email']) {
     if (options[key] !== undefined) args.push(`--${key}`, options[key]);
   }
+  if (options.reset) args.push('--reset');
   // The password goes in the environment: arguments show in the process list.
   const command = detectLang(cwd, lang) === 'go'
     ? { program: 'go', args: ['run', '.', ...args] }

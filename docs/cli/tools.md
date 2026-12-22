@@ -29,6 +29,8 @@ Then the panel's own checks:
   reset emails wait in on a database queue. `migrate` makes the roles' tables; the others come from your
   application's own migrations. The `jobs` table's migration runs <!-- go -->`queue.CreateTables`<!-- /go --><!-- rust -->`queue::tables!`<!-- /rust -->.
 - Nobody can sign in yet. `larakit make user` adds someone.
+- Someone's password in the users' table isn't hashed, so they can't sign in. This is a warning;
+  [`larakit user reset`](#user-reset) gives them a new one.
 - In production, the session cookie may travel without HTTPS, `APP_URL` starts with `http://`, or `MAIL_MAILER` is
   `log`, so the reset emails reach nobody.
 - The panel has no <!-- go -->`Can` or `Roles`<!-- /go --><!-- rust -->`.can(...)` or `.roles(...)`<!-- /rust -->, so
@@ -54,6 +56,39 @@ go run . larakit:doctor
 cargo run -- larakit:doctor
 ```
 <!-- /rust -->
+
+## user reset
+
+```bash
+npx larakit user reset [--email ada@example.com] [--password ...] [--super-admin] [--lang go|rust]
+```
+
+Gives someone who signs in to a panel with its own [sign-in page](../configuration/sign-in.md) a new password, such as
+when the first admin forgot theirs. It asks for the email and the new password, hidden, unless you pass them; press
+Enter for a random password, shown once. The password needs at least 8 characters and is hashed the way your
+application hashes passwords. Where they were signed in with the old one, they no longer are.
+
+`--super-admin` also adds them to the super admins in the panel file, so that with [roles](../users/roles.md) on they
+may do everything. Restart the application after it.
+
+`--password` stays in your shell's history: type the password when asked, or set `LARAKIT_USER_PASSWORD`. Without a
+terminal, in CI, a pipe or an agent, pass both the email and the password.
+
+It runs the panel's own command in your application, which you can also run yourself, such as on a server:
+
+<!-- go -->
+```bash
+go run . larakit:user --reset --email ada@example.com
+```
+<!-- /go -->
+<!-- rust -->
+```bash
+cargo run -- larakit:user --reset --email ada@example.com
+```
+<!-- /rust -->
+
+A password written to the users' table by hand doesn't work, because the table keeps a hash and not the password
+itself. `larakit doctor` finds such passwords.
 
 ## lang
 

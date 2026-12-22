@@ -115,8 +115,13 @@ cargo run -- larakit:user --name "Ada Lovelace" --email ada@example.com
 ```
 <!-- /rust -->
 
+To give someone a new password, such as an admin who forgot theirs, run
+[`npx larakit user reset`](../cli/tools.md#user-reset). Don't write a password to the users' table by hand: it keeps a
+hash, so a plain password never matches.
+
 People who sign up on your application's own pages can sign in to the panel too, as long as the access check lets
-them in. With roles on, add the first admin's id to the super admins; see [Permissions](../users/permissions.md).
+them in. With roles on, add the first admin with
+`npx larakit make user --super-admin`; see [Permissions](../users/permissions.md).
 
 ### The profile page
 

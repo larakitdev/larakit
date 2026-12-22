@@ -29,6 +29,8 @@ Ardından panelin kendi kontrolleri:
   e-postalarının beklediği `jobs` tablosu. Rollerin tablolarını `migrate` oluşturur; diğerleri uygulamanızın kendi
   migration'larından gelir. `jobs` tablosunun migration'ı <!-- go -->`queue.CreateTables`<!-- /go --><!-- rust -->`queue::tables!`<!-- /rust --> çalıştırır.
 - Henüz kimse giriş yapamıyor. `larakit make user` birini ekler.
+- Kullanıcı tablosundaki bir şifre hash'lenmemiş, yani o kişi giriş yapamıyor. Bu bir uyarıdır;
+  [`larakit user reset`](#user-reset) ona yeni bir şifre verir.
 - Production'da oturum cookie'si HTTPS olmadan gidebiliyor, `APP_URL` `http://` ile başlıyor ya da `MAIL_MAILER`
   `log`, yani sıfırlama e-postaları kimseye ulaşmıyor.
 - Panelde <!-- go -->`Can` ya da `Roles`<!-- /go --><!-- rust -->`.can(...)` ya da `.roles(...)`<!-- /rust --> yok; yani
@@ -54,6 +56,39 @@ go run . larakit:doctor
 cargo run -- larakit:doctor
 ```
 <!-- /rust -->
+
+## user reset
+
+```bash
+npx larakit user reset [--email ada@example.com] [--password ...] [--super-admin] [--lang go|rust]
+```
+
+Kendi [giriş sayfası](../configuration/sign-in.md) olan bir panele giriş yapan birine yeni bir şifre verir; örneğin ilk
+yönetici şifresini unuttuğunda. Siz vermediğiniz sürece e-postayı ve yeni şifreyi (gizli olarak) sorar; bir kez
+gösterilen rastgele bir şifre için Enter'a basın. Şifre en az 8 karakter olmalıdır ve uygulamanızın şifreleri
+hash'lediği şekilde hash'lenir. Kişinin eski şifreyle açtığı oturumlar kapanır.
+
+`--super-admin` kişiyi panel dosyasındaki süper yöneticilere de ekler; [roller](../users/roles.md) açıkken böylece her
+şeyi yapabilir. Ardından uygulamayı yeniden başlatın.
+
+`--password` shell geçmişinizde kalır: şifreyi sorulduğunda yazın ya da `LARAKIT_USER_PASSWORD` ayarlayın. Terminal
+olmadan, CI'da, bir boruda ya da bir ajanda hem e-postayı hem şifreyi verin.
+
+Uygulamanızda panelin kendi komutunu çalıştırır; bunu kendiniz de, örneğin bir sunucuda, çalıştırabilirsiniz:
+
+<!-- go -->
+```bash
+go run . larakit:user --reset --email ada@example.com
+```
+<!-- /go -->
+<!-- rust -->
+```bash
+cargo run -- larakit:user --reset --email ada@example.com
+```
+<!-- /rust -->
+
+Kullanıcı tablosuna elle yazılan bir şifre çalışmaz, çünkü tablo şifrenin kendisini değil hash'ini tutar.
+`larakit doctor` böyle şifreleri bulur.
 
 ## lang
 

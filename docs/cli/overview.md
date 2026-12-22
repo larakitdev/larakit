@@ -38,6 +38,7 @@ npx larakit@latest --version
 | [`larakit roles remove`](roles.md#roles-remove) | Goes back to permissions in code |
 | [`larakit make resource`, `page`, `widget`](make.md#make) | Writes a starting resource, in a folder of its own, or a page or dashboard widget |
 | [`larakit make user`](make.md#make-user) | Adds someone who signs in to the panel |
+| [`larakit user reset`](tools.md#user-reset) | Gives someone who signs in a new password |
 | [`larakit discover`](discover.md) | Lists the resources, pages and widgets of the panel's folders for the panel |
 | [`larakit doctor`](tools.md#doctor) | Looks for what stops the panel from working |
 | [`larakit lang list`, `lang publish`](tools.md#lang) | Lists the 64 built-in languages, or copies their texts into the project to change |

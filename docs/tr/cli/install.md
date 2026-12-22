@@ -16,7 +16,8 @@ Geçerli dizindeki projeye bir yönetim paneli ekler. Panelin sayfalarını proj
 2. Rollerin ve izinlerin veritabanında tutulup tutulmayacağı: No.
 3. İlk yönetici: bir e-posta, bir ad ve gizli yazılan bir şifre. Şifreyi boş bırakırsanız rastgele bir şifre üretilir
    ve sonda bir kez gösterilir. Roller açıksa ilk yönetici, her şeyi yapabilen bir süper yöneticidir. E-postanın zaten
-   bir hesabı varsa süper yönetici o hesap olur ve şifresi değişmez.
+   bir hesabı varsa süper yönetici o hesap olur ve şifresi değişmez
+   ([larakit user reset](tools.md#user-reset) yeni bir şifre verir).
 
 Ardından her adımı, çalışırken bir spinner ile gösterir:
 
