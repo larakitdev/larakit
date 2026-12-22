@@ -119,7 +119,7 @@ Then it shows each step as it runs:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.6.2 · Laravel Go
+┌   LARAKIT   Larakit 0.6.3 · Laravel Go
 │
 ✓  First admin
 │  ada@example.com · Ada
@@ -142,7 +142,7 @@ Then it shows each step as it runs:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.6.2 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.3 · Laravel Rust
 │
 ✓  First admin
 │  ada@example.com · Ada
@@ -167,7 +167,7 @@ Then it shows each step as it runs:
 The steps are:
 
 <!-- go -->
-1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.6.2`, and `@larakit/core` and `@larakit/react` in
+1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.6.3`, and `@larakit/core` and `@larakit/react` in
    `package.json`, installed with the package manager the project uses (found from its lock file).
 2. **Panel created**: the panel file `admin/admin.go`, the list of what is in its folders `admin/discovered.go`, and
    `admin.Panel()` in `Packages` in `bootstrap/app.go`.
@@ -178,7 +178,7 @@ The steps are:
 6. **Admin created**: `go run . larakit:user` with the first admin's name, email and password.
 <!-- /go -->
 <!-- rust -->
-1. **Larakit added**: `cargo add larakit@=0.6.2`, and `@larakit/core` and `@larakit/react` in `package.json`,
+1. **Larakit added**: `cargo add larakit@=0.6.3`, and `@larakit/core` and `@larakit/react` in `package.json`,
    installed with the package manager the project uses (found from its lock file).
 2. **Panel created**: the panel file `src/admin.rs`, the list of what is in its folders `src/admin/discovered.rs`
    with their `mod.rs`, `pub mod admin;` in `src/lib.rs`, and the panel in `with_providers` in `src/app.rs`.
@@ -361,6 +361,12 @@ application. See [Deployment](../deployment/overview.md).
 <!-- /rust -->
 - **"Database skipped".** The database didn't answer. Check the database settings in `.env` (step 2), start the
   database, and run `npx larakit install` again: it migrates and adds the first admin.
+- **"The database already has a table that this app's migrations didn't make".** Another application may use the same
+  database, such as one that `.env` names by default. The migrations stop and the first admin isn't created. Give this
+  application a database of its own in `.env`. If nothing in the database is needed, `migrate:fresh` deletes all its
+  tables and migrates. Then run `npx larakit install` again: it adds the first admin.
+- **You ran `migrate:fresh` and the admin is gone.** Run `npx larakit install` again. It asks for the first admin when
+  nobody can sign in.
 - **"Another installation is in progress".** A run that was stopped can leave `.larakit-install.lock` behind. Check
   that no other install is running, delete the file, and run the command again.
 - **"address already in use" when the server starts.** Another program uses port 8000. Start the application on
@@ -368,4 +374,5 @@ application. See [Deployment](../deployment/overview.md).
 - **The panel has no styles.** The frontend wasn't built, or `@larakit/react/theme.css` is missing from
   `resources/css/app.css`. Run `laravel dev`, or `npm run build`. `npx larakit doctor` checks the packages, the pages
   and the `larakit()` call.
-- **Nobody can sign in.** Add someone with `npx larakit make user`. See [Signing in](../configuration/sign-in.md).
+- **Nobody can sign in.** Add someone with `npx larakit make user`, or give someone a new password with
+  `npx larakit user reset`. See [Signing in](../configuration/sign-in.md).

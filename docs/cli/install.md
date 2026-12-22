@@ -16,13 +16,14 @@ Inertia and React frontend. The command asks three questions, each with a defaul
 2. Whether to keep roles and permissions in the database: No.
 3. The first admin: an email, a name and a password, which is hidden. Leave the password empty for a random one,
    shown once at the end. With roles on, the first admin is a super admin, who may do everything. When the email
-   has an account already, that account becomes the super admin and keeps its password.
+   has an account already, that account becomes the super admin and keeps its password
+   ([larakit user reset](tools.md#user-reset) gives it a new one).
 
 Then it shows each step, with a spinner while it runs:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.6.2 · Laravel Go
+┌   LARAKIT   Larakit 0.6.3 · Laravel Go
 │
 ✓  Enable roles and permissions?
 │  Yes
@@ -48,7 +49,7 @@ Then it shows each step, with a spinner while it runs:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.6.2 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.3 · Laravel Rust
 │
 ✓  Enable roles and permissions?
 │  Yes

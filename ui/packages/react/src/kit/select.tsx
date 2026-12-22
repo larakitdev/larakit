@@ -224,18 +224,56 @@ export function useLabels(url: string, options: Choice[], settings: Choosing, va
   const [extra, setExtra] = useState<Record<string, string>>({});
   // Someone who only looks at a record gets the labels through it.
   const record = useContext(RecordId);
-  const known = { ...extra, ...Object.fromEntries(options.map((o) => [key(o), o.label])) };
-  const learn = (list: Choice[]) => { onKnown?.(list); setExtra((old) => ({ ...old, ...Object.fromEntries(list.map((o) => [key(o), o.label])) })); };
+  const known = { ...extra, ...labelsOf(options) };
+  const learn = (list: Choice[]) => { onKnown?.(list); setExtra((old) => ({ ...old, ...labelsOf(list) })); };
   const missing = settings.remote ? value.filter((v) => !(v in known)) : [];
   useEffect(() => {
     if (!missing.length) return;
     const stop = new AbortController();
-    const query = new URLSearchParams([...missing.slice(0, SHOWN).map((v) => ['value', v]), ...(record ? [['record', record]] : [])]);
     // Without an answer the value itself is shown.
-    api<Answer>(`${url}?${query}`, 'GET', undefined, stop.signal).then((a) => learn(a.options)).catch(() => {});
+    askLabels(url, missing, record, stop.signal).then(learn).catch(() => {});
     return () => stop.abort();
   }, [missing.join('\n')]);
   return [known, learn] as const;
+}
+
+/** A select whose values are shown by their labels. */
+type Shown = { url: string; options?: Choice[]; settings?: Choosing; value: string[] };
+
+/**
+ * Labels for the values of several selects, such as one field in every row of a repeater. Each
+ * address is asked once for all its values, not once per select that shows them.
+ */
+export function useLabelsOf(selects: Shown[]) {
+  const [extra, setExtra] = useState<Record<string, Record<string, string>>>({});
+  const record = useContext(RecordId);
+  const known = (s: Shown) => ({ ...extra[s.url], ...labelsOf(s.options ?? []) });
+  const asked = selects.filter((s) => s.settings?.remote).map((s) => ({ ...s, value: [...new Set(s.value)] }));
+  // Only the addresses and their values ask again: an answer for one select must not cancel another's question.
+  useEffect(() => {
+    const stop = new AbortController();
+    for (const s of asked) {
+      const missing = s.value.filter((v) => !(v in known(s)));
+      if (!missing.length) continue;
+      // Without an answer the value itself is shown.
+      askLabels(s.url, missing, record, stop.signal).then((options) => setExtra((old) => ({ ...old, [s.url]: { ...old[s.url], ...labelsOf(options) } }))).catch(() => {});
+    }
+    return () => stop.abort();
+  }, [JSON.stringify(asked.map((s) => [s.url, s.value])), record]);
+  return known;
+}
+
+const labelsOf = (options: Choice[]) => Object.fromEntries(options.map((o) => [key(o), o.label]));
+
+/** Asks the server for the choices of values, in parts as large as it takes. */
+async function askLabels(url: string, values: string[], record: string, signal: AbortSignal) {
+  const parts = [];
+  for (let i = 0; i < values.length; i += SHOWN) parts.push(values.slice(i, i + SHOWN));
+  const answers = await Promise.all(parts.map((part) => {
+    const query = new URLSearchParams([...part.map((v) => ['value', v]), ...(record ? [['record', record]] : [])]);
+    return api<Answer>(`${url}?${query}`, 'GET', undefined, signal);
+  }));
+  return answers.flatMap((a) => a.options);
 }
 
 export function Labels({ url, options = [], settings = {}, value }: { url: string; options?: Choice[]; settings?: Choosing; value: string[] }) {

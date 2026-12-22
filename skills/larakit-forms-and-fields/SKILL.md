@@ -131,7 +131,7 @@ repeater's rows in a resource's form. The row's select asks `GET|POST {p}/api/{r
 (also under a relation manager), and `.creating(...)` adds an option there. Who may ask follows the repeater field.
 Someone who only views gets the labels of the row values. Forms of actions and pages refuse a remote or creating
 select, and a hidden field, in a row at start-up. Every form refuses a `SelectMany` in a row: "larakit: field
-{repeater}: {sub} in a repeater's row can't choose from a relationship". `SelectMany` has only `computed`. `Toggle` and `Checkbox` take a `bool`
+{repeater}.{sub} in a repeater's row can't choose from a relationship". `SelectMany` has only `computed`. `Toggle` and `Checkbox` take a `bool`
 or `Option<bool>` column. A password is `TextInput::password(User::password)`, whose value is never read. Roles are
 `RolesField::make()`. Pickers write a `Timestamp` column in the right form. Options go through
 `.choices([Choice::new("draft", "Draft")])`. The label is made and translated as in Go; `.label("...")` replaces it. The

@@ -38,6 +38,7 @@ npx larakit@latest --version
 | [`larakit roles remove`](roles.md#roles-remove) | Koddaki izinlere geri döner |
 | [`larakit make resource`, `page`, `widget`](make.md#make) | Başlangıç için kendi klasöründe bir kaynak, ya da bir sayfa veya pano widget'ı yazar |
 | [`larakit make user`](make.md#make-user) | Panele giriş yapacak birini ekler |
+| [`larakit user reset`](tools.md#user-reset) | Panele giriş yapan birine yeni bir şifre verir |
 | [`larakit discover`](discover.md) | Panelin klasörlerindeki kaynakları, sayfaları ve widget'ları panel için listeler |
 | [`larakit doctor`](tools.md#doctor) | Panelin çalışmasını engelleyen şeyleri arar |
 | [`larakit lang list`, `lang publish`](tools.md#lang) | 64 yerleşik dili listeler ya da değiştirmek için metinlerini projeye kopyalar |
@@ -74,4 +75,4 @@ npx larakit --version
 `help`, `--help`, `-h` ya da hiç komut vermemek komutları her biri bir satırda listeler. `help <komut>` ya da bir
 komuttan sonra `--help` o komutun seçeneklerini gösterir. Bilmediği bir komuta tek satırla, en yakın komutu söyleyerek
 cevap verir; örneğin `doct` için `doctor`, `make resorce` için `make resource`. `version`, `--version` ya da `-v`
-bu komutun kurduğu ve yükselttiği Larakit sürümünü, örneğin `0.6.2`, yazdırır.
+bu komutun kurduğu ve yükselttiği Larakit sürümünü, örneğin `0.6.3`, yazdırır.
