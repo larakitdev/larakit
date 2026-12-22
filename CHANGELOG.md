@@ -2,7 +2,12 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.6.3 (2026-12-22)
+
+`npx larakit user reset` gives a panel user a new password, `install` says what to do when the database has another
+app's tables, and `Form` of `@larakit/react` can add an option to a select.
+
+Thanks to @cMoney667 for the follow-ups to repeater row selects of #70 in #72 and #73.
 
 ### Added
 

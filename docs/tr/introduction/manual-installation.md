@@ -12,19 +12,19 @@ projede, bunları izleyin.
 
 <!-- go -->
 ```bash
-go get github.com/larakitdev/larakit-go@v0.6.2
+go get github.com/larakitdev/larakit-go@v0.6.3
 ```
 <!-- /go -->
 <!-- rust -->
 ```bash
-cargo add larakit@=0.6.2
+cargo add larakit@=0.6.3
 ```
 <!-- /rust -->
 
 **2. npm paketlerini ekleyin**, aynı sürümde:
 
 ```bash
-npm install @larakit/core@^0.6.2 @larakit/react@^0.6.2
+npm install @larakit/core@^0.6.3 @larakit/react@^0.6.3
 ```
 
 <!-- go -->

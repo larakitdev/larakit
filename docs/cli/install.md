@@ -23,7 +23,7 @@ Then it shows each step, with a spinner while it runs:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.6.2 · Laravel Go
+┌   LARAKIT   Larakit 0.6.3 · Laravel Go
 │
 ✓  Enable roles and permissions?
 │  Yes
@@ -49,7 +49,7 @@ Then it shows each step, with a spinner while it runs:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.6.2 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.3 · Laravel Rust
 │
 ✓  Enable roles and permissions?
 │  Yes
