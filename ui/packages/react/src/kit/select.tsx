@@ -248,17 +248,18 @@ export function useLabelsOf(selects: Shown[]) {
   const [extra, setExtra] = useState<Record<string, Record<string, string>>>({});
   const record = useContext(RecordId);
   const known = (s: Shown) => ({ ...extra[s.url], ...labelsOf(s.options ?? []) });
-  const missing = selects.filter((s) => s.settings?.remote)
-    .map((s) => ({ url: s.url, values: [...new Set(s.value)].filter((v) => !(v in known(s))) }))
-    .filter((s) => s.values.length);
+  const asked = selects.filter((s) => s.settings?.remote).map((s) => ({ ...s, value: [...new Set(s.value)] }));
+  // Only the addresses and their values ask again: an answer for one select must not cancel another's question.
   useEffect(() => {
     const stop = new AbortController();
-    for (const { url, values } of missing) {
+    for (const s of asked) {
+      const missing = s.value.filter((v) => !(v in known(s)));
+      if (!missing.length) continue;
       // Without an answer the value itself is shown.
-      askLabels(url, values, record, stop.signal).then((options) => setExtra((old) => ({ ...old, [url]: { ...old[url], ...labelsOf(options) } }))).catch(() => {});
+      askLabels(s.url, missing, record, stop.signal).then((options) => setExtra((old) => ({ ...old, [s.url]: { ...old[s.url], ...labelsOf(options) } }))).catch(() => {});
     }
     return () => stop.abort();
-  }, [JSON.stringify(missing)]);
+  }, [JSON.stringify(asked.map((s) => [s.url, s.value])), record]);
   return known;
 }
 
