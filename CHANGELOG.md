@@ -2,6 +2,29 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Added
+
+- `npx larakit user reset` gives someone who signs in to the panel a new password, hashed as the application hashes
+  passwords, and ends the sessions they had. `--super-admin` also adds them to the super admins in the panel file. In
+  the application it is `larakit:user --reset`, for a server.
+- `npx larakit make user --super-admin` also adds the new user to the super admins in the panel file.
+- `larakit:doctor` warns about users whose password isn't hashed, such as one written to the table by hand: they
+  can't sign in. It counted them among those who can.
+
+### Changed
+
+- `npx larakit make user` offers to give the account a new password when the email has one already. It only refused
+  the email.
+
+### Fixed
+
+- When the migrations of `npx larakit install` fail because a table is there already, it names the database, says that
+  another app may use it and what to do, and says that the first admin was not created. It showed the start of the
+  migrations' output as the reason, and nothing about the admin.
+- A command group with one command, such as `larakit hooks`, names it in place of "needs one of  or list".
+
 ## 0.6.2 (2026-12-18)
 
 `npx larakit upgrade` moves a project from 0.5 to 0.6 with codemods, and a select in a repeater's row asks the server

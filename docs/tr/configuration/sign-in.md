@@ -117,8 +117,13 @@ cargo run -- larakit:user --name "Ada Lovelace" --email ada@example.com
 ```
 <!-- /rust -->
 
+Birine, örneğin şifresini unutan bir yöneticiye, yeni bir şifre vermek için
+[`npx larakit user reset`](../cli/tools.md#user-reset) çalıştırın. Kullanıcı tablosuna elle şifre yazmayın: tablo hash
+tutar, bu yüzden düz bir şifre hiçbir zaman eşleşmez.
+
 Uygulamanızın kendi sayfalarından kaydolan kişiler de, erişim kontrolü onları içeri aldığı sürece panele giriş
-yapabilir. Roller açıksa ilk yöneticinin id'sini süper yöneticilere ekleyin; bkz. [İzinler](../users/permissions.md).
+yapabilir. Roller açıksa ilk yöneticiyi `npx larakit make user --super-admin`
+ile ekleyin; bkz. [İzinler](../users/permissions.md).
 
 ### Profil sayfası
 

@@ -50,7 +50,7 @@ test('help discover names the file it writes and the folders it reads', () => {
 
 test('a group without its command names the commands it has', () => {
   for (const [name] of COMMANDS.filter(([name]) => subcommands(name))) {
-    oneLine([name], new RegExp(`^larakit ${name} needs one of `));
+    oneLine([name], new RegExp(`^larakit ${name} needs (one of [a-z]+(, [a-z]+)* or [a-z]+|its command, [a-z]+)\\. `));
   }
   oneLine(['make'], /^larakit make needs one of resource, page, widget or user\. See larakit help make\.$/m);
 });

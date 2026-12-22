@@ -7,6 +7,7 @@ export const COMMANDS = [
   ['upgrade', '', 'Move the project to this Larakit version'],
   ['doctor', '', 'Check the packages, the panel\'s pages and the app'],
   ['make', '<kind> <Name>', 'Write a resource, page, widget or user'],
+  ['user', '<reset>', 'Give someone who signs in a new password'],
   ['discover', '', 'List the resources, pages and widgets of the folders for the panel'],
   ['roles', '<install|remove>', 'Turn roles and the Roles screen on or off'],
   ['plugin', '<add|update|new|test>', 'Add, update, create or test a plugin'],
@@ -29,6 +30,7 @@ export const ARGS = {
   'make page': [1, 1, 'a name, such as larakit make page Reports'],
   'make widget': [1, 1, 'a name, such as larakit make widget Sales'],
   'make user': [0, 0],
+  'user reset': [0, 0],
   discover: [0, 0],
   'roles install': [0, 0],
   'roles remove': [0, 0],
@@ -109,9 +111,11 @@ larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
     resources/js/larakit/components/widgets/<Name>.tsx, which draws it, for the dashboard. --stats writes a stats
     widget that Larakit draws, with no component.
 
-larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
+larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--super-admin] [--lang go|rust]
     Adds someone who signs in to a panel with its own sign-in page. It asks what you leave out, the password
-    hidden, and runs the app's larakit:user command.
+    hidden, and runs the app's larakit:user command. When the email has an account already, it offers to give that
+    account a new password. --super-admin also adds them to the super admins in the panel file, who may do
+    everything.
 
 Nothing is added to the panel file: make writes admin/discovered.go or src/admin/discovered.rs again (see
 larakit help discover), and the panel has what is in the folders. A file that is there is kept; --force writes it
@@ -120,6 +124,15 @@ again. --dry-run says what would be written.
 In a terminal it asks for what you leave out: the kind and the name, the model of a resource, where a page goes
 and which of a resource's pages, how a widget is drawn, whether to overwrite a file that is there, and the language of a project that is both.
 Without one (CI, a pipe, an agent) it asks nothing: pass the name and the flags.`,
+
+  user: `larakit user reset [--email ada@example.com] [--password ...] [--super-admin] [--lang go|rust]
+
+Gives someone who signs in to a panel with its own sign-in page a new password, hashed as the app hashes
+passwords, and signs them out where they were signed in. It asks what you leave out, the password hidden; press
+Enter for a random one, shown once. It runs the app's larakit:user --reset command.
+
+  --password      Stays in the shell's history: type it when asked, or set LARAKIT_USER_PASSWORD.
+  --super-admin   Also add them to the super admins in the panel file, who may do everything.`,
 
   discover: `larakit discover [--dry-run] [--lang go|rust]
 
@@ -204,7 +217,7 @@ export function usage(version) {
   view.gap();
 
   for (const [heading, names] of [
-    ['Setup & Health', ['install', 'upgrade', 'doctor', 'roles']],
+    ['Setup & Health', ['install', 'upgrade', 'doctor', 'roles', 'user']],
     ['Generators', ['make', 'discover']],
     ['Customization & AI', ['ui', 'theme', 'lang', 'hooks', 'skills']],
     ['Plugins', ['plugin']],
@@ -309,7 +322,7 @@ export function checkWords([group, ...words], { ask = false } = {}) {
   let command = group;
   if (subs) {
     const [sub, ...rest] = words;
-    if (sub === undefined) return ask && ASKS.has(group) ? undefined : missing(group, `one of ${or(subs)}`);
+    if (sub === undefined) return ask && ASKS.has(group) ? undefined : missing(group, subs.length > 1 ? `one of ${or(subs)}` : `its command, ${subs[0]}`);
     // hooks publish is gone, and says what took its place.
     if (group === 'hooks' && sub === 'publish') return undefined;
     if (!subs.includes(sub)) return unknown(group, undefined, sub);

@@ -216,7 +216,7 @@ function environment(dir) {
       env[key] = value.replace(/^(['"])(.*)\1$/, '$2');
     }
   }
-  for (const key of ['APP_ENV', 'APP_URL', 'APP_KEY']) if (process.env[key] !== undefined) env[key] = process.env[key];
+  for (const key of ['APP_ENV', 'APP_URL', 'APP_KEY', 'DATABASE_URL', 'DB_DATABASE']) if (process.env[key] !== undefined) env[key] = process.env[key];
   return env;
 }
 
@@ -236,13 +236,35 @@ function withKey(dir) {
 }
 
 const git = (dir, key) => spawnSync('git', ['config', '--get', key], { cwd: dir, encoding: 'utf8' }).stdout?.trim() || '';
-const emailProblem = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Enter an email address, such as name@example.com.';
+export const emailProblem = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Enter an email address, such as name@example.com.';
 const pathProblem = (v) => /^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(v) ? '' : 'Use something like /admin: lowercase letters, digits and dashes.';
 const nameOf = (email) => email.split('@')[0].split(/[._-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || 'Admin';
 // A password someone can read off the screen and type: no 0/O or 1/l.
-const password = () => [...randomBytes(16)].map((b) => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 55]).join('');
+export const password = () => [...randomBytes(16)].map((b) => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 55]).join('');
 // What a database that doesn't answer says, from Go's and Rust's drivers.
-const UNREACHABLE = /unable to open database|connection refused|could not connect|can't connect|cannot connect|failed to connect|no such host|could not translate host|name or service not known|timed out|timeout|connection reset|password authentication failed|access denied for user|database "[^"]+" does not exist|unknown database|no such file or directory|error connecting|pool timed out|the application's drivers open/i;
+export const UNREACHABLE = /unable to open database|connection refused|could not connect|can't connect|cannot connect|failed to connect|no such host|could not translate host|name or service not known|timed out|timeout|connection reset|password authentication failed|access denied for user|database "[^"]+" does not exist|unknown database|no such file or directory|error connecting|pool timed out|the application's drivers open/i;
+
+/**
+ * What to say about migrations that failed, from what they printed: the reason in one line, and for a table that is
+ * there already, that the database may be another app's. `migrate` is the command that runs the migrations.
+ */
+export function migrationProblem(output, env, migrate) {
+  const lines = output.split('\n').map((l) => l.trim()).filter((l) => l && !/^(Migrating|exit status)\b/.test(l));
+  const reason = firstLine(lines.find((l) => /failed|error/i.test(l)) ?? lines.at(-1) ?? 'The migrations failed.');
+  const table = output.match(/(?:relation|table) ["'`]?([\w.]+)["'`]? already exists/i)?.[1];
+  if (!table) return { reason, advice: [] };
+  let name = env.DB_DATABASE;
+  try {
+    name = decodeURIComponent(new URL(env.DATABASE_URL).pathname).replace(/^\/+/, '') || name;
+  } catch { /* no DATABASE_URL, or one that isn't a URL */ }
+  return {
+    reason,
+    advice: [
+      `The database${name ? ` "${name}"` : ''} already has a table "${table}" that this app's migrations didn't make: another app may use it.`,
+      `Give this app a database of its own in .env. If nothing in this one is needed, ${migrate}:fresh deletes ALL its tables and migrates.`,
+    ],
+  };
+}
 
 /** The first admin: from the flags, or asked. Undefined when nobody is there to ask. */
 async function firstAdmin(view, values, tty, dir) {
@@ -416,14 +438,18 @@ export async function installProject(dir, values) {
             const ran = out.match(/(\d+) migrations? ran/);
             return ran ? `${ran[1]} migration${ran[1] === '1' ? '' : 's'} ran` : /No pending migrations/i.test(out) ? 'no pending migrations' : 'migrated';
           } catch (error) {
-            if (!UNREACHABLE.test(error.message)) throw error;
+            if (!UNREACHABLE.test(error.message)) {
+              const { reason, advice } = migrationProblem(error.message, env, tools.manual);
+              throw Object.assign(new Error(reason), { advice });
+            }
             reached = false;
             return { warn: 'Database skipped', detail: "Can't connect. Check DB_* in .env, then run npx larakit install again." };
           }
         });
       } catch (error) {
-        view.line(firstLine(error.message.split('\n').slice(-1)[0]));
-        view.outro('The panel is installed, the migrations failed. Fix them, then run npx larakit install again.');
+        for (const line of error.advice ?? []) view.line(line);
+        if (admin) view.line(`The first admin, ${admin.email}, was not created.`);
+        view.outro(`The panel is installed, the migrations failed. Fix them, then run npx larakit install again${plan.signIn ? ': it adds the first admin' : ''}.`);
         return 1;
       }
     }
@@ -456,10 +482,10 @@ export async function installProject(dir, values) {
             if (text) {
               writeFileSync(join(dir, panelFile(lang)), text);
               if (lang === 'go') await run(dir, 'gofmt', ['-w', panelFile(lang)]);
-              return existing ? { warn: 'Admin exists', detail: `${admin.email} had an account already; it is the super admin.` } : `${admin.email} · super admin`;
+              return existing ? { warn: 'Admin exists', detail: `${admin.email} had an account already; it is the super admin. Its password is unchanged: npx larakit user reset gives it a new one.` } : `${admin.email} · super admin`;
             }
           }
-          if (existing) return { warn: 'Admin skipped', detail: `${admin.email} has an account already.` };
+          if (existing) return { warn: 'Admin skipped', detail: `${admin.email} has an account already. Its password is unchanged: npx larakit user reset gives it a new one.` };
           return admin.email;
         }).catch((error) => {
           code = 1;

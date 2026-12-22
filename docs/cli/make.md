@@ -452,7 +452,7 @@ page, or `--force` for a file that exists.
 ## make user
 
 ```bash
-npx larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lang go|rust]
+npx larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--super-admin] [--lang go|rust]
 ```
 
 Adds someone who signs in to a panel with its own [sign-in page](../configuration/sign-in.md). It asks for the
@@ -475,5 +475,10 @@ cargo run -- larakit:user
 ```
 <!-- /rust -->
 
-It prints the new user's id. With roles on, add that id to the super admins to let them do everything. When another
-account has the email, it stops and prints that account's id.
+`--super-admin` also adds the new user to the super admins in the panel file, so that with [roles](../users/roles.md) on
+they may do everything. Restart the application after it.
+
+The command prints the new user's id. Without `--super-admin` and with roles on, someone new sees nothing in the panel
+until they get a role. When another
+account has the email, it offers to give that account a new password; if you passed the password, it stops and prints
+that account's id. See [larakit user reset](tools.md#user-reset).
