@@ -79,7 +79,8 @@ npx larakit make page Settings          # admin/pages/settings.go | src/admin/pa
 npx larakit make widget RevenueChart    # admin/widgets/ | src/admin/widgets/ + components/widgets/RevenueChart.tsx (--stats: no component)
 npx larakit discover       # rewrite the folders' list (admin/discovered.go | src/admin/discovered.rs) after adding files by hand
 npx larakit make page Edit --resource orders --type edit   # resource's own page: pages/edit.go|rs + components/orders/Edit.tsx, added to Pages/.pages
-npx larakit make user      # add who signs in, with Auth
+npx larakit make user      # add who signs in, with Auth (--super-admin: also a super admin)
+npx larakit user reset     # give someone who signs in a new password (--super-admin: also a super admin)
 npx larakit doctor         # check versions, pages, components, plugins, settings, tables and users
 ```
 
