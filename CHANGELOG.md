@@ -17,6 +17,8 @@ Larakit is built on Laravel Go 0.5 and Laravel Rust 0.5. Upgrade the application
 
 ### Fixed
 
+- The Rust crate needs ammonia 4.2.7, which it cleans HTML with. Earlier versions let a script through a `set` tag
+  (RUSTSEC-2026-0716).
 - The README names the laravel-rust version that Larakit needs. It still said 0.2.
 
 ## 0.6.3 (2026-12-22)
