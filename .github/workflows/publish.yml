@@ -1,0 +1,163 @@
+name: Publish
+
+# Publishes a version to crates.io and npm when its tag is pushed; Split publishes the Go package from the same tag.
+# Run by hand from a branch, it only checks the tokens and the packages, and publishes nothing.
+# What is published already is skipped, so a run that failed halfway can be run again.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the tokens and the packages
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Every package has the same version, and the tag names it
+        id: version
+        run: |
+          v=$(node -p "require('./cli/package.json').version")
+          for f in ui/packages/core ui/packages/react; do
+            test "$(node -p "require('./$f/package.json').version")" = "$v"
+          done
+          test "$(node -p "require('./ui/packages/react/package.json').peerDependencies['@larakit/core']")" = "$v"
+          grep -qx "version = \"$v\"" rust/Cargo.toml
+          grep -q "VERSION = '$v'" cli/install.js
+          grep -q "^## $v (" CHANGELOG.md
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "v$v"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: The tokens are there, and npm knows its one
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          [ -n "$NPM_TOKEN" ] || { echo "::error::Add the NPM_TOKEN secret."; exit 1; }
+          [ -n "$CARGO_REGISTRY_TOKEN" ] || { echo "::error::Add the CARGO_REGISTRY_TOKEN secret."; exit 1; }
+          curl -sf -o /dev/null -H "Authorization: Bearer $NPM_TOKEN" https://registry.npmjs.org/-/whoami ||
+            { echo "::error::npm doesn't accept NPM_TOKEN."; exit 1; }
+      - run: cargo publish --dry-run --locked --features laravel-rust/database-sqlite
+        working-directory: rust
+      - run: for d in ui/packages/core ui/packages/react cli; do (cd "$d" && bun pm pack --dry-run); done
+
+  crate:
+    name: larakit on crates.io
+    needs: check
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Publish
+        working-directory: rust
+        env:
+          V: ${{ needs.check.outputs.version }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if curl -sf -A larakit-ci "https://crates.io/api/v1/crates/larakit/$V" >/dev/null; then
+            echo "larakit $V is on crates.io already."
+          else
+            # The check job built it. No build here: the build scripts of dependencies would see the token.
+            cargo publish --locked --no-verify --features laravel-rust/database-sqlite
+          fi
+
+  frontend:
+    name: '@larakit/core and @larakit/react on npm'
+    needs: [check, crate]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Publish
+        env:
+          V: ${{ needs.check.outputs.version }}
+          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for p in core react; do
+            if curl -sfI "https://registry.npmjs.org/@larakit/$p/-/$p-$V.tgz" >/dev/null; then
+              echo "@larakit/$p $V is on npm already."
+            else
+              (cd "ui/packages/$p" && bun publish --access public)
+            fi
+          done
+
+  # The command installs the other packages, so it goes last: once they install into new Laravel projects.
+  try:
+    name: Install the published packages on Laravel ${{ matrix.lang }}
+    needs: [check, frontend]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        lang: [go, rust]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-go@v6
+        if: matrix.lang == 'go'
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.lang == 'rust'
+      # The Go proxy keeps a "not found" for half an hour: nothing asks it before Split has put the tag there.
+      - name: Wait for the published packages
+        timeout-minutes: 30
+        env:
+          V: ${{ needs.check.outputs.version }}
+        run: |
+          ready() {
+            for p in core react; do
+              curl -sfI "https://registry.npmjs.org/@larakit/$p/-/$p-$V.tgz" >/dev/null || return 1
+            done
+            curl -sf -A larakit-ci "https://crates.io/api/v1/crates/larakit/$V" >/dev/null || return 1
+            git ls-remote --exit-code https://github.com/larakitdev/larakit-go.git "refs/tags/v$V" >/dev/null
+          }
+          until ready; do echo "Waiting for $V…"; sleep 20; done
+      - run: bun run test install-lifecycle.test.js
+        working-directory: cli
+        env:
+          LARAKIT_INSTALL_MATRIX: ${{ matrix.lang }}
+
+  command:
+    name: larakit on npm
+    needs: [check, try]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Publish
+        working-directory: cli
+        env:
+          V: ${{ needs.check.outputs.version }}
+          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if curl -sfI "https://registry.npmjs.org/larakit/-/larakit-$V.tgz" >/dev/null; then
+            echo "larakit $V is on npm already."
+          else
+            bun publish --access public
+          fi
