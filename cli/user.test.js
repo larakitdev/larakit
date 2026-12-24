@@ -19,7 +19,7 @@ let n = 0;
 const app = (panel) => {
   const dir = join(work, `app${n++}`);
   mkdirSync(join(dir, 'admin'), { recursive: true });
-  writeFileSync(join(dir, 'go.mod'), 'module app\n\nrequire go.laravel.com v0.4.0\n');
+  writeFileSync(join(dir, 'go.mod'), 'module app\n\nrequire go.laravel.com v0.5.0\n');
   if (panel) writeFileSync(join(dir, 'admin/admin.go'), panel);
   return dir;
 };

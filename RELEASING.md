@@ -34,7 +34,16 @@ the last (`0.1.1`). Earlier versions were `0.1.0-beta.1` and `0.1.0-beta.2`, whi
 
 ## Publish
 
-Do these in order: the command installs the crate, the module and the npm packages, so they go first.
+Pushing the tag (step 1) publishes everything: the Split workflow the Go package, and
+`.github/workflows/publish.yml` the crate, the frontend packages and, once those install into new Laravel projects, the
+command. Only the GitHub release (step 6) is made by hand. The workflow needs two secrets: `NPM_TOKEN`, a granular npm
+token that may write to `larakit` and `@larakit/*` and skips two-factor authentication, and `CARGO_REGISTRY_TOKEN`, a
+crates.io token with `publish-update` for `larakit`.
+
+Before the tag, run the Publish workflow by hand on `main`: it checks the secrets and the packages, and publishes
+nothing. When a run fails halfway, run its failed jobs again: what is published already is skipped.
+
+By hand, do these in order: the command installs the crate, the module and the npm packages, so they go first.
 
 1. Tag the commit. The Split workflow gives larakit-go and larakit-rust the same tag, which publishes the Go
    package:

@@ -230,7 +230,7 @@ test('ui list and ui publish write the app part components and give the parts to
   for (const lang of ['go', 'rust']) {
     const app = join(work, `ui-${lang}`), panel = lang === 'go' ? 'admin/admin.go' : 'src/admin.rs';
     mkdirSync(join(app, dirname(panel)), { recursive: true });
-    writeFileSync(join(app, lang === 'go' ? 'go.mod' : 'Cargo.toml'), lang === 'go' ? 'module app\n\nrequire go.laravel.com v0.4.0\n' : '[dependencies]\nlaravel-rust = "0.4"\n');
+    writeFileSync(join(app, lang === 'go' ? 'go.mod' : 'Cargo.toml'), lang === 'go' ? 'module app\n\nrequire go.laravel.com v0.5.0\n' : '[dependencies]\nlaravel-rust = "0.5"\n');
     const marker = lang === 'go' ? '\t\t// larakit:roles\n' : '        // larakit:roles\n';
     writeFileSync(join(app, panel), `// Created by larakit install.\n${lang === 'go' ? '\treturn &larakit.Panel{\n' : '    Panel::new("Admin", "/admin", |_| true)\n'}${marker}`);
     const pub = run(app, 'publish', 'button', 'tenantSwitcher');
@@ -262,7 +262,7 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
 
   const goApp = join(work, 'make-go');
   mkdirSync(goApp);
-  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.4.0\n');
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.5.0\n');
   // Without its model, a resource can't be made: make says what to write.
   const noModel = run(goApp, 'resource', 'BlogPost');
   assert.equal(noModel.code, 2, noModel.out);
@@ -345,7 +345,7 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
 
   const rustApp = join(work, 'make-rust');
   mkdirSync(rustApp);
-  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.4"\n');
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.5"\n');
   mkdirSync(join(rustApp, 'src/models'), { recursive: true });
   writeFileSync(join(rustApp, 'src/models/order_item.rs'), 'use laravel::model::model;\n\n#[model]\npub struct OrderItem {\n    pub id: i64,\n    pub name: String,\n}\n');
 
@@ -440,7 +440,7 @@ test("make page --resource names the component in a resource made in one file, a
   };
   const goApp = join(work, 'own-go');
   mkdirSync(goApp);
-  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.4.0\n');
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.5.0\n');
   mkdirSync(join(goApp, 'admin'));
   writeFileSync(join(goApp, 'admin/orders.go'), flatGo);
   const before = readFileSync(join(goApp, 'admin/orders.go'), 'utf8');
@@ -489,7 +489,7 @@ test("make page --resource names the component in a resource made in one file, a
 
   const rustApp = join(work, 'own-rust');
   mkdirSync(rustApp);
-  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.4"\n');
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.5"\n');
   writeModels(rustApp, 'rust', 'Post', 'BlogPost', 'Report');
   mkdirSync(join(rustApp, 'src/admin'), { recursive: true });
   writeFileSync(join(rustApp, 'src/admin/orders.rs'), flatRust);
@@ -506,7 +506,7 @@ test('make resource keeps a resource made in one file where it is, and only regi
   };
   const goApp = join(work, 'flat-go');
   mkdirSync(join(goApp, 'admin'), { recursive: true });
-  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.4.0\n');
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.5.0\n');
   writeModels(goApp, 'go', 'Post', 'BlogPost', 'Report');
   writeFileSync(join(goApp, 'admin/orders.go'), flatGo);
   const panel = '// Created by larakit install.\npackage admin\n\nfunc Panel() *larakit.Panel {\n\treturn &larakit.Panel{\n\t\tScreens: []larakit.Screen{},\n\t}\n}\n';
@@ -531,7 +531,7 @@ test('make resource keeps a resource made in one file where it is, and only regi
 
   const rustApp = join(work, 'flat-rust');
   mkdirSync(join(rustApp, 'src/admin'), { recursive: true });
-  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.4"\n');
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.5"\n');
   writeModels(rustApp, 'rust', 'Post', 'BlogPost', 'Report');
   writeFileSync(join(rustApp, 'src/admin/orders.rs'), flatRust);
   writeFileSync(join(rustApp, 'src/admin.rs'), 'pub fn panel() -> Panel {\n    Panel::new("Admin", "/admin", |_| true)\n}\n');
@@ -549,7 +549,7 @@ test("make page --resource writes a page of a resource in a folder, and lists it
   };
   const goApp = join(work, 'pages-go');
   mkdirSync(goApp);
-  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.4.0\n');
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.5.0\n');
   writeModels(goApp, 'go', 'Post', 'BlogPost', 'Report');
   assert.equal(run(goApp, 'resource', 'BlogPost').code, 0);
   const resourcePath = join(goApp, 'admin/resources/blogpost/resource.go');
@@ -608,7 +608,7 @@ test("make page --resource writes a page of a resource in a folder, and lists it
 
   const rustApp = join(work, 'pages-rust');
   mkdirSync(rustApp);
-  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.4"\n');
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.5"\n');
   writeModels(rustApp, 'rust', 'Post', 'BlogPost', 'Report');
   assert.equal(run(rustApp, 'resource', 'Post').code, 0);
   const rustMade = run(rustApp, 'page', 'Edit', '--resource', 'post', '--type', 'edit');
@@ -641,7 +641,7 @@ test('make page --resource --type view says that the resource needs to be viewab
   };
   const goApp = join(work, 'view-go');
   mkdirSync(goApp);
-  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.4.0\n');
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.5.0\n');
   writeModels(goApp, 'go', 'Post', 'BlogPost', 'Report');
   assert.equal(run(goApp, 'resource', 'Post').code, 0);
   const made = run(goApp, 'page', 'Show', '--resource', 'post', '--type', 'view');
@@ -652,7 +652,7 @@ test('make page --resource --type view says that the resource needs to be viewab
 
   const rustApp = join(work, 'view-rust');
   mkdirSync(rustApp);
-  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.4"\n');
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.5"\n');
   writeModels(rustApp, 'rust', 'Post', 'BlogPost', 'Report');
   assert.equal(run(rustApp, 'resource', 'Post').code, 0);
   const mod = join(rustApp, 'src/admin/resources/post/mod.rs');
@@ -739,7 +739,7 @@ test('skills list and skills install parse frontmatter and respect targets and -
 
 test('JSON a command prints is read without the warnings beside it', async () => {
   const { run, runJSON } = await import('./setup.js');
-  const script = 'console.log(JSON.stringify({ ok: true })); console.error("go: downloading go.laravel.com v0.4.0")';
+  const script = 'console.log(JSON.stringify({ ok: true })); console.error("go: downloading go.laravel.com v0.5.0")';
   assert.deepEqual(await runJSON(process.cwd(), process.execPath, ['-e', script]), { ok: true });
   // Other commands still show what they printed on both.
   assert.match(await run(process.cwd(), process.execPath, ['-e', script]), /downloading/);

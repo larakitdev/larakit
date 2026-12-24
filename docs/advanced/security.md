@@ -310,7 +310,7 @@ Larakit protects the panel. The application around it decides the rest:
   it, someone on the same network can read the session and act as the admin.
 - **Signing in.** With the panel's own sign-in (<!-- go -->`larakit.Auth[models.User]()`<!-- /go --><!-- rust -->`larakit::auth::<User>()`<!-- /rust -->), the panel signs people in
   with your application's session guard. It allows five wrong passwords a minute for an email from one address, and
-  five reset emails a minute from one address. Its pages send the same security headers as the panel. With your
+  five reset emails a minute from one address. An IPv6 `/64` network counts as one address. Its pages send the same security headers as the panel. With your
   application's sign-in (<!-- go -->`larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`larakit::app_auth("/login")`<!-- /rust -->), your application signs people in: limit how
   often someone may try a password there. Either way, consider a second factor for admins.
 - **Trusted proxies.** Behind a load balancer or a proxy, tell the application which proxies to trust, so that it

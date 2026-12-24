@@ -235,8 +235,8 @@ first screen, forms, actions, dashboards, roles, themes, layout parts, plugins a
 
 | | Version |
 |---|---|
-| Go | 1.27.4 or later, with go.laravel.com v0.4 |
-| Rust | 1.99 or later, with laravel-rust 0.2 |
+| Go | 1.27.4 or later, with go.laravel.com v0.5 |
+| Rust | 1.99 or later, with laravel-rust 0.5 |
 | Node.js | 20.11 or later, for the application's frontend and the `larakit` command |
 | Databases | SQLite, PostgreSQL and MySQL |
 

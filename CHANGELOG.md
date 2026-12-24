@@ -2,6 +2,25 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.6.4 (2026-12-24)
+
+Larakit is built on Laravel Go 0.5 and Laravel Rust 0.5. Upgrade the application's Laravel to 0.5 first, then run
+`npx larakit@latest upgrade`.
+
+### Changed
+
+- The Go module needs go.laravel.com v0.5 and the Rust crate needs laravel-rust 0.5. `install` and `upgrade` take an
+  application on Laravel 0.5, and ask one on another version to upgrade Laravel first. Larakit's own API is the same
+  as in 0.6.3.
+- The panel's sign-in counts an IPv6 `/64` network as one address, as Laravel 0.5 does: five wrong passwords a minute
+  for an email, and five reset emails a minute. Someone with an IPv6 network could take a new address for every try.
+
+### Fixed
+
+- The Rust crate needs ammonia 4.2.7, which it cleans HTML with. Earlier versions let a script through a `set` tag
+  (RUSTSEC-2026-0716).
+- The README names the laravel-rust version that Larakit needs. It still said 0.2.
+
 ## 0.6.3 (2026-12-22)
 
 `npx larakit user reset` gives a panel user a new password, `install` says what to do when the database has another

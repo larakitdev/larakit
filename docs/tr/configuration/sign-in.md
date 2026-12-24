@@ -76,7 +76,7 @@ da o tek türle çalışır.
 - E-posta ve şifreleriyle giriş yaparlar ve ilk açtıkları sayfaya geri dönerler. Doğrudan `/admin/login` adresini
   açmış bir misafir `/admin` adresine gider.
 - "Remember me", tarayıcı kapandıktan sonra da oturumu açık tutar.
-- Bir adresten tek bir e-posta için bir dakika içinde beş yanlış şifre, bir sonraki denemeyi bekletir.
+- Bir adresten (IPv6'da bir `/64` ağından) tek bir e-posta için bir dakika içinde beş yanlış şifre, bir sonraki denemeyi bekletir.
 - Üst çubuktaki kullanıcı menüsü adlarını ve e-postalarını, "Profile" ve "Log out" ile birlikte gösterir. "Log out"
   çıkış yaptırır ve `/admin/login` sayfasına geri getirir.
 

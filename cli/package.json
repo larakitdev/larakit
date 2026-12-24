@@ -1,6 +1,6 @@
 {
   "name": "larakit",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Install Larakit panels and roles, and create and test plugins.",
   "type": "module",
   "license": "MIT",

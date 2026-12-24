@@ -10,7 +10,7 @@ import { ask, createView, interactive } from './view.js';
 const MADE = 'Created by larakit install.';
 const START = '// larakit:roles', END = '// larakit:roles end';
 // Last coordinated release available from both package registries.
-export const VERSION = '0.6.3';
+export const VERSION = '0.6.4';
 
 const files = {
   go: { panel: 'admin/admin.go', app: 'bootstrap/app.go' },

@@ -57,8 +57,8 @@ npx larakit install
 
 | | 版本 |
 |---|---|
-| Go | 1.27.4 或更高, go.laravel.com v0.4 |
-| Rust | 1.99 或更高, laravel-rust 0.2 |
+| Go | 1.27.4 或更高, go.laravel.com v0.5 |
+| Rust | 1.99 或更高, laravel-rust 0.5 |
 | Node.js | 20.11 或更高 (用于应用前端和 `larakit` 命令) |
 | 数据库 | SQLite, PostgreSQL, MySQL |
 
