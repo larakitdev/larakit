@@ -126,7 +126,7 @@ kurulmuş bir `larakit` "Update it with `bun add -g larakit@latest`, then run la
 kendi komutlarıyla aynısını), `bunx` ile çalıştırılmış biri "Run `bunx larakit@latest upgrade`." der, başka bir yolla
 çalıştırılmış biri de "Run `npx larakit@latest upgrade`, or update the larakit you installed." der.
 
-Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.6.3, Laravel 0.4 ister. Uygulama daha eski bir Laravel
+Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.6.4, Laravel 0.5 ister. Uygulama daha eski bir Laravel
 sürümündeyse komut hiçbir şeyi değiştirmeden durur ve önce Laravel'i yükseltmenizi söyler: agent'ınızdan Laravel'in
 upgrade skill'ini kullanmasını isteyin, sonra `npx larakit@latest upgrade`'i yeniden çalıştırın. Daha yeni bir
 sürümdeyse eski olan büyük olasılıkla komuttur: daha yeni bir `larakit`'in onu destekleyebileceğini, onu alacak aynı

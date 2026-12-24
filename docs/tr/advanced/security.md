@@ -317,7 +317,7 @@ Larakit paneli korur. Geri kalanına çevresindeki uygulama karar verir:
   şekilde ayarlayın. Bu olmadan aynı ağdaki biri session'ı okuyup yönetici gibi davranabilir.
 - **Giriş.** Panelin kendi girişiyle (<!-- go -->`larakit.Auth[models.User]()`<!-- /go --><!-- rust -->`larakit::auth::<User>()`<!-- /rust -->) panel,
   kullanıcıların girişini uygulamanızın session guard'ıyla yapar. Bir adresten bir e-posta için dakikada beş yanlış
-  parolaya ve bir adresten dakikada beş sıfırlama e-postasına izin verir. Sayfaları panelle aynı güvenlik header'larını
+  parolaya ve bir adresten dakikada beş sıfırlama e-postasına izin verir. Bir IPv6 `/64` ağı tek adres sayılır. Sayfaları panelle aynı güvenlik header'larını
   gönderir. Uygulamanızın girişiyle (<!-- go -->`larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`larakit::app_auth("/login")`<!-- /rust -->)
   girişi uygulamanız yapar: orada birinin ne sıklıkla parola deneyebileceğini sınırlayın. Her iki durumda da yöneticiler
   için ikinci bir doğrulama adımı düşünün.

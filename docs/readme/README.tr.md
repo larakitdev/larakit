@@ -57,8 +57,8 @@ Kurulumdan ilk ekrana, formlardan rollere, temalardan eklentilere kadar her şey
 
 | | Sürüm |
 |---|---|
-| Go | 1.27.4 veya üstü, go.laravel.com v0.4 |
-| Rust | 1.99 veya üstü, laravel-rust 0.2 |
+| Go | 1.27.4 veya üstü, go.laravel.com v0.5 |
+| Rust | 1.99 veya üstü, laravel-rust 0.5 |
 | Node.js | 20.11 veya üstü (Uygulamanın arayüzü ve `larakit` komutu için) |
 | Veritabanları | SQLite, PostgreSQL, MySQL |
 

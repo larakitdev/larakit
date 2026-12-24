@@ -19,7 +19,7 @@ let n = 0;
 function goApp() {
   const dir = join(work, `go-${n++}`);
   mkdirSync(join(dir, 'models'), { recursive: true });
-  writeFileSync(join(dir, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.4.0\n');
+  writeFileSync(join(dir, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.5.0\n');
   // The models make resource reads.
   writeFileSync(join(dir, 'models/invoice.go'), 'package models\n\ntype Invoice struct {\n\tID     int64\n\tNumber string\n}\n');
   writeFileSync(join(dir, 'models/order.go'), 'package models\n\ntype Order struct {\n\tID     int64\n\tNumber string\n\tPaid   bool\n}\n');
@@ -130,7 +130,7 @@ test('a resource that is missing is picked from those there, or made first', asy
 
 test('a project that is both Go and Rust asks which one', async () => {
   const dir = goApp();
-  writeFileSync(join(dir, 'Cargo.toml'), '[dependencies]\nlaravel-rust = "0.4"\n');
+  writeFileSync(join(dir, 'Cargo.toml'), '[dependencies]\nlaravel-rust = "0.5"\n');
   const { made, printed } = await asking(dir, 'page', 'About', {}, [DOWN, ENTER]);
   assert.match(printed, /This project is both Go and Rust\. Which one\?/);
   assert.match(made.text, /Created src\/admin\/pages\/about\.rs/);

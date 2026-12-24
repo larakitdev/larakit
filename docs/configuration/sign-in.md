@@ -75,7 +75,7 @@ that one type.
 - They sign in with their email and password, and come back to the page they first opened. A guest who opened
   `/admin/login` itself goes to `/admin`.
 - "Remember me" keeps them signed in after the browser closes.
-- Five wrong passwords in a minute, for one email from one address, make the next try wait.
+- Five wrong passwords in a minute, for one email from one address (for IPv6, one `/64` network), make the next try wait.
 - The user menu in the topbar shows their name and email, with "Profile" and "Log out". "Log out" signs them out and
   brings them back to `/admin/login`.
 
