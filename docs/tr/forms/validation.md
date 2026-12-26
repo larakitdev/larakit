@@ -15,6 +15,15 @@ Bir liste içindeki alanın hatalarının anahtarı bir yoldur; örneğin bir [r
 satırındaki SKU için `items.1.sku`. Form böyle bir hatayı o satırın o alanının altında gösterir. Mesaj alanı yoluyla
 değil etiketiyle anar: "The SKU field is required."
 
+Kaydın tablosundaki benzersiz bir indekste zaten bulunan bir değer, örneğin aynı SKU'ya sahip ikinci bir ürün, kendi
+alanının altında "Bu değer zaten kullanılıyor." mesajıyla reddedilir; bunun için bir kural yazılmamış olsa da, iki
+kişi aynı değeri aynı anda kaydetse de. Alan anahtarıyla bulunur; anahtar sütunun adı olmalıdır. Form o indeksin
+hiçbir alanını göstermiyorsa mesaj alanların üstünde çıkar. Birden çok sütunlu bir indeks, sütunlarının her birinin
+alanını işaretler. Tabloda düzenlenen bir hücre ve CSV içe aktarmanın bir satırı da aynı mesajı verir.
+
+NUL karakterleri, kurallarınız görmeden önce formun ve aramanın metinlerinden çıkarılır; hiçbir metnin buna ihtiyacı
+yoktur ve PostgreSQL onu reddeder.
+
 <!-- go -->
 `fill` başarısız olamaz, bu yüzden her kontrol `Rules` içine aittir. Bir kural girdinin başka bir değerine bağlı
 olabilir; örneğin bir yazı yayımlandığında zorunlu hale gelen bir tarih:

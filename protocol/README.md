@@ -192,7 +192,9 @@ Rules every backend must follow:
    `I`, `ı`, `İ` and `i` count as one letter, because their case depends on the language.
 4. Invalid input answers 422 `{message, errors: {field: [text]}}`. A field inside a list, such as a repeater's subfield (`items.1.sku`) or an item of a
    multiple select (`tags.0`), keeps its path as the key, and its texts name it by the field's `label`, not by the path
-   ("The SKU field is required."), unless the application's own rules gave it a label.
+   ("The SKU field is required."), unless the application's own rules gave it a label. A value that a unique index of
+   the table has already is such an error of its field, `form` when the visitor sees no field of the index, and `value`
+   of a cell. NUL characters are taken out of the input and the query first.
 5. Unauthorized answers 403. Hiding a button is never the check.
 6. A field the form does not declare is never written.
 7. Writes carry the `X-XSRF-TOKEN` header, read from the `XSRF-TOKEN` cookie.
@@ -892,5 +894,9 @@ does (`X-Inertia`, HTML accepted, redirects not followed); and `location`, where
 Both test suites use SQLite in memory unless `LARAKIT_TEST_DATABASE_URL` is set, such as
 `postgres://user@127.0.0.1/larakit_test` or `mysql://user@127.0.0.1/larakit_test`.
 Give it an empty database used for nothing else: tests delete what is in it.
+`conformance/taken.json` runs against a screen of members whose emails are unique, with Ada and Bob in it: a value that
+a unique index has already is a 422 of its field (`errors.form` when the visitor sees no field of the index), and a NUL
+character is taken out of a form's texts and of a search.
+
 `conformance/race.py` checks simultaneous edits against a running test application, such as `go run ./internal/testapp serve`
 after `migrate`.

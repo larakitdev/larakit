@@ -2,6 +2,46 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.6.5 (unreleased)
+
+A rule about who sees or changes one field of a repeater's row did nothing, and is now refused when the panel starts.
+An application on 0.6.4 moves with `npx larakit@latest upgrade`. If the panel then refuses to start with "in a
+repeater's row can't have", look at who could see or change that field until now.
+
+### Security
+
+- A field inside a repeater's row can't have `AllowSee`, `AllowChange`, `Hidden`, `HiddenOn`, `VisibleOn`, `Disabled` or
+  `DisabledOn` (Go), `allow_see`, `allow_change`, `hidden`, `hidden_on`, `visible_on`, `disabled` or `disabled_on`
+  (Rust): the panel refuses to start. Larakit took these rules and did not apply them, so everyone who could open the
+  form saw the field and could change it. Rows are read and saved whole, so give the rule to the repeater, where it
+  is applied. Actions and new options refused such a rule on their own fields already.
+- A password can't be in a repeater's row in the form of a resource or a page: its saved value was sent to the browser
+  with the row.
+
+### Fixed
+
+- A form whose save fails shows why. A long form is saved from its end, while the message and the marked fields were
+  above the part on screen, so nothing seemed to happen. The first field with an error now gets the focus and comes
+  into view, else the message does. This is so in the forms of records, of pages, of actions and of a new option.
+- A value that a unique index has already, such as a second product with the same SKU, is an error under its field, in
+  the panel's language. Without a rule for it, or when two people saved the same value at once, it was an error of the
+  server. A cell edited in the table and a row of a CSV import say the same.
+- A row of a CSV import that the database refuses no longer shows the database's message, which can hold the SQL and the
+  names of tables. The message is in the application's log.
+- A NUL character in a search, a form or the sign-in page is taken out. PostgreSQL refused it, which was an error of the
+  server.
+- A save, or another request of the panel, that can't reach the server says so in the panel's language, not "Failed to
+  fetch".
+- The rich editor has its label as its accessible name.
+- Go: an entry with `AllowSee` inside a `RepeatableEntry` is left out of the infolist for those who may not see it, as
+  in Rust. Its value was left out, but its label was still sent.
+
+### Docs
+
+- The Validation page says what happens with a value that is taken.
+- The Repeater and Security pages say that whoever sees a repeater gets everything its items hold, and may send any key
+  that the item's type has.
+
 ## 0.6.4 (2026-12-24)
 
 Larakit is built on Laravel Go 0.5 and Laravel Rust 0.5. Upgrade the application's Laravel to 0.5 first, then run

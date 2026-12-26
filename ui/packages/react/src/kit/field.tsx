@@ -401,7 +401,7 @@ function Control(p: Props) {
   if (f.type === 'code') return <CodeEditor id={id} value={text(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} language={l.language} wrap={l.wrap} minHeight={l.minHeight} maxHeight={l.maxHeight} />;
   if (f.type === 'markdown') return <MarkdownEditor id={id} value={text(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} toolbar={l.toolbar} minHeight={l.minHeight} maxHeight={l.maxHeight} />;
   if (f.type === 'otp') return <OneTimeCode id={id} value={text(value)} set={(v) => set(v)} length={l.length} numeric={l.numeric} submitOnCompletion={l.submitOnCompletion} readOnly={l.readOnly} invalid={invalid} describedBy={describedBy} required={required} />;
-  if (f.type === 'rich') return <RichEditor id={id} value={String(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} toolbar={l.toolbar} minHeight={l.minHeight} maxHeight={l.maxHeight} />;
+  if (f.type === 'rich') return <RichEditor id={id} value={String(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} labelledBy={labelledBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} toolbar={l.toolbar} minHeight={l.minHeight} maxHeight={l.maxHeight} />;
   if (f.type === 'date' || f.type === 'datetime') {
     // A moment's limits are in UTC, the picker is in this person's time.
     const limit = (v: unknown) => (v === undefined || v === null ? undefined : f.type === 'datetime' ? local(String(v)) : String(v));

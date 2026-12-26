@@ -44,6 +44,8 @@ The server also decides what a form may write:
 
 - A field that the form does not declare is never written, whatever the request sends. Keys that are no field of
   the form are dropped before your input struct sees them, so a struct with more fields than the form is safe too.
+  The items of a [repeater](../forms/fields/repeater.md#who-sees-and-changes-the-rows) are the exception: they are read
+  and saved whole, so the rule about who may see or change them belongs to the repeater.
 - A field that is hidden or disabled for the visitor keeps its value: a new record gets the default, an old one keeps
   what it had.
 - A password field is never sent to the browser.

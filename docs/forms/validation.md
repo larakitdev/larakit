@@ -14,6 +14,15 @@ Errors of a field inside a list have a path as their key, such as `items.1.sku` 
 [repeater](fields/repeater.md). The form shows such an error under that field of that row. The message names the
 field by its label, "The SKU field is required.", not by its path.
 
+A value that a unique index of the record's table has already, such as a second product with the same SKU, is refused
+with "This value is already in use." under its field, also without a rule for it and when two people save the same
+value at once. The field is found by its key, which must be the name of the column. If the form shows no field of
+that index, the message is above the fields. An index of several columns marks each of their fields. A cell edited in
+the table and a row of a CSV import say the same.
+
+NUL characters are taken out of the texts of a form and of a search before your rules see them, as no text needs one
+and PostgreSQL refuses it.
+
 <!-- go -->
 `fill` can't fail, so every check belongs in `Rules`. A rule can depend on another value of the input, such as a
 date that is required once a post is published:

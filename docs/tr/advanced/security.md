@@ -44,7 +44,9 @@ testler başarısız olur. [İzinler](../users/permissions.md) sayfasına bakın
 Bir formun neyi yazabileceğine de sunucu karar verir:
 
 - Formun tanımlamadığı bir alan, istek ne gönderirse göndersin asla yazılmaz. Formun alanı olmayan anahtarlar input
-  struct'ınız onları görmeden atılır; bu yüzden formdan fazla alanı olan bir struct da güvenlidir.
+  struct'ınız onları görmeden atılır; bu yüzden formdan fazla alanı olan bir struct da güvenlidir. Bir
+  [repeater'ın](../forms/fields/repeater.md#satrlar-kim-grr-ve-deitirir) öğeleri bunun istisnasıdır: bütün olarak
+  okunup kaydedilirler, bu yüzden onları kimin görebileceği ya da değiştirebileceği kuralı repeater'ındır.
 - Ziyaretçi için gizli ya da devre dışı olan bir alan değerini korur: yeni bir kayıt varsayılanı alır, eski bir kayıt
   sahip olduğunu korur.
 - Bir parola alanı asla tarayıcıya gönderilmez.

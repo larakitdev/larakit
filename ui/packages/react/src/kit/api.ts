@@ -295,7 +295,9 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
     if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
     if (version) headers['X-Larakit-Version'] = version;
     if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
-    return fetch(base + path, { method, headers, signal, body: body === undefined ? undefined : form ? body : JSON.stringify(body) });
+    return fetch(base + path, { method, headers, signal, body: body === undefined ? undefined : form ? body : JSON.stringify(body) })
+      // The browser's own words, such as "Failed to fetch", say nothing to a visitor.
+      .catch((e) => { throw e instanceof TypeError ? new Error(t('page.offline')) : e; });
   };
   let res = await send();
   // An old token: any answer brings a new one, then it is tried once more.
