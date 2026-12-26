@@ -30,10 +30,7 @@
 
 Larakit は [Laravel Go](https://laravel.com/go) または [Laravel Rust](https://laravel.com/rust) のアプリケーションに管理パネルを追加します。テーブル、フォーム、アクション、ダッシュボードをサーバーのコードで記述すると、Larakit がそれを Inertia のページとして送り、アプリケーション自身の React フロントエンドが `@larakit/react` パッケージで描画します（サーバー側レンダリングにも対応）。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/dashboard-dark.png">
-  <img alt="統計、折れ線グラフ、棒グラフ、縦棒グラフ、ドーナツグラフを含む Larakit のダッシュボード" src="../../docs/images/dashboard.png">
-</picture>
+<img alt="Larakit のデモ：ダッシュボード、タブと検索付きの注文テーブル、注文の詳細ページ、フォーム付きのアクション" src="../../docs/images/demo.gif">
 
 Larakit は 1.0 より前のため、マイナーバージョンでも API が変わることがあります。変更点は[変更履歴](../../CHANGELOG.md)にあります。
 

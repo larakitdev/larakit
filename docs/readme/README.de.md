@@ -30,10 +30,7 @@
 
 Larakit gibt einer [Laravel-Go](https://laravel.com/go)- oder [Laravel-Rust](https://laravel.com/rust)-Anwendung ein Admin-Panel. Tabellen, Formulare, Aktionen und Dashboards beschreiben Sie im Servercode. Larakit sendet sie als Inertia-Seiten, und das React-Frontend Ihrer Anwendung zeichnet sie mit dem Paket `@larakit/react`, auch auf dem Server.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/dashboard-dark.png">
-  <img alt="Ein Larakit-Dashboard mit Kennzahlen, einem Liniendiagramm, Balken, Säulen und einem Ringdiagramm" src="../../docs/images/dashboard.png">
-</picture>
+<img alt="Die Larakit-Demo: ein Dashboard, eine Bestelltabelle mit Tabs und Suche, die Seite einer Bestellung und eine Aktion mit Formular" src="../../docs/images/demo.gif">
 
 Larakit ist vor 1.0, daher kann auch eine Minor-Version die API ändern. Das [Changelog](../../CHANGELOG.md) sagt, was sich geändert hat.
 

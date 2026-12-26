@@ -30,10 +30,7 @@
 
 Larakit, bir [Laravel Go](https://laravel.com/go) ya da [Laravel Rust](https://laravel.com/rust) uygulamasına yönetim paneli ekler. Tabloları, formları, aksiyonları ve gösterge panellerini sunucu kodunuzda tanımlarsınız. Larakit bunları Inertia sayfaları olarak gönderir; uygulamanızın kendi React arayüzü de `@larakit/react` paketiyle, sunucuda da çizer.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/dashboard-dark.png">
-  <img alt="İstatistikler, çizgi grafik, çubuklar, sütunlar ve halka grafik içeren bir Larakit gösterge paneli" src="../../docs/images/dashboard.png">
-</picture>
+<img alt="Larakit demosu: gösterge paneli, sekmeli ve aramalı sipariş tablosu, bir siparişin sayfası ve formlu bir eylem" src="../../docs/images/demo.gif">
 
 Larakit henüz 1.0 öncesinde; küçük bir sürüm de API'yi değiştirebilir. Neyin değiştiğini [değişiklik günlüğü](../../CHANGELOG.md) anlatır.
 

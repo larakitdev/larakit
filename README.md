@@ -32,10 +32,7 @@ Larakit adds an admin panel to a [Laravel Go](https://laravel.com/go) or [Larave
 application. You describe tables, forms, actions and dashboards in your server code. Larakit sends them as Inertia
 pages, and your application's own React frontend draws them with the `@larakit/react` package, on the server too.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img alt="A Larakit dashboard with stats, a line chart, bars, columns and a doughnut" src="docs/images/dashboard.png">
-</picture>
+<img alt="The Larakit demo: a dashboard, an orders table with tabs and search, an order's page and an action with a form" src="docs/images/demo.gif">
 
 Larakit is before 1.0, so a minor version may still change the API. The [changelog](CHANGELOG.md) says what
 changed.
