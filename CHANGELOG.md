@@ -2,7 +2,7 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## 0.6.5 (unreleased)
+## 0.6.5 (2026-12-26)
 
 A rule about who sees or changes one field of a repeater's row did nothing, and is now refused when the panel starts.
 An application on 0.6.4 moves with `npx larakit@latest upgrade`. If the panel then refuses to start with "in a
