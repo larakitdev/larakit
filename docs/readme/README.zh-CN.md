@@ -30,10 +30,7 @@
 
 Larakit 为 [Laravel Go](https://laravel.com/go) 或 [Laravel Rust](https://laravel.com/rust) 应用添加管理面板。你在服务端代码中描述表格、表单、操作和仪表盘，Larakit 将它们作为 Inertia 页面发送，由应用自己的 React 前端通过 `@larakit/react` 包绘制（也支持服务端渲染）。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/dashboard-dark.png">
-  <img alt="一个 Larakit 仪表盘，包含统计、折线图、条形图、柱状图和环形图" src="../../docs/images/dashboard.png">
-</picture>
+<img alt="Larakit 演示：仪表盘、带标签页和搜索的订单表格、订单详情页，以及带表单的操作" src="../../docs/images/demo.gif">
 
 Larakit 尚未到 1.0，因此小版本也可能改变 API。改动见[更新日志](../../CHANGELOG.md)。
 

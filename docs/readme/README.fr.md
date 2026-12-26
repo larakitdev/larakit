@@ -30,10 +30,7 @@
 
 Larakit ajoute un panneau d'administration à une application [Laravel Go](https://laravel.com/go) ou [Laravel Rust](https://laravel.com/rust). Vous décrivez les tableaux, formulaires, actions et tableaux de bord dans le code serveur. Larakit les envoie comme pages Inertia, et le frontend React de votre application les dessine avec le paquet `@larakit/react`, aussi côté serveur.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/dashboard-dark.png">
-  <img alt="Un tableau de bord Larakit avec des statistiques, une courbe, des barres, des colonnes et un anneau" src="../../docs/images/dashboard.png">
-</picture>
+<img alt="La démo de Larakit : un tableau de bord, une table de commandes avec onglets et recherche, la page d'une commande et une action avec formulaire" src="../../docs/images/demo.gif">
 
 Larakit est avant la 1.0 : une version mineure peut encore changer l'API. Le [journal des modifications](../../CHANGELOG.md) dit ce qui a changé.
 
