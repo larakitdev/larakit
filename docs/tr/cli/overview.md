@@ -75,4 +75,4 @@ npx larakit --version
 `help`, `--help`, `-h` ya da hiç komut vermemek komutları her biri bir satırda listeler. `help <komut>` ya da bir
 komuttan sonra `--help` o komutun seçeneklerini gösterir. Bilmediği bir komuta tek satırla, en yakın komutu söyleyerek
 cevap verir; örneğin `doct` için `doctor`, `make resorce` için `make resource`. `version`, `--version` ya da `-v`
-bu komutun kurduğu ve yükselttiği Larakit sürümünü, örneğin `0.6.4`, yazdırır.
+bu komutun kurduğu ve yükselttiği Larakit sürümünü, örneğin `0.6.5`, yazdırır.

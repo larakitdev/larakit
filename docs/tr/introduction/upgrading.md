@@ -42,7 +42,7 @@ Ardından `larakit upgrade`, `npx larakit@latest upgrade` ile aynı işi yapar. 
 
 - Çalışmanızı commit'leyin. Böylece yükseltmenin değişikliklerini git'te görmek ve geri almak kolay olur.
   Commit'lenmemiş değişiklikler varsa komut önce uyarır.
-- Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.6.4, Laravel 0.5 ister. Yeni bir Larakit daha yeni bir
+- Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.6.5, Laravel 0.5 ister. Yeni bir Larakit daha yeni bir
   Laravel istiyorsa önce Laravel'i yükseltin (agent'ınızdan Laravel'in upgrade skill'ini kullanmasını isteyin ya da
   Laravel'in yükseltme rehberini izleyin), sonra komutu çalıştırın. Başka bir Laravel sürümünde komut hiçbir şeyi
   değiştirmeden durur ve bunu söyler.

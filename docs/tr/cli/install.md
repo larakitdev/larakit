@@ -23,7 +23,7 @@ Ardından her adımı, çalışırken bir spinner ile gösterir:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.6.4 · Laravel Go
+┌   LARAKIT   Larakit 0.6.5 · Laravel Go
 │
 ✓  Enable roles and permissions?
 │  Yes
@@ -49,7 +49,7 @@ Ardından her adımı, çalışırken bir spinner ile gösterir:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.6.4 · Laravel Rust
+┌   LARAKIT   Larakit 0.6.5 · Laravel Rust
 │
 ✓  Enable roles and permissions?
 │  Yes
