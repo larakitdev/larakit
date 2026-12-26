@@ -48,12 +48,13 @@ export function sanitizeHtml(html: string): string {
 type ToolDef = { id: string; labelKey: string; icon: string; run: () => void };
 
 /** Built-in accessible rich text editor with sanitization and configurable toolbar. */
-export function RichEditor({ id, value, set, invalid, describedBy, required, readOnly, placeholder, toolbar, minHeight, maxHeight }: {
+export function RichEditor({ id, value, set, invalid, describedBy, labelledBy, required, readOnly, placeholder, toolbar, minHeight, maxHeight }: {
   id: string;
   value: string;
   set: (v: string) => void;
   invalid: boolean;
   describedBy?: string;
+  labelledBy?: string;
   required?: boolean;
   readOnly?: boolean;
   placeholder?: string;
@@ -239,6 +240,7 @@ export function RichEditor({ id, value, set, invalid, describedBy, required, rea
         role="textbox"
         aria-multiline="true"
         aria-invalid={invalid || undefined}
+        aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         aria-required={required || undefined}
         contentEditable={!readOnly}

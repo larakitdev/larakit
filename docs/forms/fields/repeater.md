@@ -56,6 +56,32 @@ errors](../validation.md).
 
 A repeater can't hold another repeater or a file field.
 
+The framework takes at most 1000 values in one request unless you raise `SERVER_MAX_INPUT_VARS`, and every value of
+every item counts. Beyond that it refuses the save with "The POST data is too large.", so set
+a limit with <!-- go -->`MaxItems`<!-- /go --><!-- rust -->`max_items`<!-- /rust --> on a repeater that can grow, or
+keep long lists as [related records](../../resources/relation-managers.md).
+
+## Who sees and changes the rows
+
+The rows are read and saved whole. Give a rule about who may see or change them to the repeater:
+
+```go fragment
+larakit.Repeater("items", "", larakit.TextInput("sku"), larakit.TextInput("cost")).AllowSee(isBuyer),
+```
+
+```rust fragment
+Repeater::make(Invoice::items, [TextInput::keyed("sku"), TextInput::keyed("cost")]).allow_see(is_buyer),
+```
+
+A field inside a row can't have a rule of its own, because an item that is moved, added or taken out has no old item to
+take a value back from. The panel refuses to start when a field of a row
+has <!-- go -->`AllowSee`, `AllowChange`, `Hidden`, `HiddenOn`, `VisibleOn`, `Disabled` or `DisabledOn`<!-- /go --><!-- rust -->`allow_see`, `allow_change`, `hidden`, `hidden_on`, `visible_on`, `disabled` or `disabled_on`<!-- /rust -->, or when
+it is a password in the form of a screen or a page.
+
+Whoever sees the repeater gets everything its items hold, also a key that no field of the row shows, and whoever may
+change it may send any key that the item's type in your input has. Keep what they may not see or change in a column of
+its own, or work it out on the server when the record is saved, such as a price from the product.
+
 ## Selects in a row
 
 A select that asks the server can sit in the rows of a repeater, such as the product of each line of an order. It works

@@ -214,6 +214,7 @@ Available in both Go and Rust (`Form` and `Infolist` share `Section`, `Fieldset`
 
 ## 4. Conditional Rules & Server-Side Field Guards
 
+- **Duplicates:** a value that a unique index of the resource's table has already is a 422 under the field whose key is the column ("This value is already in use."), above the form when no such field is shown. No rule is needed; a unique rule still answers earlier, together with the other errors.
 - **Browser-reactive conditions** (UI UX only — always validate on server too):
   - Go: `.VisibleWhen("type", "article")`, `.HiddenWhen("type", "note")`, `.RequiredWhen("status", "published")`, `.DisabledWhen("locked", "true")` (omit values to check "any non-empty value").
   - Rust: `.visible_when("type", "article")`, `.hidden_when("type", ["note", "draft"])`, `.required_when("status", FILLED)`, `.disabled_when("locked", "true")`.
@@ -221,6 +222,7 @@ Available in both Go and Rust (`Form` and `Infolist` share `Section`, `Fieldset`
   - `.HiddenOn(larakit.Create)` / `.hidden_on(CREATE)`, `.VisibleOn(larakit.Edit)` / `.visible_on(EDIT)`, `.Hidden()` / `.hidden()`.
   - `.DisabledOn(larakit.Edit)` / `.disabled_on(EDIT)`, `.Disabled()` / `.disabled()`.
   - `.AllowSee(fn)` / `.allow_see(fn)` and `.AllowChange(fn)` / `.allow_change(fn)` — **server-enforced** via `guard` so forbidden/disabled fields cannot be tampered with in JSON payloads.
+  - None of `AllowSee`, `AllowChange`, `Hidden`, `HiddenOn`, `VisibleOn`, `Disabled`, `DisabledOn` (Rust the same in snake case) goes on a field **inside a `Repeater`'s row**, nor does a password in a resource's or a page's form: rows are read and saved whole, so the panel refuses to start (`larakit: field items.cost in a repeater's row can't have AllowSee, ...`). Put the rule on the repeater, and keep what a visitor may not see out of the rows, since a row's undeclared keys are sent too.
 
 ---
 

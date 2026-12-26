@@ -9,10 +9,11 @@ import { panel, screen } from './fixtures';
 import { ResourceIndex } from './pages';
 import { ApiError, api, setPanelPath } from './kit/api';
 import { setI18n } from './kit/i18n';
+import { FormAlerts } from './kit/form-shared';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-const messages = { 'page.serverError': 'The server failed.', 'page.sessionExpired': 'Your session ended.', 'page.signedOut': 'Sign in again.' };
+const messages = { 'page.serverError': 'The server failed.', 'page.sessionExpired': 'Your session ended.', 'page.signedOut': 'Sign in again.', 'page.offline': 'No connection.' };
 const json = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 describe("the kit's JSON requests", () => {
@@ -43,6 +44,15 @@ describe("the kit's JSON requests", () => {
     expect(urls).toEqual(['/admin/api/orders/1/actions/ship']);
   });
 
+  it('say there is no connection, not the words of the browser, and leave a stopped request alone', async () => {
+    setI18n('en', 'ltr', messages);
+    setPanelPath('/admin');
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    await expect(api('/orders/1', 'PUT', {})).rejects.toMatchObject({ message: 'No connection.' });
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('stopped', 'AbortError'); }));
+    await expect(api('/orders')).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it("say the server failed on a 5xx, with the failure's words only in debug mode", async () => {
     setI18n('en', 'ltr', messages);
     setPanelPath('/admin');
@@ -52,6 +62,36 @@ describe("the kit's JSON requests", () => {
     await expect(api('/orders/1/actions/ship', 'POST', {})).rejects.toMatchObject({ message: 'The server failed. (the note failed)' });
     vi.stubGlobal('fetch', vi.fn(async () => json(401, { message: 'Unauthenticated.' })));
     await expect(api('/orders')).rejects.toMatchObject({ status: 401, message: 'Sign in again.' });
+  });
+});
+
+describe('a save that failed', () => {
+  const form = (problem: string, errors: Record<string, string[]>) => <form>
+    <FormAlerts problem={problem} login="" errors={errors} hiddenErrorKeys={[]} />
+    <input aria-label="Name" />
+    <div aria-invalid={!!errors.notes || undefined}><div role="textbox" aria-label="Notes" tabIndex={0} aria-invalid={!!errors.notes || undefined} /></div>
+    <button>Save</button>
+  </form>;
+  const settle = () => act(() => new Promise<void>((done) => { setTimeout(done, 5); }));
+
+  it('moves to the first field with an error, each time', async () => {
+    const { rerender } = render(form('', {}));
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+    rerender(form('', { notes: ['Too long.'] }));
+    await settle();
+    expect(document.activeElement).toBe(view.getByRole('textbox', { name: 'Notes' }));
+    view.getByRole('button').focus();
+    rerender(form('', { notes: ['Too long.'] }));
+    await settle();
+    expect(document.activeElement).toBe(view.getByRole('textbox', { name: 'Notes' }));
+  });
+
+  it('moves to the message when no field has an error', async () => {
+    const { rerender } = render(form('', {}));
+    rerender(form('The server failed.', {}));
+    await settle();
+    expect(document.activeElement).toBe(view.getByRole('alert'));
   });
 });
 

@@ -56,6 +56,34 @@ Bkz. [doğrulama hataları](../validation.md).
 
 Bir repeater başka bir repeater ya da dosya alanı içeremez.
 
+Framework, siz `SERVER_MAX_INPUT_VARS` değerini yükseltmedikçe bir istekte en fazla 1000 değer kabul eder ve her öğenin
+her değeri sayılır. Bunu aşan kaydı "The POST data is too large." diyerek reddeder; bu yüzden büyüyebilecek bir
+repeater'a <!-- go -->`MaxItems`<!-- /go --><!-- rust -->`max_items`<!-- /rust --> verin ya da uzun listeleri
+[ilişkili kayıtlar](../../resources/relation-managers.md) olarak tutun.
+
+## Satırları kim görür ve değiştirir
+
+Satırlar bütün olarak okunur ve kaydedilir. Onları kimin görebileceği ya da değiştirebileceği kuralını repeater'a
+verin:
+
+```go fragment
+larakit.Repeater("items", "", larakit.TextInput("sku"), larakit.TextInput("cost")).AllowSee(isBuyer),
+```
+
+```rust fragment
+Repeater::make(Invoice::items, [TextInput::keyed("sku"), TextInput::keyed("cost")]).allow_see(is_buyer),
+```
+
+Bir satırın içindeki alanın kendi kuralı olamaz; çünkü taşınan, eklenen ya da çıkarılan bir öğenin, değerini geri
+alacağı eski bir öğesi yoktur. Satırın bir
+alanında <!-- go -->`AllowSee`, `AllowChange`, `Hidden`, `HiddenOn`, `VisibleOn`, `Disabled` ya da `DisabledOn`<!-- /go --><!-- rust -->`allow_see`, `allow_change`, `hidden`, `hidden_on`, `visible_on`, `disabled` ya da `disabled_on`<!-- /rust --> varsa
+ya da alan bir ekranın veya sayfanın formunda bir şifreyse panel başlamayı reddeder.
+
+Repeater'ı gören kişi, öğelerin tuttuğu her şeyi alır; satırın hiçbir alanının göstermediği bir anahtar da buna
+dahildir. Repeater'ı değiştirebilen kişi, input'unuzdaki öğe tipinin sahip olduğu her anahtarı gönderebilir.
+Görmemesi ya da değiştirmemesi gerekeni ayrı bir sütunda tutun ya da kayıt kaydedilirken sunucuda hesaplayın; örneğin
+fiyatı üründen alın.
+
 ## Bir satırdaki select'ler
 
 Sunucuya soran bir select, bir repeater'ın satırlarında, örneğin bir siparişin her satırındaki ürün olarak

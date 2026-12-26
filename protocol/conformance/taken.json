@@ -1,0 +1,15 @@
+[
+  {"name": "create: a value that a unique index has is an error of its field", "method": "POST", "path": "/api/members", "body": {"name": "Eve", "email": "ada@example.com"}, "status": 422, "expect": {"errors.email.0": "This value is already in use.", "message": "This value is already in use."}},
+  {"name": "create: a value that is free is saved", "method": "POST", "path": "/api/members", "body": {"name": "Eve", "email": "eve@example.com"}, "status": 201, "save": {"id": "id"}, "expect": {}},
+  {"name": "create: a value that names the index is no help to it", "method": "POST", "path": "/api/members", "body": {"name": "members_email_unique", "email": "ada@example.com"}, "status": 422, "expect": {"errors.email.0": "This value is already in use."}},
+  {"name": "create: the error is of the form when the visitor doesn't see the field", "method": "POST", "path": "/api/members", "headers": {"X-Blind": "1"}, "body": {"name": "Eve"}, "status": 422, "expect": {"errors.form.0": "This value is already in use.", "errors.email": null}},
+  {"name": "the record's version", "method": "GET", "path": "/api/members/$id", "status": 200, "save": {"version": "version"}, "expect": {}},
+  {"name": "edit: a value that another record has", "method": "PUT", "path": "/api/members/$id", "headers": {"X-Larakit-Version": "$version"}, "body": {"name": "Eve", "email": "bob@example.com"}, "status": 422, "expect": {"errors.email.0": "This value is already in use."}},
+  {"name": "edit: nothing of a refused edit is saved", "method": "GET", "path": "/api/members/$id", "status": 200, "expect": {"values.email": "eve@example.com", "version": "$version"}},
+  {"name": "cell: a value that another record has", "method": "PATCH", "path": "/api/members/$id/cell", "body": {"column": "email", "value": "bob@example.com"}, "status": 422, "expect": {"errors.value.0": "This value is already in use."}},
+  {"name": "cell: a NUL is taken out", "method": "PATCH", "path": "/api/members/$id/cell", "body": {"column": "email", "value": "e\u0000ve2@example.com"}, "status": 200, "expect": {}},
+  {"name": "import: a row with a value that is taken says so, without the database's words", "method": "POST", "path": "/api/members/import", "upload": {"name": "members.csv", "text": "Email\nada@example.com\nzed@example.com\n"}, "status": 200, "expect": {"imported": 1, "failed": 1, "errors.0.row": 1, "errors.0.message": "This value is already in use."}},
+  {"name": "a NUL in a form is taken out", "method": "POST", "path": "/api/members", "body": {"name": "N\u0000il \\u0000", "email": "nil\u0000@example.com"}, "status": 201, "save": {"nil": "id"}, "expect": {}},
+  {"name": "and the rest of the text is as sent", "method": "GET", "path": "/api/members/$nil", "status": 200, "expect": {"values.name": "Nil \\u0000", "values.email": "nil@example.com"}},
+  {"name": "a NUL in a search is taken out", "method": "GET", "path": "/api/members?search=Ni%00l", "status": 200, "expect": {"total": 1}}
+]
