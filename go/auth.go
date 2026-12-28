@@ -399,7 +399,8 @@ func (a *AuthPages) page(kind string) func(r *web.Request) *web.Response {
 	}
 }
 
-// info is what the pages of a guest show: the panel's name, look and language.
+// info is what the pages of a guest show: the panel's name, look and language, and what render hooks add around
+// the sign-in form.
 func (a *AuthPages) info(r *web.Request) map[string]any {
 	p := a.panel
 	locale, _, dir, messages := p.resolveLocale(r)
@@ -407,6 +408,16 @@ func (a *AuthPages) info(r *web.Request) map[string]any {
 		"locale": locale, "dir": dir, "messages": messages, "login": a.at, "home": p.Path, "reset": !a.noReset}
 	if mode := visitorMode(r); mode != "" {
 		out["mode"] = mode
+	}
+	hooks, icons := p.guestHooks(r)
+	if len(hooks) > 0 {
+		out["hooks"] = hooks
+	}
+	if len(icons) > 0 {
+		out["icons"] = icons
+	}
+	if plugins := p.guestPlugins(); len(plugins) > 0 {
+		out["plugins"] = plugins
 	}
 	return out
 }

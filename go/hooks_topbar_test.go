@@ -447,3 +447,115 @@ func TestPluginManifestHooks(t *testing.T) {
 		t.Fatalf("expected plugin hooks in /api/panel, got: %v", second["hooks"])
 	}
 }
+
+// withHooks is a plugin of the server only, with items at one render hook.
+func withHooks(id, hook string, items ...larakit.HookItem) *larakit.Plugin {
+	return &larakit.Plugin{
+		Manifest: []byte(`{"id":"` + id + `","name":"` + id + `","version":"1.0.0","protocol":1,"languages":["go"]}`),
+		Hooks:    []larakit.RenderHook{{Name: hook, Items: items}},
+	}
+}
+
+func hookSync(answer string) larakit.HookItem {
+	return larakit.HookAction(larakit.HeaderAction("sync", "Sync", func(context.Context) (string, error) { return answer, nil }))
+}
+
+func TestPluginHookItemsJoinThePanels(t *testing.T) {
+	var panel *larakit.Panel
+	c := client(t, func(o *laravel.Options) {
+		panel = o.Packages[0].(*larakit.Panel)
+		panel.RenderHook("topbar.end", larakit.HookText("a"))
+		panel.Plugins = append(panel.Plugins,
+			withHooks("first", "topbar.end", larakit.HookText("b")),
+			withHooks("second", "topbar.end", larakit.HookText("c")),
+			withHooks("third", "body.end", hookSync("Synced")),
+		)
+	})
+	body := c.GetJSON("/admin/api/panel").AssertOK().JSON[any]()
+	var texts []any
+	items, _ := dig(body, "/hooks/topbar.end").([]any)
+	for _, item := range items {
+		texts = append(texts, dig(item, "text"))
+	}
+	if !slices.Equal(texts, []any{"a", "b", "c"}) {
+		t.Errorf("topbar.end = %v, want a, b, c", texts)
+	}
+	if !slices.ContainsFunc(panel.Permissions(), func(p larakit.Permission) bool { return p.Name == "hook.action.sync" }) {
+		t.Error("the plugin's action has no permission hook.action.sync")
+	}
+	c.PostJSON("/admin/api/hooks/actions/sync", map[string]any{}).AssertOK().AssertJSONPath("message", "Synced")
+}
+
+func TestPluginHookItemsAreChecked(t *testing.T) {
+	for name, tc := range map[string]struct {
+		plugin *larakit.Plugin
+		want   string
+	}{
+		"unknown hook": {withHooks("sso", "not.a.hook", larakit.HookText("hi")), `larakit: plugin sso: unknown render hook "not.a.hook"`},
+		"unknown icon": {withHooks("sso", "topbar.end", larakit.HookText("hi").Icon("nope")), `larakit: plugin sso: unknown icon "nope"`},
+		"second item":  {withHooks("sso", "topbar.end", larakit.HookText(""), larakit.HookText("hi").Icon("nope")), `larakit: plugin sso: unknown icon "nope"`},
+		"action twice": {withHooks("sso", "topbar.end", hookSync("")), `larakit: plugin sso: hook action "sync" is defined twice`},
+	} {
+		p := larakit.Panel{Path: "/admin", Access: func(*web.Request) bool { return true }, Plugins: []*larakit.Plugin{tc.plugin}}
+		p.RenderHook("body.end", hookSync(""))
+		if err := p.Check(); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v, want %s", name, err, tc.want)
+		}
+	}
+}
+
+func TestLoginHooksTakeNoAction(t *testing.T) {
+	own := larakit.Panel{Path: "/admin", Access: func(*web.Request) bool { return true }}
+	own.RenderHook("auth.login.after", hookSync(""))
+	plugins := larakit.Panel{Path: "/admin", Access: func(*web.Request) bool { return true },
+		Plugins: []*larakit.Plugin{withHooks("sso", "auth.login.after", hookSync(""))}}
+	for want, p := range map[string]*larakit.Panel{
+		`larakit: hook "auth.login.after" can't have an action`:             &own,
+		`larakit: plugin sso: hook "auth.login.after" can't have an action`: &plugins,
+	} {
+		if err := p.Check(); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("got %v, want %s", err, want)
+		}
+	}
+}
+
+func TestLoginHooksWithoutSignInPages(t *testing.T) {
+	for name, signIn := range map[string]larakit.SignIn{"the application's": larakit.AppAuth("/login"), "none": nil} {
+		p := larakit.Panel{Path: "/admin", Access: func(*web.Request) bool { return true }, Auth: signIn,
+			Icons: map[string]string{"example": "M4 4h16v16H4z"}, Plugins: []*larakit.Plugin{ssoPlugin("example")}}
+		if err := p.Check(); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := ssoPlugin("").Check(); err != nil {
+		t.Errorf("the plugin alone: %v", err)
+	}
+}
+
+// A guest gets only the icons of the items they see, and nothing of what the panel has elsewhere.
+func TestTheSignInPageHasOnlyTheIconsOfVisibleItems(t *testing.T) {
+	visible := false
+	c, _ := authClient(t, func(p *larakit.Panel) {
+		p.Icons = map[string]string{"secret": "M1 1h2", "unused": "M2 2h2"}
+		p.RenderHook("auth.login.after", larakit.HookText("Secret").Icon("secret").Allow(func(context.Context) bool { return visible }))
+		p.RenderHook("topbar.end", larakit.HookText("Inside").Icon("unused"))
+	})
+	page := func() map[string]any {
+		body := c.WithHeader("X-Inertia", "true").Get("/admin/login").AssertOK().JSON[any]()
+		return dig(body, "/props/auth").(map[string]any)
+	}
+	hidden := page()
+	for _, key := range []string{"hooks", "icons", "plugins"} {
+		if v, ok := hidden[key]; ok {
+			t.Errorf("with nothing visible, %s = %v, want it left out", key, v)
+		}
+	}
+	visible = true
+	shown := page()
+	if icons, _ := shown["icons"].(map[string]any); len(icons) != 1 || icons["secret"] != "M1 1h2" {
+		t.Errorf("icons = %v, want only secret", shown["icons"])
+	}
+	if hooks, _ := shown["hooks"].(map[string]any); len(hooks) != 1 || dig(shown, "/hooks/auth.login.after/0/text") != "Secret" {
+		t.Errorf("hooks = %v, want only auth.login.after", shown["hooks"])
+	}
+}
