@@ -33,8 +33,9 @@ Then the panel's own checks:
   [`larakit user reset`](#user-reset) gives them a new one.
 - In production, the session cookie may travel without HTTPS, `APP_URL` starts with `http://`, or `MAIL_MAILER` is
   `log`, so the reset emails reach nobody.
-  With [passwords off](../configuration/sign-in.md#without-passwords) the command checks neither what the reset emails
-  need nor whether passwords are hashed.
+- With [passwords off](../configuration/sign-in.md#without-passwords), the command checks neither what the reset emails
+  need nor whether passwords are hashed. It can't tell whom the plugin signs in, so it only says how many people the
+  users' table has, also when that is nobody.
 - The panel has no <!-- go -->`Can` or `Roles`<!-- /go --><!-- rust -->`.can(...)` or `.roles(...)`<!-- /rust -->, so
   everyone who may enter may do everything.
 - In production, the panel has no Content-Security-Policy of its own. The command can't see a policy that your
@@ -68,7 +69,8 @@ npx larakit user reset [--email ada@example.com] [--password ...] [--super-admin
 Gives someone who signs in to a panel with its own [sign-in page](../configuration/sign-in.md) a new password, such as
 when the first admin forgot theirs. It asks for the email and the new password, hidden, unless you pass them; press
 Enter for a random password, shown once. The password needs at least 8 characters and is hashed the way your
-application hashes passwords. Where they were signed in with the old one, they no longer are.
+application hashes passwords. Where they were signed in with the old one, they no longer are. A panel with
+[passwords off](../configuration/sign-in.md#without-passwords) doesn't accept the new password.
 
 `--super-admin` also adds them to the super admins in the panel file, so that with [roles](../users/roles.md) on they
 may do everything. Restart the application after it.

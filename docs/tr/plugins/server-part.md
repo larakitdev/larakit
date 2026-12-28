@@ -342,9 +342,20 @@ Plugins: []*larakit.Plugin{googlesignin.Plugin(googlesignin.Options{NoPassword: 
 
 Plugin'in testindeki <!-- go -->`Check()`<!-- /go --><!-- rust -->`.check()`<!-- /rust --> ilk kontrolü yapar. İkincisini atlar, çünkü plugin'i giriş ayarı olmayan bir panelde dener.
 
-Bu kontroller birinin gerçekten giriş yapıp yapamadığını görmez. <!-- go -->`Allow`'un<!-- /go --><!-- rust -->`.allow(...)`'un<!-- /rust -->
-bir istekte gizlediği bir buton onlardan geçer; uygulamanın `app.tsx`'te kaydetmediği bir bileşen de geçer. İkisi de
-giriş yolu olmayan bir giriş kartı bırakır.
+<!-- go -->
+`NoPassword` bir kez, panel kontrol edilirken okunur. Bir `Boot` onu değiştirirse uygulama yine başlamayı reddeder; bu
+yüzden onu plugin'i oluştururken ayarlayın.
+<!-- /go -->
+
+Bu kontroller birinin gerçekten giriş yapıp yapamadığını görmez. Üç şey onlardan geçer:
+
+- <!-- go -->`Allow`'un<!-- /go --><!-- rust -->`.allow(...)`'un<!-- /rust --> bir istekte gizlediği bir buton.
+- Plugin'in kendi [route'larından](#routelar) birine, yani `{panel}/api/plugins/{id}/` altına giden bir buton. Giriş
+  yapmamış biri onlara ulaşamaz; bu yüzden buton 401 cevabını verir. Giriş, uygulamanın bir route'unda başlamalıdır;
+  bunu plugin <!-- go -->`Boot` ile<!-- /go --><!-- rust -->`.boot(...)` ile<!-- /rust --> de ekleyebilir.
+- Uygulamanın `app.tsx`'te kaydetmediği bir bileşen.
+
+Bunların her biri giriş yolu olmayan bir giriş kartı bırakabilir.
 
 ## Görünümler
 

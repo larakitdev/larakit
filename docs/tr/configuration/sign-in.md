@@ -449,7 +449,12 @@ Acil durum girişi yoktur. Sağlayıcı çalışmazken kimse panelin sayfasında
 seçeneğini değiştirip deploy etmektir. Panel başlarken plugin'in bir buton ya da bileşen getirdiğini kontrol eder, butonun
 çalıştığını değil. Bu yüzden şifreleri kapatmadan önce onunla bir kez giriş yapın.
 
-Bu yalnızca bu panelin kendi sayfalarını kapsar. Uygulamanızın başka bir giriş sayfasını kapatmak size düşer:
+Profil sayfasında kişiler e-postalarını yine değiştirebilir; bu yüzden kişileri yalnızca e-postayla bulan bir callback,
+e-postasını değiştiren birini artık bulamaz ve o kişinin başvurabileceği bir şifre de yoktur: kişileri sağlayıcının
+id'siyle bulun ya da profil sayfasını <!-- go -->`NoProfile()`<!-- /go --><!-- rust -->`.no_profile()`<!-- /rust --> ile kaldırın.
+
+Bu yalnızca bu panelin kendi sayfalarını kapsar. Uygulamanızın başka bir giriş sayfasını ya da session'ı paylaşan ve hâlâ
+şifre alan ikinci bir paneli kapatmak size düşer:
 [Güvenlik](../advanced/security.md#hl-uygulamanzn-ii-olanlar) sayfasına bakın.
 
 ## Uygulamanızın kendi giriş sistemi

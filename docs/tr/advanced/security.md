@@ -328,6 +328,9 @@ Larakit paneli korur. Geri kalanına çevresindeki uygulama karar verir:
   başka bir giriş sayfasında ya da session'ı paylaşan ve hâlâ parola alan ikinci bir panelde parolayla giriş yapan biri
   burada da giriş yapmış olur. Onları kendiniz kapatın. Bir kaynağın parola alanı, örneğin kullanıcılarınızınki, yine
   parola kaydeder. Yalnızca bu panelin girişi onu kabul etmez.
+- **Parolalar kapatılmadan önceki oturumlar.** Zaten giriş yapmış kişilerin oturumları açık kalır; parolayla alınmış bir
+  session ya da "Remember me" cookie'si de geçerliliğini korur. Parolaları bir sızıntıdan sonra kapatıyorsanız o
+  oturumları kendiniz sonlandırın.
 - **Güvenilen proxy'ler.** Bir load balancer'ın ya da proxy'nin arkasında, uygulamaya hangi proxy'lere güveneceğini
   söyleyin; böylece ziyaretçinin gerçek adresini ve isteğin HTTPS üzerinden gelip gelmediğini bilir.
 - **Kimin yönetici olduğu.** <!-- go -->`Access`, `Can`<!-- /go --><!-- rust -->Erişim kuralı, `.can(...)`<!-- /rust --> ve roller sizin

@@ -447,7 +447,12 @@ There is no emergency sign-in. While the provider is down, nobody can sign in on
 change the plugin's option and deploy. When it starts, the panel checks that the plugin brings a button or a component, not that
 the button works. So sign in with it once before you turn passwords off.
 
-This covers this panel's own pages only. Another sign-in page of your application is yours to close: see
+The profile page still lets people change their email, so a callback that finds people by email alone no longer finds
+someone who changed it, and they have no password to fall back on: find people by the provider's id, or leave the profile
+page out with <!-- go -->`NoProfile()`<!-- /go --><!-- rust -->`.no_profile()`<!-- /rust -->.
+
+This covers this panel's own pages only. Another sign-in page of your application, or a second panel that shares the
+session and still takes passwords, is yours to close: see
 [Security](../advanced/security.md#what-is-still-your-applications-job).
 
 ## Your application's own sign-in

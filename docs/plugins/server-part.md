@@ -342,8 +342,20 @@ With passwords off, the application refuses to start in two cases:
 
 In the plugin's test, <!-- go -->`Check()`<!-- /go --><!-- rust -->`.check()`<!-- /rust --> makes the first check. It skips the second, since it tries the plugin in a panel without sign-in.
 
-These checks don't see whether someone can really sign in. A button that <!-- go -->`Allow`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust -->
-hides for a request passes them, and so does a component that the application doesn't register in `app.tsx`. Both leave a sign-in card with no way in.
+<!-- go -->
+`NoPassword` is read once, when the panel is checked. The application also refuses to start when a `Boot` changes it, so
+set it when you make the plugin.
+<!-- /go -->
+
+These checks don't see whether someone can really sign in. Three things pass them:
+
+- A button that <!-- go -->`Allow`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust --> hides for a request.
+- A button that points at one of the plugin's own [routes](#routes), under `{panel}/api/plugins/{id}/`. A guest can't
+  reach those, so the button answers 401. The sign-in must start at a route of the application, such as one that the
+  plugin adds with <!-- go -->`Boot`<!-- /go --><!-- rust -->`.boot(...)`<!-- /rust -->.
+- A component that the application doesn't register in `app.tsx`.
+
+Any of them can leave a sign-in card with no way in.
 
 ## Looks
 

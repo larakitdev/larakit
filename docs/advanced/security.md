@@ -320,6 +320,9 @@ Larakit protects the panel. The application around it decides the rest:
   on another sign-in page of your application, or in a second panel that shares the session and still takes passwords, is
   signed in here too. Close those yourself. A password field of a resource, such as one for your users, still saves a
   password. This panel's sign-in just doesn't take it.
+- **Sessions from before passwords were off.** People who are signed in already stay signed in, also with a session or a
+  "Remember me" cookie that they got with a password. If you turn passwords off after a leak, end those sessions
+  yourself.
 - **Trusted proxies.** Behind a load balancer or a proxy, tell the application which proxies to trust, so that it
   knows the visitor's real address and whether the request came over HTTPS.
 - **Who is an admin.** <!-- go -->`Access`, `Can`<!-- /go --><!-- rust -->The access rule, `.can(...)`<!-- /rust --> and roles are code of yours. Test them like any other code, such as that a
