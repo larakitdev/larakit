@@ -16,7 +16,7 @@ export type AuthInfo = { protocol?: number; name: string; logo?: string; logoDar
   hooks?: Partial<Record<'auth.login.before' | 'auth.login.after', HookItem[]>>; plugins?: { id: string; hooks: HookName[] }[]; icons?: Record<string, string> };
 
 /** The card a guest's page is on, with the panel's logo. */
-function Card({ info, mode, title, hint, flush, children }: { info: AuthInfo; mode: string; title: string; hint?: string; /** Takes away the margin under the last child. */ flush?: boolean; children: ReactNode }) {
+function Card({ info, mode, title, hint, flush, children }: { info: AuthInfo; mode: string; title: string; hint?: string; /** Takes away the margins above the first child and under the last. */ flush?: boolean; children: ReactNode }) {
   const logo = mode === 'dark' ? info.logoDark || info.logo : info.logo;
   return (
     <main data-lk="auth" className="grid min-h-dvh place-items-center p-4">
@@ -25,7 +25,7 @@ function Card({ info, mode, title, hint, flush, children }: { info: AuthInfo; mo
         <div className="card p-6">
           <h1 className="text-lg font-semibold">{title}</h1>
           {hint && <p className="muted mt-1 text-sm">{hint}</p>}
-          <div className={'mt-5' + (flush ? ' *:last:mb-0' : '')}>{children}</div>
+          <div className={'mt-5' + (flush ? ' *:first:mt-0 *:last:mb-0' : '')}>{children}</div>
         </div>
       </div>
     </main>

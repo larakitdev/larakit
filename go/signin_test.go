@@ -1,10 +1,12 @@
 package larakit_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 	"testing/fstest"
@@ -204,6 +206,31 @@ func TestNoPasswordLeavesTheApplicationItsOwnResetPages(t *testing.T) {
 	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertNotFound()
 	c.PostJSON("/admin/api/auth/forgot", map[string]any{"email": "ada@example.com"}).AssertNotFound()
 	c.PostJSON("/admin/api/auth/reset", map[string]any{"email": "ada@example.com"}).AssertNotFound()
+}
+
+// With passwords off, the four password endpoints are found by nobody, whatever the method: not by a guest, whom they
+// give no session, and not by someone signed in.
+func TestWithoutPasswordsNobodyFindsAPasswordEndpoint(t *testing.T) {
+	c := signInApp(t, "nopassword")
+	body := map[string]any{"email": "ada@example.com", "password": "password", "current_password": "password"}
+	tryAll := func(who string) {
+		for _, path := range []string{"/admin/api/auth/login", "/admin/api/auth/forgot", "/admin/api/auth/reset", "/admin/api/profile/password"} {
+			for _, method := range []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"} {
+				request := httptest.NewRequest(method, path, bytes.NewReader(mustJSON(body)))
+				request.Header.Set("Content-Type", "application/json")
+				request.Header.Set("Accept", "application/json")
+				if got := c.Do(request).Status; got != http.StatusNotFound {
+					t.Errorf("%s: %s %s answers %d", who, method, path, got)
+				}
+			}
+		}
+	}
+	tryAll("a guest")
+	c.GetJSON("/admin/api/panel").AssertStatus(http.StatusUnauthorized)
+	// The client does keep a session: the application's own sign-in makes one that the panel takes.
+	c.PostJSON("/login", body)
+	c.GetJSON("/admin/api/panel").AssertOK()
+	tryAll("someone signed in")
 }
 
 // The default the installer writes, Larakit's own pages, needs the user model and nothing else: the pages, the

@@ -283,6 +283,9 @@ func doctor(ctx context.Context, p *Panel) []finding {
 	switch n, err := a.count(ctx); {
 	case err != nil:
 		fail("The users can't be read: %v", err)
+	case p.passwordsOff():
+		// The table doesn't say who the plugin signs in, or whether it adds people itself.
+		ok("Passwords are off: a plugin signs people in at %s. The users' table has %s.", p.loginPath(), plural(n, "person", "people"))
 	case n == 0:
 		warn("Nobody can sign in yet. Add someone with larakit:user.")
 	case n > plain:

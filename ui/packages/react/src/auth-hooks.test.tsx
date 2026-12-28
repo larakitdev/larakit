@@ -211,9 +211,11 @@ describe('the sign-in page without passwords', () => {
     expect(find('.card h1')?.textContent).toBe('auth.signInTo');
   });
 
-  it('leaves no margin under what is last in the card', () => {
-    signIn({ passwords: false }, { type: 'danger', message: 'No.' });
-    expect(message()?.parentElement?.className).toBe('mt-5 *:last:mb-0');
+  it('leaves no margin above what is first in the card, nor under what is last', () => {
+    signIn({ passwords: false, hooks: { 'auth.login.after': [example] } });
+    const after = find('[data-hook="auth.login.after"]');
+    expect(after?.parentElement?.children).toHaveLength(1);
+    expect(after?.parentElement?.className).toBe('mt-5 *:first:mt-0 *:last:mb-0');
   });
 
   it.each([undefined, true])('has the form as before with passwords: %o', (passwords) => {

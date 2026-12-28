@@ -356,27 +356,32 @@ async fn a_plugin_turns_passwords_off(app: Application) {
     run(&app, "nopassword").await;
 }
 
+/// The panel's endpoints that take a password or send a link to change one.
+const PASSWORD_ENDPOINTS: [&str; 4] = [
+    "/admin/api/auth/login",
+    "/admin/api/auth/forgot",
+    "/admin/api/auth/reset",
+    "/admin/api/profile/password",
+];
+
+const EVERY_METHOD: [Method; 7] = [
+    Method::GET,
+    Method::HEAD,
+    Method::POST,
+    Method::PUT,
+    Method::PATCH,
+    Method::DELETE,
+    Method::OPTIONS,
+];
+
 /// With passwords off, a guest finds none of the endpoints that take a password, whatever the method, and a right
 /// password makes no session.
 #[laravel::test(app = nopassword_app)]
 async fn without_passwords_a_guest_finds_no_password_endpoint(app: Application) {
     seed_members().await;
     let body = json!({ "email": "ada@example.com", "password": "password", "current_password": "password" });
-    for path in [
-        "/admin/api/auth/login",
-        "/admin/api/auth/forgot",
-        "/admin/api/auth/reset",
-        "/admin/api/profile/password",
-    ] {
-        for method in [
-            Method::GET,
-            Method::HEAD,
-            Method::POST,
-            Method::PUT,
-            Method::PATCH,
-            Method::DELETE,
-            Method::OPTIONS,
-        ] {
+    for path in PASSWORD_ENDPOINTS {
+        for method in EVERY_METHOD {
             let answer = app.request(method.clone(), path).json(body.clone()).await;
             assert_eq!(answer.status().as_u16(), 404, "{method} {path}");
         }
@@ -393,6 +398,27 @@ async fn without_passwords_a_guest_finds_no_password_endpoint(app: Application) 
         .with_cookies_from(&signed)
         .await
         .assert_status(200);
+}
+
+#[laravel::test(app = nopassword_app)]
+async fn without_passwords_someone_signed_in_finds_no_password_endpoint(app: Application) {
+    seed_members().await;
+    let body = json!({ "email": "ada@example.com", "password": "password", "current_password": "password" });
+    let signed = app.post("/login").json(body.clone()).await;
+    app.get("/admin/api/panel")
+        .with_cookies_from(&signed)
+        .await
+        .assert_status(200);
+    for path in PASSWORD_ENDPOINTS {
+        for method in EVERY_METHOD {
+            let answer = app
+                .request(method.clone(), path)
+                .with_cookies_from(&signed)
+                .json(body.clone())
+                .await;
+            assert_eq!(answer.status().as_u16(), 404, "{method} {path}");
+        }
+    }
 }
 
 fn own_reset_pages_app() -> Application {

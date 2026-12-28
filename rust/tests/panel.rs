@@ -4309,7 +4309,25 @@ async fn doctor_with_passwords_off(app: Application) {
     for warning in PASSWORD_WARNINGS {
         said.assert_error_output_missing(warning);
     }
-    said.assert_error_output_contains("2 people can sign in at /admin/login.");
+    said.assert_error_output_missing("can sign in at")
+        .assert_error_output_contains(
+            "Passwords are off: a plugin signs people in at /admin/login. The users' table has 2 people.",
+        );
+    // The table says who has an account, not who can sign in, so an empty one is no reason to add someone.
+    for (email, left) in [
+        ("bob@example.com", "1 person"),
+        ("ada@example.com", "0 people"),
+    ] {
+        laravel::db::table("members")
+            .filter(laravel::db::col("email").eq(email))
+            .delete()
+            .await
+            .unwrap();
+        app.command("larakit:doctor")
+            .await
+            .assert_error_output_missing("Nobody can sign in yet")
+            .assert_error_output_contains(&format!("The users' table has {left}."));
+    }
 }
 
 #[laravel::test(app = create)]

@@ -519,6 +519,12 @@ async fn findings(setup: &Setup) -> Vec<Finding> {
     }
     match auth.count().await {
         Err(e) => out.push(Finding::Problem(format!("The users can't be read: {e}"))),
+        // The table doesn't say who the plugin signs in, or whether it adds people itself.
+        Ok(n) if setup.passwords_off => out.push(Finding::Ok(format!(
+            "Passwords are off: a plugin signs people in at {}. The users' table has {}.",
+            setup.login.clone().unwrap_or_default(),
+            plural(n, "person", "people")
+        ))),
         Ok(0) => out.push(Finding::Warning(
             "Nobody can sign in yet. Add someone with larakit:user.".into(),
         )),
