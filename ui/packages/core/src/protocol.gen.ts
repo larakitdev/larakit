@@ -250,14 +250,14 @@ export type AuthProps = {
     locale: string;
     dir: "ltr" | "rtl";
     messages: Record<string, unknown>;
-    /** The native items around the sign-in form that the guest may see. Absent without any. */
+    /** The native items around the sign-in form that the guest may see. Only larakit/Auth/Login has them. Absent without any. */
     hooks?: Partial<Record<"auth.login.before" | "auth.login.after", HookItem[]>>;
-    /** The plugins whose React draws around the sign-in form, and at which of the two hooks. Absent without any. */
+    /** The plugins whose React draws around the sign-in form, and at which of the two hooks. Only larakit/Auth/Login has them. Absent without any. */
     plugins?: {
       id: string;
       hooks: ("auth.login.before" | "auth.login.after")[];
     }[];
-    /** The panel's own icons that the items in hooks name: a name and the path of an SVG line drawing. Absent without any. */
+    /** The panel's own icons that the items in hooks name: a name and the path of an SVG line drawing. Only larakit/Auth/Login has them. Absent without any. */
     icons?: Record<string, string>;
   };
   /** For the reset page: the token from the link. */

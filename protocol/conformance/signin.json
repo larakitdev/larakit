@@ -60,6 +60,8 @@
    {"name": "the application refuses someone and sends them back to the sign-in page", "request": "page", "method": "GET", "path": "/auth/example/refuse", "status": 302, "location": "/admin/login"},
    {"name": "which has the message of the application", "request": "inertia", "method": "GET", "path": "/admin/login", "status": 200, "expect": {"/flash/larakit/type": "danger", "/flash/larakit/message": "Only people of Example may sign in."}},
    {"name": "once", "request": "inertia", "method": "GET", "path": "/admin/login", "status": 200, "expect": {"/flash/larakit": null}},
+   {"name": "the page that asks for a reset link has none of them", "request": "inertia", "method": "GET", "path": "/admin/forgot-password", "status": 200, "expect": {"/props/auth/hooks": null, "/props/auth/plugins": null, "/props/auth/icons": null}},
+   {"name": "nor has the page that sets a new password", "request": "inertia", "method": "GET", "path": "/admin/reset-password/abc?email=ada@example.com", "status": 200, "expect": {"/props/auth/hooks": null, "/props/auth/plugins": null, "/props/auth/icons": null}},
    {"name": "passwords still work", "request": "json", "method": "POST", "path": "/admin/api/auth/login", "body": {"email": "ada@example.com", "password": "password"}, "status": 200},
    {"name": "signed in, the panel has nothing of the sign-in page's render hooks", "request": "json", "method": "GET", "path": "/admin/api/panel", "status": 200, "expect": {"/hooks/auth.login.after": null, "/hooks/auth.login.before": null}}
   ]
