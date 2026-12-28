@@ -71,19 +71,20 @@ describe('on the server', () => {
   });
 
   // theme.css draws a page in the mode on the root element until the scripts set data-lk-mode on <html>.
-  const drawn = async (component: string, page: object) => {
+  const html = async (component: string, page: object, flash: object = {}) => {
     const { renderToString } = await import('react-dom/server');
     const { createInertiaApp } = await import('@inertiajs/react');
     const pages = await import('./pages');
     const own = component === 'larakit/Auth/Login' ? pages.Login : pages.ResourceIndex;
-    const { body: html } = await createInertiaApp({
-      page: { component, props: { errors: {}, ...page }, url: '/admin/orders', version: '1', flash: {} } as never,
+    const { body } = await createInertiaApp({
+      page: { component, props: { errors: {}, ...page }, url: '/admin/orders', version: '1', flash } as never,
       render: renderToString,
       resolve: () => own as never,
       setup: ({ App, props }) => <App {...props} />,
     });
-    return html.match(/class="larakit"[^>]*/)?.[0] ?? '';
+    return body;
   };
+  const drawn = async (component: string, page: object) => (await html(component, page)).match(/class="larakit"[^>]*/)?.[0] ?? '';
 
   it("draws the panel in the visitor's mode", async () => {
     expect(await drawn('larakit/Resource/Index', { ...props, larakit: { ...props.larakit, mode: 'dark' } })).toContain('data-lk-theme="dark"');
@@ -101,6 +102,15 @@ describe('on the server', () => {
   it("draws the sign-in page in the visitor's mode", async () => {
     const auth = { name: 'Shop', theme: props.larakit.theme, login: '/admin/login', home: '/admin', reset: true, mode: 'dark' };
     expect(await drawn('larakit/Auth/Login', { auth })).toContain('data-lk-theme="dark"');
+  });
+
+  it('draws the flashed message and the render hooks of the sign-in page', async () => {
+    const auth = { name: 'Shop', theme: props.larakit.theme, login: '/admin/login', home: '/admin', reset: true,
+      hooks: { 'auth.login.after': [{ type: 'button', label: 'Sign in with Example', href: '/auth/example/redirect' }] } };
+    const page = await html('larakit/Auth/Login', { auth }, { larakit: { type: 'danger', message: 'Only people of Example may sign in.' } });
+    // The page's props are in the HTML too, as JSON: the closing tags tell what is drawn.
+    expect(page).toContain('Only people of Example may sign in.</p>');
+    expect(page).toContain('Sign in with Example</span>');
   });
 
   // #58: theme.css follows the preset on the root element, and the theme's own tokens are its inline style, until the

@@ -92,7 +92,11 @@ export type PluginPageProps<T = Record<string, unknown>> = PageProps<T>;
 /** A plugin's bar: a button, or anything small, in the topbar, or below the side menu without a topbar. */
 export type PluginBarProps = { place: 'topbar' | 'side' };
 
-/** A plugin's component at a render hook, with what the place around it knows. */
+/**
+ * A plugin's component at a render hook, with what the place around it knows. At `auth.login.before` and
+ * `auth.login.after`, on the sign-in page, it gets no `panel` and must be self-contained: `useLarakit()` and the
+ * plugin's guarded routes don't work for a guest.
+ */
 export type PluginHookProps = { hook: HookName; screen: string; place?: 'topbar' | 'side' } & Record<string, unknown>;
 
 /** The application's own components for parts of the layout, for every panel: `larakit({ parts: { section: MySection } })`. */
@@ -159,8 +163,8 @@ export function pluginComponent<K extends Kind>(kind: K, type: string): NonNulla
 }
 
 /** The plugins of this panel that the application registered, in the application's order. */
-function installed(listed: PanelPlugin[] | undefined): [LarakitPlugin, PanelPlugin][] {
-  const out: [LarakitPlugin, PanelPlugin][] = [];
+function installed<P extends Pick<PanelPlugin, 'id'>>(listed: P[] | undefined): [LarakitPlugin, P][] {
+  const out: [LarakitPlugin, P][] = [];
   for (const plugin of plugins) {
     const on = listed?.find((p) => p.id === plugin.id);
     if (on) out.push([plugin, on]);
@@ -179,7 +183,7 @@ export function pluginBars(listed: PanelPlugin[] | undefined): [string, Componen
 }
 
 /** The components of this panel's plugins at a render hook, that their `larakit.json` lists. */
-export function pluginHooks(name: string, listed: PanelPlugin[] | undefined): ComponentType<PluginHookProps>[] {
+export function pluginHooks(name: string, listed: Pick<PanelPlugin, 'id' | 'hooks'>[] | undefined): ComponentType<PluginHookProps>[] {
   return installed(listed).flatMap(([plugin, on]) => {
     const hook = plugin.hooks?.[name as HookName];
     if (!hook) return [];
