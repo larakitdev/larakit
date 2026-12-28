@@ -245,6 +245,19 @@ the application's sign-out route (`.Logout("/logout")`, `.logout("/logout")`), p
 | `POST {p}/api/profile` | `{name, email}`. `200 {message, name, email}`, or 422 on `name` or `email` |
 | `POST {p}/api/profile/password` | `{current_password, password, password_confirmation}`. `200 {message}`, 422, or 429 |
 
+The `auth` prop of `larakit/Auth/Login` (not of the forgot password or reset password pages) has three optional
+properties for what is drawn around the sign-in form (see Render hooks), each left out when empty. `pages.schema.json`
+(`authProps`) has their exact shape.
+
+| Property of `auth` | What it holds |
+|---|---|
+| `hooks` | Only `auth.login.before` and `auth.login.after`, each an array of the hook items this request may see |
+| `plugins` | `{id, hooks}` for each plugin whose `larakit.json` lists one of those two, with only those names. A guest learns no name, version or other hook of a plugin |
+| `icons` | A name and its SVG path, only for the panel's own icons that the visible items name |
+
+The sign-in page shows what is flashed under `larakit`, once: `flash.larakit` is `{type, message}`, `type` being
+`danger` or `success`, the same key and shape as the panel's own messages.
+
 Without password reset, its pages and requests
 are not there. With the profile, the panel's JSON has `profile: true`, the user menu starts with a link to the profile,
 and `GET {p}/profile` is the Inertia page `larakit/Profile`. A new password has 8 to 200 characters. The texts are the `auth.*` texts of the
@@ -598,7 +611,7 @@ A page's name is not `edit` or `new`.
 ## Plugins
 
 A plugin has a `larakit.json` (see `plugin.schema.json`), code for Go, Rust or both, and a `ui` folder that draws
-it (see Plugins on the pages, above). It may bring screens, widgets, pages, bars, render hook components, its own
+it (see Plugins on the pages, above). It may bring screens, widgets, pages, bars, render hook items and components, its own
 drawing of layout parts, theme presets and requests under `{p}/api/plugins/{id}`.
 A panel checks its plugins when the application starts. A wrong manifest, another protocol version or an unknown
 component type stops the application.
@@ -680,7 +693,7 @@ A plugin lists `bars` in its `larakit.json` and draws them with `bars` in its `d
 
 ## Render hooks
 
-Panels and plugins can inject UI elements into 22 canonical render hook locations across the shell and screens:
+Panels and plugins can inject UI elements into 24 canonical render hook locations across the shell, the screens and the sign-in page:
 
 | Area | Hook names |
 |---|---|
@@ -692,10 +705,16 @@ Panels and plugins can inject UI elements into 22 canonical render hook location
 | Form | `form.before`, `form.after` |
 | Infolist | `infolist.before`, `infolist.after` |
 | Body | `body.start`, `body.end` |
+| Sign-in page | `auth.login.before`, `auth.login.after` |
+
+The two hooks of the sign-in page are drawn only on the panel's own sign-in page, around its form. A panel that uses
+the application's sign-in, or none, never draws them, and filling them there is not an error. Guests see them, so they
+take no `action` item (the panel doesn't start), and they are left out of `larakit.hooks` and of `GET {p}/api/panel`.
+The sign-in page has them in its `auth` prop, see Signing in.
 
 ### Server-side `hooks` payload
 
-The `larakit` prop of every page (and `GET {p}/api/panel`) may include an optional `hooks` object mapping any of the 22 hook names to an array of hook items rendered at that slot:
+The `larakit` prop of every page (and `GET {p}/api/panel`) may include an optional `hooks` object mapping any of the 24 hook names, except the two of the sign-in page, to an array of hook items rendered at that slot:
 
 | Item `type` | Shape |
 |---|---|
@@ -709,7 +728,13 @@ Server-side hook actions only appear when the visitor has `hook.action.{name}`; 
 
 ### Plugin hooks
 
-A plugin declares the hook locations it attaches to in `larakit.json` under `hooks` (canonical hook names; `larakit.plugins` echoes `hooks` on each entry). Its `definePlugin` draws them with `hooks`, one component per hook name it declares. Multiple plugins and server-side `hooks` items may target the same location and render in registration order. The component gets `PluginHookProps`, `{hook, screen, place?, ...context}` (for example `resource` or `id` inside a resource table, form or infolist), and is wrapped in an error boundary so a failing hook component does not break the surrounding view.
+A plugin's server part may give ready-made hook items for any hook (Go `Plugin.Hooks`, Rust `Plugin::render_hook`).
+They join the panel's own: the panel's items first, then the plugins' items in the order of the panel's plugins, then
+the plugins' React components. They follow the same checks and the same `hook.action.{name}` permission, and an action's
+name is unique across the panel and its plugins. They need no `ui` and no entry in `larakit.json`, whose `hooks` lists
+only the hooks that the plugin's React draws.
+
+A plugin declares the hook locations it attaches to in `larakit.json` under `hooks` (canonical hook names; `larakit.plugins` echoes `hooks` on each entry). Its `definePlugin` draws them with `hooks`, one component per hook name it declares. Multiple plugins may draw at the same location, and their components render in registration order. The component gets `PluginHookProps`, `{hook, screen, place?, ...context}` (for example `resource` or `id` inside a resource table, form or infolist), and is wrapped in an error boundary so a failing hook component does not break the surrounding view.
 
 ## Permissions
 
@@ -864,10 +889,10 @@ it makes them. Go and Rust differ in key order, so a page is compared as JSON, n
 render hook's action added, and sends the session's cookie back: every address that would save is refused while a
 role is previewed, and what was there before is still there afterwards.
 
-`conformance/signin.json` runs three panels, one for each way of signing in (Larakit's own pages, the application's
-sign-in page, none), and sends each one's cookies back from case to case: where guests go, what the panel's JSON
-answers them, which of Larakit's sign-in routes are there, the intended page after signing in, and the user menu's
-`Log out`. Its file says what the test applications are.
+`conformance/signin.json` runs a panel for each way of signing in (Larakit's own pages, the application's sign-in
+page, none) and one with items and plugins at the sign-in page's hooks, and sends each one's cookies back from case to
+case: where guests go, what the panel's JSON answers them, which of Larakit's sign-in routes are there, the intended
+page after signing in, and the user menu's `Log out`. Its file says what the test applications are.
 
 `conformance/action-uploads.json` runs against the test app's panel with tenants (Acme has the drafts, Beta the published
 posts), where posts have a row action `attach` with a picture field `proof` (not allowed on post 1) and a header action `docs`
