@@ -1,7 +1,7 @@
 // #54: the panel's own sign-in page draws the message that the server flashed, and the two render hooks around the
 // form: the server's items and the components of the plugins it lists. A guest has no panel, so neither gets one.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import type { Flash } from '@larakit/core';
 import { larakit } from './components';
 import { panel } from './fixtures';
@@ -10,7 +10,7 @@ import { AuthApp, type AuthInfo } from './kit/auth';
 import { PanelHookContext, RenderHook } from './kit/plugins';
 import { definePlugin, type PluginHookProps } from './plugins';
 
-afterEach(() => { cleanup(); larakit({}); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); larakit({}); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 const guest = (more: Partial<AuthInfo> = {}): AuthInfo =>
   ({ name: 'Shop', theme: panel('Shop').theme as AuthInfo['theme'], login: '/admin/login', home: '/admin', reset: true, ...more });
@@ -78,6 +78,50 @@ describe("the server's items around the sign-in form", () => {
   });
 });
 
+describe('the layout of the items around the sign-in form', () => {
+  const items: HookItem[] = [{ type: 'text', text: 'or' }, { type: 'badge', label: 'Beta' }, { type: 'badge', label: 'Status', href: 'https://status.example.com' }, { type: 'banner', title: 'Maintenance' }, example];
+  const centered = (selector: string) => find(selector)?.closest('.justify-self-center') ?? null;
+
+  it('centers a text and a badge at their own width, and lets a banner and a button fill the card', () => {
+    signIn({ hooks: { 'auth.login.after': items } });
+    expect(find('[data-hook="auth.login.after"]')?.classList.contains('grid')).toBe(true);
+    expect(centered('[data-lk="hook-text"]')?.classList.contains('text-center')).toBe(true);
+    expect(centered('[data-lk="badge"]')).not.toBeNull();
+    expect(centered('[data-lk="hook-badge"]')).not.toBeNull();
+    // A child of the grid without a justify-self stretches.
+    expect(find('[data-hook="auth.login.after"] > [data-lk="hook-banner"]')?.className).not.toContain('justify-self');
+    expect(find('[data-hook="auth.login.after"] > [data-lk="hook-button"]')?.classList.contains('w-full')).toBe(true);
+  });
+
+  it('leaves the items of a panel hook as they are', () => {
+    const at = { ...panel('Shop'), hooks: { 'topbar.end': items } } as unknown as Panel;
+    render(<PanelHookContext value={{ panel: at, screen: 'orders' }}><RenderHook name="topbar.end" /></PanelHookContext>);
+    expect(find('[data-hook="topbar.end"]')?.children).toHaveLength(items.length);
+    expect(find('.justify-self-center')).toBeNull();
+  });
+});
+
+describe('a post button around the sign-in form', () => {
+  const press = (answer: () => Promise<Response>) => {
+    const asked = vi.fn((_url: string, _init?: RequestInit) => answer());
+    vi.stubGlobal('fetch', asked);
+    signIn({ hooks: { 'auth.login.after': [{ type: 'button', label: 'Send me a link', href: '/auth/link', post: true }] } });
+    fireEvent.click(find('[data-lk="hook-button"]')!);
+    expect(asked).toHaveBeenCalledWith('/auth/link', expect.objectContaining({ method: 'POST' }));
+  };
+  const json = (body: object, status: number) => async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+  it('says why its request failed', async () => {
+    press(json({ message: 'Too many tries.' }, 429));
+    await waitFor(() => expect(find('[role="alert"] [data-lk="notice"]')?.textContent).toContain('Too many tries.'));
+  });
+
+  it('says what its answer says', async () => {
+    press(json({ message: 'The link is on its way.' }, 200));
+    await waitFor(() => expect(find('[role="status"] [data-lk="notice"]')?.textContent).toContain('The link is on its way.'));
+  });
+});
+
 describe("a plugin's component around the sign-in form", () => {
   const listed = [{ id: 'badge', hooks: ['auth.login.after' as const] }];
 
@@ -120,6 +164,7 @@ describe('a page of a guest without any of it', () => {
     const form = find('.card form')!;
     expect(form.parentElement?.className).toBe('mt-5');
     expect(form.parentElement?.children).toHaveLength(1);
+    expect(find('[data-lk="notice"]')).toBeNull();
   });
 
   it.each(['forgot', 'reset'] as const)('draws no hooks and no message on the %s page', (kind) => {

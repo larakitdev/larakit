@@ -216,7 +216,9 @@ export function GuestHook({ name, info }: { name: 'auth.login.before' | 'auth.lo
   if (serverItems.length === 0 && own.length === 0) return null;
   return (
     <div data-lk="hook" data-hook={name} className={'grid gap-2 ' + (name === 'auth.login.before' ? 'mb-4' : 'mt-4')}>
-      {serverItems.map((item, i) => (
+      {serverItems.map((item, i) => item.type === 'text' || item.type === 'badge' ? (
+        <div key={i} className="flex justify-self-center text-center"><HookItemView item={item} guest /></div>
+      ) : (
         <HookItemView key={i} item={item} guest />
       ))}
       {own.map((Component, i) => (

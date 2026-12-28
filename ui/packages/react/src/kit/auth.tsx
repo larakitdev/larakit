@@ -3,6 +3,7 @@ import type { Flash, HookName } from '@larakit/core';
 import { setPanelPath, type HookItem, type Theme } from './api';
 import { I18nProvider, setI18n, useT } from './i18n';
 import { IconContext } from './icons';
+import { Notices } from './notice';
 import { GuestHook } from './plugins';
 import { Input, Problem, useSend } from './profile';
 import { useFirstDraw, useTheme, wantedMode } from './theme';
@@ -124,6 +125,7 @@ export function AuthApp({ info, kind, token = '', email = '', message }: { info:
         <IconContext value={info.icons ?? {}}>
           {kind === 'forgot' ? <Forgot info={info} mode={mode} /> : kind === 'reset' ? <Reset info={info} mode={mode} token={token} email={email} /> : <SignIn info={info} mode={mode} message={message} />}
         </IconContext>
+        <Notices />
       </div>
     </I18nProvider>
   );
