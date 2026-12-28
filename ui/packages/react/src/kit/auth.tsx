@@ -11,9 +11,7 @@ import { useFirstDraw, useTheme, wantedMode } from './theme';
 /** What the pages of a guest show. */
 export type AuthInfo = { protocol?: number; name: string; logo?: string; logoDark?: string; theme: Theme; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; login: string; home: string; reset: boolean; mode?: 'light' | 'dark';
   /** Only on the sign-in page: the server's items around the form, the plugins that draw there, and the panel's own icons the items name. */
-  hooks?: Partial<Record<'auth.login.before' | 'auth.login.after', HookItem[]>>; plugins?: { id: string; hooks: HookName[] }[]; icons?: Record<string, string>;
-  /** `false` when nobody signs in with a password. */
-  passwords?: boolean };
+  hooks?: Partial<Record<'auth.login.before' | 'auth.login.after', HookItem[]>>; plugins?: { id: string; hooks: HookName[] }[]; icons?: Record<string, string> };
 
 /** The card a guest's page is on, with the panel's logo. */
 function Card({ info, mode, title, hint, children }: { info: AuthInfo; mode: string; title: string; hint?: string; children: ReactNode }) {
