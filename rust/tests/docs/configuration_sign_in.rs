@@ -93,7 +93,7 @@ pub mod b03 {
     }
 }
 
-// docs/configuration/sign-in.md:457
+// docs/configuration/sign-in.md:465
 pub mod b04 {
     // src/admin.rs
     use larakit::{Panel, Visitor};

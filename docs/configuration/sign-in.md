@@ -392,8 +392,16 @@ The framework's page on social login has the rest: the client's id and secret in
 provider's own id of a user, so that they are found again after their email changes.
 
 The example finds people by their email alone, so it trusts the emails in the users' table. The panel's profile page
-saves a new email without verifying it, so someone could have entered another person's address there. Where that
-matters, follow the framework's page, which says what to do with an account whose email was never verified.
+saves a new email without verifying it, so someone could have entered another person's address there. If an account was
+created with an address its owner never verified, whoever created it keeps its password and shares the account with the
+address's real owner once that owner signs in through the provider. So look people up by the provider's id first, and
+clear the password of an account whose email was never verified, as the framework's page shows.
+
+<!-- go -->
+The example looks the email up exactly as the provider gives it, so an address saved with capitals does not match the
+provider's lowercase one. Save your users' emails in lowercase to avoid that: the panel's profile page keeps an email as
+it was typed.
+<!-- /go -->
 
 <!-- rust -->
 The example looks the email up in lowercase, so save your users' emails in lowercase too: the panel's profile page keeps

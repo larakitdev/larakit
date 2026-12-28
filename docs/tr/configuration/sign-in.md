@@ -394,8 +394,16 @@ Gerisini framework'ün social login sayfası anlatır: `.env` içindeki client i
 kullanıcının yeniden bulunabilmesi için sağlayıcının ona verdiği id'nin nasıl tutulacağını.
 
 Örnek kişileri yalnızca e-postalarıyla bulur; yani kullanıcı tablosundaki e-postalara güvenir. Panelin profil sayfası
-yeni bir e-postayı doğrulamadan kaydeder; bu yüzden biri oraya başka birinin adresini yazmış olabilir. Bunun önemli
-olduğu yerde framework'ün sayfasını izleyin; e-postası hiç doğrulanmamış bir hesapla ne yapılacağını anlatır.
+yeni bir e-postayı doğrulamadan kaydeder; bu yüzden biri oraya başka birinin adresini yazmış olabilir. Bir hesap,
+sahibinin hiç doğrulamadığı bir adresle açıldıysa hesabı açan kişi şifresini elinde tutar ve adresin gerçek sahibi
+sağlayıcı üzerinden giriş yaptığında hesabı onunla paylaşır. Bu yüzden kişileri önce sağlayıcının id'siyle arayın ve
+e-postası hiç doğrulanmamış bir hesabın şifresini silin; framework'ün sayfası bunu gösterir.
+
+<!-- go -->
+Örnek e-postayı tam olarak sağlayıcının verdiği gibi arar; bu yüzden büyük harflerle kaydedilmiş bir adres sağlayıcının
+küçük harfli adresiyle eşleşmez. Bunu önlemek için kullanıcılarınızın e-postalarını küçük harfle kaydedin: panelin
+profil sayfası e-postayı yazıldığı gibi tutar.
+<!-- /go -->
 
 <!-- rust -->
 Örnek e-postayı küçük harfle arar; bu yüzden kullanıcılarınızın e-postalarını da küçük harfle kaydedin: panelin profil
