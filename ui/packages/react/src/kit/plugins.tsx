@@ -57,7 +57,7 @@ export function Slot<P extends Part>({ part, own, props }: { part: P; own: React
   return <Bridged part={part} own={own} props={props} />;
 }
 
-/** All 22 canonical UI render hook names. */
+/** All 24 canonical UI render hook names. */
 export const HOOKS = [
   'topbar.start',
   'topbar.before-search',
@@ -81,6 +81,8 @@ export const HOOKS = [
   'infolist.after',
   'body.start',
   'body.end',
+  'auth.login.before',
+  'auth.login.after',
 ] as const;
 
 export type HookProps = { hook: HookName; panel: Panel; screen: string; place?: 'topbar' | 'side' };

@@ -41,11 +41,15 @@ export const HOOK_GROUPS = [
     ['body.start', 'Start of the panel body wrapper'],
     ['body.end', 'End of the panel body wrapper'],
   ]],
+  ['Sign-in page', [
+    ['auth.login.before', 'Immediately above the sign-in form'],
+    ['auth.login.after', 'Immediately below the sign-in form'],
+  ]],
 ];
 
 export const HOOKS = HOOK_GROUPS.flatMap(([, items]) => items.map(([name]) => name));
 
-/** Prints all 22 canonical UI render hooks grouped by location. */
+/** Prints all 24 canonical UI render hooks grouped by location. */
 export function listHooks() {
   const view = createView();
   view.intro('Render Hooks', `${HOOKS.length} UI render hooks`);

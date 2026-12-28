@@ -11,7 +11,7 @@ use crate::bar::{ButtonStyle, Icons, check_icon, check_tone, good_href};
 use crate::permission::{Gate, allows};
 use crate::plugin::Installed;
 
-/// The 22 canonical render hook slots supported by Larakit panels.
+/// The 24 canonical render hook slots supported by Larakit panels.
 pub const HOOKS: &[&str] = &[
     "topbar.start",
     "topbar.before-search",
@@ -35,6 +35,8 @@ pub const HOOKS: &[&str] = &[
     "infolist.after",
     "body.start",
     "body.end",
+    "auth.login.before",
+    "auth.login.after",
 ];
 
 type Allow = Arc<dyn Fn(&Request) -> bool + Send + Sync>;

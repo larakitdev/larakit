@@ -1980,7 +1980,7 @@ describe('Phase 4 multi-tenancy and dashboard widget upgrades', () => {
   });
 });
 
-describe('Phase A: Topbar links, topbar actions, and 22 render hooks', () => {
+describe('Phase A: Topbar links, topbar actions, and 24 render hooks', () => {
   const basePanel = (overrides: Partial<Panel> = {}): Panel => ({
     protocol: 1,
     name: 'Admin',
@@ -2149,7 +2149,7 @@ describe('Phase A: Topbar links, topbar actions, and 22 render hooks', () => {
 
   it('renders all 5 server-side HookItem types across shell, page header, table, form, and infolist hook locations', async () => {
     ensureDialogPolyfill();
-    expect(HOOKS).toHaveLength(22);
+    expect(HOOKS).toHaveLength(24);
 
     const calls: { url: string; method?: string; body?: unknown }[] = [];
     mockFetchJson((url, init) => {
@@ -2249,8 +2249,8 @@ describe('Phase A: Topbar links, topbar actions, and 22 render hooks', () => {
 
     await waitFor(() => expect(document.querySelector('[data-lk="table"]')).toBeTruthy());
 
-    // All 22 hook wrappers rendered with data-hook
-    for (const h of HOOKS) {
+    // All 22 hook wrappers of the signed-in panel rendered with data-hook
+    for (const h of HOOKS.filter((name) => !name.startsWith('auth.login.'))) {
       expect(document.querySelector(`[data-lk="hook"][data-hook="${h}"]`)).toBeTruthy();
     }
 

@@ -511,7 +511,7 @@ export type Links = {
   iconOnly?: boolean;
 }[];
 
-export type HookName = "topbar.start" | "topbar.before-search" | "topbar.after-search" | "topbar.end" | "sidebar.header" | "sidebar.nav.start" | "sidebar.nav.end" | "sidebar.footer" | "content.start" | "content.end" | "page.header.actions.before" | "page.header.actions.after" | "table.toolbar.start" | "table.toolbar.end" | "table.before" | "table.after" | "form.before" | "form.after" | "infolist.before" | "infolist.after" | "body.start" | "body.end";
+export type HookName = "topbar.start" | "topbar.before-search" | "topbar.after-search" | "topbar.end" | "sidebar.header" | "sidebar.nav.start" | "sidebar.nav.end" | "sidebar.footer" | "content.start" | "content.end" | "page.header.actions.before" | "page.header.actions.after" | "table.toolbar.start" | "table.toolbar.end" | "table.before" | "table.after" | "form.before" | "form.after" | "infolist.before" | "infolist.after" | "body.start" | "body.end" | "auth.login.before" | "auth.login.after";
 
 export type HookItem = ({
   type?: "button";

@@ -39,9 +39,19 @@ func TestCanonicalHooksList(t *testing.T) {
 		"form.before", "form.after",
 		"infolist.before", "infolist.after",
 		"body.start", "body.end",
+		"auth.login.before", "auth.login.after",
 	}
 	if !slices.Equal(larakit.Hooks, want) {
 		t.Fatalf("Hooks = %v, want %v", larakit.Hooks, want)
+	}
+}
+
+func TestHooksAreTwentyFour(t *testing.T) {
+	if len(larakit.Hooks) != 24 {
+		t.Fatalf("len(Hooks) = %d, want 24", len(larakit.Hooks))
+	}
+	if last := larakit.Hooks[len(larakit.Hooks)-2:]; !slices.Equal(last, []string{"auth.login.before", "auth.login.after"}) {
+		t.Fatalf("last two hooks = %v", last)
 	}
 }
 
@@ -406,7 +416,7 @@ func TestRenderHooksValidationErrors(t *testing.T) {
 
 func TestPluginManifestHooks(t *testing.T) {
 	good := &larakit.Plugin{
-		Manifest: []byte(`{"id":"hooked","name":"Hooked","version":"1.0.0","protocol":1,"languages":["go"],"ui":"ui","hooks":["topbar.end","table.before"]}`),
+		Manifest: []byte(`{"id":"hooked","name":"Hooked","version":"1.0.0","protocol":1,"languages":["go"],"ui":"ui","hooks":["topbar.end","table.before","auth.login.after"]}`),
 	}
 	if err := good.Check(); err != nil {
 		t.Fatalf("good plugin Check failed: %v", err)
@@ -433,7 +443,7 @@ func TestPluginManifestHooks(t *testing.T) {
 	// Second plugin exposes "hooks".
 	second := plugins[1].(map[string]any)
 	hooks, ok := second["hooks"].([]any)
-	if !ok || len(hooks) != 2 || hooks[0] != "topbar.end" || hooks[1] != "table.before" {
+	if !ok || len(hooks) != 3 || hooks[0] != "topbar.end" || hooks[1] != "table.before" || hooks[2] != "auth.login.after" {
 		t.Fatalf("expected plugin hooks in /api/panel, got: %v", second["hooks"])
 	}
 }

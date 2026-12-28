@@ -66,7 +66,7 @@ fn rich_panel_app() -> Application {
     });
 
     let plugin = Plugin::new(
-        r#"{"id":"hooked","name":"Hooked","version":"1.0.0","protocol":1,"languages":["rust"],"ui":"ui","hooks":["topbar.start","content.end"],"replaces":["tenantSwitcher"]}"#,
+        r#"{"id":"hooked","name":"Hooked","version":"1.0.0","protocol":1,"languages":["rust"],"ui":"ui","hooks":["topbar.start","content.end","auth.login.after"],"replaces":["tenantSwitcher"]}"#,
     );
 
     let panel = Panel::new("Rich", "/admin", |_| true)
@@ -166,7 +166,7 @@ fn parts_and_hooks_match_protocol_lists() {
         );
     }
 
-    assert_eq!(HOOKS.len(), 22);
+    assert_eq!(HOOKS.len(), 24);
     for expected in [
         "topbar.start",
         "topbar.before-search",
@@ -190,6 +190,8 @@ fn parts_and_hooks_match_protocol_lists() {
         "infolist.after",
         "body.start",
         "body.end",
+        "auth.login.before",
+        "auth.login.after",
     ] {
         assert!(HOOKS.contains(&expected), "missing hook {expected}");
     }
@@ -243,7 +245,7 @@ async fn rich_links_and_plugin_hooks_serialize_cleanly(app: Application) {
 
     assert_eq!(
         body["plugins"][0]["hooks"],
-        json!(["topbar.start", "content.end"])
+        json!(["topbar.start", "content.end", "auth.login.after"])
     );
 }
 

@@ -669,7 +669,9 @@ test('hooks list lists the render hooks, and hooks publish says what took its pl
   };
   const listed = run(work, 'list');
   assert.equal(listed.code, 0, listed.out);
-  assert.match(listed.out, /22 UI render hooks/);
+  assert.match(listed.out, /24 UI render hooks/);
+  assert.match(listed.out, /auth\.login\.before/);
+  assert.match(listed.out, /auth\.login\.after/);
   assert.match(listed.out, /topbar\.after-search/);
   assert.match(listed.out, /infolist\.after/);
   assert.match(listed.out, /RenderHook/);

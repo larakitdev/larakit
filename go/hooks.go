@@ -20,6 +20,7 @@ var Hooks = []string{
 	"form.before", "form.after",
 	"infolist.before", "infolist.after",
 	"body.start", "body.end",
+	"auth.login.before", "auth.login.after",
 }
 
 // RenderHook attaches one or more native [HookItem] elements to a named UI render hook slot.
