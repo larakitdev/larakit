@@ -125,7 +125,9 @@ type Panel struct {
 	// Roles keeps roles and permissions in the database, in place of Can.
 	Roles *Roles
 	// Plugins add screens, widgets, looks and components.
-	Plugins     []*Plugin
+	Plugins []*Plugin
+	// pluginAlone marks the panel in which [Plugin.Check] tests a plugin, which has no sign-in.
+	pluginAlone bool
 	tenancy     func(ctx context.Context) ([]Tenant, error)
 	rolesScreen *rolesScreen
 	screens     []Screen

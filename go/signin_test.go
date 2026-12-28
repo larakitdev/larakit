@@ -50,10 +50,12 @@ func signInApp(t *testing.T, name string) *laraveltest.Client {
 				p.Auth = larakit.AppAuth("/login").Logout("/logout")
 			case "none":
 				p.Auth = nil
-			case "hooks":
+			case "hooks", "nopassword":
+				sso := ssoPlugin("example")
+				sso.NoPassword = name == "nopassword"
 				p.Icons = map[string]string{"example": "M4 4h16v16H4z"}
 				p.RenderHook("auth.login.before", larakit.HookText("Staff only"))
-				p.Plugins = append(p.Plugins, ssoPlugin("example"), &larakit.Plugin{
+				p.Plugins = append(p.Plugins, sso, &larakit.Plugin{
 					Manifest: []byte(`{"id":"badge","name":"Badge","version":"2.0.0","protocol":1,"languages":["go","rust"],"ui":"ui","hooks":["auth.login.after","topbar.end"]}`),
 				})
 			default:
@@ -119,7 +121,7 @@ func TestSignInConformance(t *testing.T) {
 	if err := json.Unmarshal(raw, &file); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"pages", "app", "none", "hooks"} {
+	for _, name := range []string{"pages", "app", "none", "hooks", "nopassword"} {
 		cases, ok := file.Apps[name]
 		if !ok {
 			t.Fatalf("signin.json has no app %q", name)

@@ -31,6 +31,11 @@ type Plugin struct {
 	Pages []*Page
 	// Hooks are native items at render hooks, after the panel's own and in the order of [Panel.Plugins].
 	Hooks []RenderHook
+	// NoPassword turns passwords off for the panel: its sign-in page keeps its message and render hooks but has no
+	// form, and no endpoint of the panel takes a password. The plugin must sign people in another way, with a
+	// [HookButton] at auth.login.before or auth.login.after, or a component at one of them, and the panel must have
+	// [Auth]. Set it only when the application asked for it with an option of the plugin.
+	NoPassword bool
 	// Presets are looks. The panel uses one as "id/name".
 	Presets map[string]Preset
 	// Routes adds requests, which only people allowed in the panel can make. Their paths must
@@ -147,12 +152,25 @@ func (p *Plugin) prepare() error {
 		}
 		pages[page.name] = true
 	}
+	if p.NoPassword && !p.fillsLoginHook() {
+		return fail("it turns passwords off, so it needs a button of its own at auth.login.before or auth.login.after, or one of them in the hooks of larakit.json")
+	}
 	for name := range p.Presets {
 		if !validName.MatchString(name) {
 			return fail("preset %q must be lowercase letters, digits and dashes", name)
 		}
 	}
 	return nil
+}
+
+// fillsLoginHook reports whether the plugin itself draws a way to sign in around the sign-in form: a button, or a
+// component of its ui.
+func (p *Plugin) fillsLoginHook() bool {
+	isLoginHook := func(name string) bool { return slices.Contains(loginHooks, name) }
+	isButton := func(item HookItem) bool { return item.Type == "button" }
+	return slices.ContainsFunc(p.manifest.Hooks, isLoginHook) || slices.ContainsFunc(p.Hooks, func(h RenderHook) bool {
+		return isLoginHook(h.Name) && slices.ContainsFunc(h.Items, isButton)
+	})
 }
 
 // Check checks the plugin in a panel of its own, with every look it brings. Call it in a test.
@@ -167,12 +185,17 @@ func (p *Plugin) Check() error {
 		}
 	}
 	for _, look := range looks {
-		panel := &Panel{Path: "/admin", Access: func(*web.Request) bool { return false }, Plugins: []*Plugin{p}, Theme: Theme{Preset: look}}
+		panel := &Panel{Path: "/admin", Access: func(*web.Request) bool { return false }, Plugins: []*Plugin{p}, Theme: Theme{Preset: look}, pluginAlone: true}
 		if err := panel.Check(); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// passwordsOff reports whether a plugin turned passwords off for the panel.
+func (p *Panel) passwordsOff() bool {
+	return slices.ContainsFunc(p.Plugins, func(plugin *Plugin) bool { return plugin.NoPassword })
 }
 
 // plugins checks the panel's plugins and returns every component type they bring, such as
@@ -190,6 +213,9 @@ func (p *Panel) plugins() (types map[string]bool, presets map[string]Preset, err
 		m := plugin.manifest
 		if seen[m.ID] {
 			return nil, nil, fmt.Errorf("larakit: plugin %s is installed twice", m.ID)
+		}
+		if plugin.NoPassword && p.pages() == nil && !p.pluginAlone {
+			return nil, nil, fmt.Errorf("larakit: plugin %s: it turns passwords off, which needs a panel with sign-in pages of its own", m.ID)
 		}
 		// Plugins may replace the same part: the application's larakit({ plugins }) says which one draws it.
 		seen[m.ID] = true

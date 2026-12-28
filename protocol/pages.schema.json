@@ -669,6 +669,10 @@
               "additionalProperties": {
                 "type": "string"
               }
+            },
+            "passwords": {
+              "description": "False when a plugin turned passwords off, so the page has no form. Left out otherwise.",
+              "type": "boolean"
             }
           }
         },

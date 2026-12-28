@@ -259,6 +259,8 @@ export type AuthProps = {
     }[];
     /** The panel's own icons that the items in hooks name: a name and the path of an SVG line drawing. Only larakit/Auth/Login has them. Absent without any. */
     icons?: Record<string, string>;
+    /** False when a plugin turned passwords off, so the page has no form. Left out otherwise. */
+    passwords?: boolean;
   };
   /** For the reset page: the token from the link. */
   token?: string;

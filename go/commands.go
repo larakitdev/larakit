@@ -267,8 +267,13 @@ func doctor(ctx context.Context, p *Panel) []finding {
 	if a == nil || !migrate(a.table(), "where the people who sign in are kept") {
 		return out
 	}
+	var plain int
+	var ids []string
+	var err error
+	if !p.passwordsOff() {
+		plain, ids, err = a.unhashed(ctx)
+	}
 	// A password written to the table by hand, not hashed, never matches at sign-in.
-	plain, ids, err := a.unhashed(ctx)
 	if err == nil && plain > 0 {
 		if plain > len(ids) {
 			ids = append(ids, "...")
@@ -283,7 +288,7 @@ func doctor(ctx context.Context, p *Panel) []finding {
 	case n > plain:
 		ok("%s can sign in at %s.", plural(n-plain, "person", "people"), p.loginPath())
 	}
-	if a.noReset {
+	if a.noReset || p.passwordsOff() {
 		return out
 	}
 	if q, found := cfg.Queue.Connections[cfg.Queue.Default]; found && q.Driver == "database" {

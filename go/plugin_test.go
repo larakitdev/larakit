@@ -217,6 +217,64 @@ func TestPluginChecksItself(t *testing.T) {
 	}
 }
 
+func TestNoPasswordChecks(t *testing.T) {
+	const (
+		noButton = "larakit: plugin sso: it turns passwords off, so it needs a button of its own at auth.login.before or auth.login.after, or one of them in the hooks of larakit.json"
+		noPages  = "larakit: plugin sso: it turns passwords off, which needs a panel with sign-in pages of its own"
+	)
+	button := larakit.HookButton("Sign in with Example", "/auth/example/redirect")
+	noPassword := func(hook string, items ...larakit.HookItem) *larakit.Plugin {
+		p := withHooks("sso", hook, items...)
+		p.NoPassword = true
+		return p
+	}
+	drawing := func(hook string) *larakit.Plugin {
+		return &larakit.Plugin{NoPassword: true,
+			Manifest: []byte(`{"id":"sso","name":"SSO","version":"1","protocol":1,"languages":["go"],"ui":"ui","hooks":["` + hook + `"]}`)}
+	}
+	own := larakit.Auth[Member]
+	for name, tc := range map[string]struct {
+		plugin *larakit.Plugin
+		auth   larakit.SignIn
+		want   string // "" when the panel starts
+		alone  string // the same for Plugin.Check
+	}{
+		"a button before":        {noPassword("auth.login.before", button), own(), "", ""},
+		"a button after":         {noPassword("auth.login.after", larakit.HookText("or"), button), own(), "", ""},
+		"draws before":           {drawing("auth.login.before"), own(), "", ""},
+		"draws after":            {drawing("auth.login.after"), own(), "", ""},
+		"nothing":                {noPassword("auth.login.after"), own(), noButton, noButton},
+		"a badge":                {noPassword("auth.login.after", larakit.HookBadge("Example").Href("/auth/example/redirect")), own(), noButton, noButton},
+		"a banner":               {noPassword("auth.login.after", larakit.HookBanner("Example")), own(), noButton, noButton},
+		"a text":                 {noPassword("auth.login.after", larakit.HookText("Example")), own(), noButton, noButton},
+		"a button elsewhere":     {noPassword("topbar.end", button), own(), noButton, noButton},
+		"draws elsewhere":        {drawing("topbar.end"), own(), noButton, noButton},
+		"the application's page": {noPassword("auth.login.after", button), larakit.AppAuth("/login"), noPages, ""},
+		"no sign-in":             {noPassword("auth.login.after", button), nil, noPages, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// The buttons of the panel and of another plugin are there in every case, and never count.
+			panel := larakit.Panel{Path: "/admin", Access: func(*web.Request) bool { return true }, Auth: tc.auth,
+				Plugins: []*larakit.Plugin{withHooks("other", "auth.login.after", button), tc.plugin}}
+			panel.RenderHook("auth.login.after", button)
+			if got := message(panel.Check()); got != tc.want {
+				t.Errorf("Panel.Check: got %q, want %q", got, tc.want)
+			}
+			if got := message(tc.plugin.Check()); got != tc.alone {
+				t.Errorf("Plugin.Check: got %q, want %q", got, tc.alone)
+			}
+		})
+	}
+}
+
+// message is what err says, or "" without one.
+func message(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
 func noSettings(context.Context) (app.SettingsInput, error) { return app.SettingsInput{}, nil }
 
 func saveNothing(context.Context, app.SettingsInput) (string, error) { return "", nil }
