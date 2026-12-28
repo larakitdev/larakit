@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -262,6 +263,50 @@ func TestNoPasswordChecks(t *testing.T) {
 			}
 			if got := message(tc.plugin.Check()); got != tc.alone {
 				t.Errorf("Plugin.Check: got %q, want %q", got, tc.alone)
+			}
+		})
+	}
+}
+
+// NoPassword is read once, when the panel is checked, so a Boot that sets it would skip those checks. The panel is
+// registered once here: laraveltest with RefreshDatabase registers it twice, and the second Check would see the change.
+func TestNoPasswordSetInBootStopsTheApplication(t *testing.T) {
+	const want = "larakit: plugin sso: NoPassword changed in Boot; set it before the panel is registered"
+	p := withHooks("sso", "auth.login.after", larakit.HookText("Example"))
+	p.Boot = func(*laravel.Registrar) error { p.NoPassword = true; return nil }
+	o := app.Options()
+	withInertia(&o)
+	withAuth(&o, func(panel *larakit.Panel) { panel.Plugins = append(panel.Plugins, p) })
+	started, err := laravel.New(o)
+	if err == nil {
+		_ = started.Close()
+	}
+	if got := message(err); !strings.Contains(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestNoPasswordChangedAfterTheStartDoesNothing(t *testing.T) {
+	for name, tc := range map[string]struct {
+		atStart   bool
+		login     int
+		passwords any
+	}{
+		"passwords on":  {false, http.StatusOK, nil},
+		"passwords off": {true, http.StatusNotFound, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			sso := ssoPlugin("")
+			sso.NoPassword = tc.atStart
+			c, _ := authClient(t, func(p *larakit.Panel) { p.Plugins = append(p.Plugins, sso) })
+			sso.NoPassword = !tc.atStart
+			login := c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"})
+			if login.Status != tc.login {
+				t.Errorf("the login endpoint answers %d, want %d", login.Status, tc.login)
+			}
+			profile := c.ActingAs(&Member{ID: 1, Name: "Ada", Email: "ada@example.com"}).GetJSON("/admin/api/profile").AssertOK()
+			if got := dig(profile.JSON[any](), "passwords"); got != tc.passwords {
+				t.Errorf("the profile says passwords: %v, want %v", got, tc.passwords)
 			}
 		})
 	}

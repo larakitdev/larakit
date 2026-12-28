@@ -35,6 +35,8 @@ type Plugin struct {
 	// form, and no endpoint of the panel signs anyone in with a password or changes one's own. The plugin must sign
 	// people in another way, with a [HookButton] at auth.login.before or auth.login.after, or a component at one of
 	// them, and the panel must have [Auth]. Set it only when the application asked for it with an option of the plugin.
+	// It is read once, when the panel is checked: the panel refuses to start when Boot changes it, and a later change
+	// does nothing.
 	NoPassword bool
 	// Presets are looks. The panel uses one as "id/name".
 	Presets map[string]Preset
@@ -193,9 +195,17 @@ func (p *Plugin) Check() error {
 	return nil
 }
 
-// passwordsOff reports whether a plugin turned passwords off for the panel.
-func (p *Panel) passwordsOff() bool {
-	return slices.ContainsFunc(p.Plugins, func(plugin *Plugin) bool { return plugin.NoPassword })
+// passwordsOff reports whether a plugin turned passwords off for the panel, as [Panel.Check] found it.
+func (p *Panel) passwordsOff() bool { return len(p.passwordless) > 0 }
+
+// checkBooted refuses a NoPassword that a Boot changed, since [Panel.Check] has judged the panel without it.
+func (p *Panel) checkBooted() error {
+	for _, plugin := range p.Plugins {
+		if plugin.NoPassword != slices.Contains(p.passwordless, plugin) {
+			return fmt.Errorf("larakit: plugin %s: NoPassword changed in Boot; set it before the panel is registered", plugin.manifest.ID)
+		}
+	}
+	return nil
 }
 
 // plugins checks the panel's plugins and returns every component type they bring, such as
@@ -203,6 +213,7 @@ func (p *Panel) passwordsOff() bool {
 func (p *Panel) plugins() (types map[string]bool, presets map[string]Preset, err error) {
 	types, presets = map[string]bool{}, map[string]Preset{}
 	seen := map[string]bool{}
+	p.passwordless = nil
 	for _, plugin := range p.Plugins {
 		if plugin == nil {
 			return nil, nil, errors.New("larakit: a plugin is nil")
@@ -216,6 +227,9 @@ func (p *Panel) plugins() (types map[string]bool, presets map[string]Preset, err
 		}
 		if plugin.NoPassword && p.pages() == nil && !p.pluginAlone {
 			return nil, nil, fmt.Errorf("larakit: plugin %s: it turns passwords off, which needs a panel with sign-in pages of its own", m.ID)
+		}
+		if plugin.NoPassword {
+			p.passwordless = append(p.passwordless, plugin)
 		}
 		// Plugins may replace the same part: the application's larakit({ plugins }) says which one draws it.
 		seen[m.ID] = true

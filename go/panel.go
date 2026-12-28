@@ -134,6 +134,9 @@ type Panel struct {
 	widgets     []*Widget
 	permissions []Permission
 	gate        gate
+
+	// passwordless are the plugins that had NoPassword set when the panel was checked.
+	passwordless []*Plugin
 }
 
 var (
@@ -257,6 +260,9 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 				return fmt.Errorf("larakit: plugin %s: %w", plugin.manifest.ID, err)
 			}
 		}
+	}
+	if err := p.checkBooted(); err != nil {
+		return err
 	}
 	p.registerCommands(app)
 	// Global, so that every answer of the panel has them, whoever drew it: see securityHeaders. Appended, so inside
