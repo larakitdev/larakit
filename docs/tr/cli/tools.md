@@ -33,6 +33,8 @@ Ardından panelin kendi kontrolleri:
   [`larakit user reset`](#user-reset) ona yeni bir şifre verir.
 - Production'da oturum cookie'si HTTPS olmadan gidebiliyor, `APP_URL` `http://` ile başlıyor ya da `MAIL_MAILER`
   `log`, yani sıfırlama e-postaları kimseye ulaşmıyor.
+  [Şifreler kapalıyken](../configuration/sign-in.md#ifresiz-giri) komut ne sıfırlama e-postalarının ihtiyaçlarını
+  ne de şifrelerin hash'lenmiş olup olmadığını kontrol eder.
 - Panelde <!-- go -->`Can` ya da `Roles`<!-- /go --><!-- rust -->`.can(...)` ya da `.roles(...)`<!-- /rust --> yok; yani
   girebilen herkes her şeyi yapabilir.
 - Production'da panelin kendi Content-Security-Policy'si yok. Komut, middleware'inizin ya da bir proxy'nin eklediği

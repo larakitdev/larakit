@@ -323,6 +323,11 @@ Larakit paneli korur. Geri kalanına çevresindeki uygulama karar verir:
   gönderir. Uygulamanızın girişiyle (<!-- go -->`larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`larakit::app_auth("/login")`<!-- /rust -->)
   girişi uygulamanız yapar: orada birinin ne sıklıkla parola deneyebileceğini sınırlayın. Her iki durumda da yöneticiler
   için ikinci bir doğrulama adımı düşünün.
+- **Parolalar kapalıyken diğer giriş yolları.** [Parolaları kapatan](../configuration/sign-in.md#ifresiz-giri) bir plugin
+  bunu yalnızca bu panelin kendi sayfaları için yapar. Panel uygulamanızın session'ını kullanır; bu yüzden uygulamanızın
+  başka bir giriş sayfasında ya da session'ı paylaşan ve hâlâ parola alan ikinci bir panelde parolayla giriş yapan biri
+  burada da giriş yapmış olur. Onları kendiniz kapatın. Bir kaynağın parola alanı, örneğin kullanıcılarınızınki, yine
+  parola kaydeder. Yalnızca bu panelin girişi onu kabul etmez.
 - **Güvenilen proxy'ler.** Bir load balancer'ın ya da proxy'nin arkasında, uygulamaya hangi proxy'lere güveneceğini
   söyleyin; böylece ziyaretçinin gerçek adresini ve isteğin HTTPS üzerinden gelip gelmediğini bilir.
 - **Kimin yönetici olduğu.** <!-- go -->`Access`, `Can`<!-- /go --><!-- rust -->Erişim kuralı, `.can(...)`<!-- /rust --> ve roller sizin

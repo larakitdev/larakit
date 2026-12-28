@@ -231,19 +231,20 @@ A form that has changes asks before it closes.
 A panel with Larakit's own pages (`larakit.Auth[User]()`, `larakit::auth::<User>()`) has its own sign-in page, at
 `{login}`, which is `{p}/login` unless the panel moves it. Guests are sent there as above. With the application's
 sign-in (`AppAuth`, `app_auth`) none of the requests below are there, and the user menu's `Log out`, if the panel gives
-the application's sign-out route (`.Logout("/logout")`, `.logout("/logout")`), posts to that route instead.
+the application's sign-out route (`.Logout("/logout")`, `.logout("/logout")`), posts to that route instead. A plugin can
+turn passwords off (Go `Plugin.NoPassword`, Rust `Plugin::no_password`). The table says what then changes.
 
 | Request | Answer |
 |---|---|
 | `GET {login}` | The Inertia page `larakit/Auth/Login`, its props `auth` (see `pages.schema.json`). A visitor who is signed in is sent to `{p}` |
-| `GET {p}/forgot-password` | The Inertia page `larakit/Auth/ForgotPassword` |
-| `GET {p}/reset-password/{token}?email=` | The Inertia page `larakit/Auth/ResetPassword`, the page a reset link opens |
-| `POST {p}/api/auth/login` | `{email, password, remember}`. `200 {redirect}`: the intended URL, which the session then forgets, or `{p}`; 422 on `email` or `password`, 429 `{message, errors}` after 5 wrong tries a minute |
-| `POST {p}/api/auth/forgot` | `{email}`. `200 {message}`, the same whether or not the email has an account; 422, or 429 |
-| `POST {p}/api/auth/reset` | `{email, token, password, password_confirmation}`. `200 {message, redirect}`, or 422 on `password` or `password_confirmation` |
-| `GET {p}/api/profile` | `{name, email}` of who is signed in |
+| `GET {p}/forgot-password` | The Inertia page `larakit/Auth/ForgotPassword`. With passwords off, a 302 to `{login}` |
+| `GET {p}/reset-password/{token}?email=` | The Inertia page `larakit/Auth/ResetPassword`, the page a reset link opens. With passwords off, a 302 to `{login}` |
+| `POST {p}/api/auth/login` | `{email, password, remember}`. `200 {redirect}`: the intended URL, which the session then forgets, or `{p}`; 422 on `email` or `password`, 429 `{message, errors}` after 5 wrong tries a minute. 404 with passwords off |
+| `POST {p}/api/auth/forgot` | `{email}`. `200 {message}`, the same whether or not the email has an account; 422, or 429. 404 with passwords off |
+| `POST {p}/api/auth/reset` | `{email, token, password, password_confirmation}`. `200 {message, redirect}`, or 422 on `password` or `password_confirmation`. 404 with passwords off |
+| `GET {p}/api/profile` | `{name, email}` of who is signed in, and `passwords: false` with passwords off (left out otherwise) |
 | `POST {p}/api/profile` | `{name, email}`. `200 {message, name, email}`, or 422 on `name` or `email` |
-| `POST {p}/api/profile/password` | `{current_password, password, password_confirmation}`. `200 {message}`, 422, or 429 |
+| `POST {p}/api/profile/password` | `{current_password, password, password_confirmation}`. `200 {message}`, 422, or 429. 404 with passwords off |
 
 The `auth` prop of `larakit/Auth/Login` (not of the forgot password or reset password pages) has three optional
 properties for what is drawn around the sign-in form (see Render hooks), each left out when empty. `pages.schema.json`
@@ -255,13 +256,17 @@ properties for what is drawn around the sign-in form (see Render hooks), each le
 | `plugins` | `{id, hooks}` for each plugin whose `larakit.json` lists one of those two, with only those names. A guest learns no name, version or other hook of a plugin |
 | `icons` | A name and its SVG path, only for the panel's own icons that the visible items name |
 
+With passwords off, `auth` has `passwords: false`, and `reset` is `false`. The page then draws no form, only the message
+and what its two hooks hold. `passwords` is left out otherwise. The two redirects don't keep their address as
+`url.intended`.
+
 The sign-in page shows what is flashed under `larakit`, once: `flash.larakit` is `{type, message}`, `type` being
 `danger` or `success`, the same key and shape as the panel's own messages.
 
-Without password reset, its pages and requests
-are not there. With the profile, the panel's JSON has `profile: true`, the user menu starts with a link to the profile,
-and `GET {p}/profile` is the Inertia page `larakit/Profile`. A new password has 8 to 200 characters. The texts are the `auth.*` texts of the
-locales. See `conformance/auth.json`.
+Without password reset (`NoPasswordReset()`, `no_password_reset()`), its pages and requests
+are not there, and with passwords off its two pages don't redirect either. With the profile, the panel's JSON has
+`profile: true`, the user menu starts with a link to the profile, and `GET {p}/profile` is the
+Inertia page `larakit/Profile`. A new password has 8 to 200 characters. The texts are the `auth.*` texts of the locales. See `conformance/auth.json`.
 
 ## Menu badges
 
@@ -890,9 +895,9 @@ render hook's action added, and sends the session's cookie back: every address t
 role is previewed, and what was there before is still there afterwards.
 
 `conformance/signin.json` runs a panel for each way of signing in (Larakit's own pages, the application's sign-in
-page, none) and one with items and plugins at the sign-in page's hooks, and sends each one's cookies back from case to
-case: where guests go, what the panel's JSON answers them, which of Larakit's sign-in routes are there, the intended
-page after signing in, and the user menu's `Log out`. Its file says what the test applications are.
+page, none), one with items and plugins at the sign-in page's hooks and the same one with passwords off, and sends each
+one's cookies back from case to case: where guests go, what the panel's JSON answers them, which of Larakit's sign-in
+routes are there, the intended page after signing in, and the user menu's `Log out`. Its file says what the test applications are.
 
 `conformance/action-uploads.json` runs against the test app's panel with tenants (Acme has the drafts, Beta the published
 posts), where posts have a row action `attach` with a picture field `proof` (not allowed on post 1) and a header action `docs`

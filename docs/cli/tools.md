@@ -33,6 +33,8 @@ Then the panel's own checks:
   [`larakit user reset`](#user-reset) gives them a new one.
 - In production, the session cookie may travel without HTTPS, `APP_URL` starts with `http://`, or `MAIL_MAILER` is
   `log`, so the reset emails reach nobody.
+  With [passwords off](../configuration/sign-in.md#without-passwords) the command checks neither what the reset emails
+  need nor whether passwords are hashed.
 - The panel has no <!-- go -->`Can` or `Roles`<!-- /go --><!-- rust -->`.can(...)` or `.roles(...)`<!-- /rust -->, so
   everyone who may enter may do everything.
 - In production, the panel has no Content-Security-Policy of its own. The command can't see a policy that your
