@@ -51,5 +51,6 @@ func Callback(r *web.Request) *web.Response {
 // refuse sends people back to the sign-in page, which shows them the message.
 func refuse(r *web.Request, message string) *web.Response {
 	inertia.Flash(r, "larakit", map[string]string{"type": "danger", "message": message})
+	// The panel's sign-in page. Change it here too when Path moves the page.
 	return web.Redirect("/admin/login")
 }

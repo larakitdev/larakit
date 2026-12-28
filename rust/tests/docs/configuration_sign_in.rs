@@ -50,7 +50,7 @@ pub mod b02 {
     }
 }
 
-// docs/configuration/sign-in.md:333
+// docs/configuration/sign-in.md:334
 pub mod b03 {
     // src/http/handlers/google.rs
     use laravel::auth::Auth;
@@ -73,10 +73,10 @@ pub mod b03 {
             Err(social::Error::Denied) => return refuse("The sign-in with Google was cancelled."),
             profile => profile?,
         };
-        let Some(email) = profile.verified_email() else {
+        let Some(email) = profile.verified_email().map(str::to_lowercase) else {
             return refuse("Google hasn't verified your email.");
         };
-        let Some(user) = User::first_where(User::email.eq(email)).await? else {
+        let Some(user) = User::first_where(User::email.eq(&email)).await? else {
             return refuse("Only people of the shop may sign in.");
         };
         auth.login(&user).await?;
@@ -88,11 +88,12 @@ pub mod b03 {
     /// Sends people back to the sign-in page, which shows them the message.
     fn refuse(message: &str) -> laravel::Result<Redirect> {
         inertia::flash("larakit", json!({ "type": "danger", "message": message }))?;
+        // The panel's sign-in page. Change it here too when `.path(...)` moves the page.
         Ok(Redirect::to("/admin/login"))
     }
 }
 
-// docs/configuration/sign-in.md:446
+// docs/configuration/sign-in.md:457
 pub mod b04 {
     // src/admin.rs
     use larakit::{Panel, Visitor};

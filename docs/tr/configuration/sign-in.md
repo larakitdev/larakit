@@ -328,6 +328,7 @@ func Callback(r *web.Request) *web.Response {
 // refuse, kişileri giriş sayfasına geri gönderir; sayfa onlara mesajı gösterir.
 func refuse(r *web.Request, message string) *web.Response {
 	inertia.Flash(r, "larakit", map[string]string{"type": "danger", "message": message})
+	// Panelin giriş sayfası. Path sayfayı taşırsa burada da değiştirin.
 	return web.Redirect("/admin/login")
 }
 ```
@@ -354,10 +355,10 @@ pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Red
         Err(social::Error::Denied) => return refuse("The sign-in with Google was cancelled."),
         profile => profile?,
     };
-    let Some(email) = profile.verified_email() else {
+    let Some(email) = profile.verified_email().map(str::to_lowercase) else {
         return refuse("Google hasn't verified your email.");
     };
-    let Some(user) = User::first_where(User::email.eq(email)).await? else {
+    let Some(user) = User::first_where(User::email.eq(&email)).await? else {
         return refuse("Only people of the shop may sign in.");
     };
     auth.login(&user).await?;
@@ -369,6 +370,7 @@ pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Red
 /// Kişileri giriş sayfasına geri gönderir; sayfa onlara mesajı gösterir.
 fn refuse(message: &str) -> laravel::Result<Redirect> {
     inertia::flash("larakit", json!({ "type": "danger", "message": message }))?;
+    // Panelin giriş sayfası. `.path(...)` sayfayı taşırsa burada da değiştirin.
     Ok(Redirect::to("/admin/login"))
 }
 ```
@@ -390,6 +392,15 @@ route.get("/auth/google/callback", google::callback);
 
 Gerisini framework'ün social login sayfası anlatır: `.env` içindeki client id'yi ve secret'ı, e-postası değişen bir
 kullanıcının yeniden bulunabilmesi için sağlayıcının ona verdiği id'nin nasıl tutulacağını.
+
+Örnek kişileri yalnızca e-postalarıyla bulur; yani kullanıcı tablosundaki e-postalara güvenir. Panelin profil sayfası
+yeni bir e-postayı doğrulamadan kaydeder; bu yüzden biri oraya başka birinin adresini yazmış olabilir. Bunun önemli
+olduğu yerde framework'ün sayfasını izleyin; e-postası hiç doğrulanmamış bir hesapla ne yapılacağını anlatır.
+
+<!-- rust -->
+Örnek e-postayı küçük harfle arar; bu yüzden kullanıcılarınızın e-postalarını da küçük harfle kaydedin: panelin profil
+sayfası e-postayı yazıldığı gibi tutar, PostgreSQL ve SQLite da büyük harfleri küçüklerden ayırır.
+<!-- /rust -->
 
 Panele kimin girebileceğine yine erişim kontrolü karar verir. Callback'in giriş yaptırdığı ama kontrolün reddettiği biri
 panelin 403 sayfasını görür.

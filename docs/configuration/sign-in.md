@@ -326,6 +326,7 @@ func Callback(r *web.Request) *web.Response {
 // refuse sends people back to the sign-in page, which shows them the message.
 func refuse(r *web.Request, message string) *web.Response {
 	inertia.Flash(r, "larakit", map[string]string{"type": "danger", "message": message})
+	// The panel's sign-in page. Change it here too when Path moves the page.
 	return web.Redirect("/admin/login")
 }
 ```
@@ -352,10 +353,10 @@ pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Red
         Err(social::Error::Denied) => return refuse("The sign-in with Google was cancelled."),
         profile => profile?,
     };
-    let Some(email) = profile.verified_email() else {
+    let Some(email) = profile.verified_email().map(str::to_lowercase) else {
         return refuse("Google hasn't verified your email.");
     };
-    let Some(user) = User::first_where(User::email.eq(email)).await? else {
+    let Some(user) = User::first_where(User::email.eq(&email)).await? else {
         return refuse("Only people of the shop may sign in.");
     };
     auth.login(&user).await?;
@@ -367,6 +368,7 @@ pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Red
 /// Sends people back to the sign-in page, which shows them the message.
 fn refuse(message: &str) -> laravel::Result<Redirect> {
     inertia::flash("larakit", json!({ "type": "danger", "message": message }))?;
+    // The panel's sign-in page. Change it here too when `.path(...)` moves the page.
     Ok(Redirect::to("/admin/login"))
 }
 ```
@@ -388,6 +390,15 @@ route.get("/auth/google/callback", google::callback);
 
 The framework's page on social login has the rest: the client's id and secret in `.env`, and how to keep the
 provider's own id of a user, so that they are found again after their email changes.
+
+The example finds people by their email alone, so it trusts the emails in the users' table. The panel's profile page
+saves a new email without verifying it, so someone could have entered another person's address there. Where that
+matters, follow the framework's page, which says what to do with an account whose email was never verified.
+
+<!-- rust -->
+The example looks the email up in lowercase, so save your users' emails in lowercase too: the panel's profile page keeps
+an email as it was typed, and PostgreSQL and SQLite tell capitals apart.
+<!-- /rust -->
 
 The access check still decides who may enter the panel. Someone whom the callback signs in and the check refuses sees
 the panel's 403 page.

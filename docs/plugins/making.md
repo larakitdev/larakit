@@ -135,12 +135,12 @@ This is the one of Stars:
 | `languages` | `go`, `rust` or both. An application of another language refuses the plugin |
 | `ui` | The folder next to `larakit.json` with the browser part, such as `ui`. Needed for anything the plugin draws |
 | `columns`, `fields`, `widgets`, `pages`, `bars` | The names of its components |
-| `hooks` | The [render hooks](../styling/render-hooks.md#render-hooks) it draws in, such as `topbar.after-search` |
+| `hooks` | The [render hooks](../styling/render-hooks.md#render-hooks) its React draws in, such as `topbar.after-search`. Not for [items from the server part](server-part.md#items-in-the-render-hooks), which need no `ui` |
 | `replaces` | The [layout parts](../styling/layout-parts.md) it draws: any part but `brand` and `error` |
 | `permissions` | Text for people, about what the plugin does |
 
 The panel checks every plugin when the application starts. A manifest it can't read, a `ui` that isn't a folder
-below `larakit.json`, another protocol, components or hooks without a `ui`, an unknown hook or part, or a page of the
+below `larakit.json`, another protocol, components or `hooks` without a `ui`, an unknown hook or part, or a page of the
 server part that `pages` doesn't list stop the application with a message that says what is wrong. Several plugins
 may replace the same part.
 
