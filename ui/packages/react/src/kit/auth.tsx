@@ -37,7 +37,7 @@ function Message({ flash }: { flash?: Flash }) {
   const text = flash?.message;
   if (!text || typeof text !== 'string') return null;
   const danger = flash.type === 'danger';
-  return <p role={danger ? 'alert' : 'status'} data-lk="auth-message" className={'mb-4 text-sm' + (danger ? ' danger' : '')}>{text}</p>;
+  return <p role={danger ? 'alert' : 'status'} data-lk="auth-message" className={'mb-4 text-sm break-words' + (danger ? ' danger' : '')}>{text}</p>;
 }
 
 function SignIn({ info, mode, message }: { info: AuthInfo; mode: string; message?: Flash }) {

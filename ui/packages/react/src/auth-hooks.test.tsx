@@ -42,6 +42,11 @@ describe('the message on the sign-in page', () => {
     expect(message()?.textContent).toBe('Signed out.');
   });
 
+  it('wraps a long word, so an address stays in the card', () => {
+    signIn({}, { type: 'danger', message: 'a'.repeat(200) + '@example.com' });
+    expect(message()?.classList.contains('break-words')).toBe(true);
+  });
+
   it('is text, never HTML', () => {
     signIn({}, { type: 'success', message: '<b>x</b>' });
     expect(message()?.textContent).toBe('<b>x</b>');
@@ -88,6 +93,8 @@ describe('the layout of the items around the sign-in form', () => {
     expect(centered('[data-lk="hook-text"]')?.classList.contains('text-center')).toBe(true);
     expect(centered('[data-lk="badge"]')).not.toBeNull();
     expect(centered('[data-lk="hook-badge"]')).not.toBeNull();
+    // Only a button stays in the tab here.
+    expect(find('[data-lk="hook-badge"]')?.getAttribute('target')).toBe('_blank');
     // A child of the grid without a justify-self stretches.
     expect(find('[data-hook="auth.login.after"] > [data-lk="hook-banner"]')?.className).not.toContain('justify-self');
     expect(find('[data-hook="auth.login.after"] > [data-lk="hook-button"]')?.classList.contains('w-full')).toBe(true);
@@ -132,6 +139,13 @@ describe("a plugin's component around the sign-in form", () => {
     expect(find('[data-hook="auth.login.after"] [data-test="badge"]')).not.toBeNull();
     expect(got[0]).toEqual({ hook: 'auth.login.after', screen: 'login' });
     expect(got[0]).not.toHaveProperty('panel');
+  });
+
+  it("comes after the server's items at the same hook", () => {
+    larakit({ plugins: [definePlugin({ id: 'badge', hooks: { 'auth.login.after': () => <p data-test="badge">badge</p> } })] });
+    signIn({ plugins: listed, hooks: { 'auth.login.after': [example] } });
+    const drawn = [...find('[data-hook="auth.login.after"]')!.children];
+    expect(drawn.map((e) => e.getAttribute('data-lk') ?? e.getAttribute('data-test'))).toEqual(['hook-button', 'badge']);
   });
 
   it("is not drawn when the server doesn't list the plugin", () => {
