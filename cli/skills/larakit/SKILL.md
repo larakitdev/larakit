@@ -35,7 +35,7 @@ Docs: https://larakit.com/docs (each page in a Go and a Rust edition, e.g. `http
 | Task | Load Skill |
 |---|---|
 | Colors, variants, sizes, icon-only, topbar links, header/row/bulk/hook buttons | [`larakit-buttons`](../larakit-buttons/SKILL.md) |
-| Customizing the panel: 22 render hooks, CSS theme tokens, locales, the 24 replaceable layout parts (`.tsx` components), the app's frontend | [`larakit-hooks-and-overrides`](../larakit-hooks-and-overrides/SKILL.md) |
+| Customizing the panel: 24 render hooks, CSS theme tokens, locales, the 24 replaceable layout parts (`.tsx` components), the app's frontend | [`larakit-hooks-and-overrides`](../larakit-hooks-and-overrides/SKILL.md) |
 | `Resource`, columns, formatting, tabs, summaries, inline editing, groups, reorder, CSV, filters, `Data` / `DataResource` | [`larakit-resources-and-tables`](../larakit-resources-and-tables/SKILL.md) |
 | All 21 form fields, layout groups (`Section`, `Tabs`, `Wizard`, `Callout`, etc.), conditions, `form_with_request` | [`larakit-forms-and-fields`](../larakit-forms-and-fields/SKILL.md) |
 | Row/Bulk/Header/Page/Topbar/Hook actions, `Ask` forms (with files), modals, `SlideOver`, permissions | [`larakit-actions-and-modals`](../larakit-actions-and-modals/SKILL.md) |

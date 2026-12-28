@@ -714,7 +714,7 @@ The sign-in page has them in its `auth` prop, see Signing in.
 
 ### Server-side `hooks` payload
 
-The `larakit` prop of every page (and `GET {p}/api/panel`) may include an optional `hooks` object mapping any of the 24 hook names, except the two of the sign-in page, to an array of hook items rendered at that slot:
+The `larakit` prop of every page (and `GET {p}/api/panel`) may include an optional `hooks` object mapping any hook name except the two of the sign-in page to an array of hook items rendered at that slot:
 
 | Item `type` | Shape |
 |---|---|
@@ -734,7 +734,7 @@ the plugins' React components. They follow the same checks and the same `hook.ac
 name is unique across the panel and its plugins. They need no `ui` and no entry in `larakit.json`, whose `hooks` lists
 only the hooks that the plugin's React draws.
 
-A plugin declares the hook locations it attaches to in `larakit.json` under `hooks` (canonical hook names; `larakit.plugins` echoes `hooks` on each entry). Its `definePlugin` draws them with `hooks`, one component per hook name it declares. Multiple plugins may draw at the same location, and their components render in registration order. The component gets `PluginHookProps`, `{hook, screen, place?, ...context}` (for example `resource` or `id` inside a resource table, form or infolist), and is wrapped in an error boundary so a failing hook component does not break the surrounding view.
+A plugin's React declares the hooks it draws in `larakit.json` under `hooks` (canonical hook names; `larakit.plugins` echoes `hooks` on each entry). Its `definePlugin` draws them with `hooks`, one component per hook name it declares. Multiple plugins may draw at the same location, and their components render in registration order. The component gets `PluginHookProps`, `{hook, screen, place?, ...context}` (for example `resource` or `id` inside a resource table, form or infolist), and is wrapped in an error boundary so a failing hook component does not break the surrounding view. At the two hooks of the sign-in page it gets only `{hook, screen}`, with `screen` as `"login"`, and no panel. It must be self-contained there: `useLarakit()` and the plugin's guarded routes don't work for a guest.
 
 ## Permissions
 

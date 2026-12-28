@@ -2,6 +2,19 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.7.0 (unreleased)
+
+### Added
+
+- Two render hooks around the form of the panel's own sign-in page, `auth.login.before` and `auth.login.after`, such as
+  for a "Sign in with Google" button. They take buttons, badges, banners and text from the server, and components of a
+  plugin. An action there is refused when the panel starts, since nobody is signed in. A panel that uses the
+  application's sign-in, or none, doesn't draw them.
+- A plugin's server part can bring items for any render hook, with `Hooks` of `larakit.Plugin` (Go) or
+  `.render_hook(...)` of `Plugin` (Rust). They come after the panel's own items and need no `ui` folder.
+- The panel's sign-in page shows a message flashed under `larakit` as `{type, message}`, once, such as why the
+  callback of another way to sign in refused someone.
+
 ## 0.6.5 (2026-12-26)
 
 A rule about who sees or changes one field of a repeater's row did nothing, and is now refused when the panel starts.

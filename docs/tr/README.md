@@ -117,7 +117,7 @@ Ne kuracağınızı görmek için [canlı demoyu](https://demo.larakit.com) dene
 
 - [Temalar ve layout](styling/themes-and-layout.md): renkler, fontlar, koyu mod, kendi CSS'iniz, menünün ve formların yeri.
 - [Layout parçaları](styling/layout-parts.md): layout'un 24 parçası ve herhangi birini kendi bileşeninizle çizmek.
-- [Üst çubuk ve render hook'lar](styling/render-hooks.md): üst çubuktaki bağlantılar ve aksiyonlar, 22 render hook.
+- [Üst çubuk ve render hook'lar](styling/render-hooks.md): üst çubuktaki bağlantılar ve aksiyonlar, 24 render hook.
 - [Frontend](styling/frontend.md): uygulamanın paneli nasıl çizdiği, Larakit'in eklediği dosyalar ve Vite.
 
 ## İleri düzey

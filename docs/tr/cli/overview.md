@@ -44,7 +44,7 @@ npx larakit@latest --version
 | [`larakit lang list`, `lang publish`](tools.md#lang) | 64 yerleşik dili listeler ya da değiştirmek için metinlerini projeye kopyalar |
 | [`larakit theme list`, `theme publish`](tools.md#theme) | Tema preset'lerini ve CSS token'larını listeler ya da değiştirmek için token'lardan oluşan bir stylesheet yazar |
 | [`larakit ui list`, `ui publish`](tools.md#ui) | Layout'un 24 parçasını listeler ya da değiştirmek için bir parçaya bileşen yazar |
-| [`larakit hooks list`](tools.md#hooks) | 22 render hook'u listeler |
+| [`larakit hooks list`](tools.md#hooks) | 24 render hook'u listeler |
 | [`larakit skills list`, `skills install`](tools.md#skills) | Paketle gelen 10 agent skill'ini listeler ya da bir AI kodlama agent'ı için kopyalar |
 | [`larakit plugin add`](plugin.md#plugin-add) | Projeye bir plugin ekler |
 | [`larakit plugin update`](plugin.md#plugin-update) | Plugin'leri ve kopyalarını günceller |

@@ -44,7 +44,7 @@ npx larakit@latest --version
 | [`larakit lang list`, `lang publish`](tools.md#lang) | Lists the 64 built-in languages, or copies their texts into the project to change |
 | [`larakit theme list`, `theme publish`](tools.md#theme) | Lists the theme presets and CSS tokens, or writes a stylesheet of tokens to change |
 | [`larakit ui list`, `ui publish`](tools.md#ui) | Lists the 24 parts of the layout, or writes a component for a part to change |
-| [`larakit hooks list`](tools.md#hooks) | Lists the 22 render hooks |
+| [`larakit hooks list`](tools.md#hooks) | Lists the 24 render hooks |
 | [`larakit skills list`, `skills install`](tools.md#skills) | Lists the 10 bundled agent skills, or copies them for an AI coding agent |
 | [`larakit plugin add`](plugin.md#plugin-add) | Adds a plugin to the project |
 | [`larakit plugin update`](plugin.md#plugin-update) | Updates plugins and their copies |

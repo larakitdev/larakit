@@ -1,13 +1,13 @@
 ---
 title: Topbar and render hooks
-description: Links and actions in the topbar, and buttons, badges, banners and text in the 22 render hooks of the panel.
+description: Links and actions in the topbar, and buttons, badges, banners and text in the 24 render hooks of the panel.
 ---
 
 # Topbar and render hooks
 
 The panel has places where you can add things of your own without replacing any part of it: links and actions in
-the topbar, and 22 named spots, render hooks, around the menu, the tables, the forms and the page. Fill them from
-the server code with ready-made items, or with React components from a plugin.
+the topbar, and 24 named spots, render hooks, around the menu, the tables, the forms, the page and the sign-in form.
+Fill them from the server code with ready-made items, or with React components from a plugin.
 
 ## Topbar links
 
@@ -204,8 +204,11 @@ A render hook is a named spot in the panel. Unknown names stop the application w
 | | `infolist.after` | Below them |
 | Body | `body.start` | At the very top of the panel, above the topbar and menu |
 | | `body.end` | At the very bottom of the panel |
+| Sign-in page | `auth.login.before` | In the sign-in card, above the form |
+| | `auth.login.after` | In the sign-in card, below the form |
 
-The side menu's hooks are there only with the menu at the side.
+The side menu's hooks are there only with the menu at the side. The sign-in page's hooks have
+[rules of their own](#the-sign-in-page).
 
 ### Items from the server
 
@@ -320,7 +323,77 @@ struct.
 <!-- /go -->
 
 An action in a hook runs like a topbar action, needs the permission `hook.action.{name}`, and its name must differ
-from every other action in the hooks.
+from every other action in the hooks, also those of the panel's plugins.
+
+A plugin can bring items for any hook too, without any React: see
+[Items in the render hooks](../plugins/server-part.md#items-in-the-render-hooks).
+
+### The sign-in page
+
+`auth.login.before` and `auth.login.after` are inside the card of the panel's own
+[sign-in page](../configuration/sign-in.md), above and below its form. Here they say who the page is for, and add a
+second way to sign in:
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Panel() *larakit.Panel {
+	panel := &larakit.Panel{
+		Name:   "Admin",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Auth:   larakit.Auth[models.User](),
+	}
+	return panel.
+		RenderHook("auth.login.before", larakit.HookText("For the people of the shop.")).
+		RenderHook("auth.login.after",
+			larakit.HookText("or"),
+			larakit.HookButton("Sign in with Google", "/auth/google/redirect").Outline(),
+		)
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::{HookItem, Panel};
+
+use crate::models::User;
+
+pub fn panel() -> Panel {
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+        .auth(larakit::auth::<User>())
+        .render_hook(
+            "auth.login.before",
+            HookItem::text("For the people of the shop."),
+        )
+        .render_hook("auth.login.after", HookItem::text("or"))
+        .render_hook(
+            "auth.login.after",
+            HookItem::button("Sign in with Google", "/auth/google/redirect").outline(),
+        )
+}
+```
+
+[Another way to sign in](../configuration/sign-in.md#another-way-to-sign-in) has the code behind that button.
+
+- Buttons and banners are as wide as the card. Text and badges are centered.
+- They take every item except an action. An action there stops the application when it starts, since nobody is signed
+  in on that page.
+- A button with an address that starts with `https://` opens it in the same tab. Everywhere else in the panel it
+  opens a new one.
+- Guests see these items. <!-- go -->`Allow`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust --> still decides per
+  request who sees one, but there is no user in that request.
+- They are drawn only on the panel's own sign-in page. A panel that uses your application's sign-in, or has none, never
+  draws them. Filling them there is not an error.
 
 ### Components from a plugin
 
@@ -363,9 +436,11 @@ export default () =>
 ```
 
 Each component gets `hook`, the hook's name, `screen`, the screen it is on (empty elsewhere), and for the topbar's
-hooks `place`, `topbar` or `side`. The type is `PluginHookProps`.
+hooks `place`, `topbar` or `side`. The type is `PluginHookProps`. On the sign-in page a component gets less, and must be
+self-contained: see [On the sign-in page](../plugins/browser-part.md#on-the-sign-in-page).
 
-- Server items and several plugins can fill the same hook; they are drawn in that order.
+- Server items and several plugins can fill the same hook. The panel's own items come first, then the items of the
+  plugins' server parts, then the plugins' components.
 - A component that fails is left out; the rest of the panel keeps working.
 - A hook that the plugin's `larakit.json` doesn't list is not drawn, and the browser's console names the plugin.
 

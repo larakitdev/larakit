@@ -1,6 +1,6 @@
 ---
 name: larakit-buttons
-description: Complete guide to Larakit button styling (12 tones, 5 variants, 4 sizes, IconOnly), ToggleButtons, and every native placement (topbar links, topbar actions, 22 render hooks, page/header/row/bulk actions, ViewButton/EditButton, and the replaceable `button` layout part).
+description: Complete guide to Larakit button styling (12 tones, 5 variants, 4 sizes, IconOnly), ToggleButtons, and every native placement (topbar links, topbar actions, 24 render hooks, page/header/row/bulk actions, ViewButton/EditButton, and the replaceable `button` layout part).
 ---
 
 # Larakit Buttons & Placement
@@ -167,7 +167,7 @@ panel
 
 ### C. Server Render Hook Buttons & Actions (`RenderHook` / `render_hook`)
 
-Place link buttons (`HookButton` / `HookItem::button`) or interactive server actions (`HookAction` / `HookItem::action`, permission `hook.action.{name}`) into any of the **22 canonical render hooks** (e.g., `topbar.start`, `sidebar.footer`, `page.header.actions.before`, `table.toolbar.end`, `form.after`).
+Place link buttons (`HookButton` / `HookItem::button`) or interactive server actions (`HookAction` / `HookItem::action`, permission `hook.action.{name}`) into any of the **24 canonical render hooks** (e.g., `topbar.start`, `sidebar.footer`, `page.header.actions.before`, `table.toolbar.end`, `form.after`). On the sign-in page (`auth.login.before`, `auth.login.after`) a link button is as wide as the card and opens an `https://` address in the same tab; an action there stops the panel's start. A plugin's server part brings the same items: Go `Plugin.Hooks`, Rust `Plugin::render_hook`.
 
 ```go
 // Go

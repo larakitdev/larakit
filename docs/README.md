@@ -116,7 +116,7 @@ Try the [live demo](https://demo.larakit.com) to see what you are building.
 
 - [Themes and layout](styling/themes-and-layout.md): colors, fonts, dark mode, your own CSS, where the menu sits and forms open.
 - [Layout parts](styling/layout-parts.md): the 24 parts of the layout, and drawing any of them with a component of your own.
-- [Topbar and render hooks](styling/render-hooks.md): links and actions in the topbar, and the 22 render hooks.
+- [Topbar and render hooks](styling/render-hooks.md): links and actions in the topbar, and the 24 render hooks.
 - [The frontend](styling/frontend.md): how the app draws the panel, the files Larakit adds, and Vite.
 
 ## Advanced
