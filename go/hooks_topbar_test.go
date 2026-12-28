@@ -11,6 +11,7 @@ import (
 	"github.com/larakitdev/larakit-go/action"
 	"github.com/larakitdev/larakit-go/internal/testapp/app"
 	laravel "go.laravel.com"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 )
 
@@ -43,15 +44,6 @@ func TestCanonicalHooksList(t *testing.T) {
 	}
 	if !slices.Equal(larakit.Hooks, want) {
 		t.Fatalf("Hooks = %v, want %v", larakit.Hooks, want)
-	}
-}
-
-func TestHooksAreTwentyFour(t *testing.T) {
-	if len(larakit.Hooks) != 24 {
-		t.Fatalf("len(Hooks) = %d, want 24", len(larakit.Hooks))
-	}
-	if last := larakit.Hooks[len(larakit.Hooks)-2:]; !slices.Equal(last, []string{"auth.login.before", "auth.login.after"}) {
-		t.Fatalf("last two hooks = %v", last)
 	}
 }
 
@@ -484,6 +476,51 @@ func TestPluginHookItemsJoinThePanels(t *testing.T) {
 		t.Error("the plugin's action has no permission hook.action.sync")
 	}
 	c.PostJSON("/admin/api/hooks/actions/sync", map[string]any{}).AssertOK().AssertJSONPath("message", "Synced")
+}
+
+// syncShown says whether the panel's definition has the action of hookSync at body.end.
+func syncShown(t *testing.T, c *laraveltest.Client) bool {
+	t.Helper()
+	body := c.GetJSON("/admin/api/panel").AssertOK().JSON[any]()
+	return dig(body, "/hooks/body.end/0/action/name") == "sync"
+}
+
+func TestPluginHookActionIsRefusedByItsAllow(t *testing.T) {
+	allowed := true
+	c := client(t, func(o *laravel.Options) {
+		panel := o.Packages[0].(*larakit.Panel)
+		item := hookSync("Synced").Allow(func(context.Context) bool { return allowed })
+		panel.Plugins = append(panel.Plugins, withHooks("sso", "body.end", item))
+	})
+	if !syncShown(t, c) {
+		t.Error("the plugin's action is missing while its Allow lets it")
+	}
+	c.PostJSON("/admin/api/hooks/actions/sync", map[string]any{}).AssertOK()
+
+	allowed = false
+	if syncShown(t, c) {
+		t.Error("the plugin's action is shown while its Allow refuses it")
+	}
+	c.PostJSON("/admin/api/hooks/actions/sync", map[string]any{}).AssertStatus(http.StatusForbidden)
+}
+
+func TestPluginHookActionIsRefusedByItsPermission(t *testing.T) {
+	denied := ""
+	c := client(t, func(o *laravel.Options) {
+		panel := o.Packages[0].(*larakit.Panel)
+		panel.Can = func(_ context.Context, perm string) bool { return perm != denied }
+		panel.Plugins = append(panel.Plugins, withHooks("sso", "body.end", hookSync("Synced")))
+	})
+	if !syncShown(t, c) {
+		t.Error("the plugin's action is missing while the panel allows it")
+	}
+	c.PostJSON("/admin/api/hooks/actions/sync", map[string]any{}).AssertOK()
+
+	denied = "hook.action.sync"
+	if syncShown(t, c) {
+		t.Error("the plugin's action is shown while the panel refuses it")
+	}
+	c.PostJSON("/admin/api/hooks/actions/sync", map[string]any{}).AssertStatus(http.StatusForbidden)
 }
 
 func TestPluginHookItemsAreChecked(t *testing.T) {

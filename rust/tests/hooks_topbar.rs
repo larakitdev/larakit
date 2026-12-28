@@ -716,6 +716,49 @@ async fn plugin_hook_items_join_the_panels(app: Application) {
     assert_eq!(res.json()["message"], "Synced");
 }
 
+fn refusable_plugin_app() -> Application {
+    let item = sync("Synced").allow(|req: &Request| req.header("x-role") != Some("guest"));
+    let panel = Panel::new("Refusable", "/admin", |_| true)
+        .can(|req, perm| req.header("x-deny-perm") != Some(perm))
+        .plugin(Plugin::new(SSO).render_hook("body.end", item));
+    app::configure_with(panel)
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", database())
+        .create()
+}
+
+/// Checks that the plugin's action is there and runs, and that a request with the header is refused it.
+async fn assert_sync_refused_with(app: &Application, header: &'static str, value: &'static str) {
+    let shown: Value = app.get("/admin/api/panel").await.json();
+    assert_eq!(shown["hooks"]["body.end"][0]["action"]["name"], "sync");
+    let ran = app
+        .post("/admin/api/hooks/actions/sync")
+        .json(json!({}))
+        .await;
+    assert_eq!(ran.status().as_u16(), 200);
+
+    let hidden = app.get("/admin/api/panel").header(header, value).await;
+    assert_eq!(hidden.status().as_u16(), 200);
+    let hidden: Value = hidden.json();
+    assert!(hidden["hooks"].get("body.end").is_none(), "{hidden}");
+    let refused = app
+        .post("/admin/api/hooks/actions/sync")
+        .header(header, value)
+        .json(json!({}))
+        .await;
+    assert_eq!(refused.status().as_u16(), 403);
+}
+
+#[laravel::test(app = refusable_plugin_app)]
+async fn plugin_hook_action_is_refused_by_its_allow(app: Application) {
+    assert_sync_refused_with(&app, "x-role", "guest").await;
+}
+
+#[laravel::test(app = refusable_plugin_app)]
+async fn plugin_hook_action_is_refused_by_its_permission(app: Application) {
+    assert_sync_refused_with(&app, "x-deny-perm", "hook.action.sync").await;
+}
+
 #[test]
 fn plugin_hook_items_are_checked() {
     let sso = || Plugin::new(SSO);
