@@ -357,9 +357,11 @@ func (a *AuthPages) routes(route *routing.Router, p *Panel, words web.Middleware
 		route.Get(a.at, a.page("login"))
 		route.Post(a.at, earlyForm) // the form, sent before the scripts run
 		if p.passwordsOff() {
-			// An old link, such as one in an email, still leads somewhere.
-			route.Get(p.Path+"/forgot-password", a.toSignIn)
-			route.Get(p.Path+"/reset-password/{token}", a.toSignIn)
+			if !a.noReset {
+				// An old link, such as one in an email, still leads somewhere.
+				route.Get(p.Path+"/forgot-password", a.toSignIn)
+				route.Get(p.Path+"/reset-password/{token}", a.toSignIn)
+			}
 			return
 		}
 		route.Post(p.Path+"/api/auth/login", a.signInHandler)

@@ -68,6 +68,9 @@
   ],
   "nopassword": [
    {"name": "the sign-in page says that passwords are off, and keeps what its render hooks add", "request": "inertia", "method": "GET", "path": "/admin/login", "status": 200, "expect": {"component": "larakit/Auth/Login", "/props/auth/passwords": false, "/props/auth/reset": false, "/props/auth/hooks/auth.login.before/0/text": "Staff only", "/props/auth/hooks/auth.login.after/0/text": "or", "/props/auth/hooks/auth.login.after/1/label": "Sign in with Example", "/props/auth/hooks/auth.login.after/1/href": "/auth/example/redirect", "/props/auth/icons/example": "M4 4h16v16H4z", "/props/auth/plugins/0/id": "badge"}},
+   {"name": "the application refuses someone and sends them back to the sign-in page", "request": "page", "method": "GET", "path": "/auth/example/refuse", "status": 302, "location": "/admin/login"},
+   {"name": "which has the message of the application", "request": "inertia", "method": "GET", "path": "/admin/login", "status": 200, "expect": {"/flash/larakit/type": "danger", "/flash/larakit/message": "Only people of Example may sign in."}},
+   {"name": "once", "request": "inertia", "method": "GET", "path": "/admin/login", "status": 200, "expect": {"/flash/larakit": null}},
    {"name": "a right password signs nobody in", "request": "json", "method": "POST", "path": "/admin/api/auth/login", "body": {"email": "ada@example.com", "password": "password"}, "status": 404},
    {"name": "nobody can ask for a reset link", "request": "json", "method": "POST", "path": "/admin/api/auth/forgot", "body": {"email": "ada@example.com"}, "status": 404},
    {"name": "nor set a new password", "request": "json", "method": "POST", "path": "/admin/api/auth/reset", "body": {"email": "ada@example.com", "token": "abc", "password": "new-password", "password_confirmation": "new-password"}, "status": 404},

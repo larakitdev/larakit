@@ -181,6 +181,31 @@ func TestSignInConformance(t *testing.T) {
 	}
 }
 
+// With NoPasswordReset the addresses of the forgotten password pages are the application's, also with passwords off.
+func TestNoPasswordLeavesTheApplicationItsOwnResetPages(t *testing.T) {
+	c := client(t, func(o *laravel.Options) {
+		withInertia(o)
+		withAuth(o, func(p *larakit.Panel) {
+			sso := ssoPlugin("")
+			sso.NoPassword = true
+			p.Auth = larakit.Auth[Member]().NoPasswordReset()
+			p.Plugins = append(p.Plugins, sso)
+		})
+		o.Routes.Web = func(route *routing.Router, _ *config.Config) {
+			route.Get("/admin/forgot-password", func(*web.Request) *web.Response { return web.Text("The application's own page") })
+			route.Get("/admin/reset-password/{token}", func(*web.Request) *web.Response { return web.Text("The application's own page") })
+		}
+	}).WithoutRedirects()
+	for _, at := range []string{"/admin/forgot-password", "/admin/reset-password/abc"} {
+		if got := c.Get(at).AssertOK().Body; got != "The application's own page" {
+			t.Errorf("%s answers %q", at, got)
+		}
+	}
+	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertNotFound()
+	c.PostJSON("/admin/api/auth/forgot", map[string]any{"email": "ada@example.com"}).AssertNotFound()
+	c.PostJSON("/admin/api/auth/reset", map[string]any{"email": "ada@example.com"}).AssertNotFound()
+}
+
 // The default the installer writes, Larakit's own pages, needs the user model and nothing else: the pages, the
 // profile and Log out come with it.
 func TestTheDefaultSignInNeedsOnlyTheUserModel(t *testing.T) {

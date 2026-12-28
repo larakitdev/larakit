@@ -32,9 +32,9 @@ type Plugin struct {
 	// Hooks are native items at render hooks, after the panel's own and in the order of [Panel.Plugins].
 	Hooks []RenderHook
 	// NoPassword turns passwords off for the panel: its sign-in page keeps its message and render hooks but has no
-	// form, and no endpoint of the panel takes a password. The plugin must sign people in another way, with a
-	// [HookButton] at auth.login.before or auth.login.after, or a component at one of them, and the panel must have
-	// [Auth]. Set it only when the application asked for it with an option of the plugin.
+	// form, and no endpoint of the panel signs anyone in with a password or changes one's own. The plugin must sign
+	// people in another way, with a [HookButton] at auth.login.before or auth.login.after, or a component at one of
+	// them, and the panel must have [Auth]. Set it only when the application asked for it with an option of the plugin.
 	NoPassword bool
 	// Presets are looks. The panel uses one as "id/name".
 	Presets map[string]Preset
