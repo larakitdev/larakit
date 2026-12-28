@@ -10,11 +10,13 @@ import { useFirstDraw, useTheme, wantedMode } from './theme';
 
 /** What the pages of a guest show. */
 export type AuthInfo = { protocol?: number; name: string; logo?: string; logoDark?: string; theme: Theme; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; login: string; home: string; reset: boolean; mode?: 'light' | 'dark';
+  /** `false` when a plugin turned passwords off, absent otherwise. */
+  passwords?: boolean;
   /** Only on the sign-in page: the server's items around the form, the plugins that draw there, and the panel's own icons the items name. */
   hooks?: Partial<Record<'auth.login.before' | 'auth.login.after', HookItem[]>>; plugins?: { id: string; hooks: HookName[] }[]; icons?: Record<string, string> };
 
 /** The card a guest's page is on, with the panel's logo. */
-function Card({ info, mode, title, hint, children }: { info: AuthInfo; mode: string; title: string; hint?: string; children: ReactNode }) {
+function Card({ info, mode, title, hint, flush, children }: { info: AuthInfo; mode: string; title: string; hint?: string; /** Takes away the margin under the last child. */ flush?: boolean; children: ReactNode }) {
   const logo = mode === 'dark' ? info.logoDark || info.logo : info.logo;
   return (
     <main data-lk="auth" className="grid min-h-dvh place-items-center p-4">
@@ -23,7 +25,7 @@ function Card({ info, mode, title, hint, children }: { info: AuthInfo; mode: str
         <div className="card p-6">
           <h1 className="text-lg font-semibold">{title}</h1>
           {hint && <p className="muted mt-1 text-sm">{hint}</p>}
-          <div className="mt-5">{children}</div>
+          <div className={'mt-5' + (flush ? ' *:last:mb-0' : '')}>{children}</div>
         </div>
       </div>
     </main>
@@ -41,6 +43,7 @@ function Message({ flash }: { flash?: Flash }) {
 function SignIn({ info, mode, message }: { info: AuthInfo; mode: string; message?: Flash }) {
   const t = useT(), { errors, busy, problem, send } = useSend();
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [remember, setRemember] = useState(false);
+  const passwords = info.passwords !== false;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const done = await send<{ redirect: string }>('/auth/login', { email, password, remember });
@@ -48,19 +51,21 @@ function SignIn({ info, mode, message }: { info: AuthInfo; mode: string; message
     if (done) location.assign(done.redirect);
   };
   return (
-    <Card info={info} mode={mode} title={t('auth.signInTo', { name: info.name })}>
+    <Card info={info} mode={mode} title={t('auth.signInTo', { name: info.name })} flush={!passwords}>
       <Message flash={message} />
       <GuestHook name="auth.login.before" info={info} />
-      <form method="post" className="grid gap-4" onSubmit={submit} noValidate>
-        <Problem text={problem} />
-        <Input label={t('auth.email')} name="email" type="email" value={email} set={setEmail} errors={errors} auto="username" focus />
-        <Input label={t('auth.password')} name="password" type="password" value={password} set={setPassword} errors={errors} auto="current-password" />
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />{t('auth.remember')}</label>
-          {info.reset && <a className="font-medium underline-offset-2 hover:underline" href={info.home + '/forgot-password'}>{t('auth.forgot')}</a>}
-        </div>
-        <button className="btn primary w-full justify-center" disabled={busy}>{t('auth.signIn')}</button>
-      </form>
+      {passwords && (
+        <form method="post" className="grid gap-4" onSubmit={submit} noValidate>
+          <Problem text={problem} />
+          <Input label={t('auth.email')} name="email" type="email" value={email} set={setEmail} errors={errors} auto="username" focus />
+          <Input label={t('auth.password')} name="password" type="password" value={password} set={setPassword} errors={errors} auto="current-password" />
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />{t('auth.remember')}</label>
+            {info.reset && <a className="font-medium underline-offset-2 hover:underline" href={info.home + '/forgot-password'}>{t('auth.forgot')}</a>}
+          </div>
+          <button className="btn primary w-full justify-center" disabled={busy}>{t('auth.signIn')}</button>
+        </form>
+      )}
       <GuestHook name="auth.login.after" info={info} />
     </Card>
   );
