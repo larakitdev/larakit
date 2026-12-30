@@ -178,7 +178,8 @@ pub fn panel() -> Panel {
 
 Renkler herhangi bir CSS rengi alır, örneğin `#7c3aed` ya da `oklch(55% 0.2 290)`. `on-primary` olmadan `primary`
 verirseniz panel, üzerinde daha iyi okunan siyah ya da beyaz metni kendisi seçer. `chart` olmadan `primary` verirseniz
-grafikler de `primary`'yi izler.
+grafikler de `primary`'yi izler. Dolu (`solid`) bir `info` ya da `success` butonunun metni de aynı şekilde siyah ya da
+beyaz olur.
 
 Sunucuda çizilen bir sayfa (bkz. [Sunucu tarafında render](../deployment/overview.md#sunucu-tarafnda-render)) en
 baştan preset'in ve bu token'ların renklerindedir. Ziyaretçi sistemi izlerken sunucu modu bilemez; bu yüzden aydınlık ve

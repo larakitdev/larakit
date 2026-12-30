@@ -32,6 +32,10 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   some text kept the preset's light colors next to dark cards. The minifier of a Tailwind build let the light colors win.
 - `savanna`, `ocean` and `forest` have a primary color of their own in dark mode, so links on a card are easy to read.
 - The white text of a solid red button, such as the "Delete" of a question, has enough contrast in dark mode.
+- The text on a solid button and a solid toggle button has enough contrast (4.5:1) in light and dark mode, also under
+  the pointer. Orange, teal and cyan are a little darker in light mode and have dark text in dark mode; indigo, purple
+  and rose are a little darker in dark mode. The text on `info` and `success` is now black or white, whichever reads
+  better on the theme's color; the theme's tokens are the same.
 
 ## 0.6.6 (2026-12-30)
 

@@ -108,6 +108,8 @@
   :root[data-lk-preset="mono"][data-lk-mode="dark"], :root:not([data-lk-mode]):where(:has(.larakit[data-lk-preset="mono"][data-lk-theme="dark"])) { --lk-primary: #fafafa; --lk-on-primary: #18181b; --lk-accent: #27272a; --lk-on-accent: #fafafa; }
   :root[data-lk-preset="contrast"], :root:not([data-lk-mode]):where(:has(.larakit[data-lk-preset="contrast"])) { --lk-bg: #fff; --lk-surface-2: #f4f4f4; --lk-text: #000; --lk-muted: #000; --lk-border: #000; --lk-primary: #0000c8; --lk-on-primary: #fff; --lk-accent: #ffff8a; --lk-on-accent: #000; }
   :root[data-lk-preset="contrast"][data-lk-mode="dark"], :root:not([data-lk-mode]):where(:has(.larakit[data-lk-preset="contrast"][data-lk-theme="dark"])) { --lk-bg: #000; --lk-surface: #000; --lk-surface-2: #111; --lk-text: #fff; --lk-muted: #fff; --lk-border: #fff; --lk-primary: #ffff00; --lk-on-primary: #000; --lk-danger: #ff9d9d; --lk-accent: #fff; --lk-on-accent: #000; }
+  /* White text on these primary colors keeps 4.5:1 under the pointer only when the button gets darker, not lighter. */
+  :root[data-lk-preset="petrol"], :root:not([data-lk-mode]):where(:has(.larakit[data-lk-preset="petrol"])), :root[data-lk-preset="savanna"], :root:not([data-lk-mode]):where(:has(.larakit[data-lk-preset="savanna"])), :root[data-lk-preset="forest"], :root:not([data-lk-mode]):where(:has(.larakit[data-lk-preset="forest"])) { --lk-primary-hover-mix: #000; }
   /* Colors of further series. Measured: all four differ for color-blind people, and each has 3:1 on the surface. */
   :root[data-lk-preset="petrol"], :root:not([data-lk-mode]):where(:has(.larakit[data-lk-preset="petrol"])) { --lk-chart-2: #111827; --lk-chart-3: #6a4ce2; --lk-chart-4: #991b1b; }
   :root[data-lk-preset="petrol"][data-lk-mode="dark"], :root:not([data-lk-mode]):where(:has(.larakit[data-lk-preset="petrol"][data-lk-theme="dark"])) { --lk-chart-2: #9887ef; --lk-chart-3: #e76624; --lk-chart-4: #fde047; }
@@ -198,19 +200,29 @@
 /* tones */
 @layer components {
   .larakit {
-  /* 12-tone color system (--t-solid, --t-on-solid, --t-soft, --t-soft-fg, --t-soft-border) */
+  /* 12-tone color system (--t-solid, --t-on-solid, --t-soft, --t-soft-fg, --t-soft-border). The text on a solid tone has
+     4.5:1, also under the pointer, where --t-hover-mix is mixed into the solid: contrast.test.ts measures it. */
   [data-color="gray"], .tone-gray { --t-solid: light-dark(#52525b, #52525b); --t-on-solid: #ffffff; --t-soft: light-dark(#f1f1ef, #272a30); --t-soft-fg: light-dark(#3f3f46, #e4e4e7); --t-soft-border: light-dark(#a1a1aa, #71717a); }
   [data-color="primary"], .tone-primary { --t-solid: var(--lk-primary); --t-on-solid: var(--lk-on-primary); --t-soft: var(--lk-accent); --t-soft-fg: var(--lk-on-accent); --t-soft-border: color-mix(in srgb, var(--lk-primary) 55%, var(--lk-border)); }
   [data-color="info"], .tone-info { --t-solid: var(--lk-info); --t-on-solid: #ffffff; --t-soft: light-dark(#e6f0fe, #172b4d); --t-soft-fg: light-dark(#1d4ed8, #93c5fd); --t-soft-border: light-dark(#60a5fa, #3b82f6); }
   [data-color="success"], .tone-success { --t-solid: var(--lk-success); --t-on-solid: #ffffff; --t-soft: light-dark(#e6f6ee, #113022); --t-soft-fg: light-dark(#115e3b, #6ee7b7); --t-soft-border: light-dark(#34d399, #22c55e); }
   [data-color="warning"], .tone-warning { --t-solid: var(--lk-warning); --t-on-solid: #18181b; --t-soft: light-dark(#fef4d6, #38270c); --t-soft-fg: light-dark(#854d0e, #fcd34d); --t-soft-border: light-dark(#f59e0b, #fbbf24); }
   [data-color="danger"], .tone-danger { --t-solid: #dc2626; --t-on-solid: #ffffff; --t-soft: light-dark(#fde8e8, #3b171b); --t-soft-fg: light-dark(#991b1b, #fca5a5); --t-soft-border: light-dark(#f87171, #ef4444); }
-  [data-color="indigo"], .tone-indigo { --t-solid: light-dark(#4f46e5, #6366f1); --t-on-solid: #ffffff; --t-soft: light-dark(#eef2ff, #1e1f4b); --t-soft-fg: light-dark(#3730a3, #a5b4fc); --t-soft-border: light-dark(#818cf8, #6366f1); }
-  [data-color="purple"], .tone-purple { --t-solid: light-dark(#7c3aed, #8b5cf6); --t-on-solid: #ffffff; --t-soft: light-dark(#f3e8ff, #2a1845); --t-soft-fg: light-dark(#6b21a8, #c4b5fd); --t-soft-border: light-dark(#a78bfa, #8b5cf6); }
-  [data-color="rose"], .tone-rose { --t-solid: light-dark(#e11d48, #f43f5e); --t-on-solid: #ffffff; --t-soft: light-dark(#ffe4e6, #3d1522); --t-soft-fg: light-dark(#9f1239, #fda4af); --t-soft-border: light-dark(#fb7185, #f43f5e); }
-  [data-color="orange"], .tone-orange { --t-solid: light-dark(#ea580c, #f97316); --t-on-solid: #ffffff; --t-soft: light-dark(#ffedd5, #3d1f0d); --t-soft-fg: light-dark(#9a3412, #fdba74); --t-soft-border: light-dark(#fb923c, #f97316); }
-  [data-color="teal"], .tone-teal { --t-solid: light-dark(#0d9488, #14b8a6); --t-on-solid: #ffffff; --t-soft: light-dark(#ccfbf1, #11302d); --t-soft-fg: light-dark(#115e59, #5eead4); --t-soft-border: light-dark(#2dd4bf, #14b8a6); }
-  [data-color="cyan"], .tone-cyan { --t-solid: light-dark(#0891b2, #06b6d4); --t-on-solid: #ffffff; --t-soft: light-dark(#cffafe, #102e3a); --t-soft-fg: light-dark(#155e75, #67e8f9); --t-soft-border: light-dark(#22d3ee, #06b6d4); }
+  [data-color="indigo"], .tone-indigo { --t-solid: light-dark(#4f46e5, #6264f0); --t-on-solid: #ffffff; --t-soft: light-dark(#eef2ff, #1e1f4b); --t-soft-fg: light-dark(#3730a3, #a5b4fc); --t-soft-border: light-dark(#818cf8, #6366f1); }
+  [data-color="purple"], .tone-purple { --t-solid: light-dark(#7c3aed, #8655f5); --t-on-solid: #ffffff; --t-soft: light-dark(#f3e8ff, #2a1845); --t-soft-fg: light-dark(#6b21a8, #c4b5fd); --t-soft-border: light-dark(#a78bfa, #8b5cf6); }
+  [data-color="rose"], .tone-rose { --t-solid: #e11d48; --t-on-solid: #ffffff; --t-soft: light-dark(#ffe4e6, #3d1522); --t-soft-fg: light-dark(#9f1239, #fda4af); --t-soft-border: light-dark(#fb7185, #f43f5e); }
+  [data-color="orange"], .tone-orange { --t-solid: light-dark(#cc4d0a, #f97316); --t-on-solid: light-dark(#ffffff, #18181b); --t-soft: light-dark(#ffedd5, #3d1f0d); --t-soft-fg: light-dark(#9a3412, #fdba74); --t-soft-border: light-dark(#fb923c, #f97316); }
+  [data-color="teal"], .tone-teal { --t-solid: light-dark(#0c857a, #14b8a6); --t-on-solid: light-dark(#ffffff, #18181b); --t-soft: light-dark(#ccfbf1, #11302d); --t-soft-fg: light-dark(#115e59, #5eead4); --t-soft-border: light-dark(#2dd4bf, #14b8a6); }
+  [data-color="cyan"], .tone-cyan { --t-solid: light-dark(#0780a0, #06b6d4); --t-on-solid: light-dark(#ffffff, #18181b); --t-soft: light-dark(#cffafe, #102e3a); --t-soft-fg: light-dark(#155e75, #67e8f9); --t-soft-border: light-dark(#22d3ee, #06b6d4); }
+  /* Black or white on the theme's own info and success, whichever reads better (white up to a luminance of 0.179). A
+     browser that can't work it out keeps white. */
+  @supports (color: color(from light-dark(#000, #fff) xyz-d65 calc(0.9505 * clamp(0, (0.179 - y) * 10000, 1)) y z)) {
+    [data-color="info"], .tone-info { --t-on-solid: color(from var(--lk-info) xyz-d65 calc(0.9505 * clamp(0, (0.179 - y) * 10000, 1)) clamp(0, (0.179 - y) * 10000, 1) calc(1.0891 * clamp(0, (0.179 - y) * 10000, 1))); }
+    [data-color="success"], .tone-success { --t-on-solid: color(from var(--lk-success) xyz-d65 calc(0.9505 * clamp(0, (0.179 - y) * 10000, 1)) clamp(0, (0.179 - y) * 10000, 1) calc(1.0891 * clamp(0, (0.179 - y) * 10000, 1))); }
+  }
+  [data-color="gray"], .tone-gray, [data-color="warning"], .tone-warning { --t-hover-mix: var(--t-on-solid); }
+  [data-color="primary"], .tone-primary { --t-hover-mix: var(--lk-primary-hover-mix, var(--lk-on-primary)); }
+  [data-color="info"], .tone-info, [data-color="success"], .tone-success, [data-color="danger"], .tone-danger, [data-color="indigo"], .tone-indigo, [data-color="purple"], .tone-purple, [data-color="rose"], .tone-rose, [data-color="orange"], .tone-orange, [data-color="teal"], .tone-teal, [data-color="cyan"], .tone-cyan { --t-hover-mix: #000; }
 
   /* 12-tone foreground helpers */
   .tone-text-gray { color: var(--lk-muted); }
@@ -248,7 +260,7 @@
   .btn[data-size="lg"] { padding: 0.625rem 1rem; font-size: 0.9375rem; line-height: 1.375rem; gap: 0.5rem; }
 
   .btn[data-variant="solid"], .primary { background: var(--t-solid, var(--lk-primary)); border-color: var(--t-solid, var(--lk-primary)); color: var(--t-on-solid, var(--lk-on-primary)); }
-  .btn[data-variant="solid"]:hover:not(:disabled), .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--t-solid, var(--lk-primary)) 88%, var(--t-on-solid, var(--lk-on-primary))); border-color: color-mix(in srgb, var(--t-solid, var(--lk-primary)) 88%, var(--t-on-solid, var(--lk-on-primary))); color: var(--t-on-solid, var(--lk-on-primary)); }
+  .btn[data-variant="solid"]:hover:not(:disabled), .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--t-solid, var(--lk-primary)) 88%, var(--t-hover-mix, var(--lk-primary-hover-mix, var(--lk-on-primary)))); border-color: color-mix(in srgb, var(--t-solid, var(--lk-primary)) 88%, var(--t-hover-mix, var(--lk-primary-hover-mix, var(--lk-on-primary)))); color: var(--t-on-solid, var(--lk-on-primary)); }
   .primary-danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
   .btn.primary-danger:hover:not(:disabled) { background: #991b1b; border-color: #991b1b; color: #fff; }
 
@@ -319,7 +331,7 @@
   .choice[data-on][data-variant="soft"] { background: var(--t-soft); color: var(--t-soft-fg); border-color: var(--t-soft-border); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-soft-border) 50%, transparent); }
   .choice[data-on][data-variant="soft"]:hover { background: color-mix(in srgb, var(--t-solid) 20%, var(--t-soft)); }
   .choice[data-on][data-variant="solid"] { background: var(--t-solid); color: var(--t-on-solid); border-color: var(--t-solid); box-shadow: 0 1px 2px rgb(0 0 0 / 0.14); }
-  .choice[data-on][data-variant="solid"]:hover { filter: brightness(1.06); }
+  .choice[data-on][data-variant="solid"]:hover { background: color-mix(in srgb, var(--t-solid) 88%, var(--t-hover-mix, var(--t-on-solid))); }
   .choice[data-on][data-variant="outline"] { background: color-mix(in srgb, var(--t-soft) 55%, var(--lk-surface)); color: var(--t-soft-fg); border-color: var(--t-solid); box-shadow: inset 0 0 0 1px var(--t-solid); }
   .choice[data-on][data-variant="outline"]:hover { background: var(--t-soft); }
 

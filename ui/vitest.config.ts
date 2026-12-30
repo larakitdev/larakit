@@ -8,5 +8,7 @@ export default defineConfig({
   resolve: { alias: { '@larakit/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)) } },
   test: {
     environment: 'jsdom',
+    // contrast.test.ts reads theme.css as text; Vitest empties a stylesheet that is not listed here.
+    css: { include: /theme\.css/ },
   },
 });

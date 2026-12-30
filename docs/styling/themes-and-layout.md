@@ -177,7 +177,7 @@ pub fn panel() -> Panel {
 
 Colors take any CSS color, such as `#7c3aed` or `oklch(55% 0.2 290)`. When you set `primary` without `on-primary`,
 the panel picks black or white text, whichever reads better on it. When you set `primary` without `chart`, the
-charts follow `primary` too.
+charts follow `primary` too. The text on a solid `info` or `success` button is black or white in the same way.
 
 A page drawn on the server (see [Server-side rendering](../deployment/overview.md#server-side-rendering)) is in the
 preset and these tokens from the start. When the visitor follows the system, the server can't know the mode, so a
