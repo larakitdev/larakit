@@ -150,9 +150,9 @@ pass `--force`. See [Parts of the layout](../styling/layout-parts.md).
 npx larakit hooks list
 ```
 
-Prints the 22 render hooks, the places where the panel takes extra buttons, badges and text: `topbar.*`,
-`sidebar.*`, `content.*`, `page.header.*`, `table.*`, `form.*`, `infolist.*` and `body.*`. The server fills them
-with <!-- go -->`RenderHook`<!-- /go --><!-- rust -->`.render_hook(...)`<!-- /rust -->, and a plugin's `ui` with `hooks`.
+Prints the 24 render hooks, the places where the panel takes extra buttons, badges and text: `topbar.*`,
+`sidebar.*`, `content.*`, `page.header.*`, `table.*`, `form.*`, `infolist.*`, `body.*` and `auth.login.*`. The server
+fills them with <!-- go -->`RenderHook`<!-- /go --><!-- rust -->`.render_hook(...)`<!-- /rust -->, and a plugin's `ui` with `hooks`.
 See [Render hooks](../styling/render-hooks.md).
 
 ## skills

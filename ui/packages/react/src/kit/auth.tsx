@@ -1,11 +1,17 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { setPanelPath, type Theme } from './api';
+import type { Flash, HookName } from '@larakit/core';
+import { setPanelPath, type HookItem, type Theme } from './api';
 import { I18nProvider, setI18n, useT } from './i18n';
+import { IconContext } from './icons';
+import { Notices } from './notice';
+import { GuestHook } from './plugins';
 import { Input, Problem, useSend } from './profile';
 import { useFirstDraw, useTheme, wantedMode } from './theme';
 
 /** What the pages of a guest show. */
-export type AuthInfo = { protocol?: number; name: string; logo?: string; logoDark?: string; theme: Theme; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; login: string; home: string; reset: boolean; mode?: 'light' | 'dark' };
+export type AuthInfo = { protocol?: number; name: string; logo?: string; logoDark?: string; theme: Theme; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; login: string; home: string; reset: boolean; mode?: 'light' | 'dark';
+  /** Only on the sign-in page: the server's items around the form, the plugins that draw there, and the panel's own icons the items name. */
+  hooks?: Partial<Record<'auth.login.before' | 'auth.login.after', HookItem[]>>; plugins?: { id: string; hooks: HookName[] }[]; icons?: Record<string, string> };
 
 /** The card a guest's page is on, with the panel's logo. */
 function Card({ info, mode, title, hint, children }: { info: AuthInfo; mode: string; title: string; hint?: string; children: ReactNode }) {
@@ -24,7 +30,15 @@ function Card({ info, mode, title, hint, children }: { info: AuthInfo; mode: str
   );
 }
 
-function SignIn({ info, mode }: { info: AuthInfo; mode: string }) {
+/** What the server flashed for the sign-in page, such as why another way to sign in refused. */
+function Message({ flash }: { flash?: Flash }) {
+  const text = flash?.message;
+  if (!text || typeof text !== 'string') return null;
+  const danger = flash.type === 'danger';
+  return <p role={danger ? 'alert' : 'status'} data-lk="auth-message" className={'mb-4 text-sm break-words' + (danger ? ' danger' : '')}>{text}</p>;
+}
+
+function SignIn({ info, mode, message }: { info: AuthInfo; mode: string; message?: Flash }) {
   const t = useT(), { errors, busy, problem, send } = useSend();
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [remember, setRemember] = useState(false);
   const submit = async (e: FormEvent) => {
@@ -35,6 +49,8 @@ function SignIn({ info, mode }: { info: AuthInfo; mode: string }) {
   };
   return (
     <Card info={info} mode={mode} title={t('auth.signInTo', { name: info.name })}>
+      <Message flash={message} />
+      <GuestHook name="auth.login.before" info={info} />
       <form method="post" className="grid gap-4" onSubmit={submit} noValidate>
         <Problem text={problem} />
         <Input label={t('auth.email')} name="email" type="email" value={email} set={setEmail} errors={errors} auto="username" focus />
@@ -45,6 +61,7 @@ function SignIn({ info, mode }: { info: AuthInfo; mode: string }) {
         </div>
         <button className="btn primary w-full justify-center" disabled={busy}>{t('auth.signIn')}</button>
       </form>
+      <GuestHook name="auth.login.after" info={info} />
     </Card>
   );
 }
@@ -94,8 +111,8 @@ function Reset({ info, mode, token, email }: { info: AuthInfo; mode: string; tok
 
 export type AuthKind = 'login' | 'forgot' | 'reset';
 
-/** The pages of a guest: signing in, and the forms of a forgotten password. The server gives what they show. */
-export function AuthApp({ info, kind, token = '', email = '' }: { info: AuthInfo; kind: AuthKind; token?: string; email?: string }) {
+/** The pages of a guest: signing in, and the forms of a forgotten password. The server gives what they show. `message` is for the sign-in page. */
+export function AuthApp({ info, kind, token = '', email = '', message }: { info: AuthInfo; kind: AuthKind; token?: string; email?: string; message?: Flash }) {
   setPanelPath(info.home);
   setI18n(info.locale ?? 'en', info.dir, info.messages ?? {});
   const [mode, , choice] = useTheme(info.theme, info.mode);
@@ -103,7 +120,10 @@ export function AuthApp({ info, kind, token = '', email = '' }: { info: AuthInfo
   return (
     <I18nProvider locale={info.locale} dir={info.dir} messages={info.messages}>
       <div className="larakit" data-lk-theme={wantedMode(info.theme, choice)} {...firstDraw} dir={info.dir} lang={info.locale}>
-        {kind === 'forgot' ? <Forgot info={info} mode={mode} /> : kind === 'reset' ? <Reset info={info} mode={mode} token={token} email={email} /> : <SignIn info={info} mode={mode} />}
+        <IconContext value={info.icons ?? {}}>
+          {kind === 'forgot' ? <Forgot info={info} mode={mode} /> : kind === 'reset' ? <Reset info={info} mode={mode} token={token} email={email} /> : <SignIn info={info} mode={mode} message={message} />}
+        </IconContext>
+        <Notices />
       </div>
     </I18nProvider>
   );

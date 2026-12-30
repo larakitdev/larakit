@@ -150,8 +150,8 @@ Bkz. [Layout parçaları](../styling/layout-parts.md).
 npx larakit hooks list
 ```
 
-22 render hook'u, yani panelin fazladan buton, badge ve metin aldığı yerleri yazdırır: `topbar.*`, `sidebar.*`,
-`content.*`, `page.header.*`, `table.*`, `form.*`, `infolist.*` ve `body.*`. Sunucu onları <!-- go -->`RenderHook`<!-- /go --><!-- rust -->`.render_hook(...)`<!-- /rust -->
+24 render hook'u, yani panelin fazladan buton, badge ve metin aldığı yerleri yazdırır: `topbar.*`, `sidebar.*`,
+`content.*`, `page.header.*`, `table.*`, `form.*`, `infolist.*`, `body.*` ve `auth.login.*`. Sunucu onları <!-- go -->`RenderHook`<!-- /go --><!-- rust -->`.render_hook(...)`<!-- /rust -->
 ile, bir plugin'in `ui` klasörü de `hooks` ile doldurur.
 Bkz. [Render hook'lar](../styling/render-hooks.md).
 

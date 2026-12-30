@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Head, router } from '@inertiajs/react';
-import type { AuthPageProps as AuthProps, DashboardPageProps, ErrorPageProps, PanelPageProps, ProfilePageProps } from '@larakit/core';
+import { Head, router, usePage } from '@inertiajs/react';
+import type { AuthPageProps as AuthProps, DashboardPageProps, ErrorPageProps, PageFlash, PanelPageProps, ProfilePageProps } from '@larakit/core';
 import { LayoutPart, type ErrorProps, type PartOwn } from './components';
 import { kitFor, useLarakit } from './context';
 import { kitPanel, PanelLayout } from './Layout';
@@ -101,7 +101,8 @@ function DefaultError({ status, title, message, home, retry }: PartOwn<ErrorProp
 
 /** Larakit's sign-in page: `GET {p}/login`. */
 export function LoginPage({ auth }: AuthProps) {
-  return <AuthApp info={auth as unknown as AuthInfo} kind="login" />;
+  const { flash } = usePage() as unknown as { flash?: PageFlash };
+  return <AuthApp info={auth as unknown as AuthInfo} kind="login" message={flash?.larakit} />;
 }
 
 /** Asks for a link to choose a new password: `GET {p}/forgot-password`. */

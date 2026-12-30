@@ -67,6 +67,7 @@ fields you set.
 | `Screens` | Screens, after the panel's own |
 | `Dashboard` | Widgets, after the panel's own |
 | `Pages` | Pages, in the menu after the screens |
+| `Hooks` | Items in the [render hooks](#items-in-the-render-hooks), after the panel's own |
 | `Presets` | Looks, chosen as `id/name` |
 | `Routes` | Requests of the plugin's own, below `prefix` |
 | `Boot` | Anything else for the application, such as migrations or jobs |
@@ -82,6 +83,7 @@ rest are methods:
 | `.screen(resource)` | A screen, after the panel's own |
 | `.widget(widget)` | A widget, after the panel's own |
 | `.page(page)` | A page, in the menu after the screens |
+| `.render_hook(hook, item)` | An item in a [render hook](#items-in-the-render-hooks), after the panel's own |
 | `.preset(name, preset)` | A look, chosen as `id/name` |
 | `.routes(\|route, prefix\| ...)` | Requests of the plugin's own, below `prefix` |
 | `.boot(\|app\| ...)` | Anything else for the application, such as migrations or jobs |
@@ -121,6 +123,109 @@ Page::new("ratings", "Ratings")
 
 A plugin's page is drawn by its `ui` alone: widgets, forms and components of the panel's own pages are not for it.
 For a page of one application, see [Pages](../configuration/pages.md).
+
+## Items in the render hooks
+
+A plugin can put buttons, actions, badges, banners and text in any
+[render hook](../styling/render-hooks.md#render-hooks), with the same ready-made items as a panel. Larakit draws them,
+so such a plugin needs no `ui` folder. This one adds a button to the panel's sign-in page:
+
+```go
+// googlesignin.go
+package googlesignin
+
+import larakit "github.com/larakitdev/larakit-go"
+
+const manifest = `{
+	"id": "google-sign-in",
+	"name": "Google sign-in",
+	"version": "0.1.0",
+	"protocol": 1,
+	"languages": ["go", "rust"]
+}`
+
+// Options are what the panel chooses.
+type Options struct {
+	// Icon is the name of one of the panel's icons. Empty draws the button without one.
+	Icon string
+}
+
+// Plugin adds "Sign in with Google" below the sign-in form.
+func Plugin(options Options) *larakit.Plugin {
+	return &larakit.Plugin{
+		Manifest: []byte(manifest),
+		Hooks: []larakit.RenderHook{
+			{Name: "auth.login.after", Items: []larakit.HookItem{
+				larakit.HookText("or"),
+				larakit.HookButton("Sign in with Google", "/auth/google/redirect").Icon(options.Icon).Outline(),
+			}},
+		},
+	}
+}
+```
+
+```rust
+// src/lib.rs
+use larakit::{HookItem, Plugin};
+
+const MANIFEST: &str = r#"{
+    "id": "google-sign-in",
+    "name": "Google sign-in",
+    "version": "0.1.0",
+    "protocol": 1,
+    "languages": ["go", "rust"]
+}"#;
+
+/// What the panel chooses.
+#[derive(Default)]
+pub struct Options {
+    /// The name of one of the panel's icons. Empty draws the button without one.
+    pub icon: &'static str,
+}
+
+/// Adds "Sign in with Google" below the sign-in form.
+pub fn plugin(options: Options) -> Plugin {
+    Plugin::new(MANIFEST)
+        .render_hook("auth.login.after", HookItem::text("or"))
+        .render_hook(
+            "auth.login.after",
+            HookItem::button("Sign in with Google", "/auth/google/redirect")
+                .icon(options.icon)
+                .outline(),
+        )
+}
+```
+
+The manifest stands in the code here to keep the example in one file. In a plugin of your own, read `larakit.json` as
+Stars does.
+
+An icon that the panel doesn't have stops the application when it starts. So take the icon's name as an option that is
+empty by default, as above, and let the panel add [its own icon](../configuration/navigation.md#icons-of-your-own) and
+name it:
+
+<!-- go -->
+```go fragment
+Icons:   map[string]string{"google": "M21 12h-9 M21 12a9 9 0 1 1-2.6-6.4"},
+Plugins: []*larakit.Plugin{googlesignin.Plugin(googlesignin.Options{Icon: "google"})},
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+.icon("google", "M21 12h-9 M21 12a9 9 0 1 1-2.6-6.4")
+.plugin(google_sign_in::plugin(google_sign_in::Options { icon: "google" }))
+```
+<!-- /rust -->
+
+- In each hook the panel's own items come first, then the plugins' items in the order of the panel's plugins, then the
+  components that plugins draw with React.
+- The panel checks the items as it checks its own. An action has the permission `hook.action.{name}`, and its name must
+  differ from every other action in the hooks of the panel and its plugins.
+- The items need no entry in `larakit.json`. Its `hooks` lists only the hooks that the plugin's
+  [React](browser-part.md) draws.
+- The two hooks of the sign-in page take every item except an action. See
+  [The sign-in page](../styling/render-hooks.md#the-sign-in-page).
+- A guest can't reach the plugin's own [routes](#routes). The address of a button on the sign-in page is a route of the
+  application, or one that the plugin adds with <!-- go -->`Boot`<!-- /go --><!-- rust -->`.boot(...)`<!-- /rust -->.
 
 ## Looks
 

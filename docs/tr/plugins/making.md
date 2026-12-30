@@ -135,12 +135,12 @@ Stars'ınki şöyledir:
 | `languages` | `go`, `rust` ya da ikisi. Başka bir dildeki uygulama plugin'i reddeder |
 | `ui` | `larakit.json`'ın yanında, tarayıcı tarafını içeren klasör; örneğin `ui`. Plugin'in çizdiği her şey için gerekir |
 | `columns`, `fields`, `widgets`, `pages`, `bars` | Bileşenlerinin adları |
-| `hooks` | İçine çizdiği [render hook'lar](../styling/render-hooks.md#render-hooklar); örneğin `topbar.after-search` |
+| `hooks` | React'inin içine çizdiği [render hook'lar](../styling/render-hooks.md#render-hooklar); örneğin `topbar.after-search`. `ui` gerektirmeyen [sunucu tarafı öğeleri](server-part.md#render-hooklardaki-eler) için değildir |
 | `replaces` | Çizdiği [layout parçaları](../styling/layout-parts.md): `brand` ve `error` dışında her parça |
 | `permissions` | İnsanlar için, plugin'in ne yaptığını anlatan metin |
 
 Panel her plugin'i uygulama başlarken kontrol eder. Okuyamadığı bir manifest, `larakit.json`'ın altında bir klasör
-olmayan bir `ui`, başka bir protokol, `ui`'ı olmayan bileşenler ya da hook'lar, bilinmeyen bir hook ya da parça veya
+olmayan bir `ui`, başka bir protokol, `ui`'ı olmayan bileşenler ya da `hooks`, bilinmeyen bir hook ya da parça veya
 sunucu tarafında `pages`'in listelemediği bir sayfa, neyin yanlış olduğunu söyleyen bir mesajla uygulamayı durdurur.
 Birkaç plugin aynı parçayı değiştirebilir.
 

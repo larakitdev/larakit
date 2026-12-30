@@ -628,6 +628,47 @@
             },
             "messages": {
               "type": "object"
+            },
+            "hooks": {
+              "description": "The native items around the sign-in form that the guest may see. Only larakit/Auth/Login has them. Absent without any.",
+              "type": "object",
+              "propertyNames": {
+                "enum": ["auth.login.before", "auth.login.after"]
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "$ref": "panel.schema.json#/$defs/hookItem"
+                }
+              }
+            },
+            "plugins": {
+              "description": "The plugins whose React draws around the sign-in form, and at which of the two hooks. Only larakit/Auth/Login has them. Absent without any.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "hooks"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "hooks": {
+                    "type": "array",
+                    "items": {
+                      "enum": ["auth.login.before", "auth.login.after"]
+                    },
+                    "uniqueItems": true
+                  }
+                }
+              }
+            },
+            "icons": {
+              "description": "The panel's own icons that the items in hooks name: a name and the path of an SVG line drawing. Only larakit/Auth/Login has them. Absent without any.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
             }
           }
         },

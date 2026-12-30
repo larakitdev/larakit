@@ -147,6 +147,8 @@ export type HookName =
   | 'infolist.after'
   | 'body.start'
   | 'body.end'
+  | 'auth.login.before'
+  | 'auth.login.after'
   | (string & {});
 export type HookButtonItem = {
   type?: 'button';

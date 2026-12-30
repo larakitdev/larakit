@@ -103,14 +103,17 @@ export function LinkBtn({
   className = '',
   dataLk,
   defaultSize = 'md',
+  sameTab = false,
 }: {
   link: Link;
   styled?: boolean;
   className?: string;
   dataLk?: string;
   defaultSize?: ButtonSize;
+  /** Opens an https:// address in this tab too, not in a new one. */
+  sameTab?: boolean;
 }) {
-  const out = !link.post && link.href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {};
+  const out = !sameTab && !link.post && link.href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {};
   if (!styled) {
     const cls = className || 'tool';
     const title = link.icon ? link.label : undefined;

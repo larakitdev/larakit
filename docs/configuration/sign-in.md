@@ -179,7 +179,7 @@ Auth: larakit.Auth[models.User]().
 | `NoPasswordReset()` | Leaves out "Forgot your password?" and its pages, such as when the application has its own |
 | `NoProfile()` | Leaves out the profile page and "Profile" in the user menu |
 | `Columns(name, email)` | The columns of the user's name and email, `name` and `email` by default |
-| `OnSignIn(fn)` | Runs `fn` after each sign-in that succeeds; see below |
+| `OnSignIn(fn)` | Runs `fn` after each sign-in with a password that succeeds; see below |
 <!-- /go -->
 <!-- rust -->
 | Setting | What it does |
@@ -188,13 +188,14 @@ Auth: larakit.Auth[models.User]().
 | `.no_password_reset()` | Leaves out "Forgot your password?" and its pages, such as when the application has its own |
 | `.no_profile()` | Leaves out the profile page and "Profile" in the user menu |
 | `.columns(name, email)` | The columns of the user's name and email, `name` and `email` by default |
-| `.on_sign_in(hook)` | Runs `hook` after each sign-in that succeeds; see below |
+| `.on_sign_in(hook)` | Runs `hook` after each sign-in with a password that succeeds; see below |
 <!-- /rust -->
 
 ### After a sign-in
 
-To do something each time someone signs in on the panel's sign-in page, such as keeping the time of their last
-sign-in, give the pages a hook. It runs once the session holds the user, and only when the sign-in succeeded:
+To do something each time someone signs in with their password on the panel's sign-in page, such as keeping the
+time of their last sign-in, give the pages a hook. It runs once the session holds the user, and only when the sign-in
+succeeded:
 
 ```go
 // admin/admin.go
@@ -258,6 +259,170 @@ The hook names the user's type, which must be the one given to `larakit::auth`. 
 
 An error from the hook signs the person back out and answers the sign-in with an error, so a failed hook is a
 failed sign-in.
+
+The hook runs only for sign-ins with a password on the panel's own page. It doesn't run for someone whom your
+application signs in itself, such as in the callback below. Do the same work in that callback.
+
+### Another way to sign in
+
+The sign-in page can have more than the form, such as a "Sign in with Google" button. Add it at the render hook
+`auth.login.after`, from the [panel](../styling/render-hooks.md#the-sign-in-page) or from a
+[plugin](../plugins/server-part.md#items-in-the-render-hooks). The button opens a route of your application, and your
+application signs the person in. The framework has <!-- go -->[social login](https://laravel.com/go/docs/social-login)<!-- /go --><!-- rust -->[social login](https://laravel.com/rust/docs/social-login)<!-- /rust -->
+for that.
+
+These are the two routes behind the button. The first sends people to Google, and the second is the callback, where
+Google sends them back. It lets in only people who are users already:
+
+```go
+// handlers/google/google.go
+package google
+
+import (
+	"database/sql"
+	"errors"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/auth/social"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+// Redirect sends people to Google.
+func Redirect(r *web.Request) *web.Response {
+	return social.Redirect(r, social.Google)
+}
+
+// Callback signs in the user who has the email that Google verified.
+func Callback(r *web.Request) *web.Response {
+	profile, err := social.User(r, social.Google)
+	if errors.Is(err, social.ErrDenied) {
+		return refuse(r, "The sign-in with Google was cancelled.")
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	email := profile.VerifiedEmail()
+	if email == "" {
+		return refuse(r, "Google hasn't verified your email.")
+	}
+	user, err := model.Query[models.User]().WhereEq("email", email).First(r)
+	if errors.Is(err, sql.ErrNoRows) {
+		return refuse(r, "Only people of the shop may sign in.")
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Login(r, &user, false); err != nil {
+		return web.Fail(err)
+	}
+	// Back to the page of the panel they first opened.
+	return auth.RedirectIntended("/admin")
+}
+
+// refuse sends people back to the sign-in page, which shows them the message.
+func refuse(r *web.Request, message string) *web.Response {
+	inertia.Flash(r, "larakit", map[string]string{"type": "danger", "message": message})
+	// The panel's sign-in page. Change it here too when Path moves the page.
+	return web.Redirect("/admin/login")
+}
+```
+
+```rust
+// src/http/handlers/google.rs
+use laravel::auth::Auth;
+use laravel::auth::social::{self, Provider};
+use laravel::http::Redirect;
+use laravel::inertia;
+use laravel::session::Session;
+use serde_json::json;
+
+use crate::models::User;
+
+/// Sends people to Google.
+pub async fn redirect() -> laravel::Result<Redirect> {
+    social::redirect(Provider::GOOGLE)
+}
+
+/// Signs in the user who has the email that Google verified.
+pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+    let profile = match social::user(Provider::GOOGLE).await {
+        Err(social::Error::Denied) => return refuse("The sign-in with Google was cancelled."),
+        profile => profile?,
+    };
+    let Some(email) = profile.verified_email().map(str::to_lowercase) else {
+        return refuse("Google hasn't verified your email.");
+    };
+    let Some(user) = User::first_where(User::email.eq(&email)).await? else {
+        return refuse("Only people of the shop may sign in.");
+    };
+    auth.login(&user).await?;
+    // Back to the page of the panel they first opened.
+    let page = session.pull::<String>("url.intended");
+    Ok(Redirect::to(page.unwrap_or_else(|| "/admin".into())))
+}
+
+/// Sends people back to the sign-in page, which shows them the message.
+fn refuse(message: &str) -> laravel::Result<Redirect> {
+    inertia::flash("larakit", json!({ "type": "danger", "message": message }))?;
+    // The panel's sign-in page. Change it here too when `.path(...)` moves the page.
+    Ok(Redirect::to("/admin/login"))
+}
+```
+
+Give them their addresses among your application's web routes:
+
+<!-- go -->
+```go fragment
+route.Get("/auth/google/redirect", google.Redirect)
+route.Get("/auth/google/callback", google.Callback)
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+route.get("/auth/google/redirect", google::redirect);
+route.get("/auth/google/callback", google::callback);
+```
+<!-- /rust -->
+
+The framework's page on social login has the rest: the client's id and secret in `.env`, and how to keep the
+provider's own id of a user, so that they are found again after their email changes.
+
+The example finds people by their email alone, so it trusts the emails in the users' table. The panel's profile page
+saves a new email without verifying it, so someone could have entered another person's address there. If an account was
+created with an address its owner never verified, whoever created it keeps its password and shares the account with the
+address's real owner once that owner signs in through the provider. So look people up by the provider's id first, and
+clear the password of an account whose email was never verified, as the framework's page shows.
+
+<!-- go -->
+The example looks the email up exactly as the provider gives it, so an address saved with capitals does not match the
+provider's lowercase one. Save your users' emails in lowercase to avoid that: the panel's profile page keeps an email as
+it was typed.
+<!-- /go -->
+
+<!-- rust -->
+The example looks the email up in lowercase, so save your users' emails in lowercase too: the panel's profile page keeps
+an email as it was typed, and PostgreSQL and SQLite tell capitals apart.
+<!-- /rust -->
+
+The access check still decides who may enter the panel. Someone whom the callback signs in and the check refuses sees
+the panel's 403 page.
+
+### A message on the sign-in page
+
+The sign-in page shows a message that your application flashed under the key `larakit`, as the callback above does when
+it refuses someone. It is the framework's own Inertia flash, with two values:
+
+| Key | What it holds |
+|---|---|
+| `type` | `danger` for a problem, or `success` |
+| `message` | The text |
+
+The message is above the form, and above what `auth.login.before` holds. It is shown once: loading the page again
+leaves it out. It is shown as text, so HTML in it is not drawn as HTML.
 
 ## Your application's own sign-in
 

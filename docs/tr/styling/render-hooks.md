@@ -1,12 +1,13 @@
 ---
 title: Üst çubuk ve render hook'lar
-description: Üst çubuktaki bağlantılar ve aksiyonlar; panelin 22 render hook'undaki butonlar, badge'ler, banner'lar ve metinler.
+description: Üst çubuktaki bağlantılar ve aksiyonlar; panelin 24 render hook'undaki butonlar, badge'ler, banner'lar ve metinler.
 ---
 
 # Üst çubuk ve render hook'lar
 
 Panelde, hiçbir parçasını değiştirmeden kendi eklemelerinizi yapabileceğiniz yerler vardır: üst çubuktaki bağlantılar
-ve aksiyonlar ile menünün, tabloların, formların ve sayfanın çevresindeki 22 adlandırılmış nokta, yani render hook'lar.
+ve aksiyonlar ile menünün, tabloların, formların, sayfanın ve giriş formunun çevresindeki 24 adlandırılmış nokta, yani
+render hook'lar.
 Bunları sunucu kodundan hazır öğelerle ya da bir plugin'den gelen React bileşenleriyle doldurun.
 
 ## Üst çubuk bağlantıları
@@ -204,8 +205,11 @@ Render hook, paneldeki adlandırılmış bir noktadır. Bilinmeyen adlar uygulam
 | | `infolist.after` | Onların altında |
 | Gövde | `body.start` | Panelin en üstünde, üst çubuğun ve menünün de üstünde |
 | | `body.end` | Panelin en altında |
+| Giriş sayfası | `auth.login.before` | Giriş kartının içinde, formun üstünde |
+| | `auth.login.after` | Giriş kartının içinde, formun altında |
 
-Yan menünün hook'ları yalnızca menü yandayken vardır.
+Yan menünün hook'ları yalnızca menü yandayken vardır. Giriş sayfasının hook'larının
+[kendi kuralları](#giri-sayfas) vardır.
 
 ### Sunucudan gelen öğeler
 
@@ -320,7 +324,75 @@ listesi olarak tutar.
 <!-- /go -->
 
 Bir hook'taki aksiyon, üst çubuk aksiyonu gibi çalışır, `hook.action.{name}` iznini gerektirir ve adı hook'lardaki
-diğer bütün aksiyonlardan farklı olmalıdır.
+diğer bütün aksiyonlardan, panelin plugin'lerininkilerden de, farklı olmalıdır.
+
+Bir plugin de, hiç React olmadan, her hook'a öğe getirebilir:
+[Render hook'lardaki öğeler](../plugins/server-part.md#render-hooklardaki-eler) bölümüne bakın.
+
+### Giriş sayfası
+
+`auth.login.before` ve `auth.login.after`, panelin kendi [giriş sayfasındaki](../configuration/sign-in.md) kartın
+içinde, formun üstünde ve altındadır. Burada sayfanın kimin için olduğunu söyler ve ikinci bir giriş yolu eklerler:
+
+```go
+// admin/admin.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Panel() *larakit.Panel {
+	panel := &larakit.Panel{
+		Name:   "Admin",
+		Path:   "/admin",
+		Access: func(r *web.Request) bool { return auth.Check(r) },
+		Auth:   larakit.Auth[models.User](),
+	}
+	return panel.
+		RenderHook("auth.login.before", larakit.HookText("For the people of the shop.")).
+		RenderHook("auth.login.after",
+			larakit.HookText("or"),
+			larakit.HookButton("Sign in with Google", "/auth/google/redirect").Outline(),
+		)
+}
+```
+
+```rust
+// src/admin.rs
+use larakit::{HookItem, Panel};
+
+use crate::models::User;
+
+pub fn panel() -> Panel {
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+        .auth(larakit::auth::<User>())
+        .render_hook(
+            "auth.login.before",
+            HookItem::text("For the people of the shop."),
+        )
+        .render_hook("auth.login.after", HookItem::text("or"))
+        .render_hook(
+            "auth.login.after",
+            HookItem::button("Sign in with Google", "/auth/google/redirect").outline(),
+        )
+}
+```
+
+O butonun arkasındaki kod [Başka bir giriş yolu](../configuration/sign-in.md#baka-bir-giri-yolu) bölümündedir.
+
+- Butonlar ve banner'lar kart kadar geniştir. Metinler ve badge'ler ortalanır.
+- Aksiyon dışında her öğeyi alırlar. O sayfada kimse giriş yapmamış olduğu için oradaki bir aksiyon uygulamayı
+  başlarken durdurur.
+- Adresi `https://` ile başlayan bir buton onu aynı sekmede açar. Panelin başka her yerinde yeni bir sekme açar.
+- Bu öğeleri misafirler görür. Bir öğeyi kimin göreceğine her istekte yine <!-- go -->`Allow`<!-- /go --><!-- rust -->`.allow(...)`<!-- /rust -->
+  karar verir, ama o istekte bir kullanıcı yoktur.
+- Yalnızca panelin kendi giriş sayfasında çizilirler. Uygulamanızın giriş sistemini kullanan ya da hiç giriş sistemi
+  olmayan bir panel onları hiç çizmez. Onları orada doldurmak bir hata değildir.
 
 ### Bir plugin'den gelen bileşenler
 
@@ -363,9 +435,11 @@ export default () =>
 ```
 
 Her bileşen hook'un adı olan `hook`'u, bulunduğu ekran olan `screen`'i (başka yerlerde boş) ve üst çubuğun
-hook'larında `topbar` ya da `side` değerini alan `place`'i alır. Tipi `PluginHookProps`'tur.
+hook'larında `topbar` ya da `side` değerini alan `place`'i alır. Tipi `PluginHookProps`'tur. Giriş sayfasında bir bileşen
+daha azını alır ve kendi kendine yetmelidir: [Giriş sayfasında](../plugins/browser-part.md#giri-sayfasnda) bölümüne bakın.
 
-- Sunucu öğeleri ve birden fazla plugin aynı hook'u doldurabilir; bu sırayla çizilirler.
+- Sunucu öğeleri ve birden fazla plugin aynı hook'u doldurabilir. Önce panelin kendi öğeleri, sonra plugin'lerin sunucu
+  taraflarının öğeleri, sonra da plugin'lerin bileşenleri gelir.
 - Hata veren bir bileşen dışarıda bırakılır; panelin geri kalanı çalışmaya devam eder.
 - Plugin'in `larakit.json` dosyasında listelenmeyen bir hook çizilmez ve tarayıcının konsolu plugin'in adını verir.
 

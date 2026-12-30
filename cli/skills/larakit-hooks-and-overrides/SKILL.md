@@ -1,6 +1,6 @@
 ---
 name: larakit-hooks-and-overrides
-description: Progressive customization ladder for Larakit 0.5 panels — native Links/TopbarActions/RenderHooks, plugin ui hooks, CSS theme tokens and your own CSS in app.css, locale overrides, the app's Vite + React frontend (larakit({ components, parts, plugins }) in app.tsx), the 24 replaceable layout parts (Go Parts, Rust .part(), app.tsx parts, item .component()/.props()) with their @larakit/react props types and precedence, plus the complete 22-hook reference table.
+description: Progressive customization ladder for Larakit 0.5 panels — native Links/TopbarActions/RenderHooks, plugin ui hooks, CSS theme tokens and your own CSS in app.css, locale overrides, the app's Vite + React frontend (larakit({ components, parts, plugins }) in app.tsx), the 24 replaceable layout parts (Go Parts, Rust .part(), app.tsx parts, item .component()/.props()) with their @larakit/react props types and precedence, plus the complete 24-hook reference table.
 ---
 
 # Larakit Hooks, Themes, Locales & UI Overrides
@@ -13,7 +13,7 @@ Always prefer the **lightest layer** on the customization ladder that solves you
 Use Go or Rust directly — no `.tsx` files, no plugin manifest, full server-side permissions:
 - **Topbar `Links`:** Styled links & POST actions (`Panel.Links` / `Panel::links`).
 - **Topbar `TopbarActions`:** Server actions & modal `Ask` forms (`Panel.TopbarAction` / `Panel::topbar_action`).
-- **Native `RenderHook` items:** Attach `HookButton`, `HookAction`, `HookBadge`, `HookBanner`, or `HookText` (`HookItem::button|action|badge|banner|text` in Rust) to any of the **22 canonical hooks**:
+- **Native `RenderHook` items:** Attach `HookButton`, `HookAction`, `HookBadge`, `HookBanner`, or `HookText` (`HookItem::button|action|badge|banner|text` in Rust) to any of the **24 canonical hooks**:
 
 ```go
 // Go
@@ -35,6 +35,38 @@ panel.render_hook(
         .color("warning"),
 )
 ```
+
+A plugin's server part brings the same items for any hook, with no `ui` folder and no entry in `larakit.json`: Go
+`Plugin.Hooks []larakit.RenderHook`, Rust `Plugin::render_hook(hook, item)`. At each hook the panel's items come first, then
+the plugins' items in the order of the panel's plugins, then the plugins' React components. Action names are unique
+across the panel and its plugins (permission `hook.action.{name}`).
+
+**Around the sign-in form:** `auth.login.before` and `auth.login.after` are in the card of Larakit's own sign-in page
+(Go `larakit.Auth[...]()`, Rust `larakit::auth::<...>()`). A panel with `AppAuth` / `app_auth`, or without `Auth`, never
+draws them; filling them there is not an error.
+
+```go
+// Go
+p.RenderHook("auth.login.after",
+	larakit.HookText("or"),
+	larakit.HookButton("Sign in with Google", "/auth/google/redirect").Outline(),
+)
+```
+
+```rust
+// Rust
+panel
+    .render_hook("auth.login.after", HookItem::text("or"))
+    .render_hook(
+        "auth.login.after",
+        HookItem::button("Sign in with Google", "/auth/google/redirect").outline(),
+    )
+```
+
+- Every item but an action. An action stops the panel's start: `larakit: hook "auth.login.after" can't have an action, since nobody is signed in there`.
+- Buttons and banners fill the card's width, text and badges are centered. A button's `https://` address opens in the same tab (elsewhere a new one).
+- `Allow` / `.allow(...)` decides per request, without a signed-in user.
+- The route behind the button, and the message it may flash under `larakit`: see `larakit-auth-roles-and-tenancy`.
 
 ### Level 2: Plugin Render Hooks (`hooks` of a plugin's ui)
 When you need custom interactive React UI inside a slot **without** replacing core Larakit components:
@@ -60,6 +92,10 @@ export default () => definePlugin({
 Several plugins can mount into the same hook. A hook component draws only if the plugin's `larakit.json` lists the hook and
 the app passes the plugin to `larakit({ plugins })`. (`npx larakit hooks publish` and `api.hook(...)` script plugins were
 0.4; 0.5 has neither. For your own app's React in a hook spot, use a small local plugin, or replace a layout part.)
+
+At `auth.login.before` and `auth.login.after` a component gets `hook` and `screen: "login"`, and no `panel`. It must be
+self-contained: `useLarakit()` and the plugin's guarded routes don't work for a guest. If it fails, nothing is drawn in
+its place.
 
 ### Level 3: CSS Theme Tokens & Your Own CSS (`larakit theme publish`)
 Customize colors, radii, fonts, shadows, and dark mode without touching React:
@@ -211,7 +247,7 @@ Larakit's; a plugin component that throws falls back to the layer under it. `bra
 
 ---
 
-## Complete Table of All 22 Render Hooks
+## Complete Table of All 24 Render Hooks
 
 | Hook Name | Exact UI Mount Point | Context (`place` if set) |
 |---|---|---|
@@ -237,3 +273,5 @@ Larakit's; a plugin component that throws falls back to the layer under it. `bra
 | `infolist.after` | Below standalone infolist entries on record view | — |
 | `body.start` | Very top of the panel shell, above topbar/sidebar | — |
 | `body.end` | Very bottom of the panel shell, below `<main>` | — |
+| `auth.login.before` | In the card of Larakit's own sign-in page, below a flashed message and above the form (no actions) | none |
+| `auth.login.after` | In the card of Larakit's own sign-in page, below the form (no actions) | none |
