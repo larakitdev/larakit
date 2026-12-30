@@ -91,9 +91,11 @@ uygulamanız tutar; Larakit onları ister ve hangilerinin okunduğunu size bildi
 | `Read` | Ziyaretçinin bildirimlerini okundu olarak işaretler: `ids` içindekileri ya da `all` true ise hepsini. Zorunlu |
 | `Unread` | `ids` içindekileri yeniden okunmadı olarak işaretler. Verilmezse zil bunu yapamaz |
 | `Delete` | Ziyaretçinin bildirimlerini kalıcı olarak siler: `ids` içindekileri ya da `all` true ise hepsini. Verilmezse zilde bunun düğmeleri olmaz |
+| `Act` | Bir bildirimin [düğmesini](#bildirimdeki-dmeler) çalıştırır |
 | `Poll` | Yenilerini bu sıklıkla arar. Verilmezse yalnızca panelin bir sayfası açıldığında |
 
-Bir `Notification`'da `ID`, `Title`, `Body`, `Icon`, `Color`, `Href`, `At` ve `Read` bulunur. `At` olmayan bir
+Bir `Notification`'da `ID`, `Title`, `Body`, `Icon`, `Color`, `Href`, `At`, `Read` ve
+[düğmeleri](#bildirimdeki-dmeler) olan `Actions` bulunur. `At` olmayan bir
 bildirim şimdiki zamanı alır.
 <!-- /go -->
 <!-- rust -->
@@ -102,6 +104,7 @@ bildirim şimdiki zamanı alır.
 | `Notifications::new(list, read)` | `list` ziyaretçinin bildirimlerini en yenisi önce verir; en fazla 100'ü gösterilir. `read` ziyaretçinin bildirimlerini okundu olarak işaretler: `ids` içindekileri ya da üçüncü argüman true ise hepsini |
 | `.unread(change)` | `ids` içindekileri yeniden okunmadı olarak işaretler. Verilmezse zil bunu yapamaz |
 | `.delete(delete)` | Ziyaretçinin bildirimlerini kalıcı olarak siler: `ids` içindekileri ya da üçüncü argüman true ise hepsini. Verilmezse zilde bunun düğmeleri olmaz |
+| `.act(run)` | Bir bildirimin [düğmesini](#bildirimdeki-dmeler) çalıştırır |
 | `.poll(every)` | Yenilerini bu sıklıkla arar. Verilmezse yalnızca panelin bir sayfası açıldığında |
 
 Bir `Notification`'da `id`, `title`, `body`, `icon`, `color`, `href`, `at` ve `read` bulunur. `at`'i kendiniz
@@ -132,3 +135,84 @@ yorumlardan oluşur; bu yüzden yorumu onaylanınca bildirim kaybolur ve işaret
 tabloda tutan bir uygulama onları orada işaretler.
 
 Zilin kendine ait bir izni vardır: `notifications`. [İzinler](../users/permissions.md#ada-gre-izinler) sayfasına bakın.
+
+## Bildirimdeki düğmeler
+
+Bir bildirimin metninin altında en fazla üç düğme olabilir. Düğme, "Siparişi gör" gibi bir bağlantı ya da "Kargolandı
+olarak işaretle" gibi uygulamanızın yaptığı bir iştir.
+
+<!-- go -->
+```go fragment
+larakit.Notification{
+	ID:    "order-7",
+	Title: "Order 7 is paid",
+	Actions: []larakit.NotificationAction{
+		{Label: "View order", Href: "/admin/orders/7", Icon: "eye"},
+		{Label: "Mark as shipped", Name: "ship", Color: "success", Confirm: "Mark order 7 as shipped?"},
+	},
+}
+```
+
+| `NotificationAction` alanı | Ne yapar |
+|---|---|
+| `Label` | Düğmenin metni. Zorunlu |
+| `Href` | Onu bağlantı yapar. Adres bir [bağlantıdaki](#balantlar) gibidir |
+| `Name` | Onu `Act`'in yanıtladığı bir düğme yapar. Bir düğmede `Href` ya da `Name` olur, ikisi birden olmaz |
+| `Icon`, `Color` | Görünüşü, bir [bağlantıdaki](#balantlar) gibi |
+| `Confirm` | `Act` çalışmadan önce yanıtlanacak bir soru |
+| `KeepUnread` | Bildirimi okunmamış bırakır. Verilmezse düğme onu okundu olarak işaretler |
+
+`Act`, `Notifications`'ın bir alanıdır. Bildirimin id'sini ve düğmenin adını alır:
+
+```go fragment
+Act: func(ctx context.Context, id, action string) error {
+	if action == "ship" {
+		return shipOrder(ctx, strings.TrimPrefix(id, "order-"))
+	}
+	return nil
+},
+```
+<!-- /go -->
+<!-- rust -->
+`Notifications::with_actions(list, read)`, `Notifications::new`'ün yerini alır: `list`'i her bildirimi düğmeleriyle
+birlikte verir.
+
+```rust fragment
+Notifications::with_actions(
+    |_request| async {
+        let paid = Notification {
+            id: "order-7".into(),
+            title: "Order 7 is paid".into(),
+            ..Default::default()
+        };
+        let buttons = vec![
+            NotificationAction::link("View order", "/admin/orders/7").icon("eye"),
+            NotificationAction::new("ship", "Mark as shipped")
+                .color("success")
+                .confirm("Mark order 7 as shipped?"),
+        ];
+        Ok(vec![(paid, buttons)])
+    },
+    mark_read,
+)
+.act(|request, id, action| async move { act(&request, &id, &action).await })
+```
+
+| `NotificationAction` metodu | Ne yapar |
+|---|---|
+| `link(label, href)` | Bir bağlantı. Adres bir [bağlantıdaki](#balantlar) gibidir |
+| `new(name, label)` | `.act(...)`'in yanıtladığı bir düğme |
+| `.icon(name)`, `.color(tone)` | Görünüşü, bir [bağlantıdaki](#balantlar) gibi |
+| `.confirm(question)` | `.act(...)` çalışmadan önce yanıtlanacak bir soru |
+| `.keep_unread()` | Bildirimi okunmamış bırakır. Verilmezse düğme onu okundu olarak işaretler |
+
+`.act(...)` isteği, bildirimin id'sini ve düğmenin adını alır.
+<!-- /rust -->
+
+Tarayıcı yalnızca id'yi ve adı gönderir; Larakit bir düğmeyi ancak ziyaretçinin kendi listesinde o düğmeyle o bildirim
+varsa çalıştırır. **Düğmenin yaptığı işe izin vermek yine size düşer:** düğmeyi gören herkes ona basabilir; bu yüzden
+kişinin bunu yapıp yapamayacağını ve işin hâlâ yapılabilir olup olmadığını orada denetleyin. İş başarısız olursa
+ziyaretçi hatayı görür ve bildirim olduğu gibi kalır.
+
+Çalışamayacak bir düğme, örneğin onu çalıştıracak bir şeyi olmayan bir panelde adı olan bir düğme ya da dördüncüsü,
+listeye alınmaz ve log bunu bir kez yazar.

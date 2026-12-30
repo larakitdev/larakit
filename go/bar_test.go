@@ -86,3 +86,32 @@ func TestBellWithoutUnreadAndDelete(t *testing.T) {
 	}
 	c.PostJSON("/admin/api/notifications/read", map[string]any{"ids": []string{"2"}}).AssertOK()
 }
+
+// Only the buttons that work reach the browser, and a panel without Act has no address to run one.
+func TestButtonsThatCannotWorkAreLeftOut(t *testing.T) {
+	link := func(label, href string) larakit.NotificationAction {
+		return larakit.NotificationAction{Label: label, Href: href}
+	}
+	bad := []larakit.NotificationAction{
+		link("", "/x"), link("Script", "javascript:alert(1)"), link("Nothing", ""),
+		{Label: "Both", Href: "/x", Name: "x"}, {Label: "Act", Name: "act"},
+	}
+	good := []larakit.NotificationAction{link("A", "/a"), link("B", "https://b.example"), link("C", "/c"), link("D", "/d")}
+	c := client(t, func(o *laravel.Options) {
+		n := o.Packages[0].(*larakit.Panel).Notifications
+		n.Act = nil
+		n.List = func(context.Context) ([]larakit.Notification, error) {
+			return []larakit.Notification{{ID: "1", Actions: append(bad, good...)}, {ID: "2"}}, nil
+		}
+	})
+	c.GetJSON("/admin/api/panel").AssertOK().AssertJSONPath("notifications.act", false)
+	body := c.GetJSON("/admin/api/notifications").AssertOK().JSON[any]()
+	shown := dig(body, "data.0.actions").([]any)
+	if len(shown) != 3 || dig(body, "data.0.actions.0.label") != "A" || dig(body, "data.0.actions.2.label") != "C" {
+		t.Error(shown)
+	}
+	if none, ok := dig(body, "data.1.actions").([]any); !ok || len(none) != 0 {
+		t.Error("a notification without buttons needs an empty list")
+	}
+	c.PostJSON("/admin/api/notifications/act", map[string]any{"id": "1", "action": "act"}).AssertStatus(404)
+}

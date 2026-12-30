@@ -1,11 +1,12 @@
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { api, currentPanelPath, fail, type Link, type Notification, type Panel, type TenantInfo } from './api';
-import { LinkBtn, postLink } from './button';
+import { api, currentPanelPath, fail, type Link, type Notification, type NotificationAction, type Panel, type TenantInfo } from './api';
+import { Btn, LinkBtn, postLink } from './button';
 import { ActionBtn } from './create';
 import { Menu } from './filters';
 import { TONES, useBrowserState } from './hooks';
 import { useT } from './i18n';
 import { Icon } from './icons';
+import { complain, sure } from './notice';
 import { bars, Guard, PanelHookContext, RenderHook, replaces, Slot, type Parts } from './plugins';
 import type { useTheme } from './theme';
 import { shown } from './cell';
@@ -66,6 +67,26 @@ export function Bell({ poll, unread: canUnread = false, delete: canDelete = fals
     pressed.current = line;
     return ask(api('/notifications/' + what, 'POST', body));
   };
+  const [busy, setBusy] = useState(false);
+  /** Runs a button on the server. A question closes the menu, so it opens again afterwards. */
+  const act = async (n: Notification, a: NotificationAction, line: number) => {
+    if (busy) return;
+    const menu = box.current?.closest<HTMLElement>('[popover]');
+    const again = () => { if (a.confirm && menu?.isConnected && !menu.matches(':popover-open')) menu.showPopover(); };
+    setBusy(true);
+    try {
+      if (a.confirm && !await sure(a.confirm, a.label, a.color === 'danger')) return again();
+      pressed.current = line;
+      const mine = ++asked.current, answer = await api<{ data: Notification[]; unread: number }>('/notifications/act', 'POST', { id: n.id, action: a.name });
+      if (mine === asked.current) take(answer);
+      again();
+    } catch (e) {
+      // An open menu covers the page's messages, so it shows the problem itself.
+      if (box.current) setProblem(fail(e)); else complain(fail(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   useEffect(() => {
     load();
     if (!poll) return;
@@ -94,10 +115,13 @@ export function Bell({ poll, unread: canUnread = false, delete: canDelete = fals
       {problem && <p role="alert" className="danger px-4 py-3 text-sm">{problem}</p>}
       {list?.length === 0 ? <div className="px-4 py-10 text-center"><Icon name="bell" className="muted mx-auto mb-2 size-8" /><p className="text-sm font-semibold">{t('notifications.empty')}</p><p className="muted text-sm">{t('notifications.emptyHint')}</p></div>
         : <ul data-lk="notification-list" className="divide-y">{list?.map((n, i) => {
-          const seen = () => { if (!n.read) change('read', { ids: [n.id] }, i); }, look = 'menu-line flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 text-left';
+          const seen = () => { if (!n.read) change('read', { ids: [n.id] }, i); }, look = 'menu-line flex w-full items-start gap-3 py-3 pl-4 text-left';
           const mark = n.read ? t('notifications.markUnread') : t('notifications.markOne');
-          return <li key={n.id} data-lk="notification" data-unread={!n.read || undefined} className="notification flex items-stretch">{n.href ? <a href={n.href} className={look} onClick={seen} {...(n.href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {})}>{line(n)}</a>
+          return <li key={n.id} data-lk="notification" data-unread={!n.read || undefined} className="notification flex items-stretch"><div className="min-w-0 flex-1">{n.href ? <a href={n.href} className={look} onClick={seen} {...(n.href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {})}>{line(n)}</a>
             : n.read ? <div className={look}>{line(n)}</div> : <button type="button" className={look} title={t('notifications.markOne')} onClick={seen}>{line(n)}</button>}
+            {!!n.actions?.length && <div data-lk="notification-actions" className="flex flex-wrap gap-2 ps-16 pb-3">{n.actions.map((a, k) => a.href
+              ? <span key={k} className="contents" onClick={a.keepUnread ? undefined : seen}><LinkBtn styled link={{ label: a.label, href: a.href, icon: a.icon ?? '', color: a.color, size: 'xs', post: false }} dataLk="notification-link" /></span>
+              : <Btn key={k} dataLk={'notification-action-' + a.name} label={a.label} icon={a.icon} color={a.color} size="xs" disabled={busy} onClick={() => void act(n, a, i)} />)}</div>}</div>
             <span className="flex shrink-0 items-start py-2 pr-2">
               {(!n.read || canUnread) && <button type="button" data-lk={n.read ? 'mark-unread' : 'mark-read'} className="line-btn" title={mark} aria-label={`${mark}: ${n.title}`} onClick={() => change(n.read ? 'unread' : 'read', { ids: [n.id] }, i)}><span aria-hidden="true" className="line-dot size-2.5 rounded-full" /></button>}
               {canDelete && <button type="button" data-lk="delete-notification" className="line-btn" title={t('form.remove')} aria-label={t('form.removeItem', { label: n.title })} onClick={() => change('delete', { ids: [n.id] }, i)}><Icon name="x" className="size-4" /></button>}

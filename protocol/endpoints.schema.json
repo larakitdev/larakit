@@ -146,9 +146,23 @@
         }
       }
     },
+    "notificationAction": {
+      "title": "NotificationAction",
+      "type": "object",
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "icon": { "type": "string" },
+        "color": { "type": "string" },
+        "href": { "type": "string" },
+        "name": { "type": "string" },
+        "confirm": { "description": "A question to answer before /act.", "type": "string" },
+        "keepUnread": { "description": "The button doesn't mark the notification as read.", "type": "boolean" }
+      }
+    },
     "notifications": {
       "title": "NotificationList",
-      "description": "GET {p}/api/notifications and POST {p}/api/notifications/read, /unread and /delete.",
+      "description": "GET {p}/api/notifications and POST {p}/api/notifications/read, /unread, /delete and /act.",
       "type": "object",
       "required": ["data", "unread"],
       "properties": {
@@ -156,7 +170,24 @@
           "type": "array",
           "maxItems": 100,
           "items": {
-            "type": "object"
+            "type": "object",
+            "required": ["id", "title", "body", "icon", "color", "href", "at", "read", "actions"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "body": { "type": "string" },
+              "icon": { "type": "string" },
+              "color": { "type": "string" },
+              "href": { "type": "string" },
+              "at": { "type": "string" },
+              "read": { "type": "boolean" },
+              "actions": {
+                "description": "The buttons under the text. One has href, a link, or name, which /act runs.",
+                "type": "array",
+                "maxItems": 3,
+                "items": { "$ref": "#/$defs/notificationAction" }
+              }
+            }
           }
         },
         "unread": {

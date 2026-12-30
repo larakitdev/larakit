@@ -5011,10 +5011,13 @@ fn rules_of_a_row_field_are_refused() {
 
 /// The test panel with a bell that can only list and mark as read; it replaces the one of the test panel.
 fn plain_bell() -> Application {
-    let bell = larakit::Notifications::new(
+    with_bell(larakit::Notifications::new(
         |_| async { Ok(Vec::new()) },
         |_, _, _| async { Ok(()) },
-    );
+    ))
+}
+
+fn with_bell(bell: larakit::Notifications) -> Application {
     app::configure_with(app::panel(|_| true).notifications(bell))
         .with_middleware(|middleware, _| with_inertia(middleware))
         .for_testing(env!("CARGO_MANIFEST_DIR"))
@@ -5028,10 +5031,51 @@ async fn a_bell_without_unread_and_delete(app: Application) {
     let panel: Value = app.get("/admin/api/panel").await.json();
     assert_eq!(panel["notifications"]["unread"], false);
     assert_eq!(panel["notifications"]["delete"], false);
+    assert_eq!(panel["notifications"]["act"], false);
     let ids = serde_json::json!({ "ids": ["2"] });
     for (name, status) in [("read", 200), ("unread", 404), ("delete", 404)] {
         let path = format!("/admin/api/notifications/{name}");
         let answer = app.post(&path).json(ids.clone()).await;
         assert_eq!(answer.status().as_u16(), status, "{name}");
     }
+}
+
+/// A bell without `act`, with buttons that can't work before four that do.
+fn bell_with_bad_buttons() -> Application {
+    use larakit::{Notification, NotificationAction as Button};
+    let buttons = || {
+        vec![
+            Button::link("", "/x"),
+            Button::link("Script", "javascript:alert(1)"),
+            Button::link("Nothing", ""),
+            Button::new("act", "Act"),
+            Button::link("A", "/a"),
+            Button::link("B", "https://b.example"),
+            Button::link("C", "/c"),
+            Button::link("D", "/d"),
+        ]
+    };
+    let one = |id: &str| Notification {
+        id: id.into(),
+        ..Default::default()
+    };
+    with_bell(larakit::Notifications::with_actions(
+        move |_| {
+            let list = vec![(one("1"), buttons()), (one("2"), vec![])];
+            async { Ok(list) }
+        },
+        |_, _, _| async { Ok(()) },
+    ))
+}
+
+#[laravel::test(app = bell_with_bad_buttons)]
+async fn buttons_that_cannot_work_are_left_out(app: Application) {
+    let list: Value = app.get("/admin/api/notifications").await.json();
+    let shown = list["data"][0]["actions"].as_array().unwrap();
+    let labels: Vec<_> = shown.iter().map(|a| a["label"].as_str().unwrap()).collect();
+    assert_eq!(labels, ["A", "B", "C"]);
+    assert_eq!(list["data"][1]["actions"], serde_json::json!([]));
+    let act = serde_json::json!({ "id": "1", "action": "act" });
+    let answer = app.post("/admin/api/notifications/act").json(act).await;
+    assert_eq!(answer.status().as_u16(), 404);
 }

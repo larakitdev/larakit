@@ -3,8 +3,10 @@ package larakit
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"regexp"
 	"slices"
+	"sync"
 	"time"
 
 	"go.laravel.com/web"
@@ -117,6 +119,25 @@ type Notification struct {
 	Href  string    `json:"href"`
 	At    time.Time `json:"at"`
 	Read  bool      `json:"read"`
+	// Actions are the buttons under the text, at most 3.
+	Actions []NotificationAction `json:"actions"`
+}
+
+// NotificationAction is a button on a notification: a link with Href, or something that [Notifications.Act] does
+// with Name. It has one of the two.
+type NotificationAction struct {
+	Label string `json:"label"`
+	Icon  string `json:"icon,omitempty"`
+	// Color is the button color, as of a [Link].
+	Color string `json:"color,omitempty"`
+	// Href is an address as of a [Link].
+	Href string `json:"href,omitempty"`
+	// Name is what [Notifications.Act] gets.
+	Name string `json:"name,omitempty"`
+	// Confirm is a question to answer before Act runs.
+	Confirm string `json:"confirm,omitempty"`
+	// KeepUnread leaves the notification unread. Without it, the button marks it as read.
+	KeepUnread bool `json:"keepUnread,omitzero"`
 }
 
 // Notifications puts a bell in the topbar. The application keeps the notifications.
@@ -132,6 +153,10 @@ type Notifications struct {
 	// Delete deletes the visitor's notifications for good: these, or all of them when all is true, also the ones that
 	// List left out. Without it, the bell has no buttons for that. It must not touch what belongs to other people.
 	Delete func(ctx context.Context, ids []string, all bool) error
+	// Act does what a button of a notification says: action is the Name of a [NotificationAction] that List gives this
+	// visitor with the notification id. Then the notification is marked as read with Read, unless the button has
+	// KeepUnread. Whether the visitor may still do it is for Act to check.
+	Act func(ctx context.Context, id, action string) error
 	// Poll looks for new ones every so often. 0 looks only when the panel opens.
 	Poll time.Duration
 	gate gate
@@ -149,27 +174,61 @@ func (n *Notifications) define(ctx context.Context) any {
 	if n.Poll > 0 {
 		poll = max(1, int(n.Poll.Seconds()))
 	}
-	return map[string]any{"poll": poll, "unread": n.Unread != nil, "delete": n.Delete != nil}
+	return map[string]any{"poll": poll, "unread": n.Unread != nil, "delete": n.Delete != nil, "act": n.Act != nil}
 }
 
-func (n *Notifications) index(r *web.Request) *web.Response {
-	if !n.allowed(r) {
-		return web.Abort(403)
-	}
-	list, err := n.List(r)
+// shown gives the notifications that the visitor sees, with the buttons that work.
+func (n *Notifications) shown(ctx context.Context) ([]Notification, error) {
+	list, err := n.List(ctx)
 	if err != nil {
-		return web.Fail(err)
+		return nil, err
 	}
 	list = append([]Notification{}, list[:min(len(list), 100)]...)
-	unread := 0
 	for i := range list {
+		list[i].Actions = n.buttons(list[i].Actions)
 		if list[i].At.IsZero() {
 			list[i].At = time.Now()
 		}
 		if !goodHref.MatchString(list[i].Href) {
 			list[i].Href = ""
 		}
-		if !list[i].Read {
+	}
+	return list, nil
+}
+
+const maxButtons = 3
+
+// The list is made while the panel runs, so a mistake in it can't stop the panel from starting: it is logged once.
+var buttonLeftOut sync.Once
+
+// buttons leaves out the buttons of a notification that can't work.
+func (n *Notifications) buttons(all []NotificationAction) []NotificationAction {
+	good := []NotificationAction{}
+	for _, a := range all {
+		link := a.Name == "" && goodHref.MatchString(a.Href)
+		act := a.Href == "" && a.Name != "" && n.Act != nil
+		if a.Label != "" && (link || act) && len(good) < maxButtons {
+			good = append(good, a)
+			continue
+		}
+		buttonLeftOut.Do(func() {
+			slog.Warn("larakit: a button of a notification was left out: it needs a Label, and either an Href or a Name with Notifications.Act, and a notification has at most 3", "label", a.Label, "name", a.Name)
+		})
+	}
+	return good
+}
+
+func (n *Notifications) index(r *web.Request) *web.Response {
+	if !n.allowed(r) {
+		return web.Abort(403)
+	}
+	list, err := n.shown(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	unread := 0
+	for _, line := range list {
+		if !line.Read {
 			unread++
 		}
 	}
@@ -201,6 +260,43 @@ func (n *Notifications) change(r *web.Request, all bool, do func(ctx context.Con
 	}
 	if err := do(r, in.IDs, in.All); err != nil {
 		return web.Fail(err)
+	}
+	return n.index(r)
+}
+
+type pressed struct {
+	ID     string `json:"id"`
+	Action string `json:"action"`
+}
+
+// act runs a button of a notification. The browser only names the two, so both are looked up in the visitor's list.
+func (n *Notifications) act(r *web.Request) *web.Response {
+	in, err := r.JSON[pressed]()
+	if !n.allowed(r) {
+		return web.Abort(403)
+	}
+	if err != nil || in.ID == "" || in.Action == "" {
+		return web.Abort(422)
+	}
+	list, err := n.shown(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	i := slices.IndexFunc(list, func(line Notification) bool { return line.ID == in.ID })
+	if i < 0 {
+		return web.Abort(404)
+	}
+	k := slices.IndexFunc(list[i].Actions, func(a NotificationAction) bool { return a.Name == in.Action })
+	if k < 0 {
+		return web.Abort(404)
+	}
+	if err := n.Act(r, in.ID, in.Action); err != nil {
+		return web.Fail(err)
+	}
+	if !list[i].Read && !list[i].Actions[k].KeepUnread {
+		if err := n.Read(r, []string{in.ID}, false); err != nil {
+			return web.Fail(err)
+		}
 	}
 	return n.index(r)
 }

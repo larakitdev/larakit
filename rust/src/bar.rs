@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, Once};
 use std::time::Duration;
 
 use laravel::http::Request;
@@ -306,7 +306,82 @@ pub struct Notification {
     pub read: bool,
 }
 
-type List = Arc<dyn Fn(Request) -> BoxFuture<laravel::Result<Vec<Notification>>> + Send + Sync>;
+/// A button on a notification: a link, or something that [`Notifications::act`] does.
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationAction {
+    label: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    icon: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    color: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    href: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    name: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    confirm: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    keep_unread: bool,
+}
+
+impl NotificationAction {
+    /// A button that opens an address, as of a [`Link`].
+    pub fn link(label: impl Into<String>, href: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            href: href.into(),
+            ..Self::default()
+        }
+    }
+
+    /// A button that [`Notifications::act`] answers. It gets `name`.
+    pub fn new(name: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            label: label.into(),
+            ..Self::default()
+        }
+    }
+
+    /// Shows an icon before the label.
+    pub fn icon(mut self, name: impl Into<String>) -> Self {
+        self.icon = name.into();
+        self
+    }
+
+    /// Sets the button color, as of a [`Link`].
+    pub fn color(mut self, tone: impl Into<String>) -> Self {
+        self.color = tone.into();
+        self
+    }
+
+    /// A question to answer before `act` runs.
+    pub fn confirm(mut self, question: impl Into<String>) -> Self {
+        self.confirm = question.into();
+        self
+    }
+
+    /// Leaves the notification unread. Without it, the button marks it as read.
+    pub fn keep_unread(mut self) -> Self {
+        self.keep_unread = true;
+        self
+    }
+}
+
+/// A notification with its buttons, as the browser gets it.
+#[derive(Serialize)]
+struct Line {
+    #[serde(flatten)]
+    notification: Notification,
+    actions: Vec<NotificationAction>,
+}
+
+const BUTTONS: usize = 3;
+
+type Lines = Vec<(Notification, Vec<NotificationAction>)>;
+type List = Arc<dyn Fn(Request) -> BoxFuture<laravel::Result<Lines>> + Send + Sync>;
+type Act = Arc<dyn Fn(Request, String, String) -> BoxFuture<laravel::Result<()>> + Send + Sync>;
 type Change =
     Arc<dyn Fn(Request, Vec<String>, bool) -> BoxFuture<laravel::Result<()>> + Send + Sync>;
 
@@ -316,6 +391,12 @@ struct Chosen {
     all: Option<bool>,
 }
 
+#[derive(Deserialize, Validate)]
+struct Pressed {
+    id: Option<String>,
+    action: Option<String>,
+}
+
 /// Puts a bell in the topbar. The application keeps the notifications.
 #[derive(Clone)]
 pub struct Notifications {
@@ -323,6 +404,7 @@ pub struct Notifications {
     read: Change,
     unread: Option<Change>,
     delete: Option<Change>,
+    act: Option<Act>,
     poll: u64,
     pub(crate) gate: Gate,
 }
@@ -339,11 +421,33 @@ impl Notifications {
         L: Future<Output = laravel::Result<Vec<Notification>>> + Send + 'static,
         R: Future<Output = laravel::Result<()>> + Send + 'static,
     {
+        Self::with_actions(
+            move |request| {
+                let list = list(request);
+                async move { Ok(list.await?.into_iter().map(|n| (n, Vec::new())).collect()) }
+            },
+            read,
+        )
+    }
+
+    /// As [`new`](Self::new), for notifications with buttons under their text: `list` gives each notification with
+    /// its buttons, at most 3.
+    pub fn with_actions<L, R>(
+        list: impl Fn(Request) -> L + Send + Sync + 'static,
+        read: impl Fn(Request, Vec<String>, bool) -> R + Send + Sync + 'static,
+    ) -> Self
+    where
+        L: Future<Output = laravel::Result<Vec<(Notification, Vec<NotificationAction>)>>>
+            + Send
+            + 'static,
+        R: Future<Output = laravel::Result<()>> + Send + 'static,
+    {
         Self {
             list: Arc::new(move |request| Box::pin(list(request))),
             read: Arc::new(move |request, ids, all| Box::pin(read(request, ids, all))),
             unread: None,
             delete: None,
+            act: None,
             poll: 0,
             gate: None,
         }
@@ -393,6 +497,23 @@ impl Notifications {
         self
     }
 
+    /// Does what a button of a notification says. `act` gets the id of the notification and the name of a
+    /// [`NotificationAction`] that `list` gives this visitor with it. Then the notification is marked as read with
+    /// `read`, unless the button has [`keep_unread`](NotificationAction::keep_unread). Whether the visitor may still
+    /// do it is for `act` to check.
+    pub fn act<A>(
+        mut self,
+        act: impl Fn(Request, String, String) -> A + Send + Sync + 'static,
+    ) -> Self
+    where
+        A: Future<Output = laravel::Result<()>> + Send + 'static,
+    {
+        self.act = Some(Arc::new(move |request, id, action| {
+            Box::pin(act(request, id, action))
+        }));
+        self
+    }
+
     pub(crate) fn allowed(&self, request: &Request) -> bool {
         allows(&self.gate, request, "notifications")
     }
@@ -402,21 +523,90 @@ impl Notifications {
             "poll": self.poll,
             "unread": self.unread.is_some(),
             "delete": self.delete.is_some(),
+            "act": self.acts(),
         })
+    }
+
+    pub(crate) fn acts(&self) -> bool {
+        self.act.is_some()
+    }
+
+    /// The notifications that the visitor sees, with the buttons that work.
+    async fn shown(&self, request: Request) -> laravel::Result<Vec<Line>> {
+        let mut list = (self.list)(request).await?;
+        list.truncate(SHOWN);
+        let line = |(mut notification, actions): (Notification, _)| {
+            if !good_href(&notification.href) {
+                notification.href.clear();
+            }
+            Line {
+                notification,
+                actions: self.buttons(actions),
+            }
+        };
+        Ok(list.into_iter().map(line).collect())
+    }
+
+    /// Leaves out the buttons of a notification that can't work. The list is made while the panel runs, so a mistake
+    /// in it can't stop the panel from starting: it is logged once.
+    fn buttons(&self, all: Vec<NotificationAction>) -> Vec<NotificationAction> {
+        static LEFT_OUT: Once = Once::new();
+        let mut good = Vec::new();
+        for a in all {
+            let link = a.name.is_empty() && good_href(&a.href);
+            let act = a.href.is_empty() && !a.name.is_empty() && self.acts();
+            if !a.label.is_empty() && (link || act) && good.len() < BUTTONS {
+                good.push(a);
+                continue;
+            }
+            LEFT_OUT.call_once(|| {
+                tracing::warn!(
+                    label = %a.label,
+                    name = %a.name,
+                    "larakit: a button of a notification was left out: it needs a label, and either an address or a name with Notifications::act, and a notification has at most 3"
+                );
+            });
+        }
+        good
+    }
+
+    /// Runs a button of a notification. The browser only names the two, so both are looked up in the visitor's list.
+    pub(crate) async fn press(&self, request: Request) -> laravel::Result<Value> {
+        if !self.allowed(&request) {
+            return Err(laravel::abort(403));
+        }
+        let Ok(Pressed {
+            id: Some(id),
+            action: Some(action),
+        }) = request.json::<Pressed>()
+        else {
+            return Err(laravel::abort(422));
+        };
+        if id.is_empty() || action.is_empty() {
+            return Err(laravel::abort(422));
+        }
+        let (request, asked) = twice(request);
+        let list = self.shown(asked).await?;
+        let line = list.iter().find(|l| l.notification.id == id);
+        let button = line.and_then(|l| l.actions.iter().find(|a| a.name == action));
+        let (Some(line), Some(button), Some(act)) = (line, button, &self.act) else {
+            return Err(laravel::abort(404));
+        };
+        let (request, again) = twice(request);
+        act(request, id.clone(), action).await?;
+        let (marking, again) = twice(again);
+        if !line.notification.read && !button.keep_unread {
+            (self.read)(marking, vec![id], false).await?;
+        }
+        self.index(again).await
     }
 
     pub(crate) async fn index(&self, request: Request) -> laravel::Result<Value> {
         if !self.allowed(&request) {
             return Err(laravel::abort(403));
         }
-        let mut list = (self.list)(request).await?;
-        list.truncate(SHOWN);
-        for n in &mut list {
-            if !good_href(&n.href) {
-                n.href.clear();
-            }
-        }
-        let unread = list.iter().filter(|n| !n.read).count();
+        let list = self.shown(request).await?;
+        let unread = list.iter().filter(|l| !l.notification.read).count();
         Ok(json!({ "data": list, "unread": unread }))
     }
 

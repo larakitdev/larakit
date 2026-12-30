@@ -703,7 +703,11 @@ func notifications() *larakit.Notifications {
 	start := time.Now()
 	var lock sync.Mutex
 	list := []larakit.Notification{
-		{ID: "2", Title: "Post 30 was published", Body: "Linus published it.", Icon: "check", Color: "success", Href: "/admin/posts", At: start},
+		{ID: "2", Title: "Post 30 was published", Body: "Linus published it.", Icon: "check", Color: "success", Href: "/admin/posts", At: start, Actions: []larakit.NotificationAction{
+			{Label: "View posts", Href: "/admin/posts", Icon: "eye"},
+			{Label: "Thank Linus", Name: "thank", Color: "success", Confirm: "Send Linus a thank-you?"},
+			{Label: "Later", Name: "later", KeepUnread: true},
+		}},
 		{ID: "1", Title: "Welcome to Larakit", Icon: "star", At: start.Add(-24 * time.Hour), Read: true},
 	}
 	return &larakit.Notifications{
@@ -734,6 +738,7 @@ func notifications() *larakit.Notifications {
 			list = slices.DeleteFunc(list, func(n larakit.Notification) bool { return all || slices.Contains(ids, n.ID) })
 			return nil
 		},
+		Act:  func(_ context.Context, id, action string) error { return nil },
 		Poll: 30 * time.Second,
 	}
 }

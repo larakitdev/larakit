@@ -353,6 +353,9 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 				if n.Delete != nil {
 					route.Post(p.Path+"/api/notifications/delete", n.delete)
 				}
+				if n.Act != nil {
+					route.Post(p.Path+"/api/notifications/act", n.act)
+				}
 			}
 			for _, s := range p.screens {
 				s.routes(route, p.Path)

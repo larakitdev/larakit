@@ -721,6 +721,22 @@
     }
   },
   {
+    "name": "preview: a notification's button does not run",
+    "method": "POST",
+    "path": "/api/notifications/act",
+    "headers": {
+      "X-User": "2"
+    },
+    "body": {
+      "id": "2",
+      "action": "thank"
+    },
+    "status": 403,
+    "expect": {
+      "message": "This is a preview; nothing is saved."
+    }
+  },
+  {
     "name": "preview: a plugin's own route does not run",
     "method": "POST",
     "path": "/api/plugins/stars/thanks",

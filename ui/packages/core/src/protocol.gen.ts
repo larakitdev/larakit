@@ -71,6 +71,8 @@ export type Panel = {
     unread?: boolean;
     /** The bell can delete one notification and all of them: POST {p}/api/notifications/delete. */
     delete?: boolean;
+    /** The bell can run a notification's button: POST {p}/api/notifications/act. */
+    act?: boolean;
   } | null;
   profile?: true;
   topbarActions?: Action[];
@@ -325,9 +327,32 @@ export type Badges = {
   badges: Record<string, number>;
 };
 
-/** GET {p}/api/notifications and POST {p}/api/notifications/read, /unread and /delete. */
+export type NotificationAction = {
+  label: string;
+  icon?: string;
+  color?: string;
+  href?: string;
+  name?: string;
+  /** A question to answer before /act. */
+  confirm?: string;
+  /** The button doesn't mark the notification as read. */
+  keepUnread?: boolean;
+};
+
+/** GET {p}/api/notifications and POST {p}/api/notifications/read, /unread, /delete and /act. */
 export type NotificationList = {
-  data: (Record<string, unknown>)[];
+  data: {
+    id: string;
+    title: string;
+    body: string;
+    icon: string;
+    color: string;
+    href: string;
+    at: string;
+    read: boolean;
+    /** The buttons under the text. One has href, a link, or name, which /act runs. */
+    actions: NotificationAction[];
+  }[];
   unread: number;
 };
 

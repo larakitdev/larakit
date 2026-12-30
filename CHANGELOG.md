@@ -9,6 +9,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - Notifications can be marked as unread again, with `Unread` in Go and `.unread(...)` in Rust, and deleted, one or all of
   them, with `Delete` and `.delete(...)`. Both are optional; the bell shows their buttons only when the panel has them.
   (#62)
+- A notification can have up to three buttons: links, and things that the application does, such as "Mark as shipped",
+  with an optional question first. In Go, `Actions` on the notification and `Act` on `Notifications`; in Rust,
+  `Notifications::with_actions` and `.act(...)`. (#63)
 
 ### Changed
 

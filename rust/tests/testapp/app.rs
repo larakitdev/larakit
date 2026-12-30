@@ -5,7 +5,7 @@ use larakit::action::{Action, Bulk};
 mod stars;
 
 use larakit::{
-    Choice, DateRange, EDIT, Layout, Link, Notification, Notifications, Page, Panel, Point,
+    Choice, DateRange, EDIT, Layout, Link, Notification, NotificationAction, Notifications, Page, Panel, Point,
     Repeater, Resource, ResourcePage, SelectFrom, Series, Stat, TextColumn, TextInput, Theme,
     Visitor, Widget, badge, bar_chart, bar_series, contains, custom, custom_field, date_filter,
     date_picker, date_time_picker, dates, file_upload, image, items, line_chart, line_series, list,
@@ -618,22 +618,29 @@ fn notifications() -> Notifications {
         read: true,
         ..Default::default()
     };
-    let list = Arc::new(Mutex::new(vec![first, second]));
+    let buttons = vec![
+        NotificationAction::link("View posts", "/admin/posts").icon("eye"),
+        NotificationAction::new("thank", "Thank Linus")
+            .color("success")
+            .confirm("Send Linus a thank-you?"),
+        NotificationAction::new("later", "Later").keep_unread(),
+    ];
+    let list = Arc::new(Mutex::new(vec![(first, buttons), (second, vec![])]));
     let (shared, unread, delete) = (list.clone(), list.clone(), list.clone());
-    Notifications::new(
+    Notifications::with_actions(
         move |_| {
             let all = shared.lock().unwrap().clone();
             async move { Ok(all) }
         },
         move |_, ids, all| {
-            for n in list.lock().unwrap().iter_mut() {
+            for (n, _) in list.lock().unwrap().iter_mut() {
                 n.read = n.read || all || ids.contains(&n.id);
             }
             async { Ok(()) }
         },
     )
     .unread(move |_, ids| {
-        for n in unread.lock().unwrap().iter_mut() {
+        for (n, _) in unread.lock().unwrap().iter_mut() {
             n.read = n.read && !ids.contains(&n.id);
         }
         async { Ok(()) }
@@ -642,9 +649,10 @@ fn notifications() -> Notifications {
         delete
             .lock()
             .unwrap()
-            .retain(|n| !all && !ids.contains(&n.id));
+            .retain(|(n, _)| !all && !ids.contains(&n.id));
         async { Ok(()) }
     })
+    .act(|_, _id, _action| async { Ok(()) })
     .poll(std::time::Duration::from_secs(30))
 }
 

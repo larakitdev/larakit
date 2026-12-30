@@ -113,6 +113,10 @@
         "delete": {
           "description": "The bell can delete one notification and all of them: POST {p}/api/notifications/delete.",
           "type": "boolean"
+        },
+        "act": {
+          "description": "The bell can run a notification's button: POST {p}/api/notifications/act.",
+          "type": "boolean"
         }
       }
     },

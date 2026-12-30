@@ -184,6 +184,10 @@ panel.notifications(
 ```
 
 - The ids come from the browser: every callback must limit itself to the visitor's own notifications. `all` in Delete also covers the ones beyond the 100 shown; nothing asks for confirmation.
+- **Buttons on a notification** (at most 3; a link or a server action, never both):
+  - Go: `Notification.Actions: []larakit.NotificationAction{{Label: "View", Href: "/admin/orders/7", Icon: "eye"}, {Label: "Ship", Name: "ship", Color: "success", Confirm: "Ship it?", KeepUnread: false}}` and `Notifications.Act: func(ctx context.Context, id, action string) error`.
+  - Rust: `Notifications::with_actions(list, read)` instead of `new`, whose `list` gives `Vec<(Notification, Vec<NotificationAction>)>`; `NotificationAction::link(label, href)` or `NotificationAction::new(name, label)` with `.icon(..)`, `.color(..)`, `.confirm(..)`, `.keep_unread()`; and `.act(|request, id, action| async move { Ok(()) })`.
+  - `POST {path}/api/notifications/act` `{id, action}` runs a button only when the visitor's own list has it (404 otherwise), then marks the notification as read unless it keeps unread. `Act` must still check that this visitor may do it. Buttons that can't work (a name without `Act`, a bad address, a fourth one) are left out and logged once.
 - Without `Unread` / `Delete` the bell doesn't draw their buttons (`notifications.unread` / `notifications.delete` are false in the panel) and `POST {path}/api/notifications/unread|delete` answers 404. Both take `{ids}` (at most 100), delete also `{all: true}`, and answer with the new list.
 
 ### Global Search (⌘K)

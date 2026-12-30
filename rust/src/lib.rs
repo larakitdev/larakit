@@ -44,7 +44,7 @@ use std::sync::Arc;
 
 pub use auth::{AppSignIn, AuthPages, SignIn, app_auth, auth};
 use bar::FindVisitor;
-pub use bar::{ICONS, Link, Notification, Notifications, Visitor};
+pub use bar::{ICONS, Link, Notification, NotificationAction, Notifications, Visitor};
 pub use choice::{Choice, nothing, select, select_from, select_many, select_search};
 pub use dashboard::{
     Point, Series, Stat, Widget, area_chart, area_chart_with_request, area_series,
@@ -1086,6 +1086,16 @@ impl ServiceProvider for Panel {
                         let all = all.clone();
                         async move { all.index(request).await.map(Json) }
                     });
+                    if notifications.acts() {
+                        let all = notifications.clone();
+                        route.post(
+                            &format!("{path}/api/notifications/act"),
+                            move |request: Request| {
+                                let all = all.clone();
+                                async move { all.press(request).await.map(Json) }
+                            },
+                        );
+                    }
                     for (name, change) in notifications.changes() {
                         let all = notifications.clone();
                         route.post(
