@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(မဖတ်ရသေး)",
   "notifications.markAll": "အားလုံးကို ဖတ်ပြီးအဖြစ် မှတ်သားရန်",
   "notifications.markOne": "ဖတ်ပြီးအဖြစ် မှတ်သားရန်",
+  "notifications.markUnread": "မဖတ်ရသေးအဖြစ် မှတ်သားရန်",
+  "notifications.clearAll": "အားလုံးကို ရှင်းလင်းရန်",
   "notifications.empty": "အသိပေးချက် မရှိပါ",
   "notifications.emptyHint": "အသစ်များ ဤနေရာတွင် ပေါ်လာပါမည်။",
   "page.notFound": "စာမျက်နှာ မတွေ့ပါ",

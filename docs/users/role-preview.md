@@ -9,7 +9,7 @@ description: See the panel as someone with only one role would see it.
 it: the menu, the screens, the buttons and the widgets. A bar on top says so, with "End preview".
 
 - **Nothing is saved.** Every request that would change something is refused with "This is a preview; nothing is
-  saved.": saving a form, an action, a delete, an upload, marking notifications as read. What only reads, such as
+  saved.": saving a form, an action, a delete, an upload, marking notifications as read or deleting them. What only reads, such as
   search and export, works.
 - **Never more than you have.** The preview is offered only to someone who sees the Roles screen, and only for a role
   whose every permission they have. The rules in code still see who the visitor really is.

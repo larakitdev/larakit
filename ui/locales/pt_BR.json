@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(não lida)",
   "notifications.markAll": "Marcar tudo como lido",
   "notifications.markOne": "Marcar como lida",
+  "notifications.markUnread": "Marcar como não lida",
+  "notifications.clearAll": "Limpar tudo",
   "notifications.empty": "Sem notificações",
   "notifications.emptyHint": "As novas aparecem aqui.",
   "page.notFound": "Página não encontrada",

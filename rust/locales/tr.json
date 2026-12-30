@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(okunmamış)",
   "notifications.markAll": "Tümünü okundu işaretle",
   "notifications.markOne": "Okundu olarak işaretle",
+  "notifications.markUnread": "Okunmadı olarak işaretle",
+  "notifications.clearAll": "Tümünü temizle",
   "notifications.empty": "Bildirim yok",
   "notifications.emptyHint": "Yenileri burada görünür.",
   "page.notFound": "Sayfa bulunamadı",

@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(अपठित)",
   "notifications.markAll": "सबै पढेको रूपमा चिन्ह लगाउनुहोस्",
   "notifications.markOne": "पढेको रूपमा चिन्ह लगाउनुहोस्",
+  "notifications.markUnread": "नपढेको रूपमा चिन्ह लगाउनुहोस्",
+  "notifications.clearAll": "सबै खाली गर्नुहोस्",
   "notifications.empty": "कुनै सूचना छैन",
   "notifications.emptyHint": "नयाँ सूचनाहरू यहाँ देखिनेछन्।",
   "page.notFound": "पृष्ठ फेला परेन",

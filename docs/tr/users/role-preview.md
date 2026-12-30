@@ -9,7 +9,7 @@ Bir rolün satırındaki ⋮ menüsünde bulunan "See the panel as this role", p
 gibi gösterir: menüyü, ekranları, butonları ve widget'ları. Üstteki bir çubuk bunu "End preview" ile birlikte belirtir.
 
 - **Hiçbir şey kaydedilmez.** Bir şeyi değiştirecek her istek "This is a preview; nothing is saved." mesajıyla
-  reddedilir: bir formu kaydetmek, bir aksiyon, bir silme, bir yükleme, bildirimleri okundu işaretlemek. Arama ve
+  reddedilir: bir formu kaydetmek, bir aksiyon, bir silme, bir yükleme, bildirimleri okundu işaretlemek ya da silmek. Arama ve
   dışa aktarma gibi yalnızca okuyan işlemler çalışır.
 - **Asla sahip olduğunuzdan fazlası değil.** Önizleme yalnızca Roller ekranını gören birine ve yalnızca bütün
   izinlerine sahip olduğu bir rol için sunulur. Koddaki kurallar ziyaretçinin gerçekte kim olduğunu görmeye devam eder.

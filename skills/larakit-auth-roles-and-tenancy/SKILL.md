@@ -164,6 +164,8 @@ Adds a bell icon to the topbar (permission: `"notifications"`, up to 100 items, 
 p.Notifications = &larakit.Notifications{
 	List: func(ctx context.Context) ([]larakit.Notification, error) { ... },
 	Read: func(ctx context.Context, ids []string, all bool) error { ... },
+	Unread: func(ctx context.Context, ids []string) error { ... },           // optional: "Mark as unread"
+	Delete: func(ctx context.Context, ids []string, all bool) error { ... }, // optional: remove one, "Clear all"
 	Poll: 30 * time.Second,
 }
 ```
@@ -175,9 +177,14 @@ panel.notifications(
         |req| async move { load_notifications(&req).await },
         |req, ids, all| async move { mark_read(&req, ids, all).await },
     )
+    .unread(|req, ids| async move { mark_unread(&req, ids).await }) // optional: "Mark as unread"
+    .delete(|req, ids, all| async move { delete(&req, ids, all).await }) // optional: remove one, "Clear all"
     .poll(std::time::Duration::from_secs(30)),
 )
 ```
+
+- The ids come from the browser: every callback must limit itself to the visitor's own notifications. `all` in Delete also covers the ones beyond the 100 shown; nothing asks for confirmation.
+- Without `Unread` / `Delete` the bell doesn't draw their buttons (`notifications.unread` / `notifications.delete` are false in the panel) and `POST {path}/api/notifications/unread|delete` answers 404. Both take `{ids}` (at most 100), delete also `{all: true}`, and answer with the new list.
 
 ### Global Search (⌘K)
 Call `.GloballySearchable()` (Go) or `.globally_searchable()` (Rust) on any `Resource` (or `DataResource`) that has at least one searchable column (`GET {path}/api/search?q=...`, 2–100 chars, returns up to 5 results per screen).

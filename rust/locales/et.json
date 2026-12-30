@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(lugemata)",
   "notifications.markAll": "Märgi kõik loetuks",
   "notifications.markOne": "Märgi loetuks",
+  "notifications.markUnread": "Märgi mitteloetuks",
+  "notifications.clearAll": "Tühjenda kõik",
   "notifications.empty": "Ei ole teateid",
   "notifications.emptyHint": "Uued kuvatakse siin.",
   "page.notFound": "Lehte ei leitud",

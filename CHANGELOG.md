@@ -4,6 +4,17 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## 0.6.7 (unreleased)
 
+### Added
+
+- Notifications can be marked as unread again, with `Unread` in Go and `.unread(...)` in Rust, and deleted, one or all of
+  them, with `Delete` and `.delete(...)`. Both are optional; the bell shows their buttons only when the panel has them.
+  (#62)
+
+### Changed
+
+- An unread notification has a light tint, and its dot is now a button, "Mark as read", that doesn't open the
+  notification's link. (#62)
+
 ### Fixed
 
 - The small form that adds an option to a select (`Creating` in Go, `.creating` in Rust) says that a value is already in

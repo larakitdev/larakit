@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(e palexuar)",
   "notifications.markAll": "Shënoni të gjitha si të lexuara",
   "notifications.markOne": "Shëno si të lexuar",
+  "notifications.markUnread": "Shëno si të palexuar",
+  "notifications.clearAll": "Pastro të gjitha",
   "notifications.empty": "Nuk ka njoftime",
   "notifications.emptyHint": "Të rejat shfaqen këtu.",
   "page.notFound": "Faqja nuk u gjet",

@@ -17,6 +17,8 @@
   "notifications.unreadTag": "（未讀）",
   "notifications.markAll": "標記為已讀",
   "notifications.markOne": "標記為已讀",
+  "notifications.markUnread": "標記為未讀",
+  "notifications.clearAll": "全部清除",
   "notifications.empty": "沒有通知",
   "notifications.emptyHint": "新通知會顯示在這裡。",
   "page.notFound": "找不到頁面",

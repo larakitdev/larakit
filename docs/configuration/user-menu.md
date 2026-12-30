@@ -89,6 +89,8 @@ them; Larakit asks for them and tells you which ones were read.
 |---|---|
 | `List` | The visitor's notifications, newest first. At most 100 are shown. Required |
 | `Read` | Marks the visitor's notifications as read: the ones in `ids`, or all of them when `all` is true. Required |
+| `Unread` | Marks the ones in `ids` as unread again. Without it, the bell can't do that |
+| `Delete` | Deletes the visitor's notifications for good: the ones in `ids`, or all of them when `all` is true. Without it, the bell has no buttons for that |
 | `Poll` | Looks for new ones this often. Without it, only when a page of the panel opens |
 
 A `Notification` has `ID`, `Title`, `Body`, `Icon`, `Color`, `Href`, `At` and `Read`. A notification without `At`
@@ -98,6 +100,8 @@ gets the current time.
 | Method | What it does |
 |---|---|
 | `Notifications::new(list, read)` | `list` gives the visitor's notifications, newest first; at most 100 are shown. `read` marks the visitor's notifications as read: the ones in `ids`, or all of them when the third argument is true |
+| `.unread(change)` | Marks the ones in `ids` as unread again. Without it, the bell can't do that |
+| `.delete(delete)` | Deletes the visitor's notifications for good: the ones in `ids`, or all of them when the third argument is true. Without it, the bell has no buttons for that |
 | `.poll(every)` | Looks for new ones this often. Without it, only when a page of the panel opens |
 
 A `Notification` has `id`, `title`, `body`, `icon`, `color`, `href`, `at` and `read`. Set `at` yourself.
@@ -106,7 +110,23 @@ A `Notification` has `id`, `title`, `body`, `icon`, `color`, `href`, `at` and `r
 The color is one of `gray`, `primary`, `info`, `success`, `warning` or `danger`. The address is one as for a
 [link](#links); a click opens it and marks the notification as read.
 
-Both functions must only touch the visitor's own notifications. In the [complete panel](panel.md#a-complete-panel), the list is the comments that
+An unread notification has a bold title, a light tint and a dot. The dot is a button that marks it as read without
+opening anything. The other buttons are there when your application can do what they say:
+
+<!-- go -->
+- With `Unread`, a notification that was read has an empty dot that marks it as unread.
+- With `Delete`, every notification has a button that removes it, and the list has **Clear all**.
+<!-- /go -->
+<!-- rust -->
+- With `.unread(...)`, a notification that was read has an empty dot that marks it as unread.
+- With `.delete(...)`, every notification has a button that removes it, and the list has **Clear all**.
+<!-- /rust -->
+
+With a mouse, these two show when the pointer or the focus is on the notification. Nothing asks for confirmation, and
+**Clear all** also means the notifications that aren't shown because there are more than 100.
+
+All of these functions must only touch the visitor's own notifications: the ids come from the browser, so check whose
+they are. In the [complete panel](panel.md#a-complete-panel), the list is the comments that
 wait for approval, so a notification goes away once its comment is approved, and there is nothing to mark. An
 application that keeps notifications in a table marks them there.
 

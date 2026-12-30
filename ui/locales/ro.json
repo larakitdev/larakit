@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(necitită)",
   "notifications.markAll": "Marchează totul ca fiind citit",
   "notifications.markOne": "Marchează ca citită",
+  "notifications.markUnread": "Marchează ca necitită",
+  "notifications.clearAll": "Șterge tot",
   "notifications.empty": "Nu există notificări",
   "notifications.emptyHint": "Cele noi apar aici.",
   "page.notFound": "Pagina nu a fost găsită",

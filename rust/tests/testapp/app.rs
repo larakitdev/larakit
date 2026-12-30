@@ -619,7 +619,7 @@ fn notifications() -> Notifications {
         ..Default::default()
     };
     let list = Arc::new(Mutex::new(vec![first, second]));
-    let shared = list.clone();
+    let (shared, unread, delete) = (list.clone(), list.clone(), list.clone());
     Notifications::new(
         move |_| {
             let all = shared.lock().unwrap().clone();
@@ -632,6 +632,19 @@ fn notifications() -> Notifications {
             async { Ok(()) }
         },
     )
+    .unread(move |_, ids| {
+        for n in unread.lock().unwrap().iter_mut() {
+            n.read = n.read && !ids.contains(&n.id);
+        }
+        async { Ok(()) }
+    })
+    .delete(move |_, ids, all| {
+        delete
+            .lock()
+            .unwrap()
+            .retain(|n| !all && !ids.contains(&n.id));
+        async { Ok(()) }
+    })
     .poll(std::time::Duration::from_secs(30))
 }
 

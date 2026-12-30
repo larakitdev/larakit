@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(نەخوێنراوە)",
   "notifications.markAll": "نیشانەکردنی هەموو بۆ خوێنراوە",
   "notifications.markOne": "نیشانەکردن وەک خوێنراوە",
+  "notifications.markUnread": "نیشانەکردن وەک نەخوێنراوە",
+  "notifications.clearAll": "سڕینەوەی هەموو",
   "notifications.empty": "هیچ ئاگادارینامەیەک نییە",
   "notifications.emptyHint": "ئەوانەی نوێ لێرە دەردەکەون.",
   "page.notFound": "پەڕە نەدۆزرایەوە",

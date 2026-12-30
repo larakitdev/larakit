@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(non lu)",
   "notifications.markAll": "Tout marquer comme lu",
   "notifications.markOne": "Marquer comme lu",
+  "notifications.markUnread": "Marquer comme non lu",
+  "notifications.clearAll": "Tout effacer",
   "notifications.empty": "Aucune notification",
   "notifications.emptyHint": "Les nouvelles notifications apparaîtront ici.",
   "page.notFound": "Page introuvable",

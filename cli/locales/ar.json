@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(غير مقروء)",
   "notifications.markAll": "تحديد الكل كمقروء",
   "notifications.markOne": "تحديد كمقروء",
+  "notifications.markUnread": "تحديد كغير مقروء",
+  "notifications.clearAll": "مسح الكل",
   "notifications.empty": "لا توجد تنبيهات",
   "notifications.emptyHint": "تظهر الإشعارات الجديدة هنا.",
   "page.notFound": "الصفحة غير موجودة",

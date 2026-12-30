@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(hindi pa nabasa)",
   "notifications.markAll": "Markahan lahat bilang nabasa",
   "notifications.markOne": "Markahan bilang nabasa",
+  "notifications.markUnread": "Markahan bilang hindi nabasa",
+  "notifications.clearAll": "I-clear lahat",
   "notifications.empty": "Walang notification",
   "notifications.emptyHint": "Lalabas dito ang mga bago.",
   "page.notFound": "Hindi nahanap ang pahina",

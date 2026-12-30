@@ -51,39 +51,59 @@ function UserMenu({ panel, theme, place, rail }: { panel: Panel; theme: Theme; p
 
 const ago = (at: string) => shown(at, { format: 'since' });
 
-function Bell({ poll }: { poll: number }) {
+export function Bell({ poll, unread: canUnread = false, delete: canDelete = false }: NonNullable<Panel['notifications']>) {
   const t = useT();
   const [list, setList] = useState<Notification[]>(), [unread, setUnread] = useState(0), [problem, setProblem] = useState('');
   const take = (a: { data: Notification[]; unread: number }) => { setList(a.data); setUnread(a.unread); setProblem(''); };
-  const asked = useRef(0);
+  const asked = useRef(0), box = useRef<HTMLDivElement>(null), pressed = useRef<number>(undefined);
   // An older answer must not undo a newer one.
   const ask = (work: Promise<{ data: Notification[]; unread: number }>) => {
     const mine = ++asked.current;
     return work.then((a) => { if (mine === asked.current) take(a); }, (e) => { if (mine === asked.current) setProblem(fail(e)); });
   };
   const load = () => ask(api('/notifications'));
-  const read = (body: object) => ask(api('/notifications/read', 'POST', body));
+  const change = (what: 'read' | 'unread' | 'delete', body: { ids: string[] } | { all: true }, line?: number) => {
+    pressed.current = line;
+    return ask(api('/notifications/' + what, 'POST', body));
+  };
   useEffect(() => {
     load();
     if (!poll) return;
     const t = setInterval(() => { if (!document.hidden) load(); }, poll * 1000);
     return () => clearInterval(t);
   }, [poll]);
+  // A button that went away with what it did leaves the focus to the line in its place, or to the heading.
+  useEffect(() => {
+    const line = pressed.current;
+    pressed.current = undefined;
+    if (line === undefined || !box.current || document.activeElement !== document.body) return;
+    const lines = box.current.querySelectorAll('[data-lk="notification"]');
+    const next = line < 0 ? null : lines[Math.min(line, lines.length - 1)]?.querySelector<HTMLElement>('a, button');
+    (next ?? box.current.querySelector<HTMLElement>('[data-lk="notifications-title"]'))?.focus();
+  }, [list]);
   const line = (n: Notification) => <>
     <span className={'grid size-9 shrink-0 place-items-center rounded-full ' + (n.color && TONES.includes(n.color) ? 'tone-' + n.color : 'tone-gray')}><Icon name={n.icon || 'bell'} className="size-5" /></span>
     <span className="min-w-0 flex-1"><span className={'block text-sm break-words ' + (n.read ? '' : 'font-semibold')}>{n.title}{!n.read && <span className="sr-only"> {t('notifications.unreadTag')}</span>}</span>{n.body && <span className="muted block text-sm break-words">{n.body}</span>}<span className="muted block text-xs">{ago(n.at)}</span></span>
-    {!n.read && <span aria-hidden="true" className="unread mt-2 size-2 shrink-0 rounded-full" />}
   </>;
   return <Menu name="notifications" title={unread ? t('notifications.unread', { count: unread }) : t('notifications.title')} width={380} button="tool relative" pad="p-0" onOpen={load}
     label={<><Icon name="bell" />{unread > 0 && <span data-lk="unread" className="count">{unread > 99 ? '99+' : unread}</span>}</>}>
-    <div className="flex items-center gap-3 border-b px-4 py-3"><p className="mr-auto font-semibold">{t('notifications.title')}</p>{unread > 0 && <button type="button" data-lk="read-all" className="text-sm underline" onClick={() => read({ all: true })}>{t('notifications.markAll')}</button>}</div>
-    {problem && <p role="alert" className="danger px-4 py-3 text-sm">{problem}</p>}
-    {list?.length === 0 ? <div className="px-4 py-10 text-center"><Icon name="bell" className="muted mx-auto mb-2 size-8" /><p className="text-sm font-semibold">{t('notifications.empty')}</p><p className="muted text-sm">{t('notifications.emptyHint')}</p></div>
-      : <ul data-lk="notification-list" className="divide-y">{list?.map((n) => {
-        const seen = () => { if (!n.read) read({ ids: [n.id] }); }, look = 'menu-line flex w-full items-start gap-3 px-4 py-3 text-left';
-        return <li key={n.id} data-lk="notification" data-unread={!n.read || undefined}>{n.href ? <a href={n.href} className={look} onClick={seen} {...(n.href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {})}>{line(n)}</a>
-          : n.read ? <div className={look}>{line(n)}</div> : <button type="button" className={look} title={t('notifications.markOne')} onClick={seen}>{line(n)}</button>}</li>;
-      })}</ul>}
+    <div ref={box}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3"><p data-lk="notifications-title" tabIndex={-1} className="mr-auto font-semibold outline-none">{t('notifications.title')}</p>
+        {unread > 0 && <button type="button" data-lk="read-all" className="text-sm underline" onClick={() => change('read', { all: true }, -1)}>{t('notifications.markAll')}</button>}
+        {canDelete && !!list?.length && <button type="button" data-lk="clear-all" className="text-sm underline" onClick={() => change('delete', { all: true }, -1)}>{t('notifications.clearAll')}</button>}</div>
+      {problem && <p role="alert" className="danger px-4 py-3 text-sm">{problem}</p>}
+      {list?.length === 0 ? <div className="px-4 py-10 text-center"><Icon name="bell" className="muted mx-auto mb-2 size-8" /><p className="text-sm font-semibold">{t('notifications.empty')}</p><p className="muted text-sm">{t('notifications.emptyHint')}</p></div>
+        : <ul data-lk="notification-list" className="divide-y">{list?.map((n, i) => {
+          const seen = () => { if (!n.read) change('read', { ids: [n.id] }, i); }, look = 'menu-line flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 text-left';
+          const mark = n.read ? t('notifications.markUnread') : t('notifications.markOne');
+          return <li key={n.id} data-lk="notification" data-unread={!n.read || undefined} className="notification flex items-stretch">{n.href ? <a href={n.href} className={look} onClick={seen} {...(n.href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {})}>{line(n)}</a>
+            : n.read ? <div className={look}>{line(n)}</div> : <button type="button" className={look} title={t('notifications.markOne')} onClick={seen}>{line(n)}</button>}
+            <span className="flex shrink-0 items-start py-2 pr-2">
+              {(!n.read || canUnread) && <button type="button" data-lk={n.read ? 'mark-unread' : 'mark-read'} className="line-btn" title={mark} aria-label={`${mark}: ${n.title}`} onClick={() => change(n.read ? 'unread' : 'read', { ids: [n.id] }, i)}><span aria-hidden="true" className="line-dot size-2.5 rounded-full" /></button>}
+              {canDelete && <button type="button" data-lk="delete-notification" className="line-btn" title={t('form.remove')} aria-label={t('form.removeItem', { label: n.title })} onClick={() => change('delete', { ids: [n.id] }, i)}><Icon name="x" className="size-4" /></button>}
+            </span></li>;
+        })}</ul>}
+    </div>
   </Menu>;
 }
 
@@ -111,7 +131,7 @@ function Tools({ panel, theme, place, rail = false }: { panel: Panel; theme: The
       />
     ))}
     {!panel.user && panel.theme.mode === 'system' && <button type="button" data-lk="mode" className="tool" title={mode === 'dark' ? t('theme.toLight') : t('theme.toDark')} aria-label={mode === 'dark' ? t('theme.toLight') : t('theme.toDark')} onClick={() => choose(mode === 'dark' ? 'light' : 'dark')}><Icon name={mode === 'dark' ? 'sun' : 'moon'} /></button>}
-    {panel.notifications && <Bell poll={panel.notifications.poll} />}
+    {panel.notifications && <Bell {...panel.notifications} />}
   </>;
   const user = panel.user && <UserMenu panel={panel} theme={theme} place={place} rail={rail} />;
   if (place === 'side') return <div data-lk="tools" className={'mt-auto flex flex-col gap-1 border-t p-3 ' + (rail ? 'items-center' : '')}><div className={'flex flex-wrap gap-1 empty:hidden ' + (rail ? 'flex-col items-center' : 'items-center')}>{buttons}<RenderHook name="topbar.end" place={place} /></div>{user}</div>;

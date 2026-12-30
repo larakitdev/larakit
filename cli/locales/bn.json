@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(অপঠিত)",
   "notifications.markAll": "পড়া হয়েছে",
   "notifications.markOne": "পঠিত হিসেবে চিহ্নিত করুন",
+  "notifications.markUnread": "অপঠিত হিসেবে চিহ্নিত করুন",
+  "notifications.clearAll": "সব মুছুন",
   "notifications.empty": "কোন বিজ্ঞপ্তি নেই",
   "notifications.emptyHint": "নতুনগুলো এখানে দেখা যাবে।",
   "page.notFound": "পৃষ্ঠা পাওয়া যায়নি",

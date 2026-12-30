@@ -73,3 +73,16 @@ func TestTheApplicationsLogout(t *testing.T) {
 		}
 	}
 }
+
+// A bell without Unread and Delete says so to the browser and has no such addresses.
+func TestBellWithoutUnreadAndDelete(t *testing.T) {
+	c := client(t, func(o *laravel.Options) {
+		n := o.Packages[0].(*larakit.Panel).Notifications
+		n.Unread, n.Delete = nil, nil
+	})
+	c.GetJSON("/admin/api/panel").AssertOK().AssertJSONPath("notifications.unread", false).AssertJSONPath("notifications.delete", false)
+	for _, name := range []string{"unread", "delete"} {
+		c.PostJSON("/admin/api/notifications/"+name, map[string]any{"ids": []string{"2"}}).AssertStatus(404)
+	}
+	c.PostJSON("/admin/api/notifications/read", map[string]any{"ids": []string{"2"}}).AssertOK()
+}

@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(ยังไม่ได้อ่าน)",
   "notifications.markAll": "ทำเครื่องหมายทั้งหมดว่าอ่านแล้ว",
   "notifications.markOne": "ทำเครื่องหมายว่าอ่านแล้ว",
+  "notifications.markUnread": "ทำเครื่องหมายว่ายังไม่ได้อ่าน",
+  "notifications.clearAll": "ล้างทั้งหมด",
   "notifications.empty": "ไม่มีการแจ้งเตือน",
   "notifications.emptyHint": "การแจ้งเตือนใหม่จะแสดงที่นี่",
   "page.notFound": "ไม่พบหน้านี้",

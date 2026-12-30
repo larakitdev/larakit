@@ -1086,14 +1086,16 @@ impl ServiceProvider for Panel {
                         let all = all.clone();
                         async move { all.index(request).await.map(Json) }
                     });
-                    let all = notifications.clone();
-                    route.post(
-                        &format!("{path}/api/notifications/read"),
-                        move |request: Request| {
-                            let all = all.clone();
-                            async move { all.mark(request).await.map(Json) }
-                        },
-                    );
+                    for (name, change) in notifications.changes() {
+                        let all = notifications.clone();
+                        route.post(
+                            &format!("{path}/api/notifications/{name}"),
+                            move |request: Request| {
+                                let (all, change) = (all.clone(), change.clone());
+                                async move { all.change(&change, request).await.map(Json) }
+                            },
+                        );
+                    }
                 }
                 let counted = screens.clone();
                 route.get(&format!("{path}/api/badges"), move |request: Request| {

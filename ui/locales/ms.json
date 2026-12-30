@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(belum dibaca)",
   "notifications.markAll": "Tandai semua sebagai dibaca",
   "notifications.markOne": "Tandai sebagai dibaca",
+  "notifications.markUnread": "Tandai sebagai belum dibaca",
+  "notifications.clearAll": "Kosongkan semua",
   "notifications.empty": "Tiada pemberitahuan di sini",
   "notifications.emptyHint": "Yang baharu akan muncul di sini.",
   "page.notFound": "Halaman tidak ditemui",

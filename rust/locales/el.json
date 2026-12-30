@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(μη αναγνωσμένη)",
   "notifications.markAll": "Επισήμανση όλων ως αναγνωσμένων",
   "notifications.markOne": "Επισήμανση ως αναγνωσμένης",
+  "notifications.markUnread": "Επισήμανση ως μη αναγνωσμένης",
+  "notifications.clearAll": "Εκκαθάριση όλων",
   "notifications.empty": "Δεν υπάρχουν νέες ειδοποιήσεις",
   "notifications.emptyHint": "Οι νέες εμφανίζονται εδώ.",
   "page.notFound": "Η σελίδα δεν βρέθηκε",

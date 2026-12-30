@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(غیر پڑھا ہوا)",
   "notifications.markAll": "سب کو پڑھا ہوا نشان لگائیں",
   "notifications.markOne": "پڑھا ہوا نشان لگائیں",
+  "notifications.markUnread": "ناخواندہ نشان لگائیں",
+  "notifications.clearAll": "سب صاف کریں",
   "notifications.empty": "کوئی نوٹیفکیشن نہیں",
   "notifications.emptyHint": "نئے یہاں ظاہر ہوں گے۔",
   "page.notFound": "صفحہ نہیں ملا",

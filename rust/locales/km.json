@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(មិនទាន់អាន)",
   "notifications.markAll": "សម្គាល់ថាបានអានទាំងអស់ហើយ",
   "notifications.markOne": "សម្គាល់ថាបានអាន",
+  "notifications.markUnread": "សម្គាល់ថាមិនទាន់បានអាន",
+  "notifications.clearAll": "សម្អាតទាំងអស់",
   "notifications.empty": "គ្មានការជូនដំណឹង",
   "notifications.emptyHint": "ដំណឹងថ្មីៗនឹងបង្ហាញនៅទីនេះ។",
   "page.notFound": "រកមិនឃើញទំព័រ",

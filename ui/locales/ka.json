@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(წაუკითხავი)",
   "notifications.markAll": "ყველას წაკითხულად მონიშვნა",
   "notifications.markOne": "წაკითხულად მონიშვნა",
+  "notifications.markUnread": "წაუკითხავად მონიშვნა",
+  "notifications.clearAll": "ყველას გასუფთავება",
   "notifications.empty": "შეტყობინებები არ არის",
   "notifications.emptyHint": "ახალი შეტყობინებები აქ გამოჩნდება.",
   "page.notFound": "გვერდი ვერ მოიძებნა",

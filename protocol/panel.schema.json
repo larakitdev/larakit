@@ -105,6 +105,14 @@
         "poll": {
           "type": "integer",
           "minimum": 0
+        },
+        "unread": {
+          "description": "The bell can mark a notification as unread: POST {p}/api/notifications/unread.",
+          "type": "boolean"
+        },
+        "delete": {
+          "description": "The bell can delete one notification and all of them: POST {p}/api/notifications/delete.",
+          "type": "boolean"
         }
       }
     },

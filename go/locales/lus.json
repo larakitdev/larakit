@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(chhiar loh)",
   "notifications.markAll": "Chhiar vek tawh ah dah rawh",
   "notifications.markOne": "Chhiar tawh ah dah rawh",
+  "notifications.markUnread": "Chhiar loh ah dah rawh",
+  "notifications.clearAll": "Thian fai vek rawh",
   "notifications.empty": "Hriattîrna a awmlo",
   "notifications.emptyHint": "A thar chu hetah a lo lang ang.",
   "page.notFound": "Phêk hmuh a ni lo",

@@ -5008,3 +5008,30 @@ fn rules_of_a_row_field_are_refused() {
         }
     }
 }
+
+/// The test panel with a bell that can only list and mark as read; it replaces the one of the test panel.
+fn plain_bell() -> Application {
+    let bell = larakit::Notifications::new(
+        |_| async { Ok(Vec::new()) },
+        |_, _, _| async { Ok(()) },
+    );
+    app::configure_with(app::panel(|_| true).notifications(bell))
+        .with_middleware(|middleware, _| with_inertia(middleware))
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", database())
+        .refresh_database()
+        .create()
+}
+
+#[laravel::test(app = plain_bell)]
+async fn a_bell_without_unread_and_delete(app: Application) {
+    let panel: Value = app.get("/admin/api/panel").await.json();
+    assert_eq!(panel["notifications"]["unread"], false);
+    assert_eq!(panel["notifications"]["delete"], false);
+    let ids = serde_json::json!({ "ids": ["2"] });
+    for (name, status) in [("read", 200), ("unread", 404), ("delete", 404)] {
+        let path = format!("/admin/api/notifications/{name}");
+        let answer = app.post(&path).json(ids.clone()).await;
+        assert_eq!(answer.status().as_u16(), status, "{name}");
+    }
+}

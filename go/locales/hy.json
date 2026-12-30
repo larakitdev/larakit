@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(չկարդացված)",
   "notifications.markAll": "Նշել բոլորը որպես կարդացված",
   "notifications.markOne": "Նշել որպես կարդացված",
+  "notifications.markUnread": "Նշել որպես չկարդացված",
+  "notifications.clearAll": "Մաքրել բոլորը",
   "notifications.empty": "Ծանուցումներ չկան",
   "notifications.emptyHint": "Նորերը կհայտնվեն այստեղ։",
   "page.notFound": "Էջը չի գտնվել",

@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(непрочетено)",
   "notifications.markAll": "Маркирай всички като прочетени",
   "notifications.markOne": "Маркирай като прочетено",
+  "notifications.markUnread": "Маркирай като непрочетено",
+  "notifications.clearAll": "Изчисти всички",
   "notifications.empty": "Нямате известия",
   "notifications.emptyHint": "Новите ще се появят тук.",
   "page.notFound": "Страницата не е намерена",

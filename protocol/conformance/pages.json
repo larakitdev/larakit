@@ -237,10 +237,12 @@
       "nav.narrow": "Narrow menu",
       "nav.open": "Open menu",
       "nav.widen": "Widen menu",
+      "notifications.clearAll": "Clear all",
       "notifications.empty": "No notifications",
       "notifications.emptyHint": "New ones appear here.",
       "notifications.markAll": "Mark all as read",
       "notifications.markOne": "Mark as read",
+      "notifications.markUnread": "Mark as unread",
       "notifications.title": "Notifications",
       "notifications.unread": "Notifications, {count} unread",
       "notifications.unreadTag": "(unread)",
@@ -420,7 +422,9 @@
      },
      "name": "Larakit",
      "notifications": {
-      "poll": 30
+      "delete": true,
+      "poll": 30,
+      "unread": true
      },
      "parts": {},
      "plugins": [
@@ -3804,10 +3808,12 @@
       "nav.narrow": "Narrow menu",
       "nav.open": "Open menu",
       "nav.widen": "Widen menu",
+      "notifications.clearAll": "Clear all",
       "notifications.empty": "No notifications",
       "notifications.emptyHint": "New ones appear here.",
       "notifications.markAll": "Mark all as read",
       "notifications.markOne": "Mark as read",
+      "notifications.markUnread": "Mark as unread",
       "notifications.title": "Notifications",
       "notifications.unread": "Notifications, {count} unread",
       "notifications.unreadTag": "(unread)",
@@ -3987,7 +3993,9 @@
      },
      "name": "Larakit",
      "notifications": {
-      "poll": 30
+      "delete": true,
+      "poll": 30,
+      "unread": true
      },
      "parts": {},
      "plugins": [

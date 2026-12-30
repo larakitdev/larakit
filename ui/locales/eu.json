@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(irakurri gabea)",
   "notifications.markAll": "Denak irakurrita bezala markatu",
   "notifications.markOne": "Markatu irakurrita gisa",
+  "notifications.markUnread": "Markatu irakurri gabeko gisa",
+  "notifications.clearAll": "Garbitu denak",
   "notifications.empty": "Ez dago jakinarazpenik",
   "notifications.emptyHint": "Berriak hemen agertuko dira.",
   "page.notFound": "Orria ez da aurkitu",

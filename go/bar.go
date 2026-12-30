@@ -126,6 +126,12 @@ type Notifications struct {
 	// Read marks the visitor's notifications as read: these, or all of them when all is true.
 	// It must not touch what belongs to other people.
 	Read func(ctx context.Context, ids []string, all bool) error
+	// Unread marks these of the visitor's notifications as unread again. Without it, the bell can't do that.
+	// Like Read, it must not touch what belongs to other people.
+	Unread func(ctx context.Context, ids []string) error
+	// Delete deletes the visitor's notifications for good: these, or all of them when all is true, also the ones that
+	// List left out. Without it, the bell has no buttons for that. It must not touch what belongs to other people.
+	Delete func(ctx context.Context, ids []string, all bool) error
 	// Poll looks for new ones every so often. 0 looks only when the panel opens.
 	Poll time.Duration
 	gate gate
@@ -143,7 +149,7 @@ func (n *Notifications) define(ctx context.Context) any {
 	if n.Poll > 0 {
 		poll = max(1, int(n.Poll.Seconds()))
 	}
-	return map[string]any{"poll": poll}
+	return map[string]any{"poll": poll, "unread": n.Unread != nil, "delete": n.Delete != nil}
 }
 
 func (n *Notifications) index(r *web.Request) *web.Response {
@@ -170,20 +176,30 @@ func (n *Notifications) index(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{"data": list, "unread": unread})
 }
 
-type readInput struct {
+type chosenLines struct {
 	IDs []string `json:"ids"`
 	All bool     `json:"all"`
 }
 
-func (n *Notifications) read(r *web.Request) *web.Response {
-	in, err := r.JSON[readInput]()
+func (n *Notifications) read(r *web.Request) *web.Response { return n.change(r, true, n.Read) }
+
+func (n *Notifications) unread(r *web.Request) *web.Response {
+	return n.change(r, false, func(ctx context.Context, ids []string, _ bool) error { return n.Unread(ctx, ids) })
+}
+
+func (n *Notifications) delete(r *web.Request) *web.Response { return n.change(r, true, n.Delete) }
+
+// change does something with the notifications that the request names, and answers with the new list. Without all, the
+// request can't ask for every notification.
+func (n *Notifications) change(r *web.Request, all bool, do func(ctx context.Context, ids []string, all bool) error) *web.Response {
+	in, err := r.JSON[chosenLines]()
 	if !n.allowed(r) {
 		return web.Abort(403)
 	}
-	if err != nil || in.All == (len(in.IDs) > 0) || len(in.IDs) > 100 {
+	if err != nil || in.All == (len(in.IDs) > 0) || in.All && !all || len(in.IDs) > 100 {
 		return web.Abort(422)
 	}
-	if err := n.Read(r, in.IDs, in.All); err != nil {
+	if err := do(r, in.IDs, in.All); err != nil {
 		return web.Fail(err)
 	}
 	return n.index(r)

@@ -307,7 +307,8 @@ pub struct Notification {
 }
 
 type List = Arc<dyn Fn(Request) -> BoxFuture<laravel::Result<Vec<Notification>>> + Send + Sync>;
-type Read = Arc<dyn Fn(Request, Vec<String>, bool) -> BoxFuture<laravel::Result<()>> + Send + Sync>;
+type Change =
+    Arc<dyn Fn(Request, Vec<String>, bool) -> BoxFuture<laravel::Result<()>> + Send + Sync>;
 
 #[derive(Deserialize, Validate)]
 struct Chosen {
@@ -319,7 +320,9 @@ struct Chosen {
 #[derive(Clone)]
 pub struct Notifications {
     list: List,
-    read: Read,
+    read: Change,
+    unread: Option<Change>,
+    delete: Option<Change>,
     poll: u64,
     pub(crate) gate: Gate,
 }
@@ -339,6 +342,8 @@ impl Notifications {
         Self {
             list: Arc::new(move |request| Box::pin(list(request))),
             read: Arc::new(move |request, ids, all| Box::pin(read(request, ids, all))),
+            unread: None,
+            delete: None,
             poll: 0,
             gate: None,
         }
@@ -350,12 +355,54 @@ impl Notifications {
         self
     }
 
+    /// Lets visitors mark notifications as unread again. `unread` marks these of the visitor's notifications. Like
+    /// `read`, it must not touch what belongs to other people.
+    pub fn unread<U>(
+        mut self,
+        unread: impl Fn(Request, Vec<String>) -> U + Send + Sync + 'static,
+    ) -> Self
+    where
+        U: Future<Output = laravel::Result<()>> + Send + 'static,
+    {
+        let unread = Arc::new(unread);
+        self.unread = Some(Arc::new(move |request, ids, all| {
+            let unread = unread.clone();
+            Box::pin(async move {
+                if all {
+                    return Err(laravel::abort(422));
+                }
+                unread(request, ids).await
+            })
+        }));
+        self
+    }
+
+    /// Lets visitors delete notifications. `delete` deletes the visitor's notifications for good: these, or all of
+    /// them when the third argument is true, also the ones that `list` left out. It must not touch what belongs to
+    /// other people.
+    pub fn delete<D>(
+        mut self,
+        delete: impl Fn(Request, Vec<String>, bool) -> D + Send + Sync + 'static,
+    ) -> Self
+    where
+        D: Future<Output = laravel::Result<()>> + Send + 'static,
+    {
+        self.delete = Some(Arc::new(move |request, ids, all| {
+            Box::pin(delete(request, ids, all))
+        }));
+        self
+    }
+
     pub(crate) fn allowed(&self, request: &Request) -> bool {
         allows(&self.gate, request, "notifications")
     }
 
     pub(crate) fn define(&self) -> Value {
-        json!({ "poll": self.poll })
+        json!({
+            "poll": self.poll,
+            "unread": self.unread.is_some(),
+            "delete": self.delete.is_some(),
+        })
     }
 
     pub(crate) async fn index(&self, request: Request) -> laravel::Result<Value> {
@@ -373,7 +420,20 @@ impl Notifications {
         Ok(json!({ "data": list, "unread": unread }))
     }
 
-    pub(crate) async fn mark(&self, request: Request) -> laravel::Result<Value> {
+    /// What the bell can do, by the last part of its address.
+    pub(crate) fn changes(&self) -> Vec<(&'static str, Change)> {
+        [
+            ("read", Some(&self.read)),
+            ("unread", self.unread.as_ref()),
+            ("delete", self.delete.as_ref()),
+        ]
+        .into_iter()
+        .filter_map(|(name, change)| Some((name, change?.clone())))
+        .collect()
+    }
+
+    /// Does something with the notifications that the request names, and answers with the new list.
+    pub(crate) async fn change(&self, change: &Change, request: Request) -> laravel::Result<Value> {
         if !self.allowed(&request) {
             return Err(laravel::abort(403));
         }
@@ -386,9 +446,9 @@ impl Notifications {
         if all != ids.is_empty() || ids.len() > SHOWN {
             return Err(laravel::abort(422));
         }
-        // The list is read again after marking, so it gets a request of its own.
+        // The list is read again afterwards, so it gets a request of its own.
         let (request, again) = twice(request);
-        (self.read)(request, ids, all).await?;
+        change(request, ids, all).await?;
         self.index(again).await
     }
 }

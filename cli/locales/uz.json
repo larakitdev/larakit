@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(o'qilmagan)",
   "notifications.markAll": "O'qilgan deb belgilash",
   "notifications.markOne": "O'qilgan deb belgilash",
+  "notifications.markUnread": "O'qilmagan deb belgilash",
+  "notifications.clearAll": "Hammasini tozalash",
   "notifications.empty": "Bildirishnomalar mavjud emas",
   "notifications.emptyHint": "Yangilari shu yerda ko'rinadi.",
   "page.notFound": "Sahifa topilmadi",

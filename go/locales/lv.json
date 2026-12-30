@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(nelasīts)",
   "notifications.markAll": "Atzīmēt visus kā izlasītus",
   "notifications.markOne": "Atzīmēt kā izlasītu",
+  "notifications.markUnread": "Atzīmēt kā neizlasītu",
+  "notifications.clearAll": "Notīrīt visus",
   "notifications.empty": "Nav jaunu paziņojumu",
   "notifications.emptyHint": "Jaunie parādīsies šeit.",
   "page.notFound": "Lapa nav atrasta",

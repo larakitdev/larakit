@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(sense llegir)",
   "notifications.markAll": "Marcar tot com a llegit",
   "notifications.markOne": "Marca com a llegida",
+  "notifications.markUnread": "Marca com a no llegida",
+  "notifications.clearAll": "Esborra-ho tot",
   "notifications.empty": "Sense notificacions",
   "notifications.emptyHint": "Les noves apareixeran aquí.",
   "page.notFound": "No s'ha trobat la pàgina",

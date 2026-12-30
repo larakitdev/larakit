@@ -17,6 +17,8 @@
   "notifications.unreadTag": "（未読）",
   "notifications.markAll": "すべて既読にする",
   "notifications.markOne": "既読にする",
+  "notifications.markUnread": "未読にする",
+  "notifications.clearAll": "すべて消去",
   "notifications.empty": "通知はありません",
   "notifications.emptyHint": "新しい通知はここに表示されます。",
   "page.notFound": "ページが見つかりません",

@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(nepročitano)",
   "notifications.markAll": "Označi sve kao pročitano",
   "notifications.markOne": "Označi kao pročitano",
+  "notifications.markUnread": "Označi kao nepročitano",
+  "notifications.clearAll": "Obriši sve",
   "notifications.empty": "Bez obaveštenja",
   "notifications.emptyHint": "Nova će se pojaviti ovde.",
   "page.notFound": "Stranica nije pronađena",

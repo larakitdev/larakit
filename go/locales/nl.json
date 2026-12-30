@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(ongelezen)",
   "notifications.markAll": "Alles als gelezen markeren",
   "notifications.markOne": "Als gelezen markeren",
+  "notifications.markUnread": "Als ongelezen markeren",
+  "notifications.clearAll": "Alles wissen",
   "notifications.empty": "Geen meldingen",
   "notifications.emptyHint": "Nieuwe meldingen verschijnen hier.",
   "page.notFound": "Pagina niet gevonden",

@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(읽지 않음)",
   "notifications.markAll": "모두 읽음으로 표시",
   "notifications.markOne": "읽음으로 표시",
+  "notifications.markUnread": "읽지 않음으로 표시",
+  "notifications.clearAll": "모두 지우기",
   "notifications.empty": "알림 없음",
   "notifications.emptyHint": "새 알림이 여기에 표시됩니다.",
   "page.notFound": "페이지를 찾을 수 없습니다",

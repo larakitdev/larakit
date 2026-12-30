@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(ያልተነበበ)",
   "notifications.markAll": "ሁሉም ተነበዋል",
   "notifications.markOne": "እንደተነበበ ምልክት አድርግ",
+  "notifications.markUnread": "እንዳልተነበበ ምልክት አድርግ",
+  "notifications.clearAll": "ሁሉንም አጽዳ",
   "notifications.empty": "ምንም አዲስ ነገር የለም",
   "notifications.emptyHint": "አዲሶቹ እዚህ ይታያሉ።",
   "page.notFound": "ገጹ አልተገኘም",

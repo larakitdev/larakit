@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(haijasomwa)",
   "notifications.markAll": "Weka alama zote kama zimesomwa",
   "notifications.markOne": "Weka alama kama imesomwa",
+  "notifications.markUnread": "Weka alama kama haijasomwa",
+  "notifications.clearAll": "Futa zote",
   "notifications.empty": "Hakuna arifa hapa",
   "notifications.emptyHint": "Mpya zitaonekana hapa.",
   "page.notFound": "Ukurasa haujapatikana",

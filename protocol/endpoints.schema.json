@@ -148,7 +148,7 @@
     },
     "notifications": {
       "title": "NotificationList",
-      "description": "GET {p}/api/notifications and POST {p}/api/notifications/read.",
+      "description": "GET {p}/api/notifications and POST {p}/api/notifications/read, /unread and /delete.",
       "type": "object",
       "required": ["data", "unread"],
       "properties": {

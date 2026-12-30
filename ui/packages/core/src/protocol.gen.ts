@@ -67,6 +67,10 @@ export type Panel = {
   links: Links;
   notifications?: {
     poll?: number;
+    /** The bell can mark a notification as unread: POST {p}/api/notifications/unread. */
+    unread?: boolean;
+    /** The bell can delete one notification and all of them: POST {p}/api/notifications/delete. */
+    delete?: boolean;
   } | null;
   profile?: true;
   topbarActions?: Action[];
@@ -321,7 +325,7 @@ export type Badges = {
   badges: Record<string, number>;
 };
 
-/** GET {p}/api/notifications and POST {p}/api/notifications/read. */
+/** GET {p}/api/notifications and POST {p}/api/notifications/read, /unread and /delete. */
 export type NotificationList = {
   data: (Record<string, unknown>)[];
   unread: number;

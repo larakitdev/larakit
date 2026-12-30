@@ -150,6 +150,8 @@ for a new CSRF token after a 419; everything it holds also comes with every page
 | `POST {p}/api/{resource}/options/{repeater}/{field}` | 201 `{option}`, see Selects |
 | `GET {p}/api/notifications` | `{data, unread}`, see Topbar |
 | `POST {p}/api/notifications/read` | `{ids}` (at most 100) or `{all: true}`. Answers as above, or 422 |
+| `POST {p}/api/notifications/unread` | `{ids}` (at most 100). Answers as above, or 422. 404 when the panel's `notifications.unread` is false |
+| `POST {p}/api/notifications/delete` | `{ids}` (at most 100) or `{all: true}`. Answers as above, or 422. 404 when the panel's `notifications.delete` is false |
 | `POST {p}/api/topbar/actions/{action}` | `200 {message?}`, a topbar action (permission `topbar.action.{name}`), see Topbar |
 | `POST {p}/api/hooks/actions/{action}` | `200 {message?}`, a render hook action (permission `hook.action.{name}`), see Render hooks |
 | `GET {p}/api/roles` | `{roles: [{id, name, label, permissions, users?}], permissions: [{name, label, group}], canManage?}`, see Roles & Permissions screen |
@@ -698,7 +700,7 @@ From left to right: the menu button, plugins' `bars`, `topbarActions`, `links`, 
 | `user` | `{name, detail, avatar}` or null. Then there is no user menu, and the theme has a button of its own |
 | `userMenu`, `links` | `{label, href, icon, post, color?, variant?, size?, badge?, badgeColor?, iconOnly?}`. `href` starts with `/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again. Optional styling fields match panel buttons: `color` (a tone), `variant` (`solid`, `soft`, `outline`, `ghost`, `link`), `size` (`xs`, `sm`, `md`, `lg`), `badge` (text), `badgeColor` (a tone), and `iconOnly` (boolean). A panel that signs people out ends `userMenu` with `Log out`: a POST to `{path}/logout` with Larakit's own sign-in, or to the application's sign-out route |
 | `topbarActions` | Optional list of panel actions (`{name, label, confirm, danger, icon?, color?, variant?, size?, iconOnly?, form?, ...}`) shown in the topbar (only those the visitor may run). Invoked via `POST {p}/api/topbar/actions/{action}` with `X-XSRF-TOKEN`, answering `200 {message?}` (permission `topbar.action.{name}`) |
-| `notifications` | `{poll}` in seconds, or null for no bell |
+| `notifications` | `{poll, unread, delete}`, or null for no bell. `poll` is in seconds. `unread` and `delete` say whether the bell can mark a notification as unread, and delete one or all of them |
 | `logo`, `logoDark`, `icons` | Paths on this site. Own icons: a name and an SVG path, 24 by 24 |
 
 A notification is `{id, title, body, icon, color, href, at, read}`. At most 100 are sent. The application decides whose they are.

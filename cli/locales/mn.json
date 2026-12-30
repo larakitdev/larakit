@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(уншаагүй)",
   "notifications.markAll": "Бүгдийг уншсанаар тэмдэглэх",
   "notifications.markOne": "Уншсанаар тэмдэглэх",
+  "notifications.markUnread": "Уншаагүйгээр тэмдэглэх",
+  "notifications.clearAll": "Бүгдийг цэвэрлэх",
   "notifications.empty": "Мэдэгдэл алга",
   "notifications.emptyHint": "Шинэ мэдэгдлүүд энд харагдана.",
   "page.notFound": "Хуудас олдсонгүй",

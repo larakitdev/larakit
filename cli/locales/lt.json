@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(neperskaitytas)",
   "notifications.markAll": "Pažymėti visus kaip perskaitytus",
   "notifications.markOne": "Pažymėti kaip perskaitytą",
+  "notifications.markUnread": "Pažymėti kaip neskaitytą",
+  "notifications.clearAll": "Išvalyti visus",
   "notifications.empty": "Nėra pranešimų",
   "notifications.emptyHint": "Nauji pranešimai bus rodomi čia.",
   "page.notFound": "Puslapis nerastas",

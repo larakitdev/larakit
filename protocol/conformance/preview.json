@@ -691,6 +691,36 @@
     }
   },
   {
+    "name": "preview: notifications are not marked unread",
+    "method": "POST",
+    "path": "/api/notifications/unread",
+    "headers": {
+      "X-User": "2"
+    },
+    "body": {
+      "ids": ["1"]
+    },
+    "status": 403,
+    "expect": {
+      "message": "This is a preview; nothing is saved."
+    }
+  },
+  {
+    "name": "preview: notifications are not deleted",
+    "method": "POST",
+    "path": "/api/notifications/delete",
+    "headers": {
+      "X-User": "2"
+    },
+    "body": {
+      "all": true
+    },
+    "status": 403,
+    "expect": {
+      "message": "This is a preview; nothing is saved."
+    }
+  },
+  {
     "name": "preview: a plugin's own route does not run",
     "method": "POST",
     "path": "/api/plugins/stars/thanks",

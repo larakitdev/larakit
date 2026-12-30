@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(chưa đọc)",
   "notifications.markAll": "Đánh dấu là đã đọc tất cả",
   "notifications.markOne": "Đánh dấu là đã đọc",
+  "notifications.markUnread": "Đánh dấu là chưa đọc",
+  "notifications.clearAll": "Xóa tất cả",
   "notifications.empty": "Không có thông báo",
   "notifications.emptyHint": "Thông báo mới sẽ xuất hiện ở đây.",
   "page.notFound": "Không tìm thấy trang",

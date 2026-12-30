@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(non letta)",
   "notifications.markAll": "Imposta tutto come letto",
   "notifications.markOne": "Segna come letta",
+  "notifications.markUnread": "Segna come non letta",
+  "notifications.clearAll": "Cancella tutto",
   "notifications.empty": "Nessuna notifica",
   "notifications.emptyHint": "Le nuove notifiche appariranno qui.",
   "page.notFound": "Pagina non trovata",

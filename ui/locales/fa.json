@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(خوانده‌نشده)",
   "notifications.markAll": "علامت‌گذاری همه به عنوان خوانده‌شده",
   "notifications.markOne": "علامت‌گذاری به عنوان خوانده‌شده",
+  "notifications.markUnread": "علامت‌گذاری به عنوان خوانده‌نشده",
+  "notifications.clearAll": "پاک کردن همه",
   "notifications.empty": "شما پیامی ندارید",
   "notifications.emptyHint": "موارد جدید اینجا نمایش داده می‌شوند.",
   "page.notFound": "صفحه پیدا نشد",

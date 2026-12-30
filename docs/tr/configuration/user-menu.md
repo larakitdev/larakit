@@ -89,6 +89,8 @@ uygulamanız tutar; Larakit onları ister ve hangilerinin okunduğunu size bildi
 |---|---|
 | `List` | Ziyaretçinin bildirimleri, en yenisi önce. En fazla 100'ü gösterilir. Zorunlu |
 | `Read` | Ziyaretçinin bildirimlerini okundu olarak işaretler: `ids` içindekileri ya da `all` true ise hepsini. Zorunlu |
+| `Unread` | `ids` içindekileri yeniden okunmadı olarak işaretler. Verilmezse zil bunu yapamaz |
+| `Delete` | Ziyaretçinin bildirimlerini kalıcı olarak siler: `ids` içindekileri ya da `all` true ise hepsini. Verilmezse zilde bunun düğmeleri olmaz |
 | `Poll` | Yenilerini bu sıklıkla arar. Verilmezse yalnızca panelin bir sayfası açıldığında |
 
 Bir `Notification`'da `ID`, `Title`, `Body`, `Icon`, `Color`, `Href`, `At` ve `Read` bulunur. `At` olmayan bir
@@ -98,6 +100,8 @@ bildirim şimdiki zamanı alır.
 | Metot | Ne yapar |
 |---|---|
 | `Notifications::new(list, read)` | `list` ziyaretçinin bildirimlerini en yenisi önce verir; en fazla 100'ü gösterilir. `read` ziyaretçinin bildirimlerini okundu olarak işaretler: `ids` içindekileri ya da üçüncü argüman true ise hepsini |
+| `.unread(change)` | `ids` içindekileri yeniden okunmadı olarak işaretler. Verilmezse zil bunu yapamaz |
+| `.delete(delete)` | Ziyaretçinin bildirimlerini kalıcı olarak siler: `ids` içindekileri ya da üçüncü argüman true ise hepsini. Verilmezse zilde bunun düğmeleri olmaz |
 | `.poll(every)` | Yenilerini bu sıklıkla arar. Verilmezse yalnızca panelin bir sayfası açıldığında |
 
 Bir `Notification`'da `id`, `title`, `body`, `icon`, `color`, `href`, `at` ve `read` bulunur. `at`'i kendiniz
@@ -107,7 +111,23 @@ ayarlayın.
 Renk `gray`, `primary`, `info`, `success`, `warning` ya da `danger` değerlerinden biridir. Adres bir
 [bağlantıdaki](#balantlar) gibidir; tıklamak onu açar ve bildirimi okundu olarak işaretler.
 
-İki fonksiyon da yalnızca ziyaretçinin kendi bildirimlerine dokunmalıdır. [Eksiksiz panelde](panel.md#eksiksiz-bir-panel) liste onay bekleyen
+Okunmamış bir bildirimin başlığı kalındır, arka planı hafif renklidir ve bir noktası vardır. Nokta, hiçbir şey açmadan
+bildirimi okundu olarak işaretleyen bir düğmedir. Öteki düğmeler, uygulamanız dediklerini yapabiliyorsa çıkar:
+
+<!-- go -->
+- `Unread` ile okunmuş bir bildirimin, onu okunmadı olarak işaretleyen boş bir noktası olur.
+- `Delete` ile her bildirimin onu kaldıran bir düğmesi, listenin de **Tümünü temizle** düğmesi olur.
+<!-- /go -->
+<!-- rust -->
+- `.unread(...)` ile okunmuş bir bildirimin, onu okunmadı olarak işaretleyen boş bir noktası olur.
+- `.delete(...)` ile her bildirimin onu kaldıran bir düğmesi, listenin de **Tümünü temizle** düğmesi olur.
+<!-- /rust -->
+
+Fareyle kullanırken bildirimdeki bu iki düğme, imleç ya da odak bildirimin üzerindeyken görünür. Hiçbiri onay istemez;
+**Tümünü temizle**, 100'den fazla oldukları için gösterilmeyen bildirimleri de kapsar.
+
+Bu fonksiyonların hepsi yalnızca ziyaretçinin kendi bildirimlerine dokunmalıdır: id'ler tarayıcıdan gelir, kime ait
+olduklarını denetleyin. [Eksiksiz panelde](panel.md#eksiksiz-bir-panel) liste onay bekleyen
 yorumlardan oluşur; bu yüzden yorumu onaylanınca bildirim kaybolur ve işaretlenecek bir şey kalmaz. Bildirimleri bir
 tabloda tutan bir uygulama onları orada işaretler.
 

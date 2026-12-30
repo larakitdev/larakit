@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(хонданашуда)",
   "notifications.markAll": "Ҳамаро ҳамчун хондашуда қайд кардан",
   "notifications.markOne": "Ҳамчун хондашуда қайд кардан",
+  "notifications.markUnread": "Ҳамчун нохонда қайд кардан",
+  "notifications.clearAll": "Ҳамаро тоза кардан",
   "notifications.empty": "Огоҳинома вуҷуд надорад",
   "notifications.emptyHint": "Огоҳиномаҳои нав инҷо пайдо мешаванд.",
   "page.notFound": "Саҳифа ёфт нашуд",

@@ -720,6 +720,20 @@ func notifications() *larakit.Notifications {
 			}
 			return nil
 		},
+		Unread: func(_ context.Context, ids []string) error {
+			lock.Lock()
+			defer lock.Unlock()
+			for i := range list {
+				list[i].Read = list[i].Read && !slices.Contains(ids, list[i].ID)
+			}
+			return nil
+		},
+		Delete: func(_ context.Context, ids []string, all bool) error {
+			lock.Lock()
+			defer lock.Unlock()
+			list = slices.DeleteFunc(list, func(n larakit.Notification) bool { return all || slices.Contains(ids, n.ID) })
+			return nil
+		},
 		Poll: 30 * time.Second,
 	}
 }

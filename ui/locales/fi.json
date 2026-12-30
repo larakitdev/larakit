@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(lukematon)",
   "notifications.markAll": "Merkitse luetuiksi",
   "notifications.markOne": "Merkitse luetuksi",
+  "notifications.markUnread": "Merkitse lukemattomaksi",
+  "notifications.clearAll": "Tyhjennä kaikki",
   "notifications.empty": "Ei ilmoituksia",
   "notifications.emptyHint": "Uudet ilmoitukset näkyvät täällä.",
   "page.notFound": "Sivua ei löytynyt",

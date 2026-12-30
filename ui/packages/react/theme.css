@@ -177,7 +177,12 @@
   .tenant-btn:hover, .tenant-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--lk-border) 32%, var(--lk-surface)); border-color: color-mix(in srgb, var(--lk-muted) 40%, var(--lk-border)); }
   .tenant-menu { border-radius: var(--lk-card-radius); }
   .menu-item { @apply flex w-full items-center gap-3 px-2 py-2 text-left text-sm font-medium; border-radius: calc(var(--lk-radius) * 0.7); transition: background-color 120ms; }
-  .unread { background: var(--lk-chart); }
+  .notification[data-unread] { background: color-mix(in srgb, var(--lk-chart) 8%, transparent); }
+  .line-btn { @apply inline-grid size-8 place-items-center; color: var(--lk-muted); border-radius: var(--lk-radius); transition: background-color 140ms, color 140ms, opacity 140ms; }
+  .line-btn:hover { color: var(--lk-text); background: color-mix(in srgb, var(--lk-border) 42%, transparent); }
+  .line-btn .line-dot { border: 1.5px solid currentColor; }
+  .line-btn[data-lk="mark-read"] .line-dot { border-color: var(--lk-chart); background: var(--lk-chart); }
+  @media (hover: hover) { .notification:not(:hover, :focus-within) .line-btn:not([data-lk="mark-read"]) { opacity: 0; } }
   .count { @apply absolute -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[11px] leading-none font-semibold; inset-inline-end: -0.125rem; background: var(--lk-primary); color: var(--lk-on-primary); box-shadow: 0 0 0 2px var(--lk-surface); }
   .bone { background: color-mix(in srgb, var(--lk-border) 60%, transparent); animation: bone 1.4s ease-in-out infinite; }
   .toast { animation: toast 0.2s ease-out; }

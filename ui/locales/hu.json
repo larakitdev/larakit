@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(olvasatlan)",
   "notifications.markAll": "Összes olvasottnak jelölése",
   "notifications.markOne": "Megjelölés olvasottként",
+  "notifications.markUnread": "Megjelölés olvasatlanként",
+  "notifications.clearAll": "Összes törlése",
   "notifications.empty": "Nincsenek értesítések",
   "notifications.emptyHint": "Az újak itt jelennek meg.",
   "page.notFound": "Az oldal nem található",

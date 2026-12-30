@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(ungelesen)",
   "notifications.markAll": "Alle als gelesen markieren",
   "notifications.markOne": "Als gelesen markieren",
+  "notifications.markUnread": "Als ungelesen markieren",
+  "notifications.clearAll": "Alle löschen",
   "notifications.empty": "Keine Benachrichtigungen vorhanden",
   "notifications.emptyHint": "Neue erscheinen hier.",
   "page.notFound": "Seite nicht gefunden",

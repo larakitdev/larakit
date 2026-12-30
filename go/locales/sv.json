@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(oläst)",
   "notifications.markAll": "Markera alla som lästa",
   "notifications.markOne": "Markera som läst",
+  "notifications.markUnread": "Markera som oläst",
+  "notifications.clearAll": "Rensa alla",
   "notifications.empty": "Inga notiser",
   "notifications.emptyHint": "Nya visas här.",
   "page.notFound": "Sidan hittades inte",

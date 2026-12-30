@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(לא נקראה)",
   "notifications.markAll": "סמן הכל כנקרא",
   "notifications.markOne": "סמן כנקרא",
+  "notifications.markUnread": "סמן כלא נקרא",
+  "notifications.clearAll": "נקה הכל",
   "notifications.empty": "אין התראות",
   "notifications.emptyHint": "התראות חדשות יופיעו כאן.",
   "page.notFound": "הדף לא נמצא",

@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(ulest)",
   "notifications.markAll": "Merk alle som lest",
   "notifications.markOne": "Merk som lest",
+  "notifications.markUnread": "Merk som ulest",
+  "notifications.clearAll": "Fjern alle",
   "notifications.empty": "Ingen varsler",
   "notifications.emptyHint": "Nye dukker opp her.",
   "page.notFound": "Siden ble ikke funnet",

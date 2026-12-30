@@ -17,6 +17,8 @@
   "notifications.unreadTag": "(nepřečtené)",
   "notifications.markAll": "Označit vše jako přečtené",
   "notifications.markOne": "Označit jako přečtené",
+  "notifications.markUnread": "Označit jako nepřečtené",
+  "notifications.clearAll": "Vymazat vše",
   "notifications.empty": "Nemáme pro vás žádné aktualizace",
   "notifications.emptyHint": "Nové se zobrazí zde.",
   "page.notFound": "Stránka nenalezena",
