@@ -35,7 +35,7 @@ export function Input({ label, name, errors, type = 'text', value, set, auto, fo
         <input id={id} name={name} type={secret && shown ? 'text' : type} className={'input w-full' + (secret ? ' pe-10' : '')} value={value} autoComplete={auto} autoFocus={focus} aria-invalid={!!bad} aria-describedby={bad ? id + '-e' : undefined} onChange={(e) => set(e.target.value)} />
         {secret && <button type="button" className="muted absolute inset-y-0 end-0 grid w-10 place-items-center" aria-label={t(shown ? 'auth.hidePassword' : 'auth.showPassword')} aria-pressed={shown} onClick={() => setShown(!shown)}><Icon name={shown ? 'eye-off' : 'eye'} className="size-4" /></button>}
       </div>
-      {bad && <p id={id + '-e'} data-lk="error" className="danger mt-1 text-sm">{bad.join(' ')}</p>}
+      {bad && <p id={id + '-e'} role="alert" data-lk="error" className="danger mt-1 text-sm">{bad.join(' ')}</p>}
     </div>
   );
 }

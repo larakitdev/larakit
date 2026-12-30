@@ -47,7 +47,7 @@ export function DataTable({ chart, share }: { chart: Chart; share?: number }) {
         <Icon name="down" className="size-3.5 transition-transform" />
         {t('dashboard.showTable')}
       </summary>
-      <div className="mt-2 max-h-64 overflow-auto">
+      <div className="mt-2 max-h-64 overflow-auto" tabIndex={0}>
         <table className="w-full text-left">
           <thead className="surface sticky top-0">
             <tr className="border-b">

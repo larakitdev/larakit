@@ -306,6 +306,7 @@ export function InfolistEntryView({
     body = (
       <pre
         data-lk="entry-code"
+        tabIndex={0}
         data-language={l.language}
         className={'rich-content overflow-x-auto rounded border p-3 font-mono text-xs ' + (l.wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre')}
       >

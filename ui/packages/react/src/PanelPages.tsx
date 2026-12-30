@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
+import { translator } from '@larakit/core';
 import type { AuthPageProps as AuthProps, DashboardPageProps, ErrorPageProps, PageFlash, PanelPageProps, ProfilePageProps } from '@larakit/core';
 import { LayoutPart, type ErrorProps, type PartOwn } from './components';
 import { kitFor, useLarakit } from './context';
@@ -99,18 +100,23 @@ function DefaultError({ status, title, message, home, retry }: PartOwn<ErrorProp
   );
 }
 
+/** The browser tab's title on a guest's page, in the page's language. */
+function GuestTitle({ auth, title }: { auth: AuthProps['auth']; title: string }) {
+  return <Head title={translator((auth as unknown as AuthInfo).messages ?? {})(title)} />;
+}
+
 /** Larakit's sign-in page: `GET {p}/login`. */
 export function LoginPage({ auth }: AuthProps) {
   const { flash } = usePage() as unknown as { flash?: PageFlash };
-  return <AuthApp info={auth as unknown as AuthInfo} kind="login" message={flash?.larakit} />;
+  return <><GuestTitle auth={auth} title="auth.signIn" /><AuthApp info={auth as unknown as AuthInfo} kind="login" message={flash?.larakit} /></>;
 }
 
 /** Asks for a link to choose a new password: `GET {p}/forgot-password`. */
 export function ForgotPasswordPage({ auth }: AuthProps) {
-  return <AuthApp info={auth as unknown as AuthInfo} kind="forgot" />;
+  return <><GuestTitle auth={auth} title="auth.forgotTitle" /><AuthApp info={auth as unknown as AuthInfo} kind="forgot" /></>;
 }
 
 /** Chooses a new password with the link's token: `GET {p}/reset-password/{token}?email=`. */
 export function ResetPasswordPage({ auth, token, email }: AuthProps) {
-  return <AuthApp info={auth as unknown as AuthInfo} kind="reset" token={token} email={email} />;
+  return <><GuestTitle auth={auth} title="auth.resetTitle" /><AuthApp info={auth as unknown as AuthInfo} kind="reset" token={token} email={email} /></>;
 }

@@ -69,13 +69,14 @@ export function DatePicker({ id, value, onChange, time, seconds, min, max, inval
   };
   const unit = (part: 0 | 1 | 2, name: string, top: number) => <input type="number" aria-label={name} min={0} max={top} className="input w-16 px-2 py-1.5 text-center tabular-nums" value={two([h, m, s][part])}
     onChange={(e) => { const n = Math.round(Number(e.target.value)); if (Number.isFinite(n)) setClock(part, Math.min(top, Math.max(0, n))); }} />;
+  // What the button shows is part of its name, so a screen reader says the chosen date.
+  const text = shown || placeholder || (time ? t('picker.dateTime') : t('picker.date'));
   return <div data-lk="date" className={'input frame flex items-center !p-0 ' + (disabled ? 'opacity-60 ' : '') + (className ?? '')} aria-invalid={invalid || undefined}>
-    <button ref={button} id={id} type="button" disabled={disabled} popoverTarget={own} aria-haspopup="dialog" aria-expanded={open} aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : label}
+    <button ref={button} id={id} type="button" disabled={disabled} popoverTarget={own} aria-haspopup="dialog" aria-expanded={open} aria-labelledby={labelledBy ? `${labelledBy} ${own}-value` : undefined} aria-label={labelledBy || !label ? undefined : `${label}, ${text}`}
       aria-describedby={describedBy} aria-required={required || undefined} aria-invalid={invalid || undefined}
       className="bare flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left">
       <Icon name="calendar" className="muted size-4.5" />
-      <span className={'truncate ' + (shown ? '' : 'muted')}>{shown || placeholder || (time ? t('picker.dateTime') : t('picker.date'))}</span>
-      {labelledBy && <span className="sr-only">{shown || t('picker.none')}</span>}
+      <span id={own + '-value'} className={'truncate ' + (shown ? '' : 'muted')}>{text}</span>
     </button>
     {value && !required && !disabled && <button type="button" data-lk="clear-date" className="icon-btn mr-2" aria-label={t('table.clear')} onClick={() => onChange('')}><Icon name="x" className="size-4" /></button>}
     <div ref={panel} id={own} popover="auto" role="dialog" aria-label={label ?? t('picker.date')} data-lk="calendar" className="surface menu border p-3 shadow-lg"

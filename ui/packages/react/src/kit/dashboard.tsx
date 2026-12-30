@@ -322,7 +322,8 @@ function List({ data, panel, screen, empty, assistive }: { data: ListData; panel
     router.visit(record(panel, screen, id));
   };
   return (
-    <div className="-mx-2 overflow-x-auto">
+    // Without a link in its rows, the keyboard reaches a list that scrolls sideways only by its box.
+    <div className="-mx-2 overflow-x-auto" tabIndex={opens ? undefined : 0}>
       {assistive && <p data-lk="assistive" className="sr-only">{assistive}</p>}
       <table className="w-full text-left text-sm">
       <thead><tr className="border-b">{data.columns.map((c) => <th key={c.key} scope="col" className={'muted px-2 py-2 font-medium' + alignClass(c.look?.align)}>{c.label}</th>)}{opens && <th scope="col" className="w-8"><span className="sr-only">{t('dashboard.open')}</span></th>}</tr></thead>

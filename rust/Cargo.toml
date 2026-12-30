@@ -37,6 +37,11 @@ boon = "0.6.1"
 name = "testapp"
 path = "tests/testapp/run.rs"
 
+# The test application with a sign-in, for the tests in a real browser (browser/).
+[[example]]
+name = "browserapp"
+path = "tests/browserapp/run.rs"
+
 # Tests and clippy build everything with full debug info, which grew target/ to tens of GB across runs.
 # Line tables keep file:line in panics and backtraces at a fraction of the size.
 [profile.dev]

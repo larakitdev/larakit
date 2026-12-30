@@ -25,6 +25,10 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   error of the server, unless a rule checked it. This is so for `SelectFrom` and `SelectMany`, also in a repeater's row
   and in a relation manager. `SelectSearch` doesn't know the table of its options, so there the rules of the small form
   must still check it.
+- The pages of a guest (signing in, a forgotten and a new password) have a title in the browser's tab.
+- A screen reader says the errors of the sign-in and profile forms when they appear, and the chosen date of a date field.
+- The keyboard reaches a dashboard list, a chart's table and a code entry that scroll sideways.
+- The white text of a solid red button, such as the "Delete" of a question, has enough contrast in dark mode.
 
 ## 0.6.6 (2026-12-30)
 

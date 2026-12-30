@@ -31,6 +31,9 @@ the last (`0.1.1`). Earlier versions were `0.1.0-beta.1` and `0.1.0-beta.2`, whi
 2. `bun run test && bun run build` in `ui` passes: the packages' tests and types, and the locale copies in `go`, `rust` and `cli` match `ui/locales`.
 3. `node docs/languages.mjs check` passes, and the Go and Rust tests compile every example of the docs.
 4. CI is green on `main`, on SQLite, PostgreSQL and MySQL. Run the real starter lifecycle against the checkout with `LARAKIT_INSTALL_MATRIX=all LARAKIT_INSTALL_LOCAL=1 bun run test install-lifecycle.test.js` from `cli/`.
+5. The panel's tests in a real browser pass in Chromium, Firefox and WebKit, on the Go and the Rust application. A pull
+   request runs them in Chromium only: start the CI workflow by hand on the release's branch, which runs all three. A
+   failed job keeps screenshots and traces of what failed.
 
 ## Publish
 

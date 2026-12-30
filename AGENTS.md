@@ -8,6 +8,7 @@
 | `go/` | Go package (`github.com/larakitdev/larakit-go`). Serves the panel as Inertia pages and JSON; embeds only its locales. |
 | `rust/` | Rust crate (`larakit`). Serves the panel as Inertia pages and JSON; embeds only its locales. |
 | `ui/` | The `@larakit/core` and `@larakit/react` packages (`ui/packages/`), drawn in the app's own Inertia frontend, and the locales (`ui/locales/`). |
+| `browser/` | The panel's tests in a real browser (Playwright and axe), against `go/internal/browserapp` and `rust/tests/browserapp`. |
 | `cli/` | Standalone Node.js CLI (`npx larakit`). Zero imports outside `cli/`. |
 | `skills/` | Complete AI Skills Suite (`skills/larakit*/SKILL.md`). |
 | `docs/` | User-facing documentation for larakit.com (English; `docs/tr/` is the Turkish edition). Its Go and Rust examples are compiled: see "Docs" below. |
@@ -39,6 +40,11 @@ cd go && go vet ./... && go test -count=1 ./...
 
 # Rust (run single-threaded to avoid SQLite/test-db lock contention, then strict clippy)
 cd rust && cargo test -- --test-threads=1 && cargo clippy --tests -- -D warnings
+
+# The panel in a real browser, on the Go and the Rust application: flows, accessibility, layout.
+# The first time: bun install && bunx playwright install chromium
+# LARAKIT_APP=go|rust runs one application, LARAKIT_BROWSERS=firefox,webkit other browsers.
+cd browser && bun run build && bun run test
 
 # Docs (Go/Rust split, compiled examples, Turkish edition)
 node docs/languages.mjs check

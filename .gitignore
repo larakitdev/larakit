@@ -6,3 +6,10 @@ target/
 .env
 .env.*
 *.log
+
+# The browser tests: the build, the running applications and the results
+browser/public/
+browser/.run/
+browser/test-results/
+browser/playwright-report/
+browser/resources/js/larakit/plugins/

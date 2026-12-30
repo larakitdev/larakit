@@ -37,7 +37,7 @@ export function Entry({ resource, field: f, value, cells, baseUrl }: { resource:
     body = label ? <span className="tabular-nums">{[l.prefix, label, l.suffix].filter(Boolean).join('')}</span> : <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'code') {
     const src = text(value);
-    body = src ? <pre className="rich-content overflow-x-auto rounded border p-2 font-mono text-xs"><code>{src}</code></pre> : <span data-lk="placeholder" className="muted">—</span>;
+    body = src ? <pre tabIndex={0} className="rich-content overflow-x-auto rounded border p-2 font-mono text-xs"><code>{src}</code></pre> : <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'markdown') {
     const md = text(value);
     body = md ? <RichView html={markdownToHtml(md)} /> : <span data-lk="placeholder" className="muted">—</span>;
