@@ -4,6 +4,7 @@ mod ask;
 mod auth;
 mod bar;
 mod choice;
+mod chosen;
 mod column;
 mod commands;
 mod custom;
@@ -137,6 +138,8 @@ pub struct Panel {
     menu_groups: Vec<&'static str>,
     dates: u32,
     plugins: Vec<Plugin>,
+    /// Marks the panel in which [`Plugin::check`] tests a plugin, which has no sign-in.
+    plugin_alone: bool,
     user: Option<FindVisitor>,
     user_menu: Vec<Link>,
     links: Vec<Link>,
@@ -328,6 +331,7 @@ impl Panel {
             menu_groups: Vec::new(),
             dates: 0,
             plugins: Vec::new(),
+            plugin_alone: false,
             user: None,
             user_menu: Vec::new(),
             links: Vec::new(),
@@ -495,7 +499,7 @@ impl Panel {
                 "Topbar",
             ));
         }
-        for items in self.hooks.values() {
+        for items in self.all_hooks().values() {
             for item in items {
                 if let Some(a) = item.action_ref() {
                     list.push(Permission::new(
@@ -666,6 +670,16 @@ impl Panel {
             }
         }
         let installed = Installed::new(&self.plugins)?;
+        if self.pages().is_none() && !self.plugin_alone {
+            for (plugin, manifest) in self.plugins.iter().zip(&installed.manifests) {
+                if plugin.no_password {
+                    return Err(format!(
+                        "larakit: plugin {}: it turns passwords off, which needs a panel with sign-in pages of its own",
+                        manifest.id
+                    ));
+                }
+            }
+        }
         self.theme.resolve(&installed.presets)?;
         self.layout.check()?;
         self.locale.check()?;
@@ -691,7 +705,7 @@ impl Panel {
             }
             action::check_panel_action("topbar action", a, &self.icons, &installed)?;
         }
-        hooks::check_hooks(&self.hooks, &self.icons, &installed)?;
+        hooks::check_hooks(&self.hooks, &self.plugins, &self.icons, &installed)?;
         for path in [self.logo, self.logo_dark] {
             if !path.is_empty() && !bar::good_path(path) {
                 return Err(format!(
@@ -874,9 +888,11 @@ impl ServiceProvider for Panel {
         if let Err(problem) = self.check() {
             panic!("{problem}");
         }
+        let passwords_off = self.passwords_off();
         app.instance(commands::Setup {
             login: self.login_path(),
             auth: self.pages().cloned(),
+            passwords_off,
             gated: self.can.is_some(),
             roles: self.roles.is_some(),
             csp: self.csp.clone(),
@@ -981,7 +997,7 @@ impl ServiceProvider for Panel {
         }
         let (user_menu, links) = (self.user_menu.clone(), self.links.clone());
         let topbar_actions = Arc::new(self.topbar_actions.clone());
-        let hooks = Arc::new(self.hooks.clone());
+        let hooks = Arc::new(self.all_hooks());
         // Larakit signs out of its own sign-in; the application's sign-out route is the application's.
         let (logout, gone) = (
             auth_pages.as_ref().map(|a| a.sign_out()),
@@ -1024,6 +1040,7 @@ impl ServiceProvider for Panel {
             csp: self.csp.as_str().into(),
         });
         let (auth_locale, auth_theme, auth_name) = (locale.clone(), theme.clone(), name.clone());
+        let auth_plugins = hooks::guest_plugins(&manifests);
         app.routing().web(move |route| {
             if let Some(pages) = &auth_pages {
                 auth_routes(route, pages, &path, AuthLook {
@@ -1032,7 +1049,10 @@ impl ServiceProvider for Panel {
                     logo,
                     logo_dark,
                     locale: auth_locale.clone(),
-                });
+                    hooks: hooks.clone(),
+                    icons: icons.clone(),
+                    plugins: auth_plugins,
+                }, passwords_off);
             }
             if let Some(logout) = &logout {
                 let (logout, gone) = (logout.clone(), gone.clone());
@@ -1244,7 +1264,7 @@ impl ServiceProvider for Panel {
                     }
                 });
                 if let Some(pages) = auth_pages.as_ref().filter(|a| !a.no_profile) {
-                    profile_routes(route, pages, &path);
+                    profile_routes(route, pages, &path, passwords_off);
                 }
                 for screen in &screens {
                     screen.clone().routes(route, &path);
@@ -1280,13 +1300,27 @@ impl Panel {
         self.auth.as_ref().map(|a| a.login_path(&self.path))
     }
 
+    /// The items at each render hook: the panel's, then each plugin's in the order of the plugins.
+    fn all_hooks(&self) -> BTreeMap<&'static str, Vec<HookItem>> {
+        let mut all = self.hooks.clone();
+        for (hook, items) in self.plugins.iter().flat_map(|p| &p.hooks) {
+            all.entry(hook).or_default().extend(items.iter().cloned());
+        }
+        all
+    }
+
+    /// Whether a plugin turned passwords off for the panel.
+    fn passwords_off(&self) -> bool {
+        self.plugins.iter().any(|p| p.no_password)
+    }
+
     /// Larakit's own sign-in pages, if the panel has them.
     fn pages(&self) -> Option<&AuthPages> {
         self.auth.as_ref().and_then(auth::SignIn::pages)
     }
 }
 
-/// How the pages of a guest look.
+/// How the pages of a guest look, and what render hooks add around the form of the sign-in page.
 #[derive(Clone)]
 struct AuthLook {
     name: String,
@@ -1294,6 +1328,10 @@ struct AuthLook {
     logo: &'static str,
     logo_dark: &'static str,
     locale: locale::LocaleConfig,
+    hooks: Arc<BTreeMap<&'static str, Vec<HookItem>>>,
+    icons: bar::Icons,
+    /// The plugins that draw there, an array.
+    plugins: serde_json::Value,
 }
 
 /// The pages of a guest: signing in, and the forms of a forgotten password.
@@ -1302,24 +1340,41 @@ fn auth_routes(
     pages: &Arc<AuthPages>,
     path: &str,
     look: AuthLook,
+    passwords_off: bool,
 ) {
     let login = pages.login_path(path);
     let look = Arc::new(look);
     let speak = auth::Speak(look.locale.clone());
     let path = path.to_owned();
     route.middleware(speak).group(|route| {
-        let reset = !pages.no_reset;
+        let reset = !pages.no_reset && !passwords_off;
         let info = {
             let (look, home, login) = (look.clone(), path.clone(), login.clone());
-            Arc::new(move |request: &Request| {
+            Arc::new(move |kind: &str, request: &Request| {
                 let (locale, _, dir, messages) = look.locale.resolve(Some(request));
                 let mut info = json!({
                     "protocol": 1, "name": look.name, "logo": look.logo, "logoDark": look.logo_dark,
                     "theme": look.theme, "locale": locale, "dir": dir, "messages": messages,
                     "login": login, "home": home, "reset": reset,
                 });
+                if passwords_off {
+                    info["passwords"] = json!(false);
+                }
                 if let Some(mode) = crate::mode::visitor_mode(request) {
                     info["mode"] = json!(mode);
+                }
+                if kind != "login" {
+                    return info;
+                }
+                let (hooks, icons) = hooks::define_guest_hooks(&look.hooks, &look.icons, request);
+                if !hooks.is_empty() {
+                    info["hooks"] = hooks.into();
+                }
+                if !icons.is_empty() {
+                    info["icons"] = icons.into();
+                }
+                if look.plugins.as_array().is_some_and(|p| !p.is_empty()) {
+                    info["plugins"] = look.plugins.clone();
                 }
                 info
             })
@@ -1332,7 +1387,7 @@ fn auth_routes(
                     if kind == "login" && AuthPages::signed_in(&request).await {
                         return laravel::http::Redirect::to(&home).into_response();
                     }
-                    inertia_pages::auth_page(kind, info(&request), &request)
+                    inertia_pages::auth_page(kind, info(kind, &request), &request)
                         .with_header("cache-control", "no-store")
                 }
             }
@@ -1340,6 +1395,20 @@ fn auth_routes(
         route.get(&login, page("login"));
         // The form, sent before the scripts run.
         route.post(&login, inertia_pages::early_form);
+        if passwords_off {
+            if !pages.no_reset {
+                // An old link, such as one in an email, still leads somewhere. The session doesn't keep its address, so
+                // that nobody goes back to it once they are signed in.
+                for old in ["forgot-password", "reset-password/{token}"] {
+                    let login = login.clone();
+                    route.get(&format!("{path}/{old}"), move |_: Request| {
+                        let login = login.clone();
+                        async move { laravel::http::Redirect::to(&login).into_response() }
+                    });
+                }
+            }
+            return;
+        }
         let (signs, home) = (pages.clone(), path.clone());
         route.post(
             &format!("{path}/api/auth/login"),
@@ -1380,17 +1449,25 @@ fn auth_routes(
 }
 
 /// The profile of who is signed in, behind the panel's guard.
-fn profile_routes(route: &mut laravel::routing::Router, pages: &Arc<AuthPages>, path: &str) {
+fn profile_routes(
+    route: &mut laravel::routing::Router,
+    pages: &Arc<AuthPages>,
+    path: &str,
+    passwords_off: bool,
+) {
     let shows = pages.clone();
     route.get(&format!("{path}/api/profile"), move |request: Request| {
         let pages = shows.clone();
-        async move { pages.profile(request).await.map(Json) }
+        async move { pages.profile(request, passwords_off).await.map(Json) }
     });
     let saves = pages.clone();
     route.post(&format!("{path}/api/profile"), move |request: Request| {
         let pages = saves.clone();
         async move { pages.save_profile(request).await.map(Json) }
     });
+    if passwords_off {
+        return;
+    }
     let changes = pages.clone();
     route.post(
         &format!("{path}/api/profile/password"),

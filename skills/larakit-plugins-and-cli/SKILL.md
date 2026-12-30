@@ -22,8 +22,8 @@ description: Complete npx larakit CLI reference (install, upgrade, roles, make, 
 | `npx larakit make user [--name --email --password] [--super-admin] [--lang go\|rust]` | Adds a user who signs in to a panel with `Auth`, through the app's `larakit:user` command (`go run .` / `cargo run --`). When the email has an account it offers to give that account a new password; with the password passed it fails with "another account uses x. Their id is N.". `--super-admin` also adds their id to the super admins in the panel file (needs roles on; restart the app); without a terminal pass the name, the email and the password |
 | `npx larakit user reset [--email --password] [--super-admin] [--lang go\|rust]` | Gives an existing user a new password through the app's `larakit:user --reset` (hashed as the app does; their sessions end). Asks what is left out (Enter = a random password, shown once); without a terminal pass `--email` and `LARAKIT_USER_PASSWORD` or `--password`. `--super-admin` also adds their id to the super admins in the panel file (needs roles on; restart the app). Never write a password to the users' table by hand: it holds a hash. After `migrate:fresh`, `npx larakit install` asks for the first admin again |
 | `npx larakit discover [--dry-run] [--lang go\|rust]` | Rewrites the generated list of the panel's folders (Go `admin/discovered.go`; Rust `src/admin/discovered.rs` + the folders' `mod.rs`), sorted by name; `make` runs it itself, so run it after adding/renaming/removing a file there by hand. On an install-made panel that doesn't use the list yet it adopts it: Go adds `discoveredScreens()`/`discoveredPages()`/`discoveredWidgets()` (an existing list becomes `append([]T{rest}, discoveredX()...)`), removes the registrations the list now has and their unused imports (gofmt); Rust adds `mod discovered; mod pages; mod resources; mod widgets;`, `use discovered::Discovered;` and `.discovered()` after `.dashboard(...)`, removing `.screen/.page` calls and dashboard entries the list has. Another panel file: prints the lines to add/remove, exit 1. A Go `Dashboard` without `discoveredWidgets()` or a Rust `.dashboard(...)` after `.discovered()` is left as set by hand. `upgrade` does the same for projects with items in the folders; `doctor` warns when the list is stale, unused, duplicated by hand, or a folder widget is on the dashboard neither way |
-| `npx larakit doctor [--lang go\|rust]` | Checks `@larakit/core`/`@larakit/react` are the version of the Go module / Rust crate and the panel's pages and `app.tsx` call are there, then runs the app's `larakit:doctor`: components the screens name, plugins' `ui` copies (fix: `npx larakit plugin update <id>`), APP_KEY, database, tables, users (a password that isn't hashed is a warning), mail, session, `Can`/`Roles`, and (Go) a form `fill` that leaves a field of `In` uncopied (warning); exit 1 on a problem |
-| `npx larakit hooks list` | Lists all 22 canonical UI render hook slots (filled by Go `RenderHook` / Rust `.render_hook(...)`, or a plugin ui's `hooks`). `hooks publish` is gone in 0.5 |
+| `npx larakit doctor [--lang go\|rust]` | Checks `@larakit/core`/`@larakit/react` are the version of the Go module / Rust crate and the panel's pages and `app.tsx` call are there, then runs the app's `larakit:doctor`: components the screens name, plugins' `ui` copies (fix: `npx larakit plugin update <id>`), APP_KEY, database, tables, users (a password that isn't hashed is a warning, not checked with passwords off, when it only counts the people in the table), mail, session, `Can`/`Roles`, and (Go) a form `fill` that leaves a field of `In` uncopied (warning); exit 1 on a problem |
+| `npx larakit hooks list` | Lists all 24 canonical UI render hook slots (filled by Go `RenderHook` / Rust `.render_hook(...)` of the panel, Go `Plugin.Hooks` / Rust `Plugin::render_hook`, or a plugin ui's `hooks`). `hooks publish` is gone in 0.5 |
 | `npx larakit ui list` | Lists the 24 layout parts (`brand`, the 22 slots, `error`) |
 | `npx larakit ui publish [part...] [--all] [--dir resources/js/larakit/components/parts] [--lang go\|rust] [--force]` | Writes `resources/js/larakit/components/parts/<Pascal>.tsx` (`export default function Nav(props: NavProps) { return <props.Default {...props} />; }`) and gives the part to it: Go `Parts: map[string]string{"nav": "parts/Nav"}`, Rust `.part("nav", "parts/Nav")` |
 | `npx larakit theme list` | Lists all 8 built-in presets and 33 `--lk-*` CSS tokens |
@@ -73,7 +73,7 @@ A plugin (0.5) is a **Go module and/or Rust crate** (manifest, pages, widgets, p
   - `script`/`style` are gone (0.5 has no embedded UI, no `Files` / `.files(...)`, no `/vendor/larakit-{id}/`). Go,
     Rust and `plugin test` refuse a manifest that still names them: draw with a `ui` folder instead.
   - `replaces` entries are unique, from the 22 parts; never `brand` or `error`. Several plugins MAY replace the same part.
-  - `hooks` entries are unique, from the 22 canonical render hook names.
+  - `hooks` entries are unique, from the 24 canonical render hook names. They are only the hooks that the plugin's React draws: items from the server part need no entry and no `ui`.
 - The server sends the panel's plugins to the browser as `larakit.plugins`: `[{id, name, version, ui, replaces, bars, hooks}]` (`ui`: boolean, has browser code).
 
 ---
@@ -151,7 +151,7 @@ var manifest []byte
 func Plugin() *larakit.Plugin {
 	return &larakit.Plugin{
 		Manifest: manifest,
-		// Optional: Screens, Dashboard, Pages, Presets, Routes, Boot
+		// Optional: Screens, Dashboard, Pages, Hooks, NoPassword, Presets, Routes, Boot
 	}
 }
 ```
@@ -164,11 +164,59 @@ use larakit::Plugin;
 
 pub fn plugin() -> Plugin {
     Plugin::new(include_str!("../larakit.json"))
-    // Optional: .screen(...), .widget(...), .page(...), .preset(...), .routes(...), .boot(...)
+    // Optional: .screen(...), .widget(...), .page(...), .render_hook(...), .no_password(), .preset(...), .routes(...), .boot(...)
 }
 ```
 Register with `.plugin(acme_rating::plugin())`. Always test with `plugin().check().unwrap()`.
 Example: `plugins/stars` (crate `larakit-stars`, added with `npx larakit plugin add https://github.com/larakitdev/larakit/plugins/stars`). Publishing to crates.io needs `ui/**` in `include`. Depend on `larakit` by version (in-repo, `[patch.crates-io] larakit = { path = ... }`), never by a `path` only: a git or path `larakit` is another crate than the app's and its types don't match.
+
+### Render hook items from the server part
+
+Items for any of the 24 hooks, drawn by Larakit, after the panel's own and in the order of the panel's plugins. Same
+checks as the panel's items; a problem names the plugin (`larakit: plugin google-sign-in: ...`).
+
+```go
+// Go
+Hooks: []larakit.RenderHook{
+	{Name: "auth.login.after", Items: []larakit.HookItem{
+		larakit.HookButton("Sign in with Google", "/auth/google/redirect").Icon(options.Icon),
+	}},
+},
+```
+
+```rust
+// Rust
+.render_hook(
+    "auth.login.after",
+    HookItem::button("Sign in with Google", "/auth/google/redirect").icon(options.icon),
+)
+```
+
+- An icon the panel doesn't have stops the panel's start: take its name as an option of the plugin that is empty by
+  default (an empty name draws no icon). The panel adds the icon with Go `Icons` / Rust `.icon(name, path)`.
+- `auth.login.before` and `auth.login.after` (Larakit's own sign-in page only) take every item but an action. A guest
+  can't reach the plugin's `Routes` / `.routes(...)`: point the button at a route of the app, or one added in `Boot` /
+  `.boot(...)`.
+
+### Turning passwords off
+
+Go `NoPassword: options.NoPassword`, Rust `if options.no_password { plugin.no_password() }`: the panel's sign-in page then
+has no form and the panel signs nobody in with a password (what changes: `larakit-auth-roles-and-tenancy`). Set it only when the
+application asked for it with an option of the plugin, never by default. The panel refuses to start when:
+
+- The plugin itself has no button at `auth.login.before` or `auth.login.after`, and lists neither in `hooks` of its
+  `larakit.json`: `larakit: plugin google-sign-in: it turns passwords off, so it needs a button of its own at auth.login.before or auth.login.after, or one of them in the hooks of larakit.json`.
+  A badge, banner or text doesn't count, nor does a button of the panel or of another plugin.
+- The panel has no sign-in pages of its own (`AppAuth` / `app_auth`, or no `Auth`):
+  `larakit: plugin google-sign-in: it turns passwords off, which needs a panel with sign-in pages of its own`.
+  `p.Check()` / `.check()` of the plugin alone skips only this one.
+- Go only: a `Boot` changed `NoPassword`, which is read once, when the panel is checked:
+  `larakit: plugin google-sign-in: NoPassword changed in Boot; set it before the panel is registered`.
+
+The checks can't see three things, and any of them can leave a sign-in card with no way in: a button that `Allow` /
+`.allow(...)` hides for a request, a button that points at one of the plugin's own routes (`{panel}/api/plugins/{id}/`
+answers a guest 401, so start the sign-in at a route of the application, such as one added with `Boot` / `.boot(...)`),
+and a component of the plugin's `ui` that the application didn't register in `app.tsx`.
 
 Plugin routes live below `{panel}/api/plugins/{id}`, inside the panel's guard; during a role preview only `GET` runs.
 

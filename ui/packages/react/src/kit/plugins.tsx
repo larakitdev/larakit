@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Guard, pluginBars, pluginComponent, pluginHooks, replaced as replacedPart } from '../plugins';
 import { type Action, type Button, type ButtonSize, type ButtonVariant, type ColumnEditable, type ColumnSummaries, type Field, type Group, type HookItem, type HookName, type Layout, type Look, type Place, type Panel, type Resource, type Row, type Stat, type SummarySpec, type TenantInfo, type Widget } from './api';
+import type { AuthInfo } from './auth';
 import { Badge, LinkBtn } from './button';
 import { ActionBtn } from './create';
 import { TONES } from './hooks';
@@ -57,7 +58,7 @@ export function Slot<P extends Part>({ part, own, props }: { part: P; own: React
   return <Bridged part={part} own={own} props={props} />;
 }
 
-/** All 22 canonical UI render hook names. */
+/** All 24 canonical UI render hook names. */
 export const HOOKS = [
   'topbar.start',
   'topbar.before-search',
@@ -81,6 +82,8 @@ export const HOOKS = [
   'infolist.after',
   'body.start',
   'body.end',
+  'auth.login.before',
+  'auth.login.after',
 ] as const;
 
 export type HookProps = { hook: HookName; panel: Panel; screen: string; place?: 'topbar' | 'side' };
@@ -106,7 +109,8 @@ export function useHasHook(name: HookName): boolean {
   return (ctx.panel.hooks?.[name]?.length ?? 0) > 0 || pluginHooks(name, (ctx.panel as Listed).plugins).length > 0;
 }
 
-function HookItemView({ item, reload }: { item: HookItem; reload?: () => void }) {
+/** One of the server's items at a hook. For a `guest`, on the sign-in page, a button is as wide as the card and stays in the tab. */
+function HookItemView({ item, reload, guest = false }: { item: HookItem; reload?: () => void; guest?: boolean }) {
   if (item.type === 'action') {
     return (
       <ActionBtn
@@ -173,7 +177,7 @@ function HookItemView({ item, reload }: { item: HookItem; reload?: () => void })
       </span>
     );
   }
-  return <LinkBtn link={item} styled dataLk="hook-button" />;
+  return <LinkBtn link={item} styled dataLk="hook-button" sameTab={guest} className={guest ? 'w-full' : ''} />;
 }
 
 /** Renders server-declared hook items and plugin-registered hook components for a named hook location. */
@@ -199,6 +203,27 @@ export function RenderHook({
       {own.map((Component, i) => (
         <Guard key={i} fallback={null}>
           <Component hook={name as never} panel={ctx.panel} screen={ctx.screen} place={place} />
+        </Guard>
+      ))}
+    </div>
+  );
+}
+
+/** Renders a hook around the sign-in form: like `RenderHook`, with what the server gives a guest instead of a panel. */
+export function GuestHook({ name, info }: { name: 'auth.login.before' | 'auth.login.after'; info: AuthInfo }) {
+  const serverItems = info.hooks?.[name] ?? [];
+  const own = pluginHooks(name, info.plugins);
+  if (serverItems.length === 0 && own.length === 0) return null;
+  return (
+    <div data-lk="hook" data-hook={name} className={'grid gap-2 ' + (name === 'auth.login.before' ? 'mb-4' : 'mt-4')}>
+      {serverItems.map((item, i) => item.type === 'text' || item.type === 'badge' ? (
+        <div key={i} className="flex justify-self-center text-center"><HookItemView item={item} guest /></div>
+      ) : (
+        <HookItemView key={i} item={item} guest />
+      ))}
+      {own.map((Component, i) => (
+        <Guard key={i} fallback={null}>
+          <Component hook={name} screen="login" />
         </Guard>
       ))}
     </div>

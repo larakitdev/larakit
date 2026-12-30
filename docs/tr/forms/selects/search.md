@@ -154,4 +154,5 @@ async fn update_customer(mut customer: Customer, input: CustomerInput) -> larave
 ```
 
 Larakit, `search`'ün verdiği ilk 50 seçeneği gösterir ve metin değiştikçe yeniden sorar. Bu ziyaretçinin neyi
-görebileceğine iki fonksiyon karar verir: her istekte sunucuda çalışırlar.
+görebileceğine iki fonksiyon karar verir: her istekte sunucuda çalışırlar. Neyin kaydedileceğine de `find` karar verir:
+geri vermediği bir değer, kayıtta zaten yoksa reddedilir. Bir alanın bütün değerleri için bir kez sorulur.

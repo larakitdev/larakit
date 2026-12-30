@@ -131,6 +131,30 @@ Kuralları `.larakit` altına alın, böylece uygulamanın diğer sayfaları old
 Bir bar, hook ya da parça yalnızca `larakit.json` onu listelediğinde çizilir. Bir plugin'in bileşeni bozulduğunda
 çevresindeki sayfa yerinde kalır: bir parça altındaki çizime geri döner.
 
+## Giriş sayfasında
+
+`auth.login.before` ya da `auth.login.after`'daki bir bileşen, panelin kendi
+[giriş sayfasında](../styling/render-hooks.md#giri-sayfas), giriş yapmamış biri için çizilir. Yalnızca `hook`'u ve
+değeri `login` olan `screen`'i alır, `panel` almaz:
+
+```tsx
+import { definePlugin, type PluginHookProps } from '@larakit/react';
+
+function Hours({ hook, screen }: PluginHookProps) {
+  return <p className="muted text-sm" data-hook={hook} data-screen={screen}>The desk answers from 9 to 5.</p>;
+}
+
+export default () => definePlugin({ id: 'hours', hooks: { 'auth.login.after': Hours } });
+```
+
+Böyle bir bileşen kendi kendine yetmelidir: `useLarakit()` ve plugin'in kendi [route'ları](server-part.md#routelar) bir
+misafir için çalışmaz. Her hook'ta olduğu gibi, `larakit.json`'daki `hooks` onu listelemelidir. Bileşen hata verirse
+yerine hiçbir şey çizilmez ve form çalışmaya devam eder. [Şifreler kapalıyken](server-part.md#ifreleri-kapatmak) form
+yoktur; bu yüzden hata veren ya da uygulamanın kaydetmediği bir bileşen hiçbir giriş yolu bırakmaz.
+
+Bir buton, banner, badge ya da metin için React gerekmez: hook'a
+[sunucu tarafından bir öğe](server-part.md#render-hooklardaki-eler) verin.
+
 ## Bir parçayı değiştirin
 
 Bir plugin, `larakit.json`'daki `replaces` bir layout parçasını listelediğinde ve `ui`'daki `parts` bir bileşen

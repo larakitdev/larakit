@@ -131,6 +131,30 @@ with `status`, `message` and `errors`, and refuses a path that leaves the plugin
 A bar, hook or part draws only when `larakit.json` lists it. When a plugin's component breaks, the page around it
 stays: a part falls back to the drawing under it.
 
+## On the sign-in page
+
+A component at `auth.login.before` or `auth.login.after` is drawn on the panel's own
+[sign-in page](../styling/render-hooks.md#the-sign-in-page), for someone who is not signed in. It gets only `hook` and
+`screen`, which is `login`, and no `panel`:
+
+```tsx
+import { definePlugin, type PluginHookProps } from '@larakit/react';
+
+function Hours({ hook, screen }: PluginHookProps) {
+  return <p className="muted text-sm" data-hook={hook} data-screen={screen}>The desk answers from 9 to 5.</p>;
+}
+
+export default () => definePlugin({ id: 'hours', hooks: { 'auth.login.after': Hours } });
+```
+
+Such a component must be self-contained: `useLarakit()` and the plugin's own [routes](server-part.md#routes) don't work
+for a guest. As at every hook, `hooks` in `larakit.json` must list it. If the component fails, nothing is drawn in its
+place and the form keeps working. With [passwords off](server-part.md#turning-passwords-off) there is no form, so a
+component that fails, or that the application didn't register, leaves no way in.
+
+For a button, a banner, a badge or text, no React is needed: give the hook
+[an item from the server part](server-part.md#items-in-the-render-hooks).
+
 ## Replace a part
 
 A plugin draws a layout part when `replaces` in `larakit.json` lists it and `parts` in its `ui` gives a component,

@@ -2,6 +2,44 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.6.6 (2026-12-30)
+
+The panel's sign-in page has room for another way to sign in, such as a "Sign in with Google" button, and a plugin can
+make it the only one.
+
+A select, a radio, toggle buttons and a checkbox list now save only one of their options. **An application that saves
+other values gets a 422 on that field after upgrading**, until the field has `AnyValue()` (Go) or `.any_value()` (Rust).
+
+Thanks to @cMoney667 for the sign-in page's render hooks and signing in without passwords, of #54 in #83 and #84.
+
+### Added
+
+- Two render hooks around the form of the panel's own sign-in page, `auth.login.before` and `auth.login.after`, such as
+  for a "Sign in with Google" button. They take buttons, badges, banners and text from the server, and components of a
+  plugin. An action there is refused when the panel starts, since nobody is signed in. A panel that uses the
+  application's sign-in, or none, doesn't draw them.
+- A plugin's server part can bring items for any render hook, with `Hooks` of `larakit.Plugin` (Go) or
+  `.render_hook(...)` of `Plugin` (Rust). They come after the panel's own items and need no `ui` folder.
+- The panel's sign-in page shows a message flashed under `larakit` as `{type, message}`, once, such as why the
+  callback of another way to sign in refused someone.
+- A plugin can turn passwords off for the panel, with `NoPassword` of `larakit.Plugin` (Go) or `.no_password()` of
+  `Plugin` (Rust), when the application asks for it with an option of the plugin. The sign-in page then has no form, the
+  profile page has no password section, and the panel's requests that sign in with, reset or change a password answer 404.
+  The panel refuses to start when that plugin brings no button or component of its own at `auth.login.before` or
+  `auth.login.after`, or when the panel has no sign-in pages of its own.
+- `AnyValue()` (Go) and `.any_value()` (Rust) on a select, radio, toggle buttons or checkbox list: it saves a value
+  that is not one of its choices too. The form's rules must then check it.
+
+### Changed
+
+- The server refuses a value that is not one of the choices of a select, radio, toggle buttons or checkbox list, with
+  "This is not one of the options." under the field, in the panel's language. A disabled choice is refused too. Until
+  now the value was saved unless the form's rules refused it. `SelectFrom` and `SelectMany` accept only a record of
+  their query, so a record that the query leaves out, such as another customer's, can't be sent by hand; `SelectSearch`
+  accepts what its `find` gives back. This is so in the forms of records, in a repeater's rows, and in the forms of
+  actions, of pages and of a new option. The value that a record has already is always accepted, so an old record
+  whose choice was removed can still be saved. (#77)
+
 ## 0.6.5 (2026-12-26)
 
 A rule about who sees or changes one field of a repeater's row did nothing, and is now refused when the panel starts.

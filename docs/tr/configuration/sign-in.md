@@ -182,7 +182,7 @@ Auth: larakit.Auth[models.User]().
 | `NoPasswordReset()` | "Forgot your password?" ve sayfalarını çıkarır; örneğin uygulamanın kendininki varsa |
 | `NoProfile()` | Profil sayfasını ve kullanıcı menüsündeki "Profile" öğesini çıkarır |
 | `Columns(name, email)` | Kullanıcının adının ve e-postasının sütunları; varsayılan `name` ve `email` |
-| `OnSignIn(fn)` | Başarılı her girişten sonra `fn`'i çalıştırır; aşağıya bakın |
+| `OnSignIn(fn)` | Şifreyle yapılan başarılı her girişten sonra `fn`'i çalıştırır; aşağıya bakın |
 <!-- /go -->
 <!-- rust -->
 | Ayar | Ne yapar |
@@ -191,13 +191,13 @@ Auth: larakit.Auth[models.User]().
 | `.no_password_reset()` | "Forgot your password?" ve sayfalarını çıkarır; örneğin uygulamanın kendininki varsa |
 | `.no_profile()` | Profil sayfasını ve kullanıcı menüsündeki "Profile" öğesini çıkarır |
 | `.columns(name, email)` | Kullanıcının adının ve e-postasının sütunları; varsayılan `name` ve `email` |
-| `.on_sign_in(hook)` | Başarılı her girişten sonra `hook`'u çalıştırır; aşağıya bakın |
+| `.on_sign_in(hook)` | Şifreyle yapılan başarılı her girişten sonra `hook`'u çalıştırır; aşağıya bakın |
 <!-- /rust -->
 
 ### Girişten sonra
 
-Biri panelin giriş sayfasından her giriş yaptığında bir şey yapmak için, örneğin son girişinin zamanını tutmak için,
-sayfalara bir kanca verin. Kanca, oturum kullanıcıyı tuttuktan sonra ve yalnızca giriş başarılı olduğunda çalışır:
+Biri panelin giriş sayfasından şifresiyle her giriş yaptığında bir şey yapmak için, örneğin son girişinin zamanını
+tutmak için, sayfalara bir kanca verin. Kanca, oturum kullanıcıyı tuttuktan sonra ve yalnızca giriş başarılı olduğunda çalışır:
 
 ```go
 // admin/admin.go
@@ -261,6 +261,201 @@ Kanca kullanıcının türünü belirtir; bu, `larakit::auth`'a verilen tür olm
 
 Kancadan dönen bir hata, kişinin oturumunu yeniden kapatır ve girişi bir hatayla yanıtlar; böylece başarısız bir
 kanca, başarısız bir giriş olur.
+
+Kanca yalnızca panelin kendi sayfasında şifreyle yapılan girişlerde çalışır. Uygulamanızın kendisinin,
+örneğin aşağıdaki callback'te, giriş yaptırdığı biri için çalışmaz. Aynı işi o callback'te de yapın.
+
+### Başka bir giriş yolu
+
+Giriş sayfasında formdan fazlası, örneğin bir "Sign in with Google" butonu olabilir. Onu `auth.login.after` render
+hook'una, [panelden](../styling/render-hooks.md#giri-sayfas) ya da bir
+[plugin'den](../plugins/server-part.md#render-hooklardaki-eler) ekleyin. Buton uygulamanızın bir route'unu açar ve
+kişiye girişi uygulamanız yaptırır. Framework'te bunun için <!-- go -->[social login](https://laravel.com/go/docs/social-login)<!-- /go --><!-- rust -->[social login](https://laravel.com/rust/docs/social-login)<!-- /rust -->
+vardır.
+
+Butonun arkasındaki iki route şunlardır. İlki kişileri Google'a gönderir, ikincisi ise Google'ın onları geri gönderdiği
+callback'tir. Yalnızca zaten kullanıcı olan kişileri içeri alır:
+
+```go
+// handlers/google/google.go
+package google
+
+import (
+	"database/sql"
+	"errors"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/auth/social"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+// Redirect, kişileri Google'a gönderir.
+func Redirect(r *web.Request) *web.Response {
+	return social.Redirect(r, social.Google)
+}
+
+// Callback, Google'ın doğruladığı e-postaya sahip kullanıcıya giriş yaptırır.
+func Callback(r *web.Request) *web.Response {
+	profile, err := social.User(r, social.Google)
+	if errors.Is(err, social.ErrDenied) {
+		return refuse(r, "The sign-in with Google was cancelled.")
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	email := profile.VerifiedEmail()
+	if email == "" {
+		return refuse(r, "Google hasn't verified your email.")
+	}
+	user, err := model.Query[models.User]().WhereEq("email", email).First(r)
+	if errors.Is(err, sql.ErrNoRows) {
+		return refuse(r, "Only people of the shop may sign in.")
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Login(r, &user, false); err != nil {
+		return web.Fail(err)
+	}
+	// Panelin ilk açtıkları sayfasına geri.
+	return auth.RedirectIntended("/admin")
+}
+
+// refuse, kişileri giriş sayfasına geri gönderir; sayfa onlara mesajı gösterir.
+func refuse(r *web.Request, message string) *web.Response {
+	inertia.Flash(r, "larakit", map[string]string{"type": "danger", "message": message})
+	// Panelin giriş sayfası. Path sayfayı taşırsa burada da değiştirin.
+	return web.Redirect("/admin/login")
+}
+```
+
+```rust
+// src/http/handlers/google.rs
+use laravel::auth::Auth;
+use laravel::auth::social::{self, Provider};
+use laravel::http::Redirect;
+use laravel::inertia;
+use laravel::session::Session;
+use serde_json::json;
+
+use crate::models::User;
+
+/// Kişileri Google'a gönderir.
+pub async fn redirect() -> laravel::Result<Redirect> {
+    social::redirect(Provider::GOOGLE)
+}
+
+/// Google'ın doğruladığı e-postaya sahip kullanıcıya giriş yaptırır.
+pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+    let profile = match social::user(Provider::GOOGLE).await {
+        Err(social::Error::Denied) => return refuse("The sign-in with Google was cancelled."),
+        profile => profile?,
+    };
+    let Some(email) = profile.verified_email().map(str::to_lowercase) else {
+        return refuse("Google hasn't verified your email.");
+    };
+    let Some(user) = User::first_where(User::email.eq(&email)).await? else {
+        return refuse("Only people of the shop may sign in.");
+    };
+    auth.login(&user).await?;
+    // Panelin ilk açtıkları sayfasına geri.
+    let page = session.pull::<String>("url.intended");
+    Ok(Redirect::to(page.unwrap_or_else(|| "/admin".into())))
+}
+
+/// Kişileri giriş sayfasına geri gönderir; sayfa onlara mesajı gösterir.
+fn refuse(message: &str) -> laravel::Result<Redirect> {
+    inertia::flash("larakit", json!({ "type": "danger", "message": message }))?;
+    // Panelin giriş sayfası. `.path(...)` sayfayı taşırsa burada da değiştirin.
+    Ok(Redirect::to("/admin/login"))
+}
+```
+
+Onlara uygulamanızın web route'ları arasında adreslerini verin:
+
+<!-- go -->
+```go fragment
+route.Get("/auth/google/redirect", google.Redirect)
+route.Get("/auth/google/callback", google.Callback)
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+route.get("/auth/google/redirect", google::redirect);
+route.get("/auth/google/callback", google::callback);
+```
+<!-- /rust -->
+
+Gerisini framework'ün social login sayfası anlatır: `.env` içindeki client id'yi ve secret'ı, e-postası değişen bir
+kullanıcının yeniden bulunabilmesi için sağlayıcının ona verdiği id'nin nasıl tutulacağını.
+
+Örnek kişileri yalnızca e-postalarıyla bulur; yani kullanıcı tablosundaki e-postalara güvenir. Panelin profil sayfası
+yeni bir e-postayı doğrulamadan kaydeder; bu yüzden biri oraya başka birinin adresini yazmış olabilir. Bir hesap,
+sahibinin hiç doğrulamadığı bir adresle açıldıysa hesabı açan kişi şifresini elinde tutar ve adresin gerçek sahibi
+sağlayıcı üzerinden giriş yaptığında hesabı onunla paylaşır. Bu yüzden kişileri önce sağlayıcının id'siyle arayın ve
+e-postası hiç doğrulanmamış bir hesabın şifresini silin; framework'ün sayfası bunu gösterir.
+
+<!-- go -->
+Örnek e-postayı tam olarak sağlayıcının verdiği gibi arar, PostgreSQL ve SQLite da büyük harfleri küçüklerden ayırır; bu
+yüzden orada büyük ve küçük harfleri farklı kaydedilmiş bir adres bulunmaz. Kullanıcılarınızın e-postalarını küçük harfle
+kaydedin, sağlayıcınınkini de `strings.ToLower` ile küçük harfe çevirin: panelin profil sayfası e-postayı yazıldığı gibi
+tutar.
+<!-- /go -->
+
+<!-- rust -->
+Örnek e-postayı küçük harfle arar; bu yüzden kullanıcılarınızın e-postalarını da küçük harfle kaydedin: panelin profil
+sayfası e-postayı yazıldığı gibi tutar, PostgreSQL ve SQLite da büyük harfleri küçüklerden ayırır.
+<!-- /rust -->
+
+Panele kimin girebileceğine yine erişim kontrolü karar verir. Callback'in giriş yaptırdığı ama kontrolün reddettiği biri
+panelin 403 sayfasını görür.
+
+### Giriş sayfasında bir mesaj
+
+Giriş sayfası, uygulamanızın `larakit` anahtarıyla flash'ladığı bir mesajı gösterir; yukarıdaki callback birini
+reddettiğinde bunu yapar. Bu, framework'ün kendi Inertia flash'ıdır ve iki değeri vardır:
+
+| Anahtar | Ne tutar |
+|---|---|
+| `type` | Bir sorun için `danger` ya da `success` |
+| `message` | Metin |
+
+Mesaj formun ve `auth.login.before`'un içindekilerin üstündedir. Bir kez gösterilir: sayfa yeniden yüklendiğinde artık
+yoktur. Metin olarak gösterilir; içindeki HTML, HTML olarak çizilmez.
+
+### Şifresiz giriş
+
+Öbür giriş yolu tek yol da olabilir. Panelin bunun için kendi ayarı yoktur: böyle bir yol getiren bir plugin, siz bunu o
+plugin'in bir seçeneğiyle istediğinizde [şifreleri kapatır](../plugins/server-part.md#ifreleri-kapatmak).
+
+| Parça | Şifreler kapalıyken |
+|---|---|
+| Giriş sayfası | Form, "Remember me" ve "Forgot your password?" yoktur. Mesaj ve iki render hook kalır |
+| `POST /admin/api/auth/login` | Bulunamaz (404); yani orada doğru bir şifre bile kimseye giriş yaptırmaz |
+| `POST /admin/api/auth/forgot`, `POST /admin/api/auth/reset` | Bulunamaz (404) |
+| `/admin/forgot-password`, `/admin/reset-password/{token}` | Giriş sayfasına yönlendirir; böylece bir e-postadaki eski bir bağlantı yine bir yere çıkar |
+| Profil sayfası | Ad ve e-posta kalır. Şifre bölümü yoktur ve `POST /admin/api/profile/password` bulunamaz (404) |
+| Zaten giriş yapmış kişiler | Oturumları açık kalır |
+| `larakit:user` komutu | Yine şifresi olan bir kullanıcı oluşturur, ama panel o şifreyi kabul etmez |
+| Girişten sonraki kanca | Hiç çalışmaz, çünkü şifreyle yapılan girişler içindir |
+
+Panelde <!-- go -->`NoPasswordReset()`<!-- /go --><!-- rust -->`.no_password_reset()`<!-- /rust --> de varsa unutulan şifrenin iki adresi, önceki gibi uygulamanızın kalır.
+
+Acil durum girişi yoktur. Sağlayıcı çalışmazken kimse panelin sayfasından giriş yapamaz; geri dönmenin yolu plugin'in
+seçeneğini değiştirip deploy etmektir. Panel başlarken plugin'in bir buton ya da bileşen getirdiğini kontrol eder, butonun
+çalıştığını değil. Bu yüzden şifreleri kapatmadan önce onunla bir kez giriş yapın.
+
+Profil sayfasında kişiler e-postalarını yine değiştirebilir; bu yüzden kişileri yalnızca e-postayla bulan bir callback,
+e-postasını değiştiren birini artık bulamaz ve o kişinin başvurabileceği bir şifre de yoktur: kişileri sağlayıcının
+id'siyle bulun ya da profil sayfasını <!-- go -->`NoProfile()`<!-- /go --><!-- rust -->`.no_profile()`<!-- /rust --> ile kaldırın.
+
+Bu yalnızca bu panelin kendi sayfalarını kapsar. Uygulamanızın başka bir giriş sayfasını ya da session'ı paylaşan ve hâlâ
+şifre alan ikinci bir paneli kapatmak size düşer:
+[Güvenlik](../advanced/security.md#hl-uygulamanzn-ii-olanlar) sayfasına bakın.
 
 ## Uygulamanızın kendi giriş sistemi
 

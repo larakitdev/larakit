@@ -42,7 +42,7 @@ Ardından `larakit upgrade`, `npx larakit@latest upgrade` ile aynı işi yapar. 
 
 - Çalışmanızı commit'leyin. Böylece yükseltmenin değişikliklerini git'te görmek ve geri almak kolay olur.
   Commit'lenmemiş değişiklikler varsa komut önce uyarır.
-- Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.6.5, Laravel 0.5 ister. Yeni bir Larakit daha yeni bir
+- Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.6.6, Laravel 0.5 ister. Yeni bir Larakit daha yeni bir
   Laravel istiyorsa önce Laravel'i yükseltin (agent'ınızdan Laravel'in upgrade skill'ini kullanmasını isteyin ya da
   Laravel'in yükseltme rehberini izleyin), sonra komutu çalıştırın. Başka bir Laravel sürümünde komut hiçbir şeyi
   değiştirmeden durur ve bunu söyler.
@@ -113,6 +113,21 @@ maddeyi dosyası ve satırıyla yazar.
 | `--lang go`, `--lang rust` | Projede ikisi de varsa projenin dili |
 
 Her seçeneğin ayrıntısı [Komut satırı](../cli/upgrade.md) sayfasındadır.
+
+## 0.6.5'ten 0.6.6'ya
+
+Sunucu artık bir select'in, radio'nun, toggle butonlarının ya da checkbox listesinin seçeneklerinden biri olmayan bir
+değeri, kayıtlardan seçen bir select'te de sorgusunun dışında bıraktığı bir kaydı reddeder. 0.6.5'e kadar, kurallarınız
+reddetmedikçe kaydediliyordu. Bir kaydın zaten sahip olduğu değer yine kabul edilir.
+
+Yalnızca listelerinin sunduğunu gönderen bir form için hiçbir şey değişmez. İki tür alana bakın:
+
+- **Listesinin dışındaki değerleri kaydeden bir alan**, örneğin kendi bileşeninizin gönderdikleri. Ona <!-- go -->`AnyValue()`<!-- /go --><!-- rust -->`any_value()`<!-- /rust --> verin ve
+  değeri kurallarınızda kontrol edin.
+- **Kendi `find` fonksiyonunuzu kullanan bir select**, kaydedilebilecek olandan az seçenek veriyorsa. Kaydedilebilecek
+  her değeri geri versin.
+
+Bkz. [Select'ler ve ilişkiler](../forms/selects/overview.md#yalnzca-seenekler-kabul-edilir).
 
 ## 0.5'ten 0.6'ya
 

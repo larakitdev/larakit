@@ -33,6 +33,9 @@ Ardından panelin kendi kontrolleri:
   [`larakit user reset`](#user-reset) ona yeni bir şifre verir.
 - Production'da oturum cookie'si HTTPS olmadan gidebiliyor, `APP_URL` `http://` ile başlıyor ya da `MAIL_MAILER`
   `log`, yani sıfırlama e-postaları kimseye ulaşmıyor.
+- [Şifreler kapalıyken](../configuration/sign-in.md#ifresiz-giri) komut ne sıfırlama e-postalarının ihtiyaçlarını
+  ne de şifrelerin hash'lenmiş olup olmadığını kontrol eder. Plugin'in kimlere giriş yaptırdığını bilemez; bu yüzden
+  yalnızca kullanıcı tablosunda kaç kişi olduğunu söyler, tablo boş olsa bile.
 - Panelde <!-- go -->`Can` ya da `Roles`<!-- /go --><!-- rust -->`.can(...)` ya da `.roles(...)`<!-- /rust --> yok; yani
   girebilen herkes her şeyi yapabilir.
 - Production'da panelin kendi Content-Security-Policy'si yok. Komut, middleware'inizin ya da bir proxy'nin eklediği
@@ -67,6 +70,7 @@ Kendi [giriş sayfası](../configuration/sign-in.md) olan bir panele giriş yapa
 yönetici şifresini unuttuğunda. Siz vermediğiniz sürece e-postayı ve yeni şifreyi (gizli olarak) sorar; bir kez
 gösterilen rastgele bir şifre için Enter'a basın. Şifre en az 8 karakter olmalıdır ve uygulamanızın şifreleri
 hash'lediği şekilde hash'lenir. Kişinin eski şifreyle açtığı oturumlar kapanır.
+[Şifreleri kapalı](../configuration/sign-in.md#ifresiz-giri) bir panel yeni şifreyi kabul etmez.
 
 `--super-admin` kişiyi panel dosyasındaki süper yöneticilere de ekler; [roller](../users/roles.md) açıkken böylece her
 şeyi yapabilir. Ardından uygulamayı yeniden başlatın.
@@ -150,8 +154,8 @@ Bkz. [Layout parçaları](../styling/layout-parts.md).
 npx larakit hooks list
 ```
 
-22 render hook'u, yani panelin fazladan buton, badge ve metin aldığı yerleri yazdırır: `topbar.*`, `sidebar.*`,
-`content.*`, `page.header.*`, `table.*`, `form.*`, `infolist.*` ve `body.*`. Sunucu onları <!-- go -->`RenderHook`<!-- /go --><!-- rust -->`.render_hook(...)`<!-- /rust -->
+24 render hook'u, yani panelin fazladan buton, badge ve metin aldığı yerleri yazdırır: `topbar.*`, `sidebar.*`,
+`content.*`, `page.header.*`, `table.*`, `form.*`, `infolist.*`, `body.*` ve `auth.login.*`. Sunucu onları <!-- go -->`RenderHook`<!-- /go --><!-- rust -->`.render_hook(...)`<!-- /rust -->
 ile, bir plugin'in `ui` klasörü de `hooks` ile doldurur.
 Bkz. [Render hook'lar](../styling/render-hooks.md).
 

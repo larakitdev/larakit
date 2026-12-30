@@ -154,4 +154,5 @@ async fn update_customer(mut customer: Customer, input: CustomerInput) -> larave
 ```
 
 Larakit shows the first 50 options that `search` gives, and asks again as the text changes. Both functions decide
-what this visitor may see: they run on the server, for each request.
+what this visitor may see: they run on the server, for each request. `find` also decides what is saved: a value that it
+doesn't give back is refused, unless the record has it already. It is asked once for all the values of a field.

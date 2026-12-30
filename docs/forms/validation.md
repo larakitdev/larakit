@@ -20,6 +20,10 @@ value at once. The field is found by its key, which must be the name of the colu
 that index, the message is above the fields. An index of several columns marks each of their fields. A cell edited in
 the table and a row of a CSV import say the same.
 
+A value of a select, a radio, toggle buttons or a checkbox list must be one of its options, also without a rule for it.
+Another one is refused with "This is not one of the options." under its field. See
+[Selects and relations](selects/overview.md#only-the-choices-are-accepted).
+
 NUL characters are taken out of the texts of a form and of a search before your rules see them, as no text needs one
 and PostgreSQL refuses it.
 

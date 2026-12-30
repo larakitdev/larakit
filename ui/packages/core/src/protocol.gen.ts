@@ -250,6 +250,17 @@ export type AuthProps = {
     locale: string;
     dir: "ltr" | "rtl";
     messages: Record<string, unknown>;
+    /** The native items around the sign-in form that the guest may see. Only larakit/Auth/Login has them. Absent without any. */
+    hooks?: Partial<Record<"auth.login.before" | "auth.login.after", HookItem[]>>;
+    /** The plugins whose React draws around the sign-in form, and at which of the two hooks. Only larakit/Auth/Login has them. Absent without any. */
+    plugins?: {
+      id: string;
+      hooks: ("auth.login.before" | "auth.login.after")[];
+    }[];
+    /** The panel's own icons that the items in hooks name: a name and the path of an SVG line drawing. Only larakit/Auth/Login has them. Absent without any. */
+    icons?: Record<string, string>;
+    /** False when a plugin turned passwords off, so the page has no form. Left out otherwise. */
+    passwords?: boolean;
   };
   /** For the reset page: the token from the link. */
   token?: string;
@@ -511,7 +522,7 @@ export type Links = {
   iconOnly?: boolean;
 }[];
 
-export type HookName = "topbar.start" | "topbar.before-search" | "topbar.after-search" | "topbar.end" | "sidebar.header" | "sidebar.nav.start" | "sidebar.nav.end" | "sidebar.footer" | "content.start" | "content.end" | "page.header.actions.before" | "page.header.actions.after" | "table.toolbar.start" | "table.toolbar.end" | "table.before" | "table.after" | "form.before" | "form.after" | "infolist.before" | "infolist.after" | "body.start" | "body.end";
+export type HookName = "topbar.start" | "topbar.before-search" | "topbar.after-search" | "topbar.end" | "sidebar.header" | "sidebar.nav.start" | "sidebar.nav.end" | "sidebar.footer" | "content.start" | "content.end" | "page.header.actions.before" | "page.header.actions.after" | "table.toolbar.start" | "table.toolbar.end" | "table.before" | "table.after" | "form.before" | "form.after" | "infolist.before" | "infolist.after" | "body.start" | "body.end" | "auth.login.before" | "auth.login.after";
 
 export type HookItem = ({
   type?: "button";

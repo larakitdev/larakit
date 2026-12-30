@@ -49,6 +49,9 @@ Bir formun neyi yazabileceğine de sunucu karar verir:
   okunup kaydedilirler, bu yüzden onları kimin görebileceği ya da değiştirebileceği kuralı repeater'ındır.
 - Ziyaretçi için gizli ya da devre dışı olan bir alan değerini korur: yeni bir kayıt varsayılanı alır, eski bir kayıt
   sahip olduğunu korur.
+- Bir select yalnızca seçeneklerinden birini ya da kaydın zaten sahip olduğu değeri kaydeder. Kayıtlardan seçen bir
+  select için bunlar sorgusunun kayıtlarıdır; böylece kimse sorgunun kendisinden sakladığı bir kaydı bağlayamaz. Bkz.
+  [Select'ler ve ilişkiler](../forms/selects/overview.md#yalnzca-seenekler-kabul-edilir).
 - Bir parola alanı asla tarayıcıya gönderilmez.
 - "Başka bir alan şunu söylediğinde bu alanı göster" gibi koşullar yalnızca tarayıcıda işe yarar. Formun kuralları yine
   her şeyi doğrular.
@@ -323,6 +326,14 @@ Larakit paneli korur. Geri kalanına çevresindeki uygulama karar verir:
   gönderir. Uygulamanızın girişiyle (<!-- go -->`larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`larakit::app_auth("/login")`<!-- /rust -->)
   girişi uygulamanız yapar: orada birinin ne sıklıkla parola deneyebileceğini sınırlayın. Her iki durumda da yöneticiler
   için ikinci bir doğrulama adımı düşünün.
+- **Parolalar kapalıyken diğer giriş yolları.** [Parolaları kapatan](../configuration/sign-in.md#ifresiz-giri) bir plugin
+  bunu yalnızca bu panelin kendi sayfaları için yapar. Panel uygulamanızın session'ını kullanır; bu yüzden uygulamanızın
+  başka bir giriş sayfasında ya da session'ı paylaşan ve hâlâ parola alan ikinci bir panelde parolayla giriş yapan biri
+  burada da giriş yapmış olur. Onları kendiniz kapatın. Bir kaynağın parola alanı, örneğin kullanıcılarınızınki, yine
+  parola kaydeder. Yalnızca bu panelin girişi onu kabul etmez.
+- **Parolalar kapatılmadan önceki oturumlar.** Zaten giriş yapmış kişilerin oturumları açık kalır; parolayla alınmış bir
+  session ya da "Remember me" cookie'si de geçerliliğini korur. Parolaları bir sızıntıdan sonra kapatıyorsanız o
+  oturumları kendiniz sonlandırın.
 - **Güvenilen proxy'ler.** Bir load balancer'ın ya da proxy'nin arkasında, uygulamaya hangi proxy'lere güveneceğini
   söyleyin; böylece ziyaretçinin gerçek adresini ve isteğin HTTPS üzerinden gelip gelmediğini bilir.
 - **Kimin yönetici olduğu.** <!-- go -->`Access`, `Can`<!-- /go --><!-- rust -->Erişim kuralı, `.can(...)`<!-- /rust --> ve roller sizin

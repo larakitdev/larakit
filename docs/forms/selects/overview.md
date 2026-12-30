@@ -165,17 +165,9 @@ chosen. Author and Category open a list of users and categories, which narrows a
 again, and Archive is never offered. Tags takes several tags. Type a tag that doesn't exist, such as "release", and the
 list offers "New: release": choose it, a small form opens with the name filled in, and after Save the new tag is chosen.
 
-The input checks every value, because the lists only help in the browser and anyone can send another value.
-<!-- go -->
-`PostInput` checks the status with `rule.In("draft", "published")`, the author and the category with
-`rule.Exists("users", "id")` and `rule.Exists("categories", "id")`, and each tag with
-`rule.Each(rule.Exists("tags", "id"))`.
-<!-- /go -->
-<!-- rust -->
-`PostInput` checks the status with `one_of(["draft", "published"])`, the author and the category with
-`exists("users", "id")` and `exists("categories", "id")`, and each tag with `each(exists("tags", "id"))`.
-<!-- /rust -->
-If only some records may be chosen, such as no Archive category, check that in your rules too.
+The server accepts only what the select offers, whatever the browser sends: see
+[Only the choices are accepted](#only-the-choices-are-accepted). `PostInput` adds what the select can't know, such as
+which fields are required.
 
 ## A short list
 
@@ -251,6 +243,7 @@ list](../fields/checkboxes-and-radios.md#radio-toggle-buttons-and-checkbox-list)
 | `Placeholder(text)` | The text when nothing is chosen. |
 | `AsCheckboxes()` | Shows the options of a select with several values as checkboxes. |
 | `Default(v)` | What a new record starts with: a list with `Multiple`. |
+| `AnyValue()` | Saves a value that is not one of the choices too. Your rules must then check it. |
 <!-- /go -->
 <!-- rust -->
 | Method | What it does |
@@ -264,6 +257,7 @@ list](../fields/checkboxes-and-radios.md#radio-toggle-buttons-and-checkbox-list)
 | `placeholder(text)` | The text when nothing is chosen. |
 | `as_checkboxes()` | Shows the options of a select with several values as checkboxes. |
 | `default_value(v)` | What a new record starts with: a list with `multiple()`. |
+| `any_value()` | Saves a value that is not one of the choices too. Your rules must then check it. |
 <!-- /rust -->
 
 A select with several values, at most two, from a list in groups:
@@ -291,6 +285,41 @@ Select::make(Post::labels)
 Here `labels` is a list column of your model. Larakit checks a select when the panel starts and refuses one that
 can't work, such as a largest number of items on a select with one value, or a native select that searches. The message
 names the field.
+
+## Only the choices are accepted
+
+Anyone can send a form by hand, with a value that the list never offered. The server refuses it with "This is not one
+of the options." under the field, in the visitor's language, and saves nothing:
+
+- A select with a list of its own takes the values of its list, and not a disabled one. So do a radio, toggle buttons
+  and a checkbox list.
+- A select that asks the server takes the records of its query. A query that shows only the visitor's own customers
+  also keeps them from choosing another one's by its key.
+- Each value of a select with several must be one of them, and so must the selects in a repeater's rows, in the form of
+  an action or a page, and in the form of a new option.
+
+A value that the record already has is always accepted. An old post whose status is no longer in the list, or whose
+author has left the query, can still be edited and saved. Choosing nothing is accepted too, unless your rules say the
+field is required.
+
+When a field may hold values that are not in its list, such as those another program writes, say so
+with <!-- go -->`AnyValue()`<!-- /go --><!-- rust -->`any_value()`<!-- /rust -->. Your rules must then check the value:
+
+```go fragment
+larakit.Select("source").Choices(
+	larakit.Choice{Value: "web", Label: "Website"},
+	larakit.Choice{Value: "phone", Label: "Phone"},
+).AnyValue(),
+```
+
+```rust fragment
+Select::make(Order::source)
+    .choices([
+        Choice::new("web", "Website"),
+        Choice::new("phone", "Phone"),
+    ])
+    .any_value(),
+```
 
 ## Who gets the options
 

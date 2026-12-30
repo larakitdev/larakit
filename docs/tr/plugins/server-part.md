@@ -67,6 +67,8 @@ ayarladığınız alanları adlarıyla yazın.
 | `Screens` | Panelinkilerden sonra gelen ekranlar |
 | `Dashboard` | Panelinkilerden sonra gelen widget'lar |
 | `Pages` | Menüde ekranlardan sonra gelen sayfalar |
+| `Hooks` | [Render hook'larda](#render-hooklardaki-eler) panelinkilerden sonra gelen öğeler |
+| `NoPassword` | Panelde [şifreleri kapatır](#ifreleri-kapatmak) |
 | `Presets` | `id/name` olarak seçilen görünümler |
 | `Routes` | Plugin'in `prefix` altındaki kendi istekleri |
 | `Boot` | Uygulama için başka her şey; örneğin migration'lar ya da job'lar |
@@ -82,6 +84,8 @@ metotlardır:
 | `.screen(resource)` | Panelinkilerden sonra gelen bir ekran |
 | `.widget(widget)` | Panelinkilerden sonra gelen bir widget |
 | `.page(page)` | Menüde ekranlardan sonra gelen bir sayfa |
+| `.render_hook(hook, item)` | Bir [render hook'ta](#render-hooklardaki-eler) panelinkilerden sonra gelen bir öğe |
+| `.no_password()` | Panelde [şifreleri kapatır](#ifreleri-kapatmak) |
 | `.preset(name, preset)` | `id/name` olarak seçilen bir görünüm |
 | `.routes(\|route, prefix\| ...)` | Plugin'in `prefix` altındaki kendi istekleri |
 | `.boot(\|app\| ...)` | Uygulama için başka her şey; örneğin migration'lar ya da job'lar |
@@ -122,6 +126,236 @@ Page::new("ratings", "Ratings")
 
 Bir plugin'in sayfasını yalnızca kendi `ui`'ı çizer: panelin kendi sayfalarının widget'ları, formları ve bileşenleri
 ona göre değildir. Tek bir uygulamanın sayfası için bkz. [Sayfalar](../configuration/pages.md).
+
+## Render hook'lardaki öğeler
+
+Bir plugin, panelin kullandığı hazır öğelerle her [render hook'a](../styling/render-hooks.md#render-hooklar) buton,
+aksiyon, badge, banner ve metin koyabilir. Onları Larakit çizer; bu yüzden böyle bir plugin'in `ui` klasörüne ihtiyacı
+yoktur. Bu plugin panelin giriş sayfasına bir buton ekler:
+
+```go
+// googlesignin.go
+package googlesignin
+
+import larakit "github.com/larakitdev/larakit-go"
+
+const manifest = `{
+	"id": "google-sign-in",
+	"name": "Google sign-in",
+	"version": "0.1.0",
+	"protocol": 1,
+	"languages": ["go", "rust"]
+}`
+
+// Options, panelin seçtikleridir.
+type Options struct {
+	// Icon, panelin ikonlarından birinin adıdır. Boşsa buton ikonsuz çizilir.
+	Icon string
+}
+
+// Plugin, giriş formunun altına "Sign in with Google" butonunu ekler.
+func Plugin(options Options) *larakit.Plugin {
+	return &larakit.Plugin{
+		Manifest: []byte(manifest),
+		Hooks: []larakit.RenderHook{
+			{Name: "auth.login.after", Items: []larakit.HookItem{
+				larakit.HookText("or"),
+				larakit.HookButton("Sign in with Google", "/auth/google/redirect").Icon(options.Icon).Outline(),
+			}},
+		},
+	}
+}
+```
+
+```rust
+// src/lib.rs
+use larakit::{HookItem, Plugin};
+
+const MANIFEST: &str = r#"{
+    "id": "google-sign-in",
+    "name": "Google sign-in",
+    "version": "0.1.0",
+    "protocol": 1,
+    "languages": ["go", "rust"]
+}"#;
+
+/// Panelin seçtikleri.
+#[derive(Default)]
+pub struct Options {
+    /// Panelin ikonlarından birinin adı. Boşsa buton ikonsuz çizilir.
+    pub icon: &'static str,
+}
+
+/// Giriş formunun altına "Sign in with Google" butonunu ekler.
+pub fn plugin(options: Options) -> Plugin {
+    Plugin::new(MANIFEST)
+        .render_hook("auth.login.after", HookItem::text("or"))
+        .render_hook(
+            "auth.login.after",
+            HookItem::button("Sign in with Google", "/auth/google/redirect")
+                .icon(options.icon)
+                .outline(),
+        )
+}
+```
+
+Örnek tek bir dosyada kalsın diye manifest burada kodun içinde durur. Kendi plugin'inizde, Stars'ın yaptığı gibi
+`larakit.json`'ı okuyun.
+
+Panelde olmayan bir ikon uygulamayı başlarken durdurur. Bu yüzden ikonun adını, yukarıdaki gibi, varsayılan olarak boş
+bir seçenek olarak alın; panel de [kendi ikonunu](../configuration/navigation.md#kendi-ikonlarnz) ekleyip adını versin:
+
+<!-- go -->
+```go fragment
+Icons:   map[string]string{"google": "M21 12h-9 M21 12a9 9 0 1 1-2.6-6.4"},
+Plugins: []*larakit.Plugin{googlesignin.Plugin(googlesignin.Options{Icon: "google"})},
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+.icon("google", "M21 12h-9 M21 12a9 9 0 1 1-2.6-6.4")
+.plugin(google_sign_in::plugin(google_sign_in::Options { icon: "google" }))
+```
+<!-- /rust -->
+
+- Her hook'ta önce panelin kendi öğeleri, sonra panelin plugin'lerinin sırasıyla plugin'lerin öğeleri, sonra da
+  plugin'lerin React ile çizdiği bileşenler gelir.
+- Panel bu öğeleri kendi öğeleri gibi kontrol eder. Bir aksiyonun izni `hook.action.{name}`'dir ve adı, panelin ve
+  plugin'lerinin hook'larındaki diğer bütün aksiyonlardan farklı olmalıdır.
+- Öğelerin `larakit.json`'da yazılması gerekmez. Oradaki `hooks` yalnızca plugin'in [React'inin](browser-part.md)
+  çizdiği hook'ları listeler.
+- Giriş sayfasının iki hook'u aksiyon dışında her öğeyi alır.
+  [Giriş sayfası](../styling/render-hooks.md#giri-sayfas) bölümüne bakın.
+- Bir misafir plugin'in kendi [route'larına](#routelar) ulaşamaz. Giriş sayfasındaki bir butonun adresi, uygulamanın
+  bir route'u ya da plugin'in <!-- go -->`Boot`<!-- /go --><!-- rust -->`.boot(...)`<!-- /rust --> ile eklediği bir route'tur.
+
+## Şifreleri kapatmak
+
+Giriş için bir yol ekleyen bir plugin, onu tek yol da yapabilir. <!-- go -->`NoPassword: true`<!-- /go --><!-- rust -->`.no_password()`<!-- /rust --> ile
+panelin giriş sayfasında form olmaz ve panel kimseye şifreyle giriş yaptırmaz. Panelin her parçasının o zaman ne yaptığını
+[Şifresiz giriş](../configuration/sign-in.md#ifresiz-giri) bölümü anlatır.
+
+Bunu yalnızca uygulama, plugin'inizin bir seçeneğiyle istediğinde yapın; böylece kimse bir buton kurdu diye şifre
+formunu kaybetmez. Bu, yukarıdaki plugin'in böyle bir seçeneği olan halidir:
+
+```go
+// googlesignin.go
+package googlesignin
+
+import larakit "github.com/larakitdev/larakit-go"
+
+const manifest = `{
+	"id": "google-sign-in",
+	"name": "Google sign-in",
+	"version": "0.2.0",
+	"protocol": 1,
+	"languages": ["go", "rust"]
+}`
+
+// Options, panelin seçtikleridir.
+type Options struct {
+	// Icon, panelin ikonlarından birinin adıdır. Boşsa buton ikonsuz çizilir.
+	Icon string
+	// NoPassword, panelde şifreleri kapatır; böylece tek giriş yolu Google olur.
+	NoPassword bool
+}
+
+// Plugin, giriş sayfasına "Sign in with Google" butonunu ekler.
+func Plugin(options Options) *larakit.Plugin {
+	button := larakit.HookButton("Sign in with Google", "/auth/google/redirect").Icon(options.Icon).Outline()
+	items := []larakit.HookItem{larakit.HookText("or"), button}
+	if options.NoPassword {
+		// Form olmayınca buton tek başına durur.
+		items = []larakit.HookItem{button}
+	}
+	return &larakit.Plugin{
+		Manifest:   []byte(manifest),
+		Hooks:      []larakit.RenderHook{{Name: "auth.login.after", Items: items}},
+		NoPassword: options.NoPassword,
+	}
+}
+```
+
+```rust
+// src/lib.rs
+use larakit::{HookItem, Plugin};
+
+const MANIFEST: &str = r#"{
+    "id": "google-sign-in",
+    "name": "Google sign-in",
+    "version": "0.2.0",
+    "protocol": 1,
+    "languages": ["go", "rust"]
+}"#;
+
+/// Panelin seçtikleri.
+#[derive(Default)]
+pub struct Options {
+    /// Panelin ikonlarından birinin adı. Boşsa buton ikonsuz çizilir.
+    pub icon: &'static str,
+    /// Panelde şifreleri kapatır; böylece tek giriş yolu Google olur.
+    pub no_password: bool,
+}
+
+/// Giriş sayfasına "Sign in with Google" butonunu ekler.
+pub fn plugin(options: Options) -> Plugin {
+    let plugin = Plugin::new(MANIFEST);
+    let plugin = if options.no_password {
+        // Form olmayınca buton tek başına durur.
+        plugin.no_password()
+    } else {
+        plugin.render_hook("auth.login.after", HookItem::text("or"))
+    };
+    plugin.render_hook(
+        "auth.login.after",
+        HookItem::button("Sign in with Google", "/auth/google/redirect")
+            .icon(options.icon)
+            .outline(),
+    )
+}
+```
+
+Panel de bunu ister:
+
+<!-- go -->
+```go fragment
+Plugins: []*larakit.Plugin{googlesignin.Plugin(googlesignin.Options{NoPassword: true})},
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+.plugin(google_sign_in::plugin(google_sign_in::Options {
+    no_password: true,
+    ..Default::default()
+}))
+```
+<!-- /rust -->
+
+Şifreler kapalıyken uygulama iki durumda başlamayı reddeder:
+
+- **Plugin bir giriş yolu getirmiyor.** `auth.login.before` ya da `auth.login.after`'a kendisi bir buton koymalı ya da
+  `ui`'ının bir bileşeni için ikisinden birini `larakit.json`'ının `hooks`'unda listelemelidir. Bir badge, bir banner ya
+  da metin sayılmaz. Panelin ya da başka bir plugin'in butonu da sayılmaz.
+- **Kapatılacak bir şey yok.** Panelin kendi giriş sayfaları olmalıdır
+  (<!-- go -->`larakit.Auth`<!-- /go --><!-- rust -->`larakit::auth`<!-- /rust -->). Uygulamanızın girişiyle
+  (<!-- go -->`larakit.AppAuth`<!-- /go --><!-- rust -->`larakit::app_auth`<!-- /rust -->) ya da giriş ayarı olmadan panel zaten kendisi şifre almaz.
+
+Plugin'in testindeki <!-- go -->`Check()`<!-- /go --><!-- rust -->`.check()`<!-- /rust --> ilk kontrolü yapar. İkincisini atlar, çünkü plugin'i giriş ayarı olmayan bir panelde dener.
+
+<!-- go -->
+`NoPassword` bir kez, panel kontrol edilirken okunur. Bir `Boot` onu değiştirirse uygulama yine başlamayı reddeder; bu
+yüzden onu plugin'i oluştururken ayarlayın.
+<!-- /go -->
+
+Bu kontroller birinin gerçekten giriş yapıp yapamadığını görmez. Üç şey onlardan geçer:
+
+- <!-- go -->`Allow`'un<!-- /go --><!-- rust -->`.allow(...)`'un<!-- /rust --> bir istekte gizlediği bir buton.
+- Plugin'in kendi [route'larından](#routelar) birine, yani `{panel}/api/plugins/{id}/` altına giden bir buton. Giriş
+  yapmamış biri onlara ulaşamaz; bu yüzden buton 401 cevabını verir. Giriş, uygulamanın bir route'unda başlamalıdır;
+  bunu plugin <!-- go -->`Boot` ile<!-- /go --><!-- rust -->`.boot(...)` ile<!-- /rust --> de ekleyebilir.
+- Uygulamanın `app.tsx`'te kaydetmediği bir bileşen.
+
+Bunların her biri giriş yolu olmayan bir giriş kartı bırakabilir.
 
 ## Görünümler
 
