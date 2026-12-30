@@ -28,6 +28,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - The pages of a guest (signing in, a forgotten and a new password) have a title in the browser's tab.
 - A screen reader says the errors of the sign-in and profile forms when they appear, and the chosen date of a date field.
 - The keyboard reaches a dashboard list, a chart's table and a code entry that scroll sideways.
+- A theme preset other than `ink` was broken in dark mode in a production build: the page, the side menu and
+  some text kept the preset's light colors next to dark cards. The minifier of a Tailwind build let the light colors win.
+- `savanna`, `ocean` and `forest` have a primary color of their own in dark mode, so links on a card are easy to read.
 - The white text of a solid red button, such as the "Delete" of a question, has enough contrast in dark mode.
 
 ## 0.6.6 (2026-12-30)
