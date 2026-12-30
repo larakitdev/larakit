@@ -2,6 +2,16 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.6.7 (unreleased)
+
+### Fixed
+
+- The small form that adds an option to a select (`Creating` in Go, `.creating` in Rust) says that a value is already in
+  use under its field, in the panel's language, when a unique index of the options' table has it. Until now that was an
+  error of the server, unless a rule checked it. This is so for `SelectFrom` and `SelectMany`, also in a repeater's row
+  and in a relation manager. `SelectSearch` doesn't know the table of its options, so there the rules of the small form
+  must still check it.
+
 ## 0.6.6 (2026-12-30)
 
 The panel's sign-in page has room for another way to sign in, such as a "Sign in with Google" button, and a plugin can

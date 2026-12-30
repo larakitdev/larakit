@@ -24,7 +24,7 @@ type Worker struct {
 func testTables(o *laravel.Options) {
 	workers(o)
 	orderMigrations(o)
-	o.Migrations = append(o.Migrations, db.Migration{Name: "9999_create_members", Run: createMembers})
+	o.Migrations = append(o.Migrations, db.Migration{Name: "9999_create_members", Run: createMembers}, db.Migration{Name: "9999_create_clubs", Run: createClubs})
 }
 
 // workers is a table of people and their bosses.

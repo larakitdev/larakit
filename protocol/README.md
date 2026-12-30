@@ -533,6 +533,10 @@ record has in the field, its labels are sent. A view page asks so.
 
 `POST {p}/api/{resource}/options/{field}` adds an option and answers 201 `{option: {value, label}}`. Invalid input answers 422,
 a visitor who may not 403, a field without `create` 404. The option stays when the record is not saved after all.
+A value that a unique index of the options' table has already is a 422 of its field of the `create` form ("This value is
+already in use."), or `form` when that form has no field of the index. The table is that of the model that the select
+chooses from. A select with a search of its own has none, so there the error stays as it is, and so does one that the
+application gave a status below 500.
 
 A select in a repeater's row asks `{p}/api/{resource}/options/{repeater}/{field}` instead (under a relation manager,
 `{p}/api/{resource}/{id}/relations/{relation}/options/{repeater}/{field}`), with the same `search`, `value`, `record`
@@ -932,7 +936,9 @@ Both test suites use SQLite in memory unless `LARAKIT_TEST_DATABASE_URL` is set,
 Give it an empty database used for nothing else: tests delete what is in it.
 `conformance/taken.json` runs against a screen of members whose emails are unique, with Ada and Bob in it: a value that
 a unique index has already is a 422 of its field (`errors.form` when the visitor sees no field of the index), and a NUL
-character is taken out of a form's texts and of a search.
+character is taken out of a form's texts and of a search. A screen `clubs`, also a relation manager of the members, adds
+members as new options with every kind of select, and in a repeater's row. A name `clash` also breaks a unique index of
+another table, which stays a 500.
 
 `conformance/choices.json` runs against a screen `picks` of posts with every kind of field that has choices, the same
 screen as a relation manager of `users`, and a page `look` with a form. Post 2 holds values that are no longer among

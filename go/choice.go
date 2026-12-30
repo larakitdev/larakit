@@ -57,6 +57,8 @@ type choices struct {
 	check  func() error
 	search func(ctx context.Context, text string) ([]Choice, error)
 	find   func(ctx context.Context, values []string) ([]Choice, error)
+	// model is what the options are records of, or nil when only the application knows where they come from.
+	model reflect.Type
 }
 
 // Select lets users choose one of the options that [Field.Choices] gives it:
@@ -124,6 +126,7 @@ func SelectFrom[T any](key, label, column string, query func(ctx context.Context
 		items, err := start(ctx).FindMany(ctx, keysOf(reflect.TypeFor[T](), values))
 		return list(items), err
 	})
+	f.from.model = reflect.TypeFor[T]()
 	f.from.check = func() error {
 		t := reflect.TypeFor[T]()
 		var errs [3]error
@@ -250,7 +253,9 @@ func (s *Resource[T]) saveLinks(ctx context.Context, m *T) error {
 }
 
 // Creating lets users add an option that is not there yet, without leaving the form. In is
-// validated by its Rules, then save stores it and gives back the new option.
+// validated by its Rules, then save stores it and gives back the new option. With [SelectFrom] and [SelectMany], a
+// value that a unique index of their model's table has already is an error of its field. [SelectSearch] knows no
+// table, so there the Rules must check it.
 func (f Field) Creating[In any](save func(ctx context.Context, in In) (Choice, error), fields ...Field) Field {
 	n := f.Choosing.New.copy()
 	n.Fields = fields
@@ -322,7 +327,7 @@ func (s *Resource[T]) addChoice(r *web.Request) *web.Response {
 	}
 	c, err := n.save(r)
 	if err != nil {
-		return web.Fail(err)
+		return n.fail(r, sel.from.model, err)
 	}
 	return web.Created(map[string]any{"option": c})
 }

@@ -9,7 +9,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::action::BoxFuture;
-use crate::resource::{Field, contains, field};
+use crate::resource::{Field, Taken, contains, field, taken_columns};
 use crate::rich::{clean_rich_input, rich_keys};
 
 pub(crate) const SHOWN: usize = 50;
@@ -87,6 +87,9 @@ type Asked = BoxFuture<laravel::Result<Vec<Choice>>>;
 pub(crate) struct Remote {
     pub search: Arc<dyn Fn(String) -> Asked + Send + Sync>,
     pub find: Arc<dyn Fn(Vec<String>) -> Asked + Send + Sync>,
+    /// Finds the unique index of the options' table that an error is about. None when only the application knows
+    /// where the options come from.
+    pub taken: Option<Taken>,
 }
 
 type Save = Arc<dyn Fn(Request) -> BoxFuture<laravel::Result<Choice>> + Send + Sync>;
@@ -294,6 +297,7 @@ where
     made.choosing.remote = Some(Remote {
         search: Arc::new(move |text| Box::pin(search(text))),
         find: Arc::new(move |values| Box::pin(find(values))),
+        taken: None,
     });
     made
 }
@@ -322,7 +326,7 @@ pub fn select_from<M, R: Model, V: Into<Value>>(
             .collect()
     };
     let start = query.clone();
-    select_search(
+    let mut made = select_search(
         key,
         label,
         move |text| {
@@ -346,7 +350,11 @@ pub fn select_from<M, R: Model, V: Into<Value>>(
             async move { Ok(list(q.find_many(keys).await?)) }
         },
         read,
-    )
+    );
+    if let Some(remote) = &mut made.choosing.remote {
+        remote.taken = Some(|error| Box::pin(taken_columns::<R>(error)));
+    }
+    made
 }
 
 /// Chooses records of a `#[belongs_to_many]` relationship, such as the tags of a post. `read`
@@ -387,6 +395,10 @@ impl<M> Field<M> {
     /// Lets users add an option that is not there yet, without leaving the form. `In` is
     /// validated, then `save` stores it and gives back the new option:
     /// `.creating([TextInput::keyed("name")], |input: TagInput| async move { .. })`.
+    ///
+    /// With [`SelectFrom`](crate::SelectFrom) and [`SelectMany`](crate::SelectMany), a value that a unique index of
+    /// their model's table has already is an error of its field. [`SelectSearch`](crate::SelectSearch) knows no table,
+    /// so there the input's rules must check it.
     pub fn creating<In, S, F>(
         mut self,
         fields: impl IntoIterator<Item = Field<()>>,

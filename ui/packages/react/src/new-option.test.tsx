@@ -57,6 +57,25 @@ describe('a new option', () => {
     expect(screen.getByRole('option', { name: 'Go' })).toBeTruthy();
   });
 
+  it('shows a value that is taken under its field, and one without a field above them', async () => {
+    let errors: Record<string, string[]> = { name: ['In use.'] };
+    vi.mocked(globalThis.fetch).mockImplementation(async (_, init) => {
+      const failed = init?.method === 'POST';
+      const body = failed ? { message: 'In use.', errors } : { options: [] };
+      return { ok: !failed, status: failed ? 422 : 200, redirected: false, headers: new Headers({ 'content-type': 'application/json' }), json: async () => body } as Response;
+    });
+    render(<Post fields={[tag()]} start={{ tag_id: '' }} />);
+    await addGo();
+    await waitFor(() => expect(screen.getByLabelText(/Name/).getAttribute('aria-invalid')).toBe('true'));
+    expect(document.querySelector('[data-lk="create-form"] [data-error-for="name"]')?.textContent).toBe('In use.');
+    expect(document.querySelector('[data-lk="create-form"] [role="alert"]')).toBeNull();
+    errors = { form: ['In use.'] };
+    fireEvent.click(document.querySelector('[data-lk="create"]')!);
+    await waitFor(() => expect(document.querySelector('[data-lk="create-form"] [role="alert"]')?.textContent).toBe('In use.'));
+    expect(screen.getByLabelText(/Name/).getAttribute('aria-invalid')).not.toBe('true');
+    expect(values()).toEqual({ tag_id: '' });
+  });
+
   it('adds to what a multiple select holds', async () => {
     render(<Post fields={[tag({ multiple: true })]} start={{ tag_id: ['1'] }} />);
     await addGo();

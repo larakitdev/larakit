@@ -221,6 +221,110 @@ struct MemberInput {
     email: Option<String>,
 }
 
+#[laravel::input]
+#[validate(anyone)]
+struct NewMemberInput {
+    #[validate(required)]
+    name: String,
+    email: Option<String>,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+struct ClubInput {
+    name: String,
+    leader_id: Option<i64>,
+    deputy_id: Option<i64>,
+    guest_id: Option<i64>,
+    members: Option<Vec<i64>>,
+    seats: Option<Vec<Value>>,
+}
+
+/// Saves the new option. A member named "clash" also breaks the unique index of another table. The writes are in a
+/// transaction of their own, since PostgreSQL ends the one around the test after an error.
+async fn add_member(input: NewMemberInput) -> laravel::Result<larakit::Choice> {
+    use laravel::model::create;
+    use members::{Club, Member};
+    laravel::db::default_connection()?
+        .transaction(async |_| {
+            let member = create!(Member {
+                name: input.name.clone(),
+                email: input.email.unwrap_or_else(|| "ada@example.com".into()),
+                password: laravel::hash::make("password").await?,
+                remember_token: None,
+            })
+            .await?;
+            if input.name == "clash" {
+                for _ in 0..2 {
+                    create!(Club {
+                        name: "Chess".to_string(),
+                        member_id: None,
+                        leader_id: None,
+                        deputy_id: None,
+                        guest_id: None,
+                        seats: None,
+                    })
+                    .await?;
+                }
+            }
+            Ok(larakit::Choice::new(member.id, member.name))
+        })
+        .await
+}
+
+/// A screen with every kind of select that adds a member.
+fn clubs() -> larakit::Resource<members::Club> {
+    use larakit::{Repeater, SelectFrom, SelectMany, SelectSearch, TextColumn, TextInput};
+    use laravel::model::{create, update};
+    use members::{Club, Member};
+    let both = || [TextInput::keyed("name"), TextInput::keyed("email")];
+    larakit::Resource::new("clubs", "Clubs", || Club::query().with(Club::members))
+        .columns([TextColumn::make(Club::name)])
+        .form(
+            [
+                TextInput::make(Club::name),
+                SelectFrom::make(Club::leader_id, Member::query, Member::name)
+                    .creating(both(), add_member),
+                SelectFrom::make(Club::deputy_id, Member::query, Member::name)
+                    .creating([TextInput::keyed("name")], add_member),
+                SelectSearch::make(
+                    Club::guest_id,
+                    |_| async { Ok(Vec::new()) },
+                    |_| async { Ok(Vec::new()) },
+                )
+                .creating(both(), add_member),
+                SelectMany::computed("members", Member::query, Member::name, |c: &Club| {
+                    c.members.iter().map(|m| m.id).collect()
+                })
+                .creating(both(), add_member),
+                Repeater::make(
+                    Club::seats,
+                    [SelectFrom::keyed("member_id", Member::query, Member::name)
+                        .creating(both(), add_member)],
+                ),
+            ],
+            |input: ClubInput| async move {
+                let club = create!(Club {
+                    name: input.name,
+                    member_id: None,
+                    leader_id: input.leader_id,
+                    deputy_id: input.deputy_id,
+                    guest_id: input.guest_id,
+                    seats: input.seats.map(laravel::db::Json),
+                })
+                .await?;
+                club.members()
+                    .sync(input.members.unwrap_or_default())
+                    .await?;
+                Ok(club)
+            },
+            |mut club: Club, input: ClubInput| async move {
+                update!(club { name: input.name }).await?;
+                Ok(club)
+            },
+        )
+}
+
 /// Members, whose emails are unique. `X-Blind` hides the email field.
 fn with_members() -> Application {
     use laravel::model::{create, update};
@@ -268,12 +372,21 @@ fn with_members() -> Application {
                 new("New".into(), row["email"].clone()).await?;
                 Ok(())
             },
-        );
+        )
+        .relations([larakit::has_many::<Member, members::Club, _>(
+            "clubs",
+            "Clubs",
+            "member_id",
+            clubs(),
+            |_, _| {},
+        )]);
     app::configure_with(
         Panel::new("Larakit", "/admin", |_| true)
             .plugin(app::stars())
             .screen(app::posts())
-            .screen(members),
+            .screen(members)
+            .screen(clubs())
+            .locale_by(|r| r.header("x-lang").unwrap_or_default().to_string()),
     )
     .with_middleware(|middleware, _| with_inertia(middleware))
     .with_migrations(member_migrations())
@@ -3942,8 +4055,9 @@ fn new_form_fields_and_groups_are_checked() {
 
 mod members {
     use laravel::auth::{Authenticatable, RememberToken};
+    use laravel::db::Json;
     use laravel::hash::PasswordHash;
-    use laravel::model::model;
+    use laravel::model::{BelongsToMany, model};
     use laravel::time::Timestamp;
 
     /// Someone who signs in to the test panel with an email and a password.
@@ -3959,6 +4073,20 @@ mod members {
         pub remember_token: Option<RememberToken>,
         pub created_at: Timestamp,
         pub updated_at: Timestamp,
+    }
+
+    /// Has members, whose emails are unique, as the options of its fields. Its own name is unique too.
+    #[model]
+    pub struct Club {
+        pub id: i64,
+        pub name: String,
+        pub member_id: Option<i64>,
+        pub leader_id: Option<i64>,
+        pub deputy_id: Option<i64>,
+        pub guest_id: Option<i64>,
+        pub seats: Option<Json<Vec<serde_json::Value>>>,
+        #[belongs_to_many]
+        pub members: BelongsToMany<Member>,
     }
 }
 

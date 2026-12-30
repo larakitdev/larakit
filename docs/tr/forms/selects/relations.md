@@ -89,6 +89,12 @@ Kaydedildiğinde yeni seçenek seçilir ve formda başka hiçbir şey değişmez
 alanlar `keyed` ile oluşturulur.
 <!-- /rust -->
 
+Seçeneklerin tablosundaki benzersiz bir indekste zaten bulunan bir değer, örneğin aynı ada sahip ikinci bir etiket,
+bunun için bir kural yazılmamış olsa da kendi alanının altında "Bu değer zaten kullanılıyor." mesajıyla reddedilir.
+Alanın anahtarı sütunun adı olmalıdır. Küçük formda o indeksin hiçbir alanı yoksa mesaj alanların üstünde çıkar.
+`SelectFrom` ve `SelectMany` tabloyu modellerinden bilir. `SelectSearch` bilemez: seçenekleri herhangi bir yerden
+gelebilir. Bu yüzden orada zaten kullanılan bir değer, küçük formun kuralları kontrol etmedikçe bir sunucu hatasıdır.
+
 Varsayılan olarak formu doldurabilen herkes seçenek ekleyebilir. Kimin ekleyebileceğine, örneğin yalnızca
 editörlerin, <!-- go -->`AllowCreating`<!-- /go --><!-- rust -->`allow_creating`<!-- /rust -->
 karar verir. Onu select'in diğer seçeneklerinden sonra ekleyin:

@@ -88,6 +88,12 @@ its own rules, here `TagInput`, and the function gives back the new option as a 
 with `keyed`, because there is no record yet.
 <!-- /rust -->
 
+A value that a unique index of the options' table has already, such as a second tag with the same name, is refused with
+"This value is already in use." under its field, also without a rule for it. The field's key must be the name of the
+column. If the small form has no field of that index, the message is above its fields. `SelectFrom` and `SelectMany`
+know the table from their model. `SelectSearch` can't: its options may come from anywhere, so there a value that is
+taken is an error of the server, unless the rules of the small form check it.
+
 By default, everyone who may fill in the form may add an option. <!-- go -->`AllowCreating`<!-- /go --><!-- rust -->`allow_creating`<!-- /rust -->
 decides who may, such as only editors. Add it after the select's other options:
 

@@ -53,10 +53,29 @@ func (s *Resource[T]) fail(r *web.Request, form string, err error) *web.Response
 	if index == nil {
 		return web.Fail(err)
 	}
+	return taken(r, index, s.fields, func(f Field) bool { return f.seen(r, form) })
+}
+
+// fail answers a new option that could not be saved, as the fail of a record does. m is the model of the options: a
+// select that has none can't tell a value that is taken from a mistake in another table, so its error stays as it is.
+// So does an error that the application gave a status of its own.
+func (c *creating) fail(r *web.Request, m reflect.Type, err error) *web.Response {
+	if m == nil || web.StatusOf(err) < 500 {
+		return web.Fail(err)
+	}
+	index := takenIndex(r, tableOf(m), err)
+	if index == nil {
+		return web.Fail(err)
+	}
+	return taken(r, index, c.Fields, func(Field) bool { return true })
+}
+
+// taken says that a value of the index is in use, under each of its fields that is shown, or else of the whole form.
+func taken(r *web.Request, index *db.IndexInfo, fields []Field, shown func(Field) bool) *web.Response {
 	said := say(r, "server.taken")
 	wrong := map[string][]string{}
-	for _, f := range s.fields {
-		if slices.Contains(index.Columns, f.Key) && f.seen(r, form) {
+	for _, f := range fields {
+		if slices.Contains(index.Columns, f.Key) && shown(f) {
 			wrong[f.Key] = []string{said}
 		}
 	}

@@ -19,7 +19,8 @@ Kaydın tablosundaki benzersiz bir indekste zaten bulunan bir değer, örneğin 
 alanının altında "Bu değer zaten kullanılıyor." mesajıyla reddedilir; bunun için bir kural yazılmamış olsa da, iki
 kişi aynı değeri aynı anda kaydetse de. Alan anahtarıyla bulunur; anahtar sütunun adı olmalıdır. Form o indeksin
 hiçbir alanını göstermiyorsa mesaj alanların üstünde çıkar. Birden çok sütunlu bir indeks, sütunlarının her birinin
-alanını işaretler. Tabloda düzenlenen bir hücre ve CSV içe aktarmanın bir satırı da aynı mesajı verir.
+alanını işaretler. Tabloda düzenlenen bir hücre ve CSV içe aktarmanın bir satırı da aynı mesajı verir;
+[yeni bir seçeneğin](selects/relations.md#yeni-bir-seenek-oluturma) küçük formu da seçeneğin tablosu için aynısını yapar.
 
 Bir select'in, radio'nun, toggle butonlarının ya da checkbox listesinin değeri, bunun için bir kural yazılmamış olsa da,
 seçeneklerinden biri olmalıdır. Başka bir değer alanının altında "Bu seçeneklerden biri değil." mesajıyla reddedilir.

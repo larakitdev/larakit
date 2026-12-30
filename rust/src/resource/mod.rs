@@ -51,6 +51,7 @@ pub use search::{Text, contains};
 pub use summaries::Summary;
 pub(crate) use summaries::{compute_memory_summaries, compute_summaries};
 pub use tabs::Tab;
+pub(crate) use taken::{Taken, taken_columns};
 pub(crate) use upload::FileSettings;
 pub use upload::file_upload;
 pub(crate) use upload::{action_field, action_files, check_action_files};

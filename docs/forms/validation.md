@@ -18,7 +18,8 @@ A value that a unique index of the record's table has already, such as a second 
 with "This value is already in use." under its field, also without a rule for it and when two people save the same
 value at once. The field is found by its key, which must be the name of the column. If the form shows no field of
 that index, the message is above the fields. An index of several columns marks each of their fields. A cell edited in
-the table and a row of a CSV import say the same.
+the table and a row of a CSV import say the same, and so does the small form of a
+[new option](selects/relations.md#create-a-new-option), for the table of the option.
 
 A value of a select, a radio, toggle buttons or a checkbox list must be one of its options, also without a rule for it.
 Another one is refused with "This is not one of the options." under its field. See

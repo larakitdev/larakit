@@ -5,6 +5,7 @@ use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 
 use super::tabs::Tab;
+use super::taken::option_failed;
 use super::{Resource, compute_summaries, upload};
 use crate::choice::{ASKED, Choice, Remote, SHOWN};
 use crate::column::cells;
@@ -535,7 +536,14 @@ impl<M: Model> Resource<M> {
         let Some(save) = new.save.as_ref().filter(|_| allowed) else {
             return Err(laravel::abort(403));
         };
-        let choice = save(request).await?;
+        let (request, visitor) = twice(request);
+        let choice = match save(request).await {
+            Ok(choice) => choice,
+            Err(e) => {
+                let remote = sel.choosing().remote.as_ref();
+                return Err(option_failed(&visitor, remote, &new.fields, e).await);
+            }
+        };
         Ok(Json(json!({ "option": choice.define() }))
             .into_response()
             .with_status(201))
