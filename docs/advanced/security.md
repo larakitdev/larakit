@@ -48,6 +48,9 @@ The server also decides what a form may write:
   and saved whole, so the rule about who may see or change them belongs to the repeater.
 - A field that is hidden or disabled for the visitor keeps its value: a new record gets the default, an old one keeps
   what it had.
+- A select saves only one of its options, or the value the record has already. For a select of records these are the
+  records of its query, so nobody can link a record that the query keeps from them. See
+  [Selects and relations](../forms/selects/overview.md#only-the-choices-are-accepted).
 - A password field is never sent to the browser.
 - Conditions such as "show this field when another one says so" only help in the browser. The form's rules still
   validate everything.

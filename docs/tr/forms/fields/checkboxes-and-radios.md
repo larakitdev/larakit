@@ -58,6 +58,7 @@ Radio ve toggle butonlarının tek bir değeri vardır. Checkbox listesinin ise 
 | `Columns(n)` | Seçenekleri sütunlara dağıtır. |
 | `SelectAll()` | Checkbox listesine hepsini ya da hiçbirini seçen butonlar ekler. |
 | `ConfirmChanges()` | Düzenleme formu değişen bir checkbox listesini kaydetmeden önce sorar ve neyin eklenip neyin çıkarıldığını listeler. |
+| `AnyValue()` | Seçeneklerden biri olmayan bir değeri de kaydeder. O zaman değeri kurallarınız kontrol etmelidir. |
 <!-- /go -->
 <!-- rust -->
 | Metot | Ne yapar |
@@ -72,6 +73,7 @@ Radio ve toggle butonlarının tek bir değeri vardır. Checkbox listesinin ise 
 | `columns(n)` | Seçenekleri sütunlara dağıtır. |
 | `select_all()` | Checkbox listesine hepsini ya da hiçbirini seçen butonlar ekler. |
 | `confirm_changes()` | Düzenleme formu değişen bir checkbox listesini kaydetmeden önce sorar ve neyin eklenip neyin çıkarıldığını listeler. |
+| `any_value()` | Seçeneklerden biri olmayan bir değeri de kaydeder. O zaman değeri kurallarınız kontrol etmelidir. |
 <!-- /rust -->
 
 Bir checkbox listesinin seçimleri gruplara ayrılmışsa liste her grubu kendi kutusunda gösterir; kutuda bütün grubu

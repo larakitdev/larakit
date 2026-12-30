@@ -25,7 +25,8 @@ formu açıldığında select, kaydın zaten sahip olduğu anahtarların etiketl
 gösterir.
 
 Hangi kayıtların seçilebileceğine sorgu karar verir; yazılar ekranında kategori için `notArchived`'in yaptığı gibi.
-Sorgu her istekte çalışır, bu yüzden kimin sorduğuna bağlı olabilir.
+Sorgu her istekte çalışır, bu yüzden kimin sorduğuna bağlı olabilir. Sunucu yalnızca bu sorgunun bir kaydını ya da
+zaten kayıtlı olanı kabul eder.
 
 <!-- go -->
 Sütun, ilişkilerinden birinin değil, diğer modelin kendisinin bir metin sütunu olmalıdır. Larakit bunu panel

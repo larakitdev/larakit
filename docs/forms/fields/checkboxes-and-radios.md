@@ -57,6 +57,7 @@ A radio and toggle buttons have one value. A checkbox list has several, as a lis
 | `Columns(n)` | Spreads the options over columns. |
 | `SelectAll()` | Adds buttons to a checkbox list that choose all or none. |
 | `ConfirmChanges()` | Asks before an edit form saves a changed checkbox list, and lists what was added and taken away. |
+| `AnyValue()` | Saves a value that is not one of the choices too. Your rules must then check it. |
 <!-- /go -->
 <!-- rust -->
 | Method | What it does |
@@ -71,6 +72,7 @@ A radio and toggle buttons have one value. A checkbox list has several, as a lis
 | `columns(n)` | Spreads the options over columns. |
 | `select_all()` | Adds buttons to a checkbox list that choose all or none. |
 | `confirm_changes()` | Asks before an edit form saves a changed checkbox list, and lists what was added and taken away. |
+| `any_value()` | Saves a value that is not one of the choices too. Your rules must then check it. |
 <!-- /rust -->
 
 When the choices of a checkbox list have groups, the list shows each group in a box of its own, with a box that ticks

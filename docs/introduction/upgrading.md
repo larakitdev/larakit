@@ -114,6 +114,21 @@ file and line.
 
 [The command line](../cli/upgrade.md) has more on each option.
 
+## From 0.6.5 to 0.6.6
+
+The server now refuses a value that is not one of the options of a select, a radio, toggle buttons or a checkbox list,
+and for a select of records, a record that its query leaves out. Until 0.6.5 it was saved unless your rules refused it.
+A value that a record already has is still accepted.
+
+Nothing changes for a form that only sends what its lists offer. Look for two kinds of field:
+
+- **A field that saves values outside its list**, such as those your own component sends. Give it <!-- go -->`AnyValue()`<!-- /go --><!-- rust -->`any_value()`<!-- /rust -->, and check
+  the value in your rules.
+- **A select with your own `find`** that gives back fewer choices than people may save. Let it give back every
+  value that may be saved.
+
+See [Selects and relations](../forms/selects/overview.md#only-the-choices-are-accepted).
+
 ## From 0.5 to 0.6
 
 Most of 0.6 is new: the panel finds its resources, pages and widgets in their folders, a resource's own pages can be

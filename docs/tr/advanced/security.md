@@ -49,6 +49,9 @@ Bir formun neyi yazabileceğine de sunucu karar verir:
   okunup kaydedilirler, bu yüzden onları kimin görebileceği ya da değiştirebileceği kuralı repeater'ındır.
 - Ziyaretçi için gizli ya da devre dışı olan bir alan değerini korur: yeni bir kayıt varsayılanı alır, eski bir kayıt
   sahip olduğunu korur.
+- Bir select yalnızca seçeneklerinden birini ya da kaydın zaten sahip olduğu değeri kaydeder. Kayıtlardan seçen bir
+  select için bunlar sorgusunun kayıtlarıdır; böylece kimse sorgunun kendisinden sakladığı bir kaydı bağlayamaz. Bkz.
+  [Select'ler ve ilişkiler](../forms/selects/overview.md#yalnzca-seenekler-kabul-edilir).
 - Bir parola alanı asla tarayıcıya gönderilmez.
 - "Başka bir alan şunu söylediğinde bu alanı göster" gibi koşullar yalnızca tarayıcıda işe yarar. Formun kuralları yine
   her şeyi doğrular.

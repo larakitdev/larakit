@@ -167,17 +167,9 @@ boşaltılabilir ve Archive hiç sunulmaz. Tags birkaç etiket alır. "release" 
 "New: release" önerir. Onu seçtiğinizde adı doldurulmuş küçük bir form açılır, Save'den sonra da yeni etiket seçili
 olur.
 
-Input her değeri kontrol eder, çünkü listeler yalnızca tarayıcıda yardım eder ve herkes başka bir değer gönderebilir.
-<!-- go -->
-`PostInput` durumu `rule.In("draft", "published")` ile, yazarı ve kategoriyi `rule.Exists("users", "id")` ve
-`rule.Exists("categories", "id")` ile, her etiketi de `rule.Each(rule.Exists("tags", "id"))` ile kontrol eder.
-<!-- /go -->
-<!-- rust -->
-`PostInput` durumu `one_of(["draft", "published"])` ile, yazarı ve kategoriyi `exists("users", "id")` ve
-`exists("categories", "id")` ile, her etiketi de `each(exists("tags", "id"))` ile kontrol eder.
-<!-- /rust -->
-Yalnızca bazı kayıtlar seçilebiliyorsa, örneğin Archive kategorisi seçilemiyorsa, bunu kurallarınızda da kontrol
-edin.
+Tarayıcı ne gönderirse göndersin sunucu yalnızca select'in sunduğunu kabul eder: bkz.
+[Yalnızca seçenekler kabul edilir](#yalnzca-seenekler-kabul-edilir). `PostInput`, select'in bilemeyeceğini ekler;
+örneğin hangi alanların zorunlu olduğunu.
 
 ## Kısa bir liste
 
@@ -253,6 +245,7 @@ listesi](../fields/checkboxes-and-radios.md#radio-toggle-butonlar-ve-checkbox-li
 | `Placeholder(text)` | Hiçbir şey seçili değilkenki metin. |
 | `AsCheckboxes()` | Birkaç değerli bir select'in seçeneklerini checkbox olarak gösterir. |
 | `Default(v)` | Yeni bir kaydın başlangıç değeri: `Multiple` ile bir liste. |
+| `AnyValue()` | Seçeneklerden biri olmayan bir değeri de kaydeder. O zaman değeri kurallarınız kontrol etmelidir. |
 <!-- /go -->
 <!-- rust -->
 | Metot | Ne yapar |
@@ -266,6 +259,7 @@ listesi](../fields/checkboxes-and-radios.md#radio-toggle-butonlar-ve-checkbox-li
 | `placeholder(text)` | Hiçbir şey seçili değilkenki metin. |
 | `as_checkboxes()` | Birkaç değerli bir select'in seçeneklerini checkbox olarak gösterir. |
 | `default_value(v)` | Yeni bir kaydın başlangıç değeri: `multiple()` ile bir liste. |
+| `any_value()` | Seçeneklerden biri olmayan bir değeri de kaydeder. O zaman değeri kurallarınız kontrol etmelidir. |
 <!-- /rust -->
 
 Gruplara ayrılmış bir listeden en fazla iki değer seçilebilen bir select:
@@ -293,6 +287,41 @@ Select::make(Post::labels)
 Burada `labels`, modelinizin bir liste sütunudur. Larakit bir select'i panel başlarken kontrol eder ve çalışamayacak
 olanı reddeder; örneğin tek değerli bir select'te en fazla öğe sayısı ya da arama yapan native bir select. Mesaj alanı
 adıyla anar.
+
+## Yalnızca seçenekler kabul edilir
+
+Herkes bir formu elle, listenin hiç sunmadığı bir değerle gönderebilir. Sunucu bunu alanın altında, ziyaretçinin
+dilinde "Bu seçeneklerden biri değil." mesajıyla reddeder ve hiçbir şey kaydetmez:
+
+- Kendi listesi olan bir select, listesindeki değerleri kabul eder; devre dışı olanı etmez. Radio, toggle butonları ve
+  checkbox listesi de böyledir.
+- Sunucuya soran bir select, sorgusunun kayıtlarını kabul eder. Yalnızca ziyaretçinin kendi müşterilerini gösteren bir
+  sorgu, başkasının müşterisini anahtarıyla seçmesini de engeller.
+- Birkaç değerli bir select'in her değeri bunlardan biri olmalıdır. Bir repeater'ın satırlarındaki, bir aksiyonun ya da
+  sayfanın formundaki ve yeni seçenek formundaki select'ler için de aynısı geçerlidir.
+
+Kaydın zaten sahip olduğu bir değer her zaman kabul edilir. Durumu artık listede olmayan ya da yazarı sorgudan çıkmış
+eski bir yazı yine düzenlenip kaydedilebilir. Kurallarınız alanın zorunlu olduğunu söylemedikçe hiçbir şey seçmemek de
+kabul edilir.
+
+Bir alan listesinde olmayan değerler de tutabiliyorsa, örneğin başka bir programın yazdıklarını,
+bunu <!-- go -->`AnyValue()`<!-- /go --><!-- rust -->`any_value()`<!-- /rust --> ile belirtin. O zaman değeri kurallarınız kontrol etmelidir:
+
+```go fragment
+larakit.Select("source").Choices(
+	larakit.Choice{Value: "web", Label: "Website"},
+	larakit.Choice{Value: "phone", Label: "Phone"},
+).AnyValue(),
+```
+
+```rust fragment
+Select::make(Order::source)
+    .choices([
+        Choice::new("web", "Website"),
+        Choice::new("phone", "Phone"),
+    ])
+    .any_value(),
+```
 
 ## Seçenekleri kim alır
 

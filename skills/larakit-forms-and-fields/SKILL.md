@@ -170,6 +170,11 @@ SelectMany::computed("tags", Tag::query, Tag::name, |p: &Post| {
 }).as_checkboxes()
 ```
 
+### Only the Choices Are Accepted (0.6.6)
+The server refuses, with a 422 "This is not one of the options." on the field (`items.1.status` in a repeater's row), a value of a `select`, `radio`, `buttons` or `checkboxes` field that is not one of its choices, or is a disabled one. For `SelectFrom`/`SelectMany` it must be a record of the field's query; for `SelectSearch` one that `find` gives back (asked once per field, for all rows). This holds in resource forms, repeater rows, action forms, page forms and `Creating` forms. The value the record or page already has is always accepted, and so is nothing chosen.
+- No `rule.In` / `one_of` / `exists` rule is needed for the choices. Rules still say what is required and how many (`MaxItems`/`max_items` is not checked by the server).
+- Opt out with `.AnyValue()` (Go) / `.any_value()` (Rust) when a field may save other values, and check the value in the input's rules.
+
 ### Repeater (Card & Table Modes)
 
 ```go

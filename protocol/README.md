@@ -539,6 +539,12 @@ A select in a repeater's row asks `{p}/api/{resource}/options/{repeater}/{field}
 and `POST` rules. Who may ask follows the repeater, which is a field of the form. A viewer with `record` gets only the
 labels that the record's rows hold. A field that is not a repeater, or a row field without options, answers 404.
 
+A form's value of these fields must be one of the choices that are not `disabled`, else the answer is 422 with
+"This is not one of the options." on the field, or on `{repeater}.{row}.{field}` in a row. A field with `multiple` has one
+error for all its values. For a remote select the choices are the records of its query, or what its `find` gives back.
+A value the record or page has already is accepted, and so is none. A field opts out on the server with `AnyValue` /
+`any_value`; the panel's JSON doesn't say so. This holds for the forms of records, actions, pages and new options.
+
 A select of a belongs-to-many relationship has `multiple` and `remote`. Its value lists the linked keys in order, and the
 links count for `version`. The record and its links are written in one transaction. Go: `SelectMany` and `Related`.
 Rust: `select_many`, and the form's `create` and `update` call `sync`. Delete a record's links with the record.
@@ -927,6 +933,10 @@ Give it an empty database used for nothing else: tests delete what is in it.
 `conformance/taken.json` runs against a screen of members whose emails are unique, with Ada and Bob in it: a value that
 a unique index has already is a 422 of its field (`errors.form` when the visitor sees no field of the index), and a NUL
 character is taken out of a form's texts and of a search.
+
+`conformance/choices.json` runs against a screen `picks` of posts with every kind of field that has choices, the same
+screen as a relation manager of `users`, and a page `look` with a form. Post 2 holds values that are no longer among
+the choices. A value that is not one of them is a 422 of its field, unless the record has it already.
 
 `conformance/race.py` checks simultaneous edits against a running test application, such as `go run ./internal/testapp serve`
 after `migrate`.

@@ -25,7 +25,8 @@ of a record opens, the select asks for the labels of the keys the record already
 not `7`.
 
 The query decides which records people can choose, as `notArchived` does for the category in the posts screen. It
-runs for each request, so it can depend on who is asking.
+runs for each request, so it can depend on who is asking. The server accepts only a record of this query, or the one
+that is saved already.
 
 <!-- go -->
 The column must be a text column of the other model itself, not of one of its relationships. Larakit checks that when
