@@ -2,7 +2,12 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## 0.7.0 (unreleased)
+## 0.6.6 (unreleased)
+
+The panel's sign-in page has room for another way to sign in, such as a "Sign in with Google" button, and a plugin can
+make it the only one.
+
+Thanks to @cMoney667 for the sign-in page's render hooks and signing in without passwords, of #54 in #83 and #84.
 
 ### Added
 
