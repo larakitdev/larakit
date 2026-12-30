@@ -149,7 +149,8 @@ export default () => definePlugin({ id: 'hours', hooks: { 'auth.login.after': Ho
 
 Such a component must be self-contained: `useLarakit()` and the plugin's own [routes](server-part.md#routes) don't work
 for a guest. As at every hook, `hooks` in `larakit.json` must list it. If the component fails, nothing is drawn in its
-place and the form keeps working.
+place and the form keeps working. With [passwords off](server-part.md#turning-passwords-off) there is no form, so a
+component that fails, or that the application didn't register, leaves no way in.
 
 For a button, a banner, a badge or text, no React is needed: give the hook
 [an item from the server part](server-part.md#items-in-the-render-hooks).

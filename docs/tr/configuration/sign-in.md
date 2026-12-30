@@ -400,9 +400,10 @@ sağlayıcı üzerinden giriş yaptığında hesabı onunla paylaşır. Bu yüzd
 e-postası hiç doğrulanmamış bir hesabın şifresini silin; framework'ün sayfası bunu gösterir.
 
 <!-- go -->
-Örnek e-postayı tam olarak sağlayıcının verdiği gibi arar; bu yüzden büyük harflerle kaydedilmiş bir adres sağlayıcının
-küçük harfli adresiyle eşleşmez. Bunu önlemek için kullanıcılarınızın e-postalarını küçük harfle kaydedin: panelin
-profil sayfası e-postayı yazıldığı gibi tutar.
+Örnek e-postayı tam olarak sağlayıcının verdiği gibi arar, PostgreSQL ve SQLite da büyük harfleri küçüklerden ayırır; bu
+yüzden orada büyük ve küçük harfleri farklı kaydedilmiş bir adres bulunmaz. Kullanıcılarınızın e-postalarını küçük harfle
+kaydedin, sağlayıcınınkini de `strings.ToLower` ile küçük harfe çevirin: panelin profil sayfası e-postayı yazıldığı gibi
+tutar.
 <!-- /go -->
 
 <!-- rust -->
@@ -425,6 +426,36 @@ reddettiğinde bunu yapar. Bu, framework'ün kendi Inertia flash'ıdır ve iki d
 
 Mesaj formun ve `auth.login.before`'un içindekilerin üstündedir. Bir kez gösterilir: sayfa yeniden yüklendiğinde artık
 yoktur. Metin olarak gösterilir; içindeki HTML, HTML olarak çizilmez.
+
+### Şifresiz giriş
+
+Öbür giriş yolu tek yol da olabilir. Panelin bunun için kendi ayarı yoktur: böyle bir yol getiren bir plugin, siz bunu o
+plugin'in bir seçeneğiyle istediğinizde [şifreleri kapatır](../plugins/server-part.md#ifreleri-kapatmak).
+
+| Parça | Şifreler kapalıyken |
+|---|---|
+| Giriş sayfası | Form, "Remember me" ve "Forgot your password?" yoktur. Mesaj ve iki render hook kalır |
+| `POST /admin/api/auth/login` | Bulunamaz (404); yani orada doğru bir şifre bile kimseye giriş yaptırmaz |
+| `POST /admin/api/auth/forgot`, `POST /admin/api/auth/reset` | Bulunamaz (404) |
+| `/admin/forgot-password`, `/admin/reset-password/{token}` | Giriş sayfasına yönlendirir; böylece bir e-postadaki eski bir bağlantı yine bir yere çıkar |
+| Profil sayfası | Ad ve e-posta kalır. Şifre bölümü yoktur ve `POST /admin/api/profile/password` bulunamaz (404) |
+| Zaten giriş yapmış kişiler | Oturumları açık kalır |
+| `larakit:user` komutu | Yine şifresi olan bir kullanıcı oluşturur, ama panel o şifreyi kabul etmez |
+| Girişten sonraki kanca | Hiç çalışmaz, çünkü şifreyle yapılan girişler içindir |
+
+Panelde <!-- go -->`NoPasswordReset()`<!-- /go --><!-- rust -->`.no_password_reset()`<!-- /rust --> de varsa unutulan şifrenin iki adresi, önceki gibi uygulamanızın kalır.
+
+Acil durum girişi yoktur. Sağlayıcı çalışmazken kimse panelin sayfasından giriş yapamaz; geri dönmenin yolu plugin'in
+seçeneğini değiştirip deploy etmektir. Panel başlarken plugin'in bir buton ya da bileşen getirdiğini kontrol eder, butonun
+çalıştığını değil. Bu yüzden şifreleri kapatmadan önce onunla bir kez giriş yapın.
+
+Profil sayfasında kişiler e-postalarını yine değiştirebilir; bu yüzden kişileri yalnızca e-postayla bulan bir callback,
+e-postasını değiştiren birini artık bulamaz ve o kişinin başvurabileceği bir şifre de yoktur: kişileri sağlayıcının
+id'siyle bulun ya da profil sayfasını <!-- go -->`NoProfile()`<!-- /go --><!-- rust -->`.no_profile()`<!-- /rust --> ile kaldırın.
+
+Bu yalnızca bu panelin kendi sayfalarını kapsar. Uygulamanızın başka bir giriş sayfasını ya da session'ı paylaşan ve hâlâ
+şifre alan ikinci bir paneli kapatmak size düşer:
+[Güvenlik](../advanced/security.md#hl-uygulamanzn-ii-olanlar) sayfasına bakın.
 
 ## Uygulamanızın kendi giriş sistemi
 

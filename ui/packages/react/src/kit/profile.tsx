@@ -44,14 +44,15 @@ export function Problem({ text }: { text: string }) {
   return text ? <p role="alert" className="danger text-sm">{text}</p> : null;
 }
 
-/** The profile of who is signed in: their name and email, and their password. */
+/** The profile of who is signed in: their name and email, and their password unless passwords are off. */
 export function ProfilePage({ onSaved }: { onSaved: (name: string, email: string) => void }) {
   const t = useT();
   const [me, setMe] = useState({ name: '', email: '' });
   const [loaded, setLoaded] = useState(false), [error, setError] = useState('');
+  const [passwords, setPasswords] = useState(true);
   const profile = useSend(), password = useSend();
   const [pw, setPw] = useState({ current: '', password: '', confirmation: '' });
-  useEffect(() => { api<{ name: string; email: string }>('/profile').then((m) => { setMe(m); setLoaded(true); }).catch((e) => setError(fail(e))); }, []);
+  useEffect(() => { api<{ name: string; email: string; passwords?: boolean }>('/profile').then(({ passwords, ...who }) => { setMe(who); setPasswords(passwords !== false); setLoaded(true); }).catch((e) => setError(fail(e))); }, []);
   if (error) return <p role="alert" className="danger">{error}</p>;
   if (!loaded) return null;
   const save = async (e: FormEvent) => {
@@ -73,14 +74,16 @@ export function ProfilePage({ onSaved }: { onSaved: (name: string, email: string
         <Input label={t('auth.email')} name="email" type="email" value={me.email} set={(email) => setMe({ ...me, email })} errors={profile.errors} auto="email" />
         <div><button className="btn primary" disabled={profile.busy}>{t('form.save')}</button></div>
       </form>
-      <form method="post" className="card grid gap-4 p-6" onSubmit={change} noValidate>
-        <div><h2 className="font-semibold">{t('auth.changePassword')}</h2><p className="muted text-sm">{t('auth.changePasswordHint')}</p></div>
-        <Problem text={password.problem} />
-        <Input label={t('auth.currentPassword')} name="current_password" type="password" value={pw.current} set={(current) => setPw({ ...pw, current })} errors={password.errors} auto="current-password" />
-        <Input label={t('auth.newPassword')} name="password" type="password" value={pw.password} set={(p) => setPw({ ...pw, password: p })} errors={password.errors} auto="new-password" />
-        <Input label={t('auth.confirmPassword')} name="password_confirmation" type="password" value={pw.confirmation} set={(confirmation) => setPw({ ...pw, confirmation })} errors={password.errors} auto="new-password" />
-        <div><button className="btn primary" disabled={password.busy}>{t('auth.changePassword')}</button></div>
-      </form>
+      {passwords && (
+        <form method="post" className="card grid gap-4 p-6" onSubmit={change} noValidate>
+          <div><h2 className="font-semibold">{t('auth.changePassword')}</h2><p className="muted text-sm">{t('auth.changePasswordHint')}</p></div>
+          <Problem text={password.problem} />
+          <Input label={t('auth.currentPassword')} name="current_password" type="password" value={pw.current} set={(current) => setPw({ ...pw, current })} errors={password.errors} auto="current-password" />
+          <Input label={t('auth.newPassword')} name="password" type="password" value={pw.password} set={(p) => setPw({ ...pw, password: p })} errors={password.errors} auto="new-password" />
+          <Input label={t('auth.confirmPassword')} name="password_confirmation" type="password" value={pw.confirmation} set={(confirmation) => setPw({ ...pw, confirmation })} errors={password.errors} auto="new-password" />
+          <div><button className="btn primary" disabled={password.busy}>{t('auth.changePassword')}</button></div>
+        </form>
+      )}
     </div>
   );
 }

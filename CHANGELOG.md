@@ -14,6 +14,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   `.render_hook(...)` of `Plugin` (Rust). They come after the panel's own items and need no `ui` folder.
 - The panel's sign-in page shows a message flashed under `larakit` as `{type, message}`, once, such as why the
   callback of another way to sign in refused someone.
+- A plugin can turn passwords off for the panel, with `NoPassword` of `larakit.Plugin` (Go) or `.no_password()` of
+  `Plugin` (Rust), when the application asks for it with an option of the plugin. The sign-in page then has no form, the
+  profile page has no password section, and the panel's requests that sign in with, reset or change a password answer 404.
+  The panel refuses to start when that plugin brings no button or component of its own at `auth.login.before` or
+  `auth.login.after`, or when the panel has no sign-in pages of its own.
 
 ## 0.6.5 (2026-12-26)
 

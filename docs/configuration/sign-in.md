@@ -398,9 +398,9 @@ address's real owner once that owner signs in through the provider. So look peop
 clear the password of an account whose email was never verified, as the framework's page shows.
 
 <!-- go -->
-The example looks the email up exactly as the provider gives it, so an address saved with capitals does not match the
-provider's lowercase one. Save your users' emails in lowercase to avoid that: the panel's profile page keeps an email as
-it was typed.
+The example looks the email up exactly as the provider gives it, and PostgreSQL and SQLite tell capitals apart, so there
+an address saved with other capitals isn't found. Save your users' emails in lowercase, and lowercase the provider's with
+`strings.ToLower` too: the panel's profile page keeps an email as it was typed.
 <!-- /go -->
 
 <!-- rust -->
@@ -423,6 +423,37 @@ it refuses someone. It is the framework's own Inertia flash, with two values:
 
 The message is above the form, and above what `auth.login.before` holds. It is shown once: loading the page again
 leaves it out. It is shown as text, so HTML in it is not drawn as HTML.
+
+### Without passwords
+
+The other way to sign in can also be the only one. The panel has no setting of its own for that: a plugin that brings
+such a way [turns passwords off](../plugins/server-part.md#turning-passwords-off), when you ask for it with an option of
+that plugin.
+
+| Part | With passwords off |
+|---|---|
+| The sign-in page | Has no form, no "Remember me" and no "Forgot your password?". The message and both render hooks stay |
+| `POST /admin/api/auth/login` | Not found (404), so even a right password signs nobody in there |
+| `POST /admin/api/auth/forgot`, `POST /admin/api/auth/reset` | Not found (404) |
+| `/admin/forgot-password`, `/admin/reset-password/{token}` | Redirect to the sign-in page, so an old link in an email still leads somewhere |
+| The profile page | Keeps the name and email. The password section is gone, and `POST /admin/api/profile/password` is not found (404) |
+| People who are signed in already | Stay signed in |
+| The `larakit:user` command | Still makes a user with a password, which the panel doesn't accept |
+| The hook after a sign-in | Never runs, as it is for sign-ins with a password |
+
+If the panel also has <!-- go -->`NoPasswordReset()`<!-- /go --><!-- rust -->`.no_password_reset()`<!-- /rust -->, the two addresses of a forgotten password stay your application's, as before.
+
+There is no emergency sign-in. While the provider is down, nobody can sign in on the panel's page, and the way back is to
+change the plugin's option and deploy. When it starts, the panel checks that the plugin brings a button or a component, not that
+the button works. So sign in with it once before you turn passwords off.
+
+The profile page still lets people change their email, so a callback that finds people by email alone no longer finds
+someone who changed it, and they have no password to fall back on: find people by the provider's id, or leave the profile
+page out with <!-- go -->`NoProfile()`<!-- /go --><!-- rust -->`.no_profile()`<!-- /rust -->.
+
+This covers this panel's own pages only. Another sign-in page of your application, or a second panel that shares the
+session and still takes passwords, is yours to close: see
+[Security](../advanced/security.md#what-is-still-your-applications-job).
 
 ## Your application's own sign-in
 

@@ -8,6 +8,7 @@ import { panel } from './fixtures';
 import type { HookItem, Panel } from './kit/api';
 import { AuthApp, type AuthInfo } from './kit/auth';
 import { PanelHookContext, RenderHook } from './kit/plugins';
+import { ProfilePage } from './kit/profile';
 import { definePlugin, type PluginHookProps } from './plugins';
 
 afterEach(() => { cleanup(); larakit({}); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -17,6 +18,7 @@ const guest = (more: Partial<AuthInfo> = {}): AuthInfo =>
 const signIn = (more: Partial<AuthInfo> = {}, message?: unknown) => render(<AuthApp info={guest(more)} kind="login" message={message as Flash | undefined} />);
 const find = (selector: string) => document.querySelector(selector);
 const message = () => find('[data-lk="auth-message"]');
+const json = (body: object, status: number) => async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 const example: HookItem = { type: 'button', label: 'Sign in with Example', href: 'https://login.example.com/x' };
 
@@ -116,8 +118,6 @@ describe('a post button around the sign-in form', () => {
     fireEvent.click(find('[data-lk="hook-button"]')!);
     expect(asked).toHaveBeenCalledWith('/auth/link', expect.objectContaining({ method: 'POST' }));
   };
-  const json = (body: object, status: number) => async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-
   it('says why its request failed', async () => {
     press(json({ message: 'Too many tries.' }, 429));
     await waitFor(() => expect(find('[role="alert"] [data-lk="notice"]')?.textContent).toContain('Too many tries.'));
@@ -186,5 +186,66 @@ describe('a page of a guest without any of it', () => {
     expect(find('form')).not.toBeNull();
     expect(find('[data-lk="hook"]')).toBeNull();
     expect(message()).toBeNull();
+  });
+});
+
+// A plugin turned passwords off: the server says so with `passwords: false`, and leaves the key out otherwise.
+describe('the sign-in page without passwords', () => {
+  const hooks: AuthInfo['hooks'] = { 'auth.login.before': [{ type: 'text', text: 'Staff only' }], 'auth.login.after': [example] };
+  const inCard = () => [...document.querySelectorAll('.card h1, .card [data-lk="auth-message"], .card [data-hook], .card form')]
+    .map((e) => e.getAttribute('data-lk') === 'auth-message' ? 'message' : e.getAttribute('data-hook') ?? e.tagName.toLowerCase());
+
+  it('has no form and nothing of it, also when a password can be reset', () => {
+    signIn({ passwords: false, reset: true, hooks });
+    expect(find('form')).toBeNull();
+    expect(find('input[type="email"]')).toBeNull();
+    expect(find('input[type="password"]')).toBeNull();
+    expect(find('input[type="checkbox"]')).toBeNull();
+    expect(find('a[href="/admin/forgot-password"]')).toBeNull();
+    expect(find('.card button')).toBeNull();
+  });
+
+  it('keeps the title, the message and both hooks, in their order', () => {
+    signIn({ passwords: false, hooks }, { type: 'danger', message: 'No.' });
+    expect(inCard()).toEqual(['h1', 'message', 'auth.login.before', 'auth.login.after']);
+    expect(find('.card h1')?.textContent).toBe('auth.signInTo');
+  });
+
+  it('leaves no margin above what is first in the card, nor under what is last', () => {
+    signIn({ passwords: false, hooks: { 'auth.login.after': [example] } });
+    const after = find('[data-hook="auth.login.after"]');
+    expect(after?.parentElement?.children).toHaveLength(1);
+    expect(after?.parentElement?.className).toBe('mt-5 *:first:mt-0 *:last:mb-0');
+  });
+
+  it.each([undefined, true])('has the form as before with passwords: %o', (passwords) => {
+    signIn({ passwords });
+    expect(find('.card form input[type="password"]')).not.toBeNull();
+    expect(find('.card form input[type="checkbox"]')).not.toBeNull();
+    expect(find('.card form a[href="/admin/forgot-password"]')).not.toBeNull();
+    expect(find('.card form')?.parentElement?.className).toBe('mt-5');
+  });
+});
+
+describe('the profile page', () => {
+  const profile = async (more: { passwords?: boolean }) => {
+    vi.stubGlobal('fetch', vi.fn(json({ name: 'Ada', email: 'ada@example.com', ...more }, 200)));
+    render(<ProfilePage onSaved={() => {}} />);
+    await waitFor(() => expect(find('form')).not.toBeNull());
+  };
+
+  it('has only the name and email form without passwords', async () => {
+    await profile({ passwords: false });
+    expect(document.querySelectorAll('form')).toHaveLength(1);
+    expect(find('input[name="name"]')).not.toBeNull();
+    expect(find('input[name="email"]')).not.toBeNull();
+    expect(find('input[name="current_password"]')).toBeNull();
+    expect(find('input[type="password"]')).toBeNull();
+  });
+
+  it('has both forms without the setting', async () => {
+    await profile({});
+    expect(document.querySelectorAll('form')).toHaveLength(2);
+    expect(find('input[name="current_password"]')).not.toBeNull();
   });
 });

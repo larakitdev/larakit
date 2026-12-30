@@ -315,6 +315,14 @@ Larakit protects the panel. The application around it decides the rest:
   five reset emails a minute from one address. An IPv6 `/64` network counts as one address. Its pages send the same security headers as the panel. With your
   application's sign-in (<!-- go -->`larakit.AppAuth("/login")`<!-- /go --><!-- rust -->`larakit::app_auth("/login")`<!-- /rust -->), your application signs people in: limit how
   often someone may try a password there. Either way, consider a second factor for admins.
+- **Other ways in, with passwords off.** A plugin that [turns passwords off](../configuration/sign-in.md#without-passwords)
+  does so for this panel's own pages only. The panel uses your application's session, so whoever signs in with a password
+  on another sign-in page of your application, or in a second panel that shares the session and still takes passwords, is
+  signed in here too. Close those yourself. A password field of a resource, such as one for your users, still saves a
+  password. This panel's sign-in just doesn't take it.
+- **Sessions from before passwords were off.** People who are signed in already stay signed in, also with a session or a
+  "Remember me" cookie that they got with a password. If you turn passwords off after a leak, end those sessions
+  yourself.
 - **Trusted proxies.** Behind a load balancer or a proxy, tell the application which proxies to trust, so that it
   knows the visitor's real address and whether the request came over HTTPS.
 - **Who is an admin.** <!-- go -->`Access`, `Can`<!-- /go --><!-- rust -->The access rule, `.can(...)`<!-- /rust --> and roles are code of yours. Test them like any other code, such as that a
