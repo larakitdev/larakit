@@ -4398,22 +4398,238 @@ async fn a_form_sent_early_goes_back_to_its_page(app: Application) {
         .assert_status(404);
 }
 
+/// A user who is not of the panel's type.
+#[derive(Clone)]
+struct Stranger;
+impl laravel::auth::Authenticatable for Stranger {
+    type Id = i64;
+    fn auth_id(&self) -> i64 {
+        0
+    }
+    fn auth_password(&self) -> Option<&laravel::hash::PasswordHash> {
+        None
+    }
+    fn remember_token(&self) -> Option<&str> {
+        None
+    }
+}
+
+type OnSignIn = fn(Request, members::Member) -> laravel::Result<()>;
+
+/// The test panel at `path` with its own sign-in page and hook.
+fn hooked_panel(path: &str, hook: OnSignIn) -> Panel {
+    Panel::new("Admin", path, |r| larakit::user_id(r).is_some()).auth(
+        larakit::auth::<members::Member>()
+            .on_sign_in(move |request, member| async move { hook(request, member) }),
+    )
+}
+
+/// Finishes Ada's sign-in at the panel and in the way the address asks for, and answers with the error's text.
+async fn callback(request: Request) -> laravel::Result<Response> {
+    let query = request.uri().query().unwrap_or_default().to_owned();
+    let asked: std::collections::HashMap<_, _> = query
+        .split('&')
+        .filter_map(|pair| pair.split_once('='))
+        .collect();
+    let (path, remember) = (asked["path"].to_owned(), asked.contains_key("remember"));
+    let stranger = asked.contains_key("stranger");
+    let finished = if stranger {
+        larakit::finish_sign_in(request, &path, Stranger, remember).await
+    } else {
+        let ada = members::Member::query()
+            .filter(laravel::db::col("email").eq("ada@example.com"))
+            .first_or_fail()
+            .await?;
+        larakit::finish_sign_in(request, &path, ada, remember).await
+    };
+    finished.or_else(|e| {
+        Ok((
+            laravel::http::StatusCode::INTERNAL_SERVER_ERROR,
+            e.to_string(),
+        )
+            .into_response())
+    })
+}
+
+fn with_callback(app: laravel::foundation::ApplicationBuilder) -> Application {
+    app.with_routing(|routing, _| {
+        routing.web(|route| {
+            route.get("/callback", callback);
+        });
+    })
+    .refresh_database()
+    .create()
+}
+
+static FINISHED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn finishing() -> Application {
+    with_callback(members_app(hooked_panel("/admin", |_, member| {
+        FINISHED.lock().unwrap().push(member.email);
+        Ok(())
+    })))
+}
+
+#[laravel::test(app = finishing)]
+async fn finish_sign_in_runs_on_sign_in(app: Application) {
+    seed_members().await;
+    FINISHED.lock().unwrap().clear();
+    let signed = app.get("/callback?path=/admin").await;
+    signed.assert_redirect_to("/admin");
+    app.get("/admin/api/panel")
+        .with_cookies_from(&signed)
+        .await
+        .assert_status(200);
+    assert_eq!(*FINISHED.lock().unwrap(), ["ada@example.com"]);
+}
+
+/// Each is found before anyone is signed in, and says what is wrong.
+#[laravel::test(app = finishing)]
+async fn finish_sign_in_refuses_a_wrong_call(app: Application) {
+    seed_members().await;
+    FINISHED.lock().unwrap().clear();
+    for (call, says) in [
+        (
+            "path=/nowhere",
+            r#"larakit: finish_sign_in: there is no panel at "/nowhere", only at /admin"#,
+        ),
+        (
+            "path=/admin/",
+            r#"larakit: finish_sign_in: there is no panel at "/admin/", only at /admin"#,
+        ),
+        (
+            "path=/admin&stranger=1",
+            "larakit: finish_sign_in: the panel at /admin signs in panel::members::Member, not panel::Stranger",
+        ),
+    ] {
+        let refused = app.get(format!("/callback?{call}")).await;
+        refused.assert_status(500);
+        assert_eq!(refused.text(), says);
+        app.get("/admin/api/panel")
+            .header("accept", "application/json")
+            .with_cookies_from(&refused)
+            .await
+            .assert_status(401);
+    }
+    assert!(FINISHED.lock().unwrap().is_empty());
+}
+
+fn finishing_with_an_application_sign_in() -> Application {
+    with_callback(members_app(
+        members_panel().auth(larakit::app_auth("/login")),
+    ))
+}
+
+#[laravel::test(app = finishing_with_an_application_sign_in)]
+async fn finish_sign_in_needs_a_panel_with_its_own_sign_in(app: Application) {
+    seed_members().await;
+    let refused = app.get("/callback?path=/admin").await;
+    refused.assert_status(500);
+    assert_eq!(
+        refused.text(),
+        "larakit: finish_sign_in: the panel at /admin has no sign-in pages of its own, so sign in with the framework's login"
+    );
+}
+
+fn finishing_with_a_failing_hook() -> Application {
+    with_callback(members_app(hooked_panel("/admin", |_, _| {
+        Err(laravel::Error::msg("no last login"))
+    })))
+}
+
+#[laravel::test(app = finishing_with_a_failing_hook)]
+async fn finish_sign_in_fails_with_the_hook(app: Application) {
+    seed_members().await;
+    let failed = app.get("/callback?path=/admin&remember=1").await;
+    failed.assert_status(500);
+    app.get("/admin/api/panel")
+        .header("accept", "application/json")
+        .with_cookies_from(&failed)
+        .await
+        .assert_status(401);
+}
+
+static REPLACED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn finishing_twice() -> Application {
+    with_callback(members_app(hooked_panel("/admin", |_, member| {
+        REPLACED.lock().unwrap().push(member.name);
+        Ok(())
+    })))
+}
+
+#[laravel::test(app = finishing_twice)]
+async fn finish_sign_in_replaces_who_is_signed_in(app: Application) {
+    seed_members().await;
+    let bob = app
+        .post("/admin/api/auth/login")
+        .json(serde_json::json!({ "email": "bob@example.com", "password": "password" }))
+        .await;
+    bob.assert_status(200);
+    let ada = app
+        .get("/callback?path=/admin")
+        .with_cookies_from(&bob)
+        .await;
+    ada.assert_redirect_to("/admin");
+    app.get("/admin/api/profile")
+        .with_cookies_from(&ada)
+        .await
+        .assert_json_path("email", "ada@example.com");
+    assert_eq!(*REPLACED.lock().unwrap(), ["Bob", "Ada"]);
+}
+
+fn finishing_without_a_hook() -> Application {
+    with_callback(members_app(
+        members_panel().auth(larakit::auth::<members::Member>()),
+    ))
+}
+
+#[laravel::test(app = finishing_without_a_hook)]
+async fn finish_sign_in_remembers(app: Application) {
+    seed_members().await;
+    let remembered = |answer: &laravel::testing::TestResponse| {
+        answer
+            .headers()
+            .get_all("set-cookie")
+            .iter()
+            .any(|c| c.to_str().unwrap().starts_with("remember_"))
+    };
+    assert!(remembered(
+        &app.get("/callback?path=/admin&remember=1").await
+    ));
+    assert!(!remembered(&app.get("/callback?path=/admin").await));
+}
+
+static STAFF: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn finishing_among_two() -> Application {
+    let admin = hooked_panel("/admin", |_, _| {
+        Err(laravel::Error::msg("the other panel's hook"))
+    });
+    let staff = hooked_panel("/staff", |_, member| {
+        STAFF.lock().unwrap().push(member.name);
+        Ok(())
+    });
+    with_callback(members_app(admin).with_providers(|providers| {
+        providers.add(staff);
+    }))
+}
+
+#[laravel::test(app = finishing_among_two)]
+async fn finish_sign_in_finds_its_panel_among_two(app: Application) {
+    seed_members().await;
+    app.get("/callback?path=/staff")
+        .await
+        .assert_redirect_to("/staff");
+    assert_eq!(*STAFF.lock().unwrap(), ["Ada"]);
+    assert_eq!(
+        app.get("/callback?path=/nowhere").await.text(),
+        r#"larakit: finish_sign_in: there is no panel at "/nowhere", only at /admin, /staff"#
+    );
+}
+
 #[test]
 fn on_sign_in_takes_the_user_type_of_the_pages() {
-    #[derive(Clone)]
-    struct Stranger;
-    impl laravel::auth::Authenticatable for Stranger {
-        type Id = i64;
-        fn auth_id(&self) -> i64 {
-            0
-        }
-        fn auth_password(&self) -> Option<&laravel::hash::PasswordHash> {
-            None
-        }
-        fn remember_token(&self) -> Option<&str> {
-            None
-        }
-    }
     let checked = Panel::new("x", "/admin", |_| true)
         .auth(larakit::auth::<members::Member>().on_sign_in(|_, _: Stranger| async { Ok(()) }))
         .check()

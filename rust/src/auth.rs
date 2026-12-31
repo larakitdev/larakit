@@ -12,6 +12,7 @@ use laravel::hash::Password;
 use laravel::http::{IntoResponse, Json, Middleware, Next, Request, Response};
 use laravel::model::Model;
 use laravel::rate_limit::{self, Limit, TooManyAttempts};
+use laravel::session::Session;
 use laravel::validation::{FromInput, InvalidInput, Validate};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -26,14 +27,20 @@ const TRIES: Limit = Limit::per_minute(5);
 
 /// What the pages do with the users of one type.
 trait Users: Send + Sync {
-    /// Signs in the user with this email and password and gives them, or `None`.
-    fn sign_in(
+    /// The user with this email and password, or `None`.
+    fn validate(
         &self,
         request: Request,
         email: String,
         password: String,
-        remember: bool,
     ) -> BoxFuture<laravel::Result<Option<Box<dyn Any + Send>>>>;
+    /// Signs the user in and gives them back. They are of the type `user_type` says.
+    fn login(
+        &self,
+        request: Request,
+        user: Box<dyn Any + Send>,
+        remember: bool,
+    ) -> BoxFuture<laravel::Result<Box<dyn Any + Send>>>;
     /// Who is signed in, as JSON.
     fn current(&self, request: Request) -> BoxFuture<laravel::Result<Option<Value>>>;
     fn sign_out(&self, request: Request) -> BoxFuture<laravel::Result<()>>;
@@ -89,6 +96,7 @@ trait Users: Send + Sync {
     fn table(&self) -> &'static str;
     /// The type of the users.
     fn user_type(&self) -> TypeId;
+    fn user_name(&self) -> &'static str;
 }
 
 struct Of<U>(PhantomData<fn() -> U>);
@@ -110,20 +118,35 @@ impl<U> Users for Of<U>
 where
     U: Authenticatable<Id = <U as Model>::Key> + Model + serde::Serialize,
 {
-    fn sign_in(
+    fn validate(
         &self,
         request: Request,
         email: String,
         password: String,
-        remember: bool,
     ) -> BoxFuture<laravel::Result<Option<Box<dyn Any + Send>>>> {
         Box::pin(async move {
             let auth = guard::<U>(request).await?;
-            let Some(user) = auth.validate(&email, &Password::from(password)).await? else {
-                return Ok(None);
-            };
-            auth.login(&user).remember(remember).await?;
-            Ok(Some(Box::new(user) as Box<dyn Any + Send>))
+            let user = auth.validate(&email, &Password::from(password)).await?;
+            Ok(user.map(|user| Box::new(user) as Box<dyn Any + Send>))
+        })
+    }
+
+    fn login(
+        &self,
+        request: Request,
+        user: Box<dyn Any + Send>,
+        remember: bool,
+    ) -> BoxFuture<laravel::Result<Box<dyn Any + Send>>> {
+        Box::pin(async move {
+            let user = user
+                .downcast::<U>()
+                .expect("the caller matched the user types");
+            guard::<U>(request)
+                .await?
+                .login(&*user)
+                .remember(remember)
+                .await?;
+            Ok(user as Box<dyn Any + Send>)
         })
     }
 
@@ -335,6 +358,10 @@ where
     fn user_type(&self) -> TypeId {
         TypeId::of::<U>()
     }
+
+    fn user_name(&self) -> &'static str {
+        std::any::type_name::<U>()
+    }
 }
 
 /// Who signs people in to the panel, for [`Panel::auth`](crate::Panel::auth): Larakit's own pages
@@ -455,6 +482,14 @@ impl AppSignIn {
 /// Where the session keeps the page a guest tried to open, as the framework's own sign-in does.
 pub(crate) const INTENDED: &str = "url.intended";
 
+/// The page a guest tried to open, which the session then forgets, or else `home`.
+pub(crate) fn intended(session: Option<Session>, home: &str) -> String {
+    session
+        .and_then(|s| s.pull::<String>(INTENDED))
+        .filter(|url| !url.is_empty())
+        .unwrap_or_else(|| home.to_owned())
+}
+
 /// The panel's own pages for signing in, resetting a forgotten password and changing one's
 /// profile. Make them with [`auth`].
 #[derive(Clone)]
@@ -526,9 +561,10 @@ impl AuthPages {
         self
     }
 
-    /// Runs `hook` when someone signs in on the sign-in page, once the session holds them. `U` is
-    /// the type given to [`auth`]. An error from `hook` signs them back out and fails the sign-in's
-    /// response. A failed sign-in doesn't run it.
+    /// Runs `hook` when someone signs in, on the sign-in page or with
+    /// [`finish_sign_in`](crate::finish_sign_in), once the session holds them. `U` is the type given
+    /// to [`auth`]. An error from `hook` signs them back out and fails the sign-in's response. A
+    /// failed sign-in doesn't run it, and neither does the framework's own login.
     ///
     /// ```ignore
     /// larakit::auth::<User>().on_sign_in(|_, user: User| async move { user.touch_last_login().await })
@@ -800,48 +836,48 @@ impl AuthPages {
         if let Err(wait) = rate_limit::check(&key, TRIES).await? {
             return Ok(too_many(&words, "email", &wait));
         }
-        let (request, after) = match self.on_sign_in {
-            Some(_) => {
-                let (request, copy) = crate::permission::twice(request);
-                (request, Some(copy))
-            }
-            None => (request, None),
-        };
+        let (request, copy) = crate::permission::twice(request);
         let Some(user) = self
             .users
-            .sign_in(
-                request,
-                email,
-                input.password.unwrap_or_default(),
-                input.remember.unwrap_or_default(),
-            )
+            .validate(copy, email, input.password.unwrap_or_default())
             .await?
         else {
             rate_limit::hit(&key, TRIES).await?;
             return Err(invalid("email", words.say("auth.failed", &[])));
         };
         rate_limit::clear(&key).await?;
-        if let (Some(hook), Some(after)) = (&self.on_sign_in, after) {
-            self.after_sign_in(hook, after, user).await?;
-        }
-        // Back to the page the guest tried to open, which the session then forgets.
-        let to = session
-            .and_then(|s| s.pull::<String>(INTENDED))
-            .filter(|url| !url.is_empty())
-            .unwrap_or_else(|| home.to_owned());
-        Ok(Json(json!({ "redirect": to })).into_response())
+        self.finish(request, user, input.remember.unwrap_or_default())
+            .await?;
+        Ok(Json(json!({ "redirect": intended(session, home) })).into_response())
     }
 
-    /// Runs the hook, and signs the user back out when it fails, so that a failed hook is a failed
-    /// sign-in.
-    async fn after_sign_in(
+    /// What is wrong with signing in a `U`, if they aren't of the type given to [`auth`].
+    pub(crate) fn check_user<U: Authenticatable>(&self) -> Result<(), String> {
+        if self.users.user_type() == TypeId::of::<U>() {
+            return Ok(());
+        }
+        Err(format!(
+            "{}, not {}",
+            self.users.user_name(),
+            std::any::type_name::<U>()
+        ))
+    }
+
+    /// Signs the user in and runs the hook, whose error signs them back out, so that a failed hook
+    /// is a failed sign-in. Every sign-in to the panel ends here.
+    pub(crate) async fn finish(
         &self,
-        hook: &OnSignIn,
         request: Request,
         user: Box<dyn Any + Send>,
+        remember: bool,
     ) -> laravel::Result<()> {
-        let (request, again) = crate::permission::twice(request);
-        if let Err(failed) = (hook.run)(request, user).await {
+        let (request, after) = crate::permission::twice(request);
+        let user = self.users.login(request, user, remember).await?;
+        let Some(hook) = &self.on_sign_in else {
+            return Ok(());
+        };
+        let (after, again) = crate::permission::twice(after);
+        if let Err(failed) = (hook.run)(after, user).await {
             // The hook's error is the one to see; one from signing out only adds to it.
             return Err(match self.users.sign_out(again).await {
                 Ok(()) => failed,
