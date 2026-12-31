@@ -84,6 +84,7 @@ func signInApp(t *testing.T, name string) *laraveltest.Client {
 				inertia.Flash(r, "larakit", map[string]string{"type": "danger", "message": "Only people of Example may sign in."})
 				return web.Redirect("/admin/login")
 			})
+			route.Get("/auth/example/callback", finishForAda(false))
 			route.Post("/logout", func(r *web.Request) *web.Response {
 				if err := auth.Logout(r); err != nil {
 					return web.Fail(err)

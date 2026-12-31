@@ -233,9 +233,9 @@ func (a *AuthPages) NoPasswordReset() *AuthPages { a.noReset = true; return a }
 // NoProfile leaves "Profile" out of the user menu.
 func (a *AuthPages) NoProfile() *AuthPages { a.noProfile = true; return a }
 
-// OnSignIn runs fn when someone signs in on the sign-in page, once the session holds them. The user is a *U,
-// of the type given to [Auth]. An error from fn signs them back out and fails the sign-in's response. A failed
-// sign-in doesn't run fn.
+// OnSignIn runs fn when someone signs in, on the sign-in page or with [FinishSignIn], once the session holds them.
+// The user is a *U, of the type given to [Auth]. An error from fn signs them back out and fails the sign-in's
+// response. A failed sign-in doesn't run fn, and neither does the framework's own login.
 //
 //	larakit.Auth[models.User]().OnSignIn(func(r *web.Request, user any) error {
 //		return models.TouchLastLogin(r.Context(), user.(*models.User))
@@ -486,16 +486,11 @@ func (a *AuthPages) signInHandler(r *web.Request) *web.Response {
 		}
 		return web.Invalid("email", say(r, "auth.failed"))
 	}
-	if err := a.signIn(r, user, in.Remember); err != nil {
-		return web.Fail(err)
-	}
 	if err := rate.Clear(r.Context(), key); err != nil {
 		r.Report(err)
 	}
-	if a.onSignIn != nil {
-		if err := a.onSignIn(r, user); err != nil {
-			return web.Fail(errors.Join(err, auth.Logout(r)))
-		}
+	if err := a.finish(r, user, in.Remember); err != nil {
+		return web.Fail(err)
 	}
 	return web.JSON(map[string]any{"redirect": intended(r, a.panel.Path)})
 }

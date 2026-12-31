@@ -192,6 +192,23 @@ func TestWithoutPasswordReset(t *testing.T) {
 	}
 }
 
+// The form's script reads where to go from the answer, so it stays JSON: the page the guest opened, once.
+func TestTheSignInAnswersWithThePageToGoTo(t *testing.T) {
+	c, _ := authClient(t, nil)
+	c = c.WithoutRedirects()
+	signIn := func() string {
+		answer := c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertOK()
+		return pathOf(answer.JSON[map[string]string]()["redirect"])
+	}
+	c.WithHeader("Accept", "text/html").Get("/admin/posts?search=x").AssertStatus(http.StatusFound)
+	if to := signIn(); to != "/admin/posts?search=x" {
+		t.Errorf("the first sign-in goes to %q", to)
+	}
+	if to := signIn(); to != "/admin" {
+		t.Errorf("the second sign-in goes to %q", to)
+	}
+}
+
 func TestOnSignInRunsAfterASignIn(t *testing.T) {
 	var signedIn []string
 	c, _ := authClient(t, func(p *larakit.Panel) {
