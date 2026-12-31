@@ -1,4 +1,4 @@
-import { expect, makePost, save, test, unique } from './panel';
+import { expect, expectAccessible, make, makePost, save, test, unique } from './panel';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -126,6 +126,28 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1280, height: 
     });
   });
 }
+
+test('deleting roles says how many people lose them', async ({ page }) => {
+  const team = unique('Team'), editor = `${team} editor`, viewer = `${team} viewer`;
+  for (const name of [editor, viewer]) await make(page, 'roles', { name, label: name, permissions: [] });
+  await make(page, 'users', { name: unique('Grace'), roles: [editor, viewer] });
+  await make(page, 'users', { name: unique('Linus'), roles: [viewer] });
+  await page.goto(`/admin/roles?search=${encodeURIComponent(team)}`);
+  const rows = page.locator('tbody tr'), detail = page.locator('[data-lk="confirm-detail"]');
+  await expect(rows).toHaveCount(2);
+
+  await rows.filter({ hasText: viewer }).getByRole('button', { name: 'Delete' }).click();
+  await expect(detail).toHaveText('People with this role: 2');
+  await page.locator('[data-lk="confirm-no"]').click();
+  await expect(rows).toHaveCount(2);
+
+  for (const name of [editor, viewer]) await rows.filter({ hasText: name }).getByRole('checkbox').check();
+  await page.locator('[data-lk="bulk-delete"]').click();
+  await expect(detail.getByRole('listitem')).toHaveText([`${editor}: 1`, `${viewer}: 2`]);
+  await expectAccessible(page);
+  await page.locator('[data-lk="confirm-yes"]').click();
+  await expect(rows.filter({ hasText: team })).toHaveCount(0);
+});
 
 test('two people who edit one record: the second one is told', async ({ page, context }) => {
   const { id } = await makePost(page, 'Shared');

@@ -86,7 +86,8 @@ super admin, nobody can do anything until someone gives a role in code.
 
 The Roles screen adds "Roles" to the menu. It lists the roles with how many permissions and people each has, and
 opens a form to create or change one: its key, its name and its permissions, grouped by screen, page or widget, with
-boxes that tick a whole group. Roles can be deleted there, one at a time or several at once.
+boxes that tick a whole group. Roles can be deleted there, one at a time or several at once. The question before that
+says how many people have each role, since they lose it.
 
 ```go
 // admin/admin.go

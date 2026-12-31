@@ -1770,6 +1770,63 @@ describe('Phase 3 standalone infolists, relation managers, and action modals', (
   });
 });
 
+describe('deleting roles that people have', () => {
+  const del: Action = { name: 'delete', label: 'Delete', icon: 'trash', confirm: 'Delete this record?', danger: true };
+  const roles: Resource = {
+    name: 'roles', label: 'Roles', fields: [], canCreate: false, perPage: 2, perPages: [2], actions: [del], bulk: [del],
+    columns: [{ key: 'label', label: 'Name', type: 'text', sortable: false, searchable: false }],
+  };
+  const role = (id: string, label: string, affects?: number) => ({ id, cells: { name: label.toLowerCase(), label }, can: { update: false, actions: ['delete'], bulk: ['delete'] }, affects });
+
+  /** The roles screen with these pages of rows; gives the addresses that were posted to. */
+  async function open(...pages: ReturnType<typeof role>[][]) {
+    const posted: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') { posted.push(url); return new Response(JSON.stringify({ message: 'Deleted.' })); }
+      const page = Number(new URL(url, 'http://localhost').searchParams.get('page'));
+      return new Response(JSON.stringify({ data: pages[page - 1], total: pages.flat().length, page, lastPage: pages.length }));
+    }));
+    render(createElement(I18nProvider, { locale: 'en', children: createElement('div', null, createElement(Table, { resource: roles, form: 'dialog' }), createElement(Notices)) }));
+    await screen.findByText(pages[0][0].cells.label);
+    return posted;
+  }
+  const tick = (label: string) => fireEvent.click(screen.getByText(label).closest('tr')!.querySelector('input[type="checkbox"]')!);
+  const question = () => waitFor(() => {
+    const dialog = document.querySelector('dialog[data-lk="confirm"][open]');
+    expect(dialog).toBeTruthy();
+    return dialog!;
+  });
+  const detail = (dialog: Element) => dialog.querySelector('[data-lk="confirm-detail"]');
+
+  it('says how many people have the role, and deletes it only after a yes', async () => {
+    const posted = await open([role('1', 'Viewer', 3)]);
+    fireEvent.click(document.querySelector('[data-lk="action-delete"]')!);
+    const dialog = await question();
+    expect(detail(dialog)?.textContent).toBe('People with this role: 3');
+    expect(posted).toEqual([]);
+    fireEvent.click(dialog.querySelector('[data-lk="confirm-yes"]')!);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toContain('/roles/1/actions/delete');
+  });
+
+  it('asks without a count when nobody has the role', async () => {
+    await open([role('1', 'Viewer', 0)]);
+    fireEvent.click(document.querySelector('[data-lk="action-delete"]')!);
+    expect(detail(await question())).toBeNull();
+  });
+
+  it('counts the people of each chosen role, also of one on another page', async () => {
+    await open([role('1', 'Editor', 2), role('2', 'Viewer', 0)], [role('3', 'Manager', 4)]);
+    tick('Editor'); tick('Viewer');
+    fireEvent.click(document.querySelector('[data-lk="next"]')!);
+    await screen.findByText('Manager');
+    tick('Manager');
+    fireEvent.click(document.querySelector('[data-lk="bulk-delete"]')!);
+    const lines = [...detail(await question())!.querySelectorAll('li')].map((li) => li.textContent);
+    expect(lines).toEqual(['Editor: 2', 'Manager: 4']);
+  });
+});
+
 describe('Phase 4 multi-tenancy and dashboard widget upgrades', () => {
   it('renders Pie and Area charts with data, hover/keyboard tooltips, custom empty message, and sr-only assistive description', () => {
     const { rerender } = render(

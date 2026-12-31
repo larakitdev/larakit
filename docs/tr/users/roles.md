@@ -87,6 +87,7 @@ yönetici yoksa biri kodda bir rol verene kadar kimse hiçbir şey yapamaz.
 Roller ekranı menüye "Roles" ekler. Rolleri, her birinin kaç izni ve kaç kişisi olduğuyla listeler ve bir rol
 oluşturmak ya da değiştirmek için bir form açar: anahtarı, adı ve ekrana, sayfaya ya da widget'a göre gruplanmış,
 bütün bir grubu işaretleyen kutularla birlikte izinleri. Roller orada tek tek ya da birkaçı birden silinebilir.
+Silmeden önceki soru her rolün kaç kişide olduğunu söyler, çünkü bu kişiler rolü kaybeder.
 
 ```go
 // admin/admin.go

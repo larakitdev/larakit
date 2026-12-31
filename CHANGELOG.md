@@ -15,6 +15,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Changed
 
+- The question before a role is deleted on the Roles screen says how many people have it. For several roles it says so
+  for each one. (#85)
 - An unread notification has a light tint, and its dot is now a button, "Mark as read", that doesn't open the
   notification's link. (#62)
 

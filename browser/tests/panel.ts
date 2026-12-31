@@ -18,18 +18,23 @@ let made = 0;
 /** A title that no other test uses: the tests run at the same time, on one database. */
 export const unique = (name: string) => `${name} ${Date.now().toString(36)}${process.pid}-${++made}`;
 
-/** Makes a post of the test's own, and gives its id and title. */
-export async function makePost(page: Page, name: string, more: Record<string, unknown> = {}) {
-  const title = unique(name);
+/** Makes a record on a screen, and gives its id. */
+export async function make(page: Page, screen: string, data: Record<string, unknown>) {
   // The first request gives the visitor the token that a change needs.
   await page.request.get('/admin/api/panel');
   const token = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN');
-  const answer = await page.request.post('/admin/api/posts', {
+  const answer = await page.request.post(`/admin/api/${screen}`, {
     headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token?.value ?? '') },
-    data: { title, status: 'draft', user_id: 1, ...more },
+    data,
   });
   expect(answer.ok(), await answer.text()).toBe(true);
-  return { id: ((await answer.json()) as { id: number }).id, title };
+  return ((await answer.json()) as { id: number }).id;
+}
+
+/** Makes a post of the test's own, and gives its id and title. */
+export async function makePost(page: Page, name: string, more: Record<string, unknown> = {}) {
+  const title = unique(name);
+  return { id: await make(page, 'posts', { title, status: 'draft', user_id: 1, ...more }), title };
 }
 
 /** The button that saves the form. */

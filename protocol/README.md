@@ -794,7 +794,7 @@ Panels using `Roles` may add the built-in roles screen with `Panel.RolesScreen()
 (Rust). It is a screen like the others, named `roles` unless its slug says otherwise: it is in `resources` of
 `/api/panel` for visitors who may see it, and its addresses answer as a resource's do.
 
-- `GET {p}/api/roles?page&perPage&sort&search` answers `{data: [{id, cells: {name, label, permissions_count, users_count}, can}], total, page, lastPage}`. `sort` is `name` or `label`, with `-` for the other direction.
+- `GET {p}/api/roles?page&perPage&sort&search` answers `{data: [{id, cells: {name, label, permissions_count, users_count}, can, affects}], total, page, lastPage}`. `affects` is how many people have the role; the question before a delete says it, for each role when several are deleted. `sort` is `name` or `label`, with `-` for the other direction.
 - `POST {p}/api/roles` takes `{name, label, permissions}` and answers `201 {id}`, or 422 for an empty name or label, a name already taken, or an unknown permission.
 - `GET {p}/api/roles/{id}` answers `{id, version, values: {name, label, permissions}, cells, can, affects}`. `affects` is
   how many people have the role; an edit form whose field has `confirmChanges` says it before it saves.

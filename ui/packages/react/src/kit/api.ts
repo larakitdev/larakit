@@ -193,7 +193,7 @@ export type Point = { label: string; value: number; href?: string };
 export type Series = { label: string; values: number[] };
 export type Chart = { labels: string[]; series: Series[]; hrefs?: string[] };
 export type ListData = { columns: { key: string; label: string; type: string; props?: Record<string, unknown> | null; look?: Look }[]; rows: { id: string; cells: Record<string, unknown> }[] };
-export type Row = { id: string; cells: Record<string, unknown>; can: { update: boolean; actions: string[]; bulk?: string[]; editColumns?: string[]; preview?: string } };
+export type Row = { id: string; cells: Record<string, unknown>; can: { update: boolean; actions: string[]; bulk?: string[]; editColumns?: string[]; preview?: string }; /** How many people have the role, on the Roles screen. */ affects?: number };
 export type Page = { data: Row[]; total: number; page: number; lastPage: number; tabCounts?: Record<string, number>; summaries?: Record<string, ColumnSummaries> };
 export type RecordData = { id: string; version: string; values: Record<string, unknown>; infolist?: Record<string, unknown> };
 

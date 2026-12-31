@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
-import { api, ApiError, base, currentPanelPath, fail, setPreviewRole, type Action, type Button, type ButtonSize, type ButtonVariant, type Layout, type Page, type RecordData, type Resource, type Row } from './api';
+import { api, ApiError, base, currentPanelPath, fail, setPreviewRole, text, type Action, type Button, type ButtonSize, type ButtonVariant, type Layout, type Page, type RecordData, type Resource, type Row } from './api';
 import { Badge, Breadcrumb, Btn, PageHeader } from './button';
 import { Cell, tone, withLabels } from './cell';
 import { fileUrl } from './field';
@@ -19,13 +19,29 @@ const ResourceContext = createContext<Resource | null>(null);
 const PrefixContext = createContext<string | undefined>(undefined);
 const CellEditContext = createContext<((rowId: string, column: string, value: unknown) => Promise<void>) | null>(null);
 
-/** Runs a record's actions, or the screen's, asking first when they say so. `done` follows each one that ran. */
-export function useActions(resource: Pick<Resource, 'name' | 'headerActions'> & { actions?: Action[] }, done: (id: string | null, name: string) => void, baseUrl?: string) {
+/** How many people have each of these roles; nothing when nobody has one. */
+function affected(rows: Row[]) {
+  return rows.some((r) => r.affects) ? <Affected rows={rows} /> : undefined;
+}
+
+function Affected({ rows }: { rows: Row[] }) {
+  const t = useT();
+  if (rows.length === 1) return <p data-lk="confirm-affects" className="muted text-center">{t('roles.affects', { count: rows[0].affects ?? 0 })}</p>;
+  // One line a role, not a sum: a person can have more than one of them.
+  return <div data-lk="confirm-affects">
+    <p className="mb-1 font-semibold">{t('roles.people')}</p>
+    <ul className="space-y-0.5">{rows.filter((r) => r.affects).map((r) => <li key={r.id}>{text(r.cells.label)}: {r.affects}</li>)}</ul>
+  </div>;
+}
+
+/** Runs a record's actions, or the screen's, asking first when they say so. `done` follows each one that ran, and `row` finds a record of the list. */
+export function useActions(resource: Pick<Resource, 'name' | 'headerActions'> & { actions?: Action[] }, done: (id: string | null, name: string) => void, baseUrl?: string, row?: (id: string) => Row | undefined) {
   const [asking, setAsking] = useState<{ action: Action; url: string; id: string | null }>(); // an action's form
   const prefix = baseUrl ?? `/${resource.name}`;
   const run = async (id: string | null, name: string) => {
     const a = (id === null ? resource.headerActions : resource.actions)?.find((x) => x.name === name);
-    if (!a || (a.confirm && !(await sure(a.confirm, a.label, a.danger)))) return;
+    const asked = id === null ? undefined : row?.(id);
+    if (!a || (a.confirm && !(await sure(a.confirm, a.label, a.danger, asked && affected([asked]))))) return;
     const url = prefix + (id === null ? '' : '/' + encodeURIComponent(id)) + `/actions/${a.name}`;
     if (a.form?.length) return setAsking({ action: a, url, id });
     try {
@@ -469,6 +485,8 @@ export function Table({
   useEffect(() => { if (open) (open.edit ? openEditing : openViewing)(open.id); }, [open?.id, open?.edit]);
   const back = () => { if (inertia) router.get(at$ + location.search, {}, { preserveState: true, preserveScroll: true, only: ['modal', 'table'] }); };
   const [selected, setSelected] = useState<string[]>([]);
+  const seen = useRef(new Map<string, Row>()); // rows of every page shown so far, since a chosen one may be on another page
+  useEffect(() => { for (const r of page?.data ?? []) seen.current.set(r.id, r); }, [page]);
   const [every, setEvery] = useState(false); // all records that the search and filters find, on every page
   const [busy, setBusy] = useState(false);
   const [hidden, setHidden] = useHidden(resource, storageId);
@@ -531,10 +549,11 @@ export function Table({
       return { ...q, page: 1, sort: now === key ? '-' + key : now === '-' + key && resource.sort !== now ? '' : key };
     });
   };
-  const [run, asked] = useActions(resource, (id) => { setSelected((s) => s.filter((x) => x !== id)); setVersion((v) => v + 1); }, prefix);
+  const [run, asked] = useActions(resource, (id) => { setSelected((s) => s.filter((x) => x !== id)); setVersion((v) => v + 1); }, prefix, (id) => seen.current.get(id));
   const runBulk = async (name: string) => {
     const a = resource.bulk?.find((x) => x.name === name);
-    if (!a || busy || (a.confirm && !(await sure(a.confirm, a.label, a.danger)))) return;
+    const chosen = selected.flatMap((id) => seen.current.get(id) ?? []);
+    if (!a || busy || (a.confirm && !(await sure(a.confirm, a.label, a.danger, affected(chosen))))) return;
     setBusy(true);
     try {
       const r = await api<{ message: string; skipped: number }>(`${prefix}/bulk/${a.name}?${every ? limits() : ''}`, 'POST', every ? { all: true } : { ids: selected });
