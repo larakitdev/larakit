@@ -323,6 +323,9 @@ Larakit protects the panel. The application around it decides the rest:
   on another sign-in page of your application, or in a second panel that shares the session and still takes passwords, is
   signed in here too. Close those yourself. A password field of a resource, such as one for your users, still saves a
   password. This panel's sign-in just doesn't take it.
+- **Callbacks that sign people in.** End them with <!-- go -->`larakit.FinishSignIn`<!-- /go --><!-- rust -->`larakit::finish_sign_in`<!-- /rust -->,
+  so that [the hook after a sign-in](../configuration/sign-in.md#after-a-sign-in) runs. A callback that calls the
+  framework's own login goes around it, and would go around a second step after the sign-in too.
 - **Sessions from before passwords were off.** People who are signed in already stay signed in, also with a session or a
   "Remember me" cookie that they got with a password. If you turn passwords off after a leak, end those sessions
   yourself.

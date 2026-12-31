@@ -331,6 +331,9 @@ Larakit paneli korur. Geri kalanına çevresindeki uygulama karar verir:
   başka bir giriş sayfasında ya da session'ı paylaşan ve hâlâ parola alan ikinci bir panelde parolayla giriş yapan biri
   burada da giriş yapmış olur. Onları kendiniz kapatın. Bir kaynağın parola alanı, örneğin kullanıcılarınızınki, yine
   parola kaydeder. Yalnızca bu panelin girişi onu kabul etmez.
+- **Giriş yaptıran callback'ler.** Onları <!-- go -->`larakit.FinishSignIn`<!-- /go --><!-- rust -->`larakit::finish_sign_in`<!-- /rust --> ile bitirin;
+  böylece [girişten sonraki kanca](../configuration/sign-in.md#giriten-sonra) çalışır. Framework'ün kendi login'ini
+  çağıran bir callback kancayı atlar; girişten sonra ikinci bir adım gelirse onu da atlar.
 - **Parolalar kapatılmadan önceki oturumlar.** Zaten giriş yapmış kişilerin oturumları açık kalır; parolayla alınmış bir
   session ya da "Remember me" cookie'si de geçerliliğini korur. Parolaları bir sızıntıdan sonra kapatıyorsanız o
   oturumları kendiniz sonlandırın.

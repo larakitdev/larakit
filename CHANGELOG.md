@@ -12,6 +12,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - A notification can have up to three buttons: links, and things that the application does, such as "Mark as shipped",
   with an optional question first. In Go, `Actions` on the notification and `Act` on `Notifications`; in Rust,
   `Notifications::with_actions` and `.act(...)`. (#63)
+- An application that signs people in itself, such as with Google, can end its callback with
+  `larakit.FinishSignIn(r, "/admin", &user, false)` in Go and `larakit::finish_sign_in(request, "/admin", user, false)`
+  in Rust. It signs them in, runs the panel's `OnSignIn` (`on_sign_in`), and sends them to the page they first opened,
+  also with passwords off. A callback that calls the framework's own login works as before, without the hook. If yours
+  repeats the hook's work, take that out when you change it. (#54)
 
 ### Changed
 

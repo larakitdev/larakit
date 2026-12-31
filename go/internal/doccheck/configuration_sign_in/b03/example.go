@@ -7,7 +7,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"go.laravel.com/auth"
+	larakit "github.com/larakitdev/larakit-go"
 	"go.laravel.com/auth/social"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -41,11 +41,8 @@ func Callback(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.Login(r, &user, false); err != nil {
-		return web.Fail(err)
-	}
-	// Back to the page of the panel they first opened.
-	return auth.RedirectIntended("/admin")
+	// Signs them in, and goes back to the page of the panel they first opened.
+	return larakit.FinishSignIn(r, "/admin", &user, false)
 }
 
 // refuse sends people back to the sign-in page, which shows them the message.
