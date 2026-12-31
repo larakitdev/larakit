@@ -2,6 +2,7 @@ package larakit_test
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -178,10 +179,13 @@ func TestFinishSignInReplacesWhoIsSignedIn(t *testing.T) {
 
 func TestFinishSignInRemembers(t *testing.T) {
 	for _, remember := range []bool{true, false} {
-		c := callbackClient(t, nil, finishForAda(remember))
-		answer := c.Get("/callback").AssertStatus(http.StatusFound)
-		if kept := remembered(answer); kept != remember {
-			t.Errorf("remember %v: the cookie is there: %v", remember, kept)
-		}
+		// A test of its own, so its transaction is over before the next one adds the same members.
+		t.Run(fmt.Sprintf("remember %v", remember), func(t *testing.T) {
+			c := callbackClient(t, nil, finishForAda(remember))
+			answer := c.Get("/callback").AssertStatus(http.StatusFound)
+			if kept := remembered(answer); kept != remember {
+				t.Errorf("the cookie is there: %v", kept)
+			}
+		})
 	}
 }
