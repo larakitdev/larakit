@@ -25,6 +25,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Fixed
 
+- When `OnSignIn` (`on_sign_in`) fails, the person is signed back out also when the users table can't be written to, such
+  as when the database is read only. Until now they stayed signed in then. Their "Remember me" on other devices now stays
+  as it was. In Rust, a sign-in that fails while it saves "Remember me" no longer leaves the person signed in. (#54)
 - The small form that adds an option to a select (`Creating` in Go, `.creating` in Rust) says that a value is already in
   use under its field, in the panel's language, when a unique index of the options' table has it. Until now that was an
   error of the server, unless a rule checked it. This is so for `SelectFrom` and `SelectMany`, also in a repeater's row

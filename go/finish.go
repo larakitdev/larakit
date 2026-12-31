@@ -60,7 +60,8 @@ func (a *AuthPages) finish(r *web.Request, user any, remember bool) error {
 		return nil
 	}
 	if err := a.onSignIn(r, user); err != nil {
-		return errors.Join(err, auth.Logout(r))
+		// Not auth.Logout, which first writes to the user: when that fails, it leaves them signed in.
+		return errors.Join(err, auth.LogoutCurrentDevice(r))
 	}
 	return nil
 }

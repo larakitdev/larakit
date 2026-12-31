@@ -9,10 +9,12 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+	"go.laravel.com/webtest"
 )
 
 // Customer signs in to the application, and not to the panel.
@@ -20,13 +22,13 @@ type Customer struct{ Member }
 
 // callbackClient is the test panel with its own sign-in page, and the application's route GET /callback, which
 // answers with finish.
-func callbackClient(t *testing.T, onSignIn func(r *web.Request, user any) error, finish web.Handler) *laraveltest.Client {
+func callbackClient(t *testing.T, onSignIn func(r *web.Request, user any) error, finish web.Handler, options ...laraveltest.Option) *laraveltest.Client {
 	t.Helper()
 	c := client(t, func(o *laravel.Options) {
 		withInertia(o)
 		withAuth(o, func(p *larakit.Panel) { p.Auth.(*larakit.AuthPages).OnSignIn(onSignIn) })
 		o.Routes.Web = func(route *routing.Router, _ *config.Config) { route.Get("/callback", finish) }
-	})
+	}, options...)
 	seedMembers(t, c.Context())
 	return c.WithoutRedirects()
 }
@@ -46,6 +48,12 @@ func finishForAda(remember bool) web.Handler {
 		}
 		return larakit.FinishSignIn(r, "/admin", member, remember)
 	}
+}
+
+// remembered is whether an answer leaves the browser a cookie that signs in again.
+func remembered(answer *webtest.Response) bool {
+	cookie := answer.Cookie("remember_web")
+	return cookie != nil && cookie.MaxAge > 0
 }
 
 func TestFinishSignInRunsOnSignIn(t *testing.T) {
@@ -69,7 +77,29 @@ func TestFinishSignInRunsOnSignIn(t *testing.T) {
 
 func TestFinishSignInFailsWithTheHook(t *testing.T) {
 	c := callbackClient(t, func(*web.Request, any) error { return errors.New("no last login") }, finishForAda(true))
-	c.Get("/callback").AssertStatus(http.StatusInternalServerError)
+	failed := c.Get("/callback").AssertStatus(http.StatusInternalServerError)
+	if remembered(failed) {
+		t.Error("the browser still has a cookie that signs in")
+	}
+	c.GetJSON("/admin/api/panel").AssertUnauthorized()
+}
+
+// What breaks the hook, such as a database that takes no writes, may break signing out too.
+func TestFinishSignInFailsWithTheHookWhileTheUsersCannotChange(t *testing.T) {
+	c := callbackClient(t, func(*web.Request, any) error { return errors.New("no last login") }, finishForAda(true),
+		laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}))
+	for _, query := range []string{
+		"UPDATE members SET remember_token = 'kept'",
+		"CREATE TRIGGER read_only BEFORE UPDATE ON members BEGIN SELECT RAISE(ABORT, 'read only'); END",
+	} {
+		if _, err := db.Exec(c.Context(), query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	failed := c.Get("/callback").AssertStatus(http.StatusInternalServerError)
+	if remembered(failed) {
+		t.Error("the browser still has a cookie that signs in")
+	}
 	c.GetJSON("/admin/api/panel").AssertUnauthorized()
 }
 
@@ -138,11 +168,7 @@ func TestFinishSignInRemembers(t *testing.T) {
 	for _, remember := range []bool{true, false} {
 		c := callbackClient(t, nil, finishForAda(remember))
 		answer := c.Get("/callback").AssertStatus(http.StatusFound)
-		kept := false
-		for _, cookie := range (&http.Response{Header: answer.Header}).Cookies() {
-			kept = kept || cookie.Name == "remember_web" && cookie.MaxAge > 0
-		}
-		if kept != remember {
+		if kept := remembered(answer); kept != remember {
 			t.Errorf("remember %v: the cookie is there: %v", remember, kept)
 		}
 	}

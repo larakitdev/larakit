@@ -4424,7 +4424,8 @@ fn hooked_panel(path: &str, hook: OnSignIn) -> Panel {
     )
 }
 
-/// Finishes Ada's sign-in at the panel and in the way the address asks for, and answers with the error's text.
+/// Finishes Ada's sign-in at the panel and in the way the address asks for. With `says`, it
+/// answers with the error's text.
 async fn callback(request: Request) -> laravel::Result<Response> {
     let query = request.uri().query().unwrap_or_default().to_owned();
     let asked: std::collections::HashMap<_, _> = query
@@ -4432,7 +4433,7 @@ async fn callback(request: Request) -> laravel::Result<Response> {
         .filter_map(|pair| pair.split_once('='))
         .collect();
     let (path, remember) = (asked["path"].to_owned(), asked.contains_key("remember"));
-    let stranger = asked.contains_key("stranger");
+    let (stranger, says) = (asked.contains_key("stranger"), asked.contains_key("says"));
     let finished = if stranger {
         larakit::finish_sign_in(request, &path, Stranger, remember).await
     } else {
@@ -4442,13 +4443,14 @@ async fn callback(request: Request) -> laravel::Result<Response> {
             .await?;
         larakit::finish_sign_in(request, &path, ada, remember).await
     };
-    finished.or_else(|e| {
-        Ok((
+    match finished {
+        Err(e) if says => Ok((
             laravel::http::StatusCode::INTERNAL_SERVER_ERROR,
             e.to_string(),
         )
-            .into_response())
-    })
+            .into_response()),
+        finished => finished,
+    }
 }
 
 fn with_callback(app: laravel::foundation::ApplicationBuilder) -> Application {
@@ -4502,7 +4504,7 @@ async fn finish_sign_in_refuses_a_wrong_call(app: Application) {
             "larakit: finish_sign_in: the panel at /admin signs in panel::members::Member, not panel::Stranger",
         ),
     ] {
-        let refused = app.get(format!("/callback?{call}")).await;
+        let refused = app.get(format!("/callback?says=1&{call}")).await;
         refused.assert_status(500);
         assert_eq!(refused.text(), says);
         app.get("/admin/api/panel")
@@ -4523,12 +4525,31 @@ fn finishing_with_an_application_sign_in() -> Application {
 #[laravel::test(app = finishing_with_an_application_sign_in)]
 async fn finish_sign_in_needs_a_panel_with_its_own_sign_in(app: Application) {
     seed_members().await;
-    let refused = app.get("/callback?path=/admin").await;
+    let refused = app.get("/callback?says=1&path=/admin").await;
     refused.assert_status(500);
     assert_eq!(
         refused.text(),
         "larakit: finish_sign_in: the panel at /admin has no sign-in pages of its own, so sign in with the framework's login"
     );
+}
+
+/// Whether an answer leaves the browser a cookie that signs in again.
+fn remembered(answer: &laravel::testing::TestResponse) -> bool {
+    answer.headers().get_all("set-cookie").iter().any(|c| {
+        let cookie = c.to_str().unwrap();
+        cookie.starts_with("remember_") && !cookie.contains("Max-Age=0")
+    })
+}
+
+async fn assert_signs_nobody_in(app: &Application, callback: &str) {
+    let failed = app.get(callback).await;
+    failed.assert_status(500);
+    assert!(!remembered(&failed));
+    app.get("/admin/api/panel")
+        .header("accept", "application/json")
+        .with_cookies_from(&failed)
+        .await
+        .assert_status(401);
 }
 
 fn finishing_with_a_failing_hook() -> Application {
@@ -4540,13 +4561,42 @@ fn finishing_with_a_failing_hook() -> Application {
 #[laravel::test(app = finishing_with_a_failing_hook)]
 async fn finish_sign_in_fails_with_the_hook(app: Application) {
     seed_members().await;
-    let failed = app.get("/callback?path=/admin&remember=1").await;
-    failed.assert_status(500);
-    app.get("/admin/api/panel")
-        .header("accept", "application/json")
-        .with_cookies_from(&failed)
+    assert_signs_nobody_in(&app, "/callback?path=/admin&remember=1").await;
+}
+
+/// The same, where the members can't change: what breaks the hook, such as a database that takes no writes, may break
+/// signing out too.
+fn finishing_with_a_failing_hook_on_sqlite() -> Application {
+    let panel = hooked_panel("/admin", |_, _| Err(laravel::Error::msg("no last login")));
+    with_callback(members_app(panel).with_env("DATABASE_URL", "sqlite::memory:"))
+}
+
+async fn refuse_changes_to_members() {
+    laravel::db::query!(
+        "CREATE TRIGGER read_only BEFORE UPDATE ON members BEGIN SELECT RAISE(ABORT, 'read only'); END"
+    )
+    .statement()
+    .await
+    .unwrap();
+}
+
+#[laravel::test(app = finishing_with_a_failing_hook_on_sqlite)]
+async fn finish_sign_in_fails_with_the_hook_while_the_users_cannot_change(app: Application) {
+    seed_members().await;
+    laravel::db::query!("UPDATE members SET remember_token = 'kept'")
+        .statement()
         .await
-        .assert_status(401);
+        .unwrap();
+    refuse_changes_to_members().await;
+    assert_signs_nobody_in(&app, "/callback?path=/admin&remember=1").await;
+}
+
+/// The framework puts the user in the session before it saves the token to remember them with.
+#[laravel::test(app = finishing_with_a_failing_hook_on_sqlite)]
+async fn finish_sign_in_signs_nobody_in_when_the_login_fails(app: Application) {
+    seed_members().await;
+    refuse_changes_to_members().await;
+    assert_signs_nobody_in(&app, "/callback?path=/admin&remember=1").await;
 }
 
 static REPLACED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
@@ -4587,13 +4637,6 @@ fn finishing_without_a_hook() -> Application {
 #[laravel::test(app = finishing_without_a_hook)]
 async fn finish_sign_in_remembers(app: Application) {
     seed_members().await;
-    let remembered = |answer: &laravel::testing::TestResponse| {
-        answer
-            .headers()
-            .get_all("set-cookie")
-            .iter()
-            .any(|c| c.to_str().unwrap().starts_with("remember_"))
-    };
     assert!(remembered(
         &app.get("/callback?path=/admin&remember=1").await
     ));
@@ -4623,7 +4666,7 @@ async fn finish_sign_in_finds_its_panel_among_two(app: Application) {
         .assert_redirect_to("/staff");
     assert_eq!(*STAFF.lock().unwrap(), ["Ada"]);
     assert_eq!(
-        app.get("/callback?path=/nowhere").await.text(),
+        app.get("/callback?says=1&path=/nowhere").await.text(),
         r#"larakit: finish_sign_in: there is no panel at "/nowhere", only at /admin, /staff"#
     );
 }

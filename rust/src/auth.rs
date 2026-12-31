@@ -34,7 +34,8 @@ trait Users: Send + Sync {
         email: String,
         password: String,
     ) -> BoxFuture<laravel::Result<Option<Box<dyn Any + Send>>>>;
-    /// Signs the user in and gives them back. They are of the type `user_type` says.
+    /// Signs the user in and gives them back, or signs nobody in. They are of the type `user_type`
+    /// says.
     fn login(
         &self,
         request: Request,
@@ -44,6 +45,8 @@ trait Users: Send + Sync {
     /// Who is signed in, as JSON.
     fn current(&self, request: Request) -> BoxFuture<laravel::Result<Option<Value>>>;
     fn sign_out(&self, request: Request) -> BoxFuture<laravel::Result<()>>;
+    /// Ends this session without a write to the user, so that it also works when those fail.
+    fn sign_out_here(&self, request: Request) -> BoxFuture<laravel::Result<()>>;
     /// Sends a reset link, which `link` makes of the token.
     fn send_reset(
         &self,
@@ -141,11 +144,16 @@ where
             let user = user
                 .downcast::<U>()
                 .expect("the caller matched the user types");
-            guard::<U>(request)
-                .await?
-                .login(&*user)
-                .remember(remember)
-                .await?;
+            let session = request.session().ok().cloned();
+            let auth = guard::<U>(request).await?;
+            if let Err(failed) = auth.login(&*user).remember(remember).await {
+                // The session may hold the user already: the framework saves the token to remember
+                // them with after that.
+                if let Some(session) = session {
+                    session.invalidate()?;
+                }
+                return Err(failed);
+            }
             Ok(user as Box<dyn Any + Send>)
         })
     }
@@ -159,6 +167,10 @@ where
 
     fn sign_out(&self, request: Request) -> BoxFuture<laravel::Result<()>> {
         Box::pin(async move { guard::<U>(request).await?.logout().await })
+    }
+
+    fn sign_out_here(&self, request: Request) -> BoxFuture<laravel::Result<()>> {
+        Box::pin(async move { guard::<U>(request).await?.logout_current_device().await })
     }
 
     fn send_reset(
@@ -879,7 +891,7 @@ impl AuthPages {
         let (after, again) = crate::permission::twice(after);
         if let Err(failed) = (hook.run)(after, user).await {
             // The hook's error is the one to see; one from signing out only adds to it.
-            return Err(match self.users.sign_out(again).await {
+            return Err(match self.users.sign_out_here(again).await {
                 Ok(()) => failed,
                 Err(out) => failed.context(format!("signing the user back out failed too: {out}")),
             });
