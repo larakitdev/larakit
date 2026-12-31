@@ -30,7 +30,7 @@ pub async fn finish_sign_in<U: Authenticatable>(
     remember: bool,
 ) -> laravel::Result<Response> {
     let pages = pages_for::<U>(path)
-        .await?
+        .await
         .map_err(|wrong| laravel::Error::msg(format!("larakit: finish_sign_in: {wrong}")))?;
     let session = request.session().ok().cloned();
     pages.finish(request, Box::new(user), remember).await?;
@@ -38,14 +38,12 @@ pub async fn finish_sign_in<U: Authenticatable>(
 }
 
 /// The sign-in pages of the panel at `path`, which sign in users of type `U`, or what is wrong.
-async fn pages_for<U: Authenticatable>(path: &str) -> laravel::Result<Result<AuthPages, String>> {
-    Ok(panel_at(path).await?.and_then(|panel| {
-        let pages = panel.pages.ok_or_else(|| {
-            format!("the panel at {path} has no sign-in pages of its own, so sign in with the framework's login")
-        })?;
-        pages
-            .check_user::<U>()
-            .map_err(|types| format!("the panel at {path} signs in {types}"))?;
-        Ok(pages)
-    }))
+async fn pages_for<U: Authenticatable>(path: &str) -> Result<AuthPages, String> {
+    let pages = panel_at(path).await?.pages.ok_or_else(|| {
+        format!("the panel at {path} has no sign-in pages of its own, so sign in with the framework's login")
+    })?;
+    pages
+        .check_user::<U>()
+        .map_err(|types| format!("the panel at {path} signs in {types}"))?;
+    Ok(pages)
 }

@@ -35,6 +35,10 @@ impl Panels {
 }
 
 /// The panel registered at `path`, or what to say when there is none.
-pub(crate) async fn panel_at(path: &str) -> laravel::Result<Result<Registered, String>> {
-    Ok(laravel::resolve::<Panels>().await?.at(path))
+pub(crate) async fn panel_at(path: &str) -> Result<Registered, String> {
+    // The only way this fails is that no panel registered itself.
+    let panels = laravel::resolve::<Panels>()
+        .await
+        .map_err(|_| format!("there is no panel at {path:?}: the application has none"))?;
+    panels.at(path)
 }

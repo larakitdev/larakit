@@ -4516,6 +4516,27 @@ async fn finish_sign_in_refuses_a_wrong_call(app: Application) {
     assert!(FINISHED.lock().unwrap().is_empty());
 }
 
+/// An application may leave its panel out, such as on some servers, and keep the callback.
+fn finishing_without_any_panel() -> Application {
+    with_callback(
+        Application::configure()
+            .with_migrations(member_migrations())
+            .for_testing(env!("CARGO_MANIFEST_DIR"))
+            .with_env("DATABASE_URL", database()),
+    )
+}
+
+#[laravel::test(app = finishing_without_any_panel)]
+async fn finish_sign_in_without_any_panel(app: Application) {
+    seed_members().await;
+    let refused = app.get("/callback?says=1&path=/admin").await;
+    refused.assert_status(500);
+    assert_eq!(
+        refused.text(),
+        r#"larakit: finish_sign_in: there is no panel at "/admin": the application has none"#
+    );
+}
+
 fn finishing_with_an_application_sign_in() -> Application {
     with_callback(members_app(
         members_panel().auth(larakit::app_auth("/login")),

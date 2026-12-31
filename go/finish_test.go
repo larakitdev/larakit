@@ -140,6 +140,18 @@ func TestFinishSignInRefusesAWrongCall(t *testing.T) {
 	}
 }
 
+// An application may leave its panel out, such as on some servers, and keep the callback.
+func TestFinishSignInWithoutAnyPanel(t *testing.T) {
+	c := laraveltest.New(t, laravel.Options{Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+		route.Get("/callback", func(r *web.Request) *web.Response {
+			return larakit.FinishSignIn(r, "/admin", &Member{}, false)
+		})
+	}}})
+	c.Get("/callback").AssertStatus(http.StatusInternalServerError).AssertReportedWhere(func(err error) bool {
+		return err.Error() == `larakit: FinishSignIn: there is no panel at "/admin": the application has none`
+	})
+}
+
 func TestFinishSignInNeedsAPanelWithItsOwnSignIn(t *testing.T) {
 	c := signInApp(t, "app")
 	c.Get("/auth/example/callback").AssertStatus(http.StatusInternalServerError).AssertReportedWhere(func(err error) bool {
