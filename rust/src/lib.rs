@@ -12,6 +12,7 @@ mod dashboard;
 mod data;
 mod dates;
 mod filter;
+mod finish;
 mod form;
 mod hash;
 mod headers;
@@ -24,6 +25,7 @@ mod layout;
 mod locale;
 mod mode;
 mod page;
+mod panels;
 mod permission;
 mod plugin;
 mod relation_manager;
@@ -61,6 +63,7 @@ pub use filter::{
     Filter, custom_filter, date_filter, empty_filter, select_filter, select_filter_from,
     toggle_filter, yes_no_filter,
 };
+pub use finish::finish_sign_in;
 pub use form::{
     CREATE, EDIT, FILLED, Group, Item, OneOf, callout, checkbox, checkbox_list, code_editor,
     date_picker, date_time_picker, fieldset, grid, hidden_field, key_value, markdown_editor,
@@ -888,6 +891,7 @@ impl ServiceProvider for Panel {
         if let Err(problem) = self.check() {
             panic!("{problem}");
         }
+        app.builder::<panels::Panels>().add(self);
         let passwords_off = self.passwords_off();
         app.instance(commands::Setup {
             login: self.login_path(),

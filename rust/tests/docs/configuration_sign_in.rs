@@ -50,14 +50,12 @@ pub mod b02 {
     }
 }
 
-// docs/configuration/sign-in.md:334
+// docs/configuration/sign-in.md:331
 pub mod b03 {
     // src/http/handlers/google.rs
-    use laravel::auth::Auth;
     use laravel::auth::social::{self, Provider};
-    use laravel::http::Redirect;
+    use laravel::http::{IntoResponse, Redirect, Request, Response};
     use laravel::inertia;
-    use laravel::session::Session;
     use serde_json::json;
 
     use crate::models::User;
@@ -68,7 +66,7 @@ pub mod b03 {
     }
 
     /// Signs in the user who has the email that Google verified.
-    pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+    pub async fn callback(request: Request) -> laravel::Result<Response> {
         let profile = match social::user(Provider::GOOGLE).await {
             Err(social::Error::Denied) => return refuse("The sign-in with Google was cancelled."),
             profile => profile?,
@@ -79,21 +77,19 @@ pub mod b03 {
         let Some(user) = User::first_where(User::email.eq(&email)).await? else {
             return refuse("Only people of the shop may sign in.");
         };
-        auth.login(&user).await?;
-        // Back to the page of the panel they first opened.
-        let page = session.pull::<String>("url.intended");
-        Ok(Redirect::to(page.unwrap_or_else(|| "/admin".into())))
+        // Signs them in, and goes back to the page of the panel they first opened.
+        larakit::finish_sign_in(request, "/admin", user, false).await
     }
 
     /// Sends people back to the sign-in page, which shows them the message.
-    fn refuse(message: &str) -> laravel::Result<Redirect> {
+    fn refuse(message: &str) -> laravel::Result<Response> {
         inertia::flash("larakit", json!({ "type": "danger", "message": message }))?;
         // The panel's sign-in page. Change it here too when `.path(...)` moves the page.
-        Ok(Redirect::to("/admin/login"))
+        Ok(Redirect::to("/admin/login").into_response())
     }
 }
 
-// docs/configuration/sign-in.md:496
+// docs/configuration/sign-in.md:504
 pub mod b04 {
     // src/admin.rs
     use larakit::{Panel, Visitor};

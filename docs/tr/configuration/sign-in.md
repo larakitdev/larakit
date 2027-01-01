@@ -182,7 +182,7 @@ Auth: larakit.Auth[models.User]().
 | `NoPasswordReset()` | "Forgot your password?" ve sayfalarını çıkarır; örneğin uygulamanın kendininki varsa |
 | `NoProfile()` | Profil sayfasını ve kullanıcı menüsündeki "Profile" öğesini çıkarır |
 | `Columns(name, email)` | Kullanıcının adının ve e-postasının sütunları; varsayılan `name` ve `email` |
-| `OnSignIn(fn)` | Şifreyle yapılan başarılı her girişten sonra `fn`'i çalıştırır; aşağıya bakın |
+| `OnSignIn(fn)` | Panele yapılan başarılı her girişten sonra `fn`'i çalıştırır; aşağıya bakın |
 <!-- /go -->
 <!-- rust -->
 | Ayar | Ne yapar |
@@ -191,7 +191,7 @@ Auth: larakit.Auth[models.User]().
 | `.no_password_reset()` | "Forgot your password?" ve sayfalarını çıkarır; örneğin uygulamanın kendininki varsa |
 | `.no_profile()` | Profil sayfasını ve kullanıcı menüsündeki "Profile" öğesini çıkarır |
 | `.columns(name, email)` | Kullanıcının adının ve e-postasının sütunları; varsayılan `name` ve `email` |
-| `.on_sign_in(hook)` | Şifreyle yapılan başarılı her girişten sonra `hook`'u çalıştırır; aşağıya bakın |
+| `.on_sign_in(hook)` | Panele yapılan başarılı her girişten sonra `hook`'u çalıştırır; aşağıya bakın |
 <!-- /rust -->
 
 ### Girişten sonra
@@ -262,8 +262,8 @@ Kanca kullanıcının türünü belirtir; bu, `larakit::auth`'a verilen tür olm
 Kancadan dönen bir hata, kişinin oturumunu yeniden kapatır ve girişi bir hatayla yanıtlar; böylece başarısız bir
 kanca, başarısız bir giriş olur.
 
-Kanca yalnızca panelin kendi sayfasında şifreyle yapılan girişlerde çalışır. Uygulamanızın kendisinin,
-örneğin aşağıdaki callback'te, giriş yaptırdığı biri için çalışmaz. Aynı işi o callback'te de yapın.
+Kanca, panelin kendi sayfasında şifreyle yapılan girişlerde ve uygulamanızın, aşağıdaki callback gibi, <!-- go -->`FinishSignIn`<!-- /go --><!-- rust -->`finish_sign_in`<!-- /rust -->
+ile bitirdiği girişlerde çalışır. Uygulamanız framework'ün kendi login'ini çağırdığında çalışmaz.
 
 ### Başka bir giriş yolu
 
@@ -284,7 +284,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"go.laravel.com/auth"
+	larakit "github.com/larakitdev/larakit-go"
 	"go.laravel.com/auth/social"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -318,11 +318,8 @@ func Callback(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.Login(r, &user, false); err != nil {
-		return web.Fail(err)
-	}
-	// Panelin ilk açtıkları sayfasına geri.
-	return auth.RedirectIntended("/admin")
+	// Giriş yaptırır ve panelin ilk açtıkları sayfasına geri gönderir.
+	return larakit.FinishSignIn(r, "/admin", &user, false)
 }
 
 // refuse, kişileri giriş sayfasına geri gönderir; sayfa onlara mesajı gösterir.
@@ -335,11 +332,9 @@ func refuse(r *web.Request, message string) *web.Response {
 
 ```rust
 // src/http/handlers/google.rs
-use laravel::auth::Auth;
 use laravel::auth::social::{self, Provider};
-use laravel::http::Redirect;
+use laravel::http::{IntoResponse, Redirect, Request, Response};
 use laravel::inertia;
-use laravel::session::Session;
 use serde_json::json;
 
 use crate::models::User;
@@ -350,7 +345,7 @@ pub async fn redirect() -> laravel::Result<Redirect> {
 }
 
 /// Google'ın doğruladığı e-postaya sahip kullanıcıya giriş yaptırır.
-pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+pub async fn callback(request: Request) -> laravel::Result<Response> {
     let profile = match social::user(Provider::GOOGLE).await {
         Err(social::Error::Denied) => return refuse("The sign-in with Google was cancelled."),
         profile => profile?,
@@ -361,17 +356,15 @@ pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Red
     let Some(user) = User::first_where(User::email.eq(&email)).await? else {
         return refuse("Only people of the shop may sign in.");
     };
-    auth.login(&user).await?;
-    // Panelin ilk açtıkları sayfasına geri.
-    let page = session.pull::<String>("url.intended");
-    Ok(Redirect::to(page.unwrap_or_else(|| "/admin".into())))
+    // Giriş yaptırır ve panelin ilk açtıkları sayfasına geri gönderir.
+    larakit::finish_sign_in(request, "/admin", user, false).await
 }
 
 /// Kişileri giriş sayfasına geri gönderir; sayfa onlara mesajı gösterir.
-fn refuse(message: &str) -> laravel::Result<Redirect> {
+fn refuse(message: &str) -> laravel::Result<Response> {
     inertia::flash("larakit", json!({ "type": "danger", "message": message }))?;
     // Panelin giriş sayfası. `.path(...)` sayfayı taşırsa burada da değiştirin.
-    Ok(Redirect::to("/admin/login"))
+    Ok(Redirect::to("/admin/login").into_response())
 }
 ```
 
@@ -389,6 +382,21 @@ route.get("/auth/google/redirect", google::redirect);
 route.get("/auth/google/callback", google::callback);
 ```
 <!-- /rust -->
+
+Callback <!-- go -->`larakit.FinishSignIn`<!-- /go --><!-- rust -->`larakit::finish_sign_in`<!-- /rust --> ile biter. Panelin yolunu,
+kullanıcıyı ve "Remember me" gibi oturumun açık tutulup tutulmayacağını alır. Sonra panelin kendi sayfasının doğru bir
+şifreden sonra yaptığını yapar: kişiye giriş yaptırır, [kancayı](#giriten-sonra) çalıştırır ve kişiyi ilk açtığı
+sayfaya, yoksa panele gönderir. Kanca başarısız olursa kişinin oturumu yeniden kapatılır.
+
+Şunlar hatadır ve kimseye giriş yaptırılmaz:
+
+- O yolda bir panel yoktur. Yolu tam olarak paneldeki gibi, sonunda eğik çizgi olmadan yazın.
+- [Uygulamanızın giriş sistemini](#uygulamanzn-kendi-giri-sistemi) kullandığı için panelin kendi giriş sayfaları yoktur.
+- Kullanıcı, panelin girişine verilenden başka bir türdedir.
+
+Framework'ün kendi login'ini çağıran bir callback yine giriş yaptırır, ama panel buna katılmaz. Kanca
+çalışmaz; panele ileride girişten sonra ikinci bir adım gelirse o da çalışmaz. Böyle bir callback'i değiştirirken
+kancanın yaptığı işten tekrarladıklarını çıkarın, yoksa o iş iki kez yapılır.
 
 Gerisini framework'ün social login sayfası anlatır: `.env` içindeki client id'yi ve secret'ı, e-postası değişen bir
 kullanıcının yeniden bulunabilmesi için sağlayıcının ona verdiği id'nin nasıl tutulacağını.
@@ -441,7 +449,7 @@ plugin'in bir seçeneğiyle istediğinizde [şifreleri kapatır](../plugins/serv
 | Profil sayfası | Ad ve e-posta kalır. Şifre bölümü yoktur ve `POST /admin/api/profile/password` bulunamaz (404) |
 | Zaten giriş yapmış kişiler | Oturumları açık kalır |
 | `larakit:user` komutu | Yine şifresi olan bir kullanıcı oluşturur, ama panel o şifreyi kabul etmez |
-| Girişten sonraki kanca | Hiç çalışmaz, çünkü şifreyle yapılan girişler içindir |
+| Girişten sonraki kanca | Öbür giriş yolu <!-- go -->`FinishSignIn`<!-- /go --><!-- rust -->`finish_sign_in`<!-- /rust --> ile bittiğinde çalışır |
 
 Panelde <!-- go -->`NoPasswordReset()`<!-- /go --><!-- rust -->`.no_password_reset()`<!-- /rust --> de varsa unutulan şifrenin iki adresi, önceki gibi uygulamanızın kalır.
 

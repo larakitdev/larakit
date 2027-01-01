@@ -249,6 +249,13 @@ turn passwords off (Go `Plugin.NoPassword`, Rust `Plugin::no_password`). The tab
 | `POST {p}/api/profile` | `{name, email}`. `200 {message, name, email}`, or 422 on `name` or `email` |
 | `POST {p}/api/profile/password` | `{current_password, password, password_confirmation}`. `200 {message}`, 422, or 429. 404 with passwords off |
 
+An application that signs people in itself, such as in the callback of a provider, ends with
+`larakit.FinishSignIn(r, "{p}", &user, remember)` or `larakit::finish_sign_in(request, "{p}", user, remember)`, with
+passwords on or off. It signs the user in, runs the panel's `OnSignIn` / `on_sign_in`, and answers with a 302 to the
+intended URL, which the session then forgets, or `{p}`. A failed hook signs them back out. A path without a panel, a
+panel without Larakit's own pages and a user of another type are errors (500) that sign nobody in. The framework's own
+login works as before, without the hook. See `conformance/signin.json`.
+
 The `auth` prop of `larakit/Auth/Login` (not of the forgot password or reset password pages) has three optional
 properties for what is drawn around the sign-in form (see Render hooks), each left out when empty. `pages.schema.json`
 (`authProps`) has their exact shape.

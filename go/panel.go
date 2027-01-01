@@ -377,6 +377,8 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 			}
 		})
 	})
+	registered := laravel.Builder[panels](app)
+	registered.all = append(registered.all, p)
 	return nil
 }
 

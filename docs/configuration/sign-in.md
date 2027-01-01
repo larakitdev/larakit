@@ -179,7 +179,7 @@ Auth: larakit.Auth[models.User]().
 | `NoPasswordReset()` | Leaves out "Forgot your password?" and its pages, such as when the application has its own |
 | `NoProfile()` | Leaves out the profile page and "Profile" in the user menu |
 | `Columns(name, email)` | The columns of the user's name and email, `name` and `email` by default |
-| `OnSignIn(fn)` | Runs `fn` after each sign-in with a password that succeeds; see below |
+| `OnSignIn(fn)` | Runs `fn` after each sign-in to the panel that succeeds; see below |
 <!-- /go -->
 <!-- rust -->
 | Setting | What it does |
@@ -188,7 +188,7 @@ Auth: larakit.Auth[models.User]().
 | `.no_password_reset()` | Leaves out "Forgot your password?" and its pages, such as when the application has its own |
 | `.no_profile()` | Leaves out the profile page and "Profile" in the user menu |
 | `.columns(name, email)` | The columns of the user's name and email, `name` and `email` by default |
-| `.on_sign_in(hook)` | Runs `hook` after each sign-in with a password that succeeds; see below |
+| `.on_sign_in(hook)` | Runs `hook` after each sign-in to the panel that succeeds; see below |
 <!-- /rust -->
 
 ### After a sign-in
@@ -260,8 +260,8 @@ The hook names the user's type, which must be the one given to `larakit::auth`. 
 An error from the hook signs the person back out and answers the sign-in with an error, so a failed hook is a
 failed sign-in.
 
-The hook runs only for sign-ins with a password on the panel's own page. It doesn't run for someone whom your
-application signs in itself, such as in the callback below. Do the same work in that callback.
+The hook runs for a sign-in with a password on the panel's own page, and for one that your application ends with <!-- go -->`FinishSignIn`<!-- /go --><!-- rust -->`finish_sign_in`<!-- /rust -->,
+as the callback below does. It doesn't run when your application calls the framework's own login.
 
 ### Another way to sign in
 
@@ -282,7 +282,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"go.laravel.com/auth"
+	larakit "github.com/larakitdev/larakit-go"
 	"go.laravel.com/auth/social"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -316,11 +316,8 @@ func Callback(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.Login(r, &user, false); err != nil {
-		return web.Fail(err)
-	}
-	// Back to the page of the panel they first opened.
-	return auth.RedirectIntended("/admin")
+	// Signs them in, and goes back to the page of the panel they first opened.
+	return larakit.FinishSignIn(r, "/admin", &user, false)
 }
 
 // refuse sends people back to the sign-in page, which shows them the message.
@@ -333,11 +330,9 @@ func refuse(r *web.Request, message string) *web.Response {
 
 ```rust
 // src/http/handlers/google.rs
-use laravel::auth::Auth;
 use laravel::auth::social::{self, Provider};
-use laravel::http::Redirect;
+use laravel::http::{IntoResponse, Redirect, Request, Response};
 use laravel::inertia;
-use laravel::session::Session;
 use serde_json::json;
 
 use crate::models::User;
@@ -348,7 +343,7 @@ pub async fn redirect() -> laravel::Result<Redirect> {
 }
 
 /// Signs in the user who has the email that Google verified.
-pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+pub async fn callback(request: Request) -> laravel::Result<Response> {
     let profile = match social::user(Provider::GOOGLE).await {
         Err(social::Error::Denied) => return refuse("The sign-in with Google was cancelled."),
         profile => profile?,
@@ -359,17 +354,15 @@ pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Red
     let Some(user) = User::first_where(User::email.eq(&email)).await? else {
         return refuse("Only people of the shop may sign in.");
     };
-    auth.login(&user).await?;
-    // Back to the page of the panel they first opened.
-    let page = session.pull::<String>("url.intended");
-    Ok(Redirect::to(page.unwrap_or_else(|| "/admin".into())))
+    // Signs them in, and goes back to the page of the panel they first opened.
+    larakit::finish_sign_in(request, "/admin", user, false).await
 }
 
 /// Sends people back to the sign-in page, which shows them the message.
-fn refuse(message: &str) -> laravel::Result<Redirect> {
+fn refuse(message: &str) -> laravel::Result<Response> {
     inertia::flash("larakit", json!({ "type": "danger", "message": message }))?;
     // The panel's sign-in page. Change it here too when `.path(...)` moves the page.
-    Ok(Redirect::to("/admin/login"))
+    Ok(Redirect::to("/admin/login").into_response())
 }
 ```
 
@@ -387,6 +380,21 @@ route.get("/auth/google/redirect", google::redirect);
 route.get("/auth/google/callback", google::callback);
 ```
 <!-- /rust -->
+
+The callback ends with <!-- go -->`larakit.FinishSignIn`<!-- /go --><!-- rust -->`larakit::finish_sign_in`<!-- /rust -->. It takes
+the panel's path, the user, and whether to remember them, as "Remember me" does. Then it does what the panel's own page
+does after a right password: it signs the person in, runs [the hook](#after-a-sign-in), and sends them to the page they
+first opened, or else to the panel. If the hook fails, they are signed back out.
+
+These are errors, and nobody is signed in:
+
+- No panel is at that path. Write it exactly as in the panel, without a slash at the end.
+- The panel has no sign-in pages of its own, because it uses [your application's](#your-applications-own-sign-in).
+- The user is of another type than the one given to the panel's sign-in.
+
+A callback that calls the framework's own login still signs people in, but the panel doesn't take part
+in it. The hook doesn't run, and neither would a second step after the sign-in, if the panel gets one later. When you
+change such a callback, take out what it repeats of the hook's work, or that work is done twice.
 
 The framework's page on social login has the rest: the client's id and secret in `.env`, and how to keep the
 provider's own id of a user, so that they are found again after their email changes.
@@ -439,7 +447,7 @@ that plugin.
 | The profile page | Keeps the name and email. The password section is gone, and `POST /admin/api/profile/password` is not found (404) |
 | People who are signed in already | Stay signed in |
 | The `larakit:user` command | Still makes a user with a password, which the panel doesn't accept |
-| The hook after a sign-in | Never runs, as it is for sign-ins with a password |
+| The hook after a sign-in | Runs when the other way to sign in ends with <!-- go -->`FinishSignIn`<!-- /go --><!-- rust -->`finish_sign_in`<!-- /rust --> |
 
 If the panel also has <!-- go -->`NoPasswordReset()`<!-- /go --><!-- rust -->`.no_password_reset()`<!-- /rust -->, the two addresses of a forgotten password stay your application's, as before.
 

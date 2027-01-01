@@ -102,6 +102,15 @@ async fn refuse(_: Request) -> laravel::Result<Response> {
     Ok(Redirect::to("/admin/login").into_response())
 }
 
+/// The application finds Ada and leaves the rest of her sign-in to the panel.
+async fn callback(request: Request) -> laravel::Result<Response> {
+    let ada = Member::query()
+        .filter(laravel::db::col("email").eq("ada@example.com"))
+        .first_or_fail()
+        .await?;
+    larakit::finish_sign_in(request, "/admin", ada, false).await
+}
+
 fn pages_app() -> Application {
     sign_in_app("pages")
 }
@@ -184,6 +193,7 @@ fn app_with_routes(panel: Panel, more: impl Fn(&mut Router) + 'static) -> Applic
                 });
                 route.post("/login", sign_in);
                 route.get("/auth/example/refuse", refuse);
+                route.get("/auth/example/callback", callback);
                 route.post("/logout", sign_out);
             });
         })

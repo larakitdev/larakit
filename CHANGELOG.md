@@ -12,6 +12,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - A notification can have up to three buttons: links, and things that the application does, such as "Mark as shipped",
   with an optional question first. In Go, `Actions` on the notification and `Act` on `Notifications`; in Rust,
   `Notifications::with_actions` and `.act(...)`. (#63)
+- An application that signs people in itself, such as with Google, can end its callback with
+  `larakit.FinishSignIn(r, "/admin", &user, false)` in Go and `larakit::finish_sign_in(request, "/admin", user, false)`
+  in Rust. It signs them in, runs the panel's `OnSignIn` (`on_sign_in`), and sends them to the page they first opened,
+  also with passwords off. A callback that calls the framework's own login works as before, without the hook. If yours
+  repeats the hook's work, take that out when you change it. (#54)
 
 ### Changed
 
@@ -20,6 +25,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Fixed
 
+- When `OnSignIn` (`on_sign_in`) fails, the person is signed back out also when the users table can't be written to, such
+  as when the database is read only. Until now they stayed signed in then. Their "Remember me" on other devices now stays
+  as it was. In Rust, a sign-in that fails while it saves "Remember me" no longer leaves the person signed in. (#54)
 - The small form that adds an option to a select (`Creating` in Go, `.creating` in Rust) says that a value is already in
   use under its field, in the panel's language, when a unique index of the options' table has it. Until now that was an
   error of the server, unless a rule checked it. This is so for `SelectFrom` and `SelectMany`, also in a repeater's row
