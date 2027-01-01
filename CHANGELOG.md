@@ -27,6 +27,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Fixed
 
+- **Go:** on a panel with tenancy, a visitor without a tenant no longer gets what roles without a tenant give, such as
+  roles from before tenancy was turned on. Someone who was taken out of their last tenant could get permissions that way.
+  It is now as in Rust; super admins stay as they are. Thanks to @cMoney667. (#89)
 - When `OnSignIn` (`on_sign_in`) fails, the person is signed back out also when the users table can't be written to, such
   as when the database is read only. Until now they stayed signed in then. Their "Remember me" on other devices now stays
   as it was. In Rust, a sign-in that fails while it saves "Remember me" no longer leaves the person signed in. (#54)

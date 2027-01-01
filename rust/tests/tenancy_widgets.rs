@@ -337,6 +337,35 @@ async fn tenancy_resolution_headers_and_panel_payload(app: Application) {
     );
 }
 
+/// A role without a tenant may be from before the panel had tenancy. It gives nothing there, also to
+/// someone who has no tenant.
+#[laravel::test(app = tenanted_roles_app)]
+async fn roles_without_a_tenant_give_nothing_with_tenancy(app: Application) {
+    save_role_for_tenant(
+        None,
+        &Role {
+            name: "editor".into(),
+            label: "Editor".into(),
+            permissions: vec!["posts.view".into()],
+        },
+    )
+    .await
+    .unwrap();
+    for user in ["nobody", "bob"] {
+        give_role_for_tenant(None, user, "editor").await.unwrap();
+        let panel: Value = app
+            .get("/admin/api/panel")
+            .header("x-user", user)
+            .await
+            .json();
+        assert_eq!(panel["resources"], json!([]), "{user}");
+        app.get("/admin/api/posts")
+            .header("x-user", user)
+            .await
+            .assert_status(403);
+    }
+}
+
 #[laravel::test(app = tenanted_roles_app)]
 async fn tenant_scoped_roles_isolate_permissions(app: Application) {
     // Same role name ("editor") in two different tenants with different permissions.

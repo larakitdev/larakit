@@ -310,6 +310,9 @@ pub async fn editors() -> laravel::Result<()> {
 `list_roles_for_tenant(tenant)` ve `get_role_for_tenant(tenant, name)` onları geri okur.
 <!-- /rust -->
 
+Tenant olmadan kaydedilmiş bir rol, örneğin panelde tenancy yokken oluşturulmuş bir rol, böyle bir panelde hiçbir şey
+vermez. Bu, tenant'ı olmayan bir ziyaretçi için de geçerlidir. O rolleri bir tenant'ta yeniden kaydedin.
+
 Süper yöneticiler koddan gelir; bu yüzden her tenant'ta her şeyi yapabilirler.
 
 ## Seçici

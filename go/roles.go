@@ -95,6 +95,10 @@ func (rs *Roles) load(ctx context.Context) *granted {
 	if id == "" {
 		return &granted{}
 	}
+	// On a panel with tenancy, roles belong to a tenant: those without one are not for a visitor who has none.
+	if _, tenancy := ctx.Value(tenantsListKey{}).([]Tenant); tenancy && TenantID(ctx) == "" {
+		return &granted{id: id}
+	}
 	q := db.Table(permissionsTable).
 		Join(membersTable, membersTable+".role_id", "=", permissionsTable+".role_id").
 		Join(rolesTable, rolesTable+".id", "=", permissionsTable+".role_id").

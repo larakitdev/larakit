@@ -306,6 +306,9 @@ pub async fn editors() -> laravel::Result<()> {
 `list_roles_for_tenant(tenant)` and `get_role_for_tenant(tenant, name)` read them back.
 <!-- /rust -->
 
+A role that was saved without a tenant, such as one from before the panel had tenancy, gives nothing in such a panel.
+That is also so for a visitor who has no tenant. Save those roles again in a tenant.
+
 Super admins come from code, so they may do everything in every tenant.
 
 ## The switcher

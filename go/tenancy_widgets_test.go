@@ -183,6 +183,37 @@ func TestTenantScopedRoles(t *testing.T) {
 	user7Acme().GetJSON("/admin/api/posts").AssertStatus(http.StatusForbidden)
 }
 
+// A role without a tenant may be from before the panel had tenancy. It gives nothing there, also to someone who has
+// no tenant.
+func TestRolesWithoutATenantGiveNothingWithTenancy(t *testing.T) {
+	c := client(t, func(o *laravel.Options) {
+		p := o.Packages[0].(*larakit.Panel)
+		p.Roles = &larakit.Roles{
+			User:        func(ctx context.Context) string { return ctx.(*web.Request).Header.Get("X-User") },
+			SuperAdmins: []string{"9"},
+		}
+		p.Tenancy(func(ctx context.Context) ([]larakit.Tenant, error) {
+			if ctx.(*web.Request).Header.Get("X-Member") == "1" {
+				return []larakit.Tenant{{ID: "acme", Name: "Acme"}}, nil
+			}
+			return nil, nil
+		})
+	})
+	if err := larakit.SaveRole(c.Context(), larakit.Role{Name: "editor", Label: "Editor", Permissions: []string{"posts.view", "posts.create"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := larakit.GiveRole(c.Context(), "7", "editor"); err != nil {
+		t.Fatal(err)
+	}
+	for _, member := range []string{"", "1"} {
+		visitor := c.WithHeader("X-User", "7").WithHeader("X-Member", member)
+		visitor.GetJSON("/admin/api/panel").AssertOK().AssertJSONPath("resources", []any{})
+		visitor.GetJSON("/admin/api/posts").AssertStatus(http.StatusForbidden)
+		visitor.PostJSON("/admin/api/posts", map[string]any{"title": "x", "status": "draft"}).AssertStatus(http.StatusForbidden)
+	}
+	c.WithHeader("X-User", "9").GetJSON("/admin/api/posts").AssertOK()
+}
+
 func TestRolesScreenCRUDAndTenantIsolation(t *testing.T) {
 	c := client(t, func(o *laravel.Options) {
 		p := o.Packages[0].(*larakit.Panel)

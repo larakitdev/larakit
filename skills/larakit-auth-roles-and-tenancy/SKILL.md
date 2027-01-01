@@ -115,7 +115,7 @@ panel.roles_screen_with(
 )
 ```
 
-- Automatically scopes roles to the active tenant when tenancy is enabled.
+- Automatically scopes roles to the active tenant when tenancy is enabled. A role saved without a tenant gives nothing then, also to a visitor without a tenant.
 - Permissions: `{slug}.view`, `{slug}.create`, `{slug}.update`, `{slug}.action.delete`.
 - Escalation guards (server-side, Go and Rust): permissions the visitor lacks are dropped on save; unknown permissions → 422; a role holding a permission the visitor lacks can't be updated or deleted (403, bulk delete skips it). `PUT /api/roles/{id}` needs `X-Larakit-Version` (428 without, 409 when stale).
 - Give roles in a person's form with `RolesField()` (Go) / `larakit::RolesField::make()` (Rust). It needs `Roles` and the roles screen; only visitors with `{slug}.update` see it, roles stronger than the visitor are disabled, and nobody can change their own roles (422). Under the boxes it shows "What they can do": each permission the ticked roles give, with the roles that give it (field `props`: `grants`, `permissions`, `supers`).
