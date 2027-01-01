@@ -289,6 +289,8 @@ func (s *rolesScreen) index(r *web.Request) *web.Response {
 			"id":    strconv.FormatInt(row.ID, 10),
 			"cells": s.rowCells(row, len(perms[row.ID]), users[row.ID]),
 			"can":   s.rowCan(r, row.Name, perms[row.ID]),
+			// How many people lose the role, said before it is deleted.
+			"affects": users[row.ID],
 		})
 	}
 	return web.JSON(map[string]any{

@@ -263,8 +263,11 @@
     },
     "status": 200,
     "expect": {
+      "data.0.cells.name": "admin",
+      "data.0.affects": 0,
       "data.2.cells.name": "manager",
-      "data.2.cells.users_count": 1
+      "data.2.cells.users_count": 1,
+      "data.2.affects": 1
     }
   },
   {

@@ -128,6 +128,8 @@ export type Row = {
   /** Each column's value, by its key. */
   cells: Record<string, unknown>;
   can: Can;
+  /** How many people have the role, on the Roles screen. A question before a delete or a save says it. */
+  affects?: number;
 };
 
 /** What the visitor may do with a record. */
@@ -168,6 +170,8 @@ export type FormRecord = {
   cells: Record<string, unknown>;
   can: Can;
   infolist?: Record<string, unknown>;
+  /** How many people have the role, on the Roles screen. A question before a delete or a save says it. */
+  affects?: number;
 };
 
 /** The record open over the list: null for none, create at {p}/{screen}/create, edit at {p}/{screen}/{id}/edit, view at {p}/{screen}/{id} when the screen has a view (otherwise that address goes to the edit form). */

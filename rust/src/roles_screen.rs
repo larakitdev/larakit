@@ -276,6 +276,8 @@ impl RolesScreen {
                     "id": r.id.to_string(),
                     "cells": Self::cells(r),
                     "can": self.row_can(request, &r.name, &r.permissions),
+                    // How many people lose the role, said before it is deleted.
+                    "affects": r.users,
                 })
             })
             .collect();

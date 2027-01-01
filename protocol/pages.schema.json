@@ -265,6 +265,10 @@
         },
         "can": {
           "$ref": "#/$defs/can"
+        },
+        "affects": {
+          "description": "How many people have the role, on the Roles screen. A question before a delete or a save says it.",
+          "type": "integer"
         }
       }
     },
@@ -398,6 +402,10 @@
         },
         "infolist": {
           "type": "object"
+        },
+        "affects": {
+          "description": "How many people have the role, on the Roles screen. A question before a delete or a save says it.",
+          "type": "integer"
         }
       }
     },
