@@ -34,13 +34,13 @@ function Affected({ rows }: { rows: Row[] }) {
   </div>;
 }
 
-/** Runs a record's actions, or the screen's, asking first when they say so. `done` follows each one that ran, and `row` finds a record of the list. */
+/** Runs a record's actions, or the screen's, asking first when they say so. `done` follows each one that ran, and `row` finds a record of the list, unless `run` is given it. */
 export function useActions(resource: Pick<Resource, 'name' | 'headerActions'> & { actions?: Action[] }, done: (id: string | null, name: string) => void, baseUrl?: string, row?: (id: string) => Row | undefined) {
   const [asking, setAsking] = useState<{ action: Action; url: string; id: string | null }>(); // an action's form
   const prefix = baseUrl ?? `/${resource.name}`;
-  const run = async (id: string | null, name: string) => {
+  const run = async (id: string | null, name: string, of?: Row) => {
     const a = (id === null ? resource.headerActions : resource.actions)?.find((x) => x.name === name);
-    const asked = id === null ? undefined : row?.(id);
+    const asked = id === null ? undefined : of ?? row?.(id);
     if (!a || (a.confirm && !(await sure(a.confirm, a.label, a.danger, asked && affected([asked]))))) return;
     const url = prefix + (id === null ? '' : '/' + encodeURIComponent(id)) + `/actions/${a.name}`;
     if (a.form?.length) return setAsking({ action: a, url, id });
@@ -86,7 +86,7 @@ export function RecordPage({ resource, path }: { resource: Resource; path: strin
     <Form key={path.join('/') + round} resource={resource} layout="page" id={id} view={view} saved={create ? () => {} : undefined}
       edit={id === null ? undefined : () => go(`/${encodeURIComponent(id)}/edit`)}
       show={id === null || !resource.view ? undefined : () => go(`/${encodeURIComponent(id)}`)}
-      run={id === null ? undefined : (name) => void run(id, name)}
+      run={id === null ? undefined : (name, row) => void run(id, name, row)}
       close={(saved, made) => {
         if (!saved) return go('');
         say(create ? t('table.created') : t('form.saved'));
@@ -622,7 +622,8 @@ export function Table({
     }
   };
   const free = (page?.data ?? []).filter((r) => r.can.bulk?.length);
-  const whole = !!page && page.lastPage > 1 && free.length > 0 && free.every((r) => selected.includes(r.id));
+  // Roles are chosen page by page: the question before a delete names each one that people have, so each must have been shown.
+  const whole = !!page && page.lastPage > 1 && free.length > 0 && free.every((r) => selected.includes(r.id) && r.affects === undefined);
   const searchable = resource.columns.some((c) => c.searchable), first = page ? (page.page - 1) * query.perPage + 1 : 0;
   const go = (to: number) => setQuery((q) => ({ ...q, page: to }));
   const togglable = resource.columns.filter((c) => c.look?.toggleable);

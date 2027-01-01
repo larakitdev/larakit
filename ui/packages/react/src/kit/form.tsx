@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Breadcrumb, Btn, Modal, modalWidthClass, PageHeader } from './button';
-import { api, ApiError, base, currentPanelPath, fail, list, loginOf, type Choice, type Field, type Layout, type Place, type RecordData, type Resource } from './api';
+import { api, ApiError, base, currentPanelPath, fail, list, loginOf, type Choice, type Field, type Layout, type Place, type RecordData, type Resource, type Row } from './api';
 import { Entry, one, titleOf } from './entry';
 import { useT } from './i18n';
 import { InfolistView, resolveInfolist } from './infolist';
@@ -24,7 +24,7 @@ const FormField = ({ name }: { name: string }) => useContext(FieldContext)(name)
 /** Creates a record, or edits one. With `view` it only shows it, and offers to edit when the visitor may. */
 export function Form({ resource, layout, id, close, saved, view, edit, run, show, baseUrl, record, only }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean, id?: string) => void; saved?: () => void; view?: boolean; edit?: () => void;
   /** Draws only these fields, by key. The others keep their values and are saved as they were. */ only?: string[];
-  /** Runs one of the record's actions, from the top of its page. */ run?: (name: string) => void; /** Opens the record's view page. */ show?: () => void; baseUrl?: string;
+  /** Runs one of the record's actions, from the top of its page. */ run?: (name: string, row: Row) => void; /** Opens the record's view page. */ show?: () => void; baseUrl?: string;
   /** The record as the page came with it, so the form shows at once, on the server too, without asking again. */
   record?: Loaded }) {
   const t = useT();
@@ -181,7 +181,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
     return <section data-lk="form" data-view={view || undefined} data-layout="page" aria-labelledby="form-title" className={size + ' mx-auto w-full'}>
       <PageHeader title={heading} breadcrumb={<Breadcrumb items={crumbs} />} actions={values ? <div data-lk="page-actions" className="flex flex-wrap items-center gap-2">
         {!view && show && <Btn dataLk="view" icon="eye" label={t('table.view')} onClick={show} />}
-        {run && actions.map((a) => <Btn key={a.name} dataLk={'action-' + a.name} label={a.label} icon={a.icon} color={a.color} variant={a.variant} size={a.size} danger={a.danger} iconOnly={a.iconOnly} onClick={() => run(a.name)} />)}
+        {run && actions.map((a) => <Btn key={a.name} dataLk={'action-' + a.name} label={a.label} icon={a.icon} color={a.color} variant={a.variant} size={a.size} danger={a.danger} iconOnly={a.iconOnly} onClick={() => run(a.name, { id: id!, cells: cells ?? {}, can: { update: editable, actions: allowed }, affects })} />)}
         {view && editable && edit && <Btn dataLk="edit" variant="solid" color="primary" icon="edit" label={t('table.edit')} onClick={edit} />}
       </div> : undefined} />
       <form method="post" onSubmit={submit} noValidate className="space-y-6">

@@ -806,7 +806,7 @@ Panels using `Roles` may add the built-in roles screen with `Panel.RolesScreen()
 - `GET {p}/api/roles/{id}` answers `{id, version, values: {name, label, permissions}, cells, can, affects}`. `affects` is
   how many people have the role; an edit form whose field has `confirmChanges` says it before it saves.
 - `PUT {p}/api/roles/{id}` takes `{label, permissions}` with `X-Larakit-Version`: 428 without it, 409 `{message, version, values}` when the role changed since.
-- `POST {p}/api/roles/{id}/actions/delete` answers `{message}`; `POST {p}/api/roles/bulk/delete` takes `{ids}` (at most 500).
+- `POST {p}/api/roles/{id}/actions/delete` answers `{message}`; `POST {p}/api/roles/bulk/delete` takes `{ids}` (at most 500), and not `{all}` as a resource does.
 
 They need `roles.view`, and `roles.create`, `roles.update` or `roles.action.delete` to change something. A permission
 the visitor doesn't have is left out when they save a role. A role with a permission the visitor doesn't have answers

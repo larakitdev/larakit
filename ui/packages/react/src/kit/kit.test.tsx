@@ -1809,6 +1809,24 @@ describe('deleting roles that people have', () => {
     expect(posted[0]).toContain('/roles/1/actions/delete');
   });
 
+  it('says it on the page of a role too', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: '1', version: '1', values: {}, cells: { label: 'Viewer' }, can: { update: true, actions: ['delete'] }, affects: 3 }))));
+    render(createElement(I18nProvider, { locale: 'en', children: createElement('div', null, createElement(RecordPage, { resource: roles, path: ['1', 'edit'] }), createElement(Notices)) }));
+    fireEvent.click(await waitFor(() => { const button = document.querySelector('[data-lk="action-delete"]'); expect(button).toBeTruthy(); return button!; }));
+    expect(detail(await question())?.textContent).toBe('People with this role: 3');
+  });
+
+  it('offers every record of all pages on other screens, but not every role', async () => {
+    await open([role('1', 'Editor', 0)], [role('2', 'Viewer', 4)]);
+    tick('Editor');
+    await waitFor(() => expect(document.querySelector('[data-lk="bulk-delete"]')).toBeTruthy());
+    expect(document.querySelector('[data-lk="select-all"]')).toBeNull();
+    cleanup();
+    await open([role('1', 'Editor')], [role('2', 'Viewer')]);
+    tick('Editor');
+    await waitFor(() => expect(document.querySelector('[data-lk="select-all"]')).toBeTruthy());
+  });
+
   it('asks without a count when nobody has the role', async () => {
     await open([role('1', 'Viewer', 0)]);
     fireEvent.click(document.querySelector('[data-lk="action-delete"]')!);

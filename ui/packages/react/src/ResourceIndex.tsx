@@ -149,7 +149,7 @@ function RecordPage({ resource, id, view, search, record }: { resource: Resource
     <Form resource={resource} layout="page" id={id} view={view} record={record as never} saved={id === null ? () => {} : undefined}
       edit={id === null ? undefined : () => router.visit(at + '/edit')}
       show={id === null || !resource.view ? undefined : () => router.visit(at)}
-      run={id === null ? undefined : (name) => void run(id, name)}
+      run={id === null ? undefined : (name, row) => void run(id, name, row)}
       close={(saved, made) => {
         if (!saved) return router.visit(back);
         say(id === null ? t('table.created', 'Created.') : t('form.saved', 'Saved.'));
